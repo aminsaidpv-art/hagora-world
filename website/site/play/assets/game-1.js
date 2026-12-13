@@ -10,7 +10,7 @@
       btn.classList.toggle("empty", tools[name] <= 0);
       btn.classList.toggle("active", toolMode === name);
     });
-    document.getElementById("tool-undo").classList.toggle("empty", !undoSnapshot);
+    
   }
   function earnTool() {
     var cap = TRIAL_ALL_UNLOCKED ? 99 : 2;
@@ -425,7 +425,7 @@
   // fear (near the danger line) > happy (just merged big) > hearts
   // (busy area) > bored (buried a long time) > lonely (left on a side,
   // winks + eyebrow play) > normal with blinking.
-  function expressionOf(b) {
+  function expressionRaw(b) {
     if (b.dead) return "dead";
     if (b.age > 1.2 && (b.y - b.r) < LINE_Y + 46) return "fear";
     if (nowSec < (b.happyUntil || 0)) return "happy";
@@ -441,6 +441,22 @@
     var nearSide = b.x < 78 || b.x > W - 78;
     if (nearSide && b.age > 12 && nowSec - (b.lastTouched || 0) > 12) return "lonely";
     return "normal";
+  }
+
+  function expressionOf(b) {
+    var raw = expressionRaw(b);
+    if (raw === "dead" || b.isPreview) { b._expr = raw; b._exprCand = null; return raw; }
+    var cur = b._expr || "normal";
+    if (raw === cur) { b._exprCand = null; return cur; }
+    // fear enters fast, exits slow; bored/lonely need persistence;
+    // others need a short dwell so threshold flicker never shows.
+    var need = raw === "fear" ? 0.08 : (cur === "fear" ? 0.55 :
+      (raw === "bored" || raw === "lonely" ? 0.9 : 0.35));
+    if (b._exprCand !== raw) { b._exprCand = raw; b._exprSince = nowSec; return cur; }
+    if (nowSec - (b._exprSince || 0) >= need) {
+      b._expr = raw; b._exprCand = null; return raw;
+    }
+    return cur;
   }
 
   function drawHeart(x, y, s) {

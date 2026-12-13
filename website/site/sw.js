@@ -1,6 +1,6 @@
-// عالم هجورة service worker — version 8188fedd540d
+// عالم هجورة service worker — version c36caacba424
 "use strict";
-var VERSION = "8188fedd540d";
+var VERSION = "c36caacba424";
 var SHELL = "hagora-shell-" + VERSION;
 var RUNTIME = "hagora-runtime-v1";
 var PRECACHE = [
@@ -21,10 +21,10 @@ var PRECACHE = [
  "/play/assets/game.css?v=993e21b0",
  "/play/assets/planet.webp",
  "/play/assets/game-0.js?v=7c0a77dd",
- "/play/assets/game-1.js?v=3d2a3156",
- "/play/assets/game-2.js?v=bce98306",
- "/play/assets/game-3.js?v=3e321122",
- "/play/assets/game-4.js?v=9b8c6106",
+ "/play/assets/game-1.js?v=aa0a1b7e",
+ "/play/assets/game-2.js?v=2fd64031",
+ "/play/assets/game-3.js?v=ff586019",
+ "/play/assets/game-4.js?v=94b46488",
  "/play/assets/sprites/00-base.webp",
  "/play/assets/sprites/01-base.webp",
  "/play/assets/sprites/02-base.webp",
