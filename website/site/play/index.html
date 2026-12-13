@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>العب عالم هجورة — لعبة دمج للأطفال</title>
+<meta name="description" content="العب عالم هجورة مجانًا في المتصفح: لعبة دمج مبهجة للأطفال في ثماني مراحل و88 شكلًا لطيفًا، بالعربية والإنجليزية.">
+<link rel="icon" href="../favicon.png">
+<meta property="og:title" content="عالم هجورة — العب الآن">
+<meta property="og:description" content="لعبة دمج مبهجة للأطفال في ثماني مراحل و88 شكلًا لطيفًا. العب مجانًا في المتصفح!">
+<meta property="og:image" content="https://hagora-world.pages.dev/img/og.jpg">
+<meta property="og:url" content="https://hagora-world.pages.dev/play/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#fff3d6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="عالم هجورة">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/game.css?v=617c43e5">
+</head>
+<body>
+  <div class="bar hidden" id="hud">
+    <div class="box" id="score-box"><div class="label" id="score-label">النقاط</div><div class="value" id="score">0</div></div>
+    <div class="box"><div class="label" id="best-label">الأفضل</div><div class="value" id="best">0</div></div>
+    <div class="box"><div class="label" id="next-label">التالي</div><div class="value" id="next">🍒</div></div>
+    <button id="pause-btn" class="icon" type="button" title="إيقاف مؤقت">⏸️</button>
+    <button id="open-settings" class="icon" type="button" title="الإعدادات">⚙️</button>
+    <button id="exit-btn" class="icon" type="button" title="الخروج إلى البداية">🏠</button>
+  </div>
+  <div id="tools" class="hidden">
+    <button id="tool-hammer" class="tool" type="button"><span class="tool-icon">🔨</span><span class="count" id="count-hammer">0</span></button>
+    <button id="tool-bomb" class="tool" type="button"><span class="tool-icon">💣</span><span class="count" id="count-bomb">0</span></button>
+    <button id="tool-swap" class="tool" type="button"><span class="tool-icon">🔄</span><span class="count" id="count-swap">1</span></button>
+    <button id="tool-shake" class="tool" type="button"><span class="tool-icon">🫨</span><span class="count" id="count-shake">0</span></button>
+    <button id="tool-shrink" class="tool" type="button"><span class="tool-icon">🔽</span><span class="count" id="count-shrink">0</span></button>
+    <button id="tool-undo" class="tool empty" type="button" title="التراجع عن آخر إسقاط"><span class="tool-icon">↩️</span></button>
+  </div>
+  <div id="wrap">
+    <canvas id="game" width="400" height="700"></canvas>
+    <div id="overlay">
+      <div class="big" id="overlay-big">انتهت اللعبة!</div>
+      <div id="new-record" class="record hidden">🏆 رقم قياسي جديد!</div>
+      <div id="overlay-text"></div>
+      <button id="again" class="big-btn" type="button">العب مرة أخرى</button>
+      <button id="share-btn" class="ghost-btn" type="button">📤 شارك النتيجة</button>
+      <button id="overlay-exit" class="ghost-btn" type="button">🏠 الخروج إلى البداية</button>
+    </div>
+    <div id="pause-screen" class="screen hidden">
+      <div class="screen-title small" id="pause-title">⏸️ إيقاف مؤقت</div>
+      <div class="chain-line" id="pause-evolution"></div>
+      <button id="resume" class="big-btn" type="button">▶ تابع</button>
+      <button id="pause-restart" class="ghost-btn" type="button">↺ من البداية</button>
+      <button id="pause-settings" class="ghost-btn" type="button">⚙️ الإعدادات</button>
+      <button id="pause-exit" class="ghost-btn" type="button">🏠 الخروج إلى البداية</button>
+    </div>
+    <div id="start-screen" class="screen">
+      <img id="start-planet" src="assets/planet.webp" alt="">
+      <div class="screen-title" id="start-title">عالم هجورة</div>
+      <div class="chain-line" id="start-chain">🍒 ← 🍓 ← 🍇 ← 🍊 ← 🍎 ← 🍐 ← 🍑 ← 🍍 ← 🍈 ← 🍉</div>
+      <p class="screen-text" id="start-sub">أسقط العناصر وادمج المتشابه منها حتى تصل إلى البطيخ 🍉، وأمِل الهاتف لدفعها دفعة بسيطة!</p>
+      <button id="continue-btn" class="big-btn hidden" type="button">⏩ تابع الجولة</button>
+      <button id="play" class="big-btn" type="button">▶ العب</button>
+      <div class="menu-grid">
+        <button id="daily-btn" class="ghost-btn" type="button">📅 تحدي اليوم</button>
+        <button id="missions-btn" class="ghost-btn" type="button">🎯 المهام</button>
+        <button id="album-btn" class="ghost-btn" type="button">📖 الألبوم</button>
+        <button id="start-settings" class="ghost-btn" type="button">⚙️ الإعدادات</button>
+      </div>
+      <button id="install-btn" class="ghost-btn" type="button" data-install-btn hidden
+        style="background:linear-gradient(180deg,#ffa94d,#f76707);color:#fff;font-weight:900;padding:10px 22px">📲 ثبّت اللعبة</button>
+      <p data-ios-help hidden style="max-width:320px;font-size:13px;font-weight:700;background:#fff3bf;border:2px solid #ffd43b;border-radius:14px;padding:8px 12px"></p>
+      <div class="stats-card">
+        <div class="screen-best" id="start-best"></div>
+        <div class="stats-line" id="start-stats"></div>
+        <div class="stats-line" id="start-history"></div>
+      </div>
+      <div class="credit">الموسيقى: "Monkeys Spinning Monkeys" — Kevin MacLeod (incompetech.com)<br>مرخصة بموجب CC BY 4.0</div>
+    </div>
+    <div id="album-screen" class="screen hidden">
+      <div class="screen-title small" id="album-title">📖 ألبوم المجموعات</div>
+      <div class="album-tabs" id="album-tabs"></div>
+      <div id="album-grid"></div>
+      <button id="close-album" class="big-btn" type="button">حسنًا ✓</button>
+    </div>
+    <div id="themes-screen" class="screen hidden">
+      <div class="screen-title small" id="themes-title">🗺️ المراحل</div>
+      <div id="themes-list"></div>
+      <button id="start-stage" class="big-btn" type="button">▶ ابدأ اللعب</button>
+      <button id="close-themes" class="ghost-btn" type="button">رجوع</button>
+    </div>
+    <div id="daily-screen" class="screen hidden">
+      <div class="screen-title small" id="daily-title">📅 تحدي اليوم</div>
+      <p class="screen-sub" style="max-width:320px; line-height:1.9;">
+<span id="daily-goal-text"></span><br><br><span id="daily-intro">إذا نجحت فستحصل على أداة هدية 🎁<br>وإذا انتهت مرات الإسقاط قبل بلوغ الهدف، فيمكنك المحاولة مرة أخرى.</span>
+      </p>
+      <div id="daily-best-line" class="screen-sub" style="font-weight:800; color:#7a4a00;"></div>
+      <button id="daily-start" class="big-btn" type="button">▶ ابدأ التحدي</button>
+      <button id="daily-cancel" class="ghost-btn" type="button">رجوع</button>
+    </div>
+    <div id="missions-screen" class="screen hidden">
+      <div class="screen-title small" id="missions-title">🎯 المهام والإنجازات</div>
+      <div id="missions-list"></div>
+      <button id="close-missions" class="big-btn" type="button">حسنًا ✓</button>
+    </div>
+    <div id="confirm-screen" class="screen hidden">
+      <div class="screen-title small" id="confirm-title">🏠 هل تخرج من الجولة؟</div>
+      <p class="screen-text" id="confirm-text">سيُحفظ تقدمك، ويمكنك متابعة هذه الجولة لاحقًا من شاشة البداية.</p>
+      <button id="cancel-exit" class="big-btn" type="button">لا، تابع اللعب</button>
+        <button id="confirm-exit" class="ghost-btn" type="button">نعم، اخرج</button>
+    </div>
+    <div id="settings-screen" class="screen hidden">
+      <div class="screen-title small" id="settings-title">⚙️ الإعدادات</div>
+      <div class="setting">
+        <div class="lang-row">
+          <span class="lang-label" id="lang-label">🌐 اللغة</span>
+          <div class="lang-toggle" role="group" aria-label="Language">
+            <button id="lang-ar" class="lang-btn active" type="button">العربية</button>
+            <button id="lang-en" class="lang-btn" type="button">English</button>
+          </div>
+        </div>
+      </div>
+      <div class="setting">
+        <label><span id="set-sfx-label">🔊 المؤثرات الصوتية</span><input type="checkbox" id="set-sfx"></label>
+        <input type="range" id="set-sfx-vol" min="0" max="100">
+      </div>
+      <div class="setting">
+        <label><span id="set-music-label">🎵 الموسيقى</span><input type="checkbox" id="set-music"></label>
+        <input type="range" id="set-music-vol" min="0" max="100">
+      </div>
+      <div class="setting">
+        <label><span id="set-tilt-label">📱 الحركة بالميل</span><input type="checkbox" id="set-tilt"></label>
+        <input type="range" id="set-tilt-sens" min="20" max="200">
+        <button id="tilt-enable" class="ghost-btn" type="button">تفعيل حساس الميل في المتصفح</button>
+        <div class="setting-note" id="tilt-status"></div>
+      </div>
+      <div class="setting">
+        <label><span id="set-vibrate-label">📳 الاهتزاز</span><input type="checkbox" id="set-vibrate"></label>
+      </div>
+      <button id="close-settings" class="big-btn" type="button">حسنًا ✓</button>
+      <div class="credit">الموسيقى: "Monkeys Spinning Monkeys" — Kevin MacLeod (incompetech.com)<br>مرخصة بموجب CC BY 4.0</div>
+    </div>
+  </div>
+  <div id="evolution" class="hidden" title="سلسلة التطور"></div>
+
+<script>var MUSIC_CHUNKS = 21;</script>
+<script src="assets/game-0.js?v=70e9aa5e"></script>
+<script src="assets/game-1.js?v=cf35f597"></script>
+<script src="assets/game-2.js?v=ee79c6d7"></script>
+<script src="../pwa.js" defer></script>
+
+</body>
+</html>

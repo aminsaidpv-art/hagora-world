@@ -1,0 +1,690 @@
+[
+ {
+  "id": "garden",
+  "ar": "الحديقة",
+  "en": "Garden",
+  "emoji": "🌳",
+  "color": "#51cf66",
+  "shapes": [
+   {
+    "ar": "كرز",
+    "en": "Cherry",
+    "emoji": "🍒",
+    "color": "#e63950",
+    "img": "img/shapes/01.webp"
+   },
+   {
+    "ar": "فراولة",
+    "en": "Strawberry",
+    "emoji": "🍓",
+    "color": "#ff5d73",
+    "img": "img/shapes/02.webp"
+   },
+   {
+    "ar": "عنب",
+    "en": "Grapes",
+    "emoji": "🍇",
+    "color": "#9775fa",
+    "img": "img/shapes/03.webp"
+   },
+   {
+    "ar": "يوسفي",
+    "en": "Mandarin",
+    "emoji": "🍊",
+    "color": "#ffa94d",
+    "img": "img/shapes/04.webp"
+   },
+   {
+    "ar": "كاكا",
+    "en": "Persimmon",
+    "emoji": "🟠",
+    "color": "#fd7e35",
+    "img": "img/shapes/05.webp"
+   },
+   {
+    "ar": "تفاح",
+    "en": "Apple",
+    "emoji": "🍎",
+    "color": "#fa5252",
+    "img": "img/shapes/06.webp"
+   },
+   {
+    "ar": "كمثرى",
+    "en": "Pear",
+    "emoji": "🍐",
+    "color": "#a9e34b",
+    "img": "img/shapes/07.webp"
+   },
+   {
+    "ar": "خوخ",
+    "en": "Peach",
+    "emoji": "🍑",
+    "color": "#ffb3a7",
+    "img": "img/shapes/08.webp"
+   },
+   {
+    "ar": "أناناس",
+    "en": "Pineapple",
+    "emoji": "🍍",
+    "color": "#ffd43b",
+    "img": "img/shapes/09.webp"
+   },
+   {
+    "ar": "شمام",
+    "en": "Melon",
+    "emoji": "🍈",
+    "color": "#c0e8a0",
+    "img": "img/shapes/10.webp"
+   },
+   {
+    "ar": "بطيخ",
+    "en": "Watermelon",
+    "emoji": "🍉",
+    "color": "#51cf66",
+    "img": "img/shapes/11.webp"
+   }
+  ]
+ },
+ {
+  "id": "theme-sea",
+  "ar": "البحر",
+  "en": "Sea",
+  "emoji": "🌊",
+  "color": "#4dabf7",
+  "shapes": [
+   {
+    "ar": "صدفة",
+    "en": "Shell",
+    "emoji": "🐚",
+    "color": "#ffd6e7",
+    "img": "img/shapes/12.webp"
+   },
+   {
+    "ar": "روبيان",
+    "en": "Shrimp",
+    "emoji": "🦐",
+    "color": "#ffa8a8",
+    "img": "img/shapes/13.webp"
+   },
+   {
+    "ar": "سلطعون",
+    "en": "Crab",
+    "emoji": "🦀",
+    "color": "#ff8787",
+    "img": "img/shapes/14.webp"
+   },
+   {
+    "ar": "سمكة",
+    "en": "Fish",
+    "emoji": "🐠",
+    "color": "#ffd43b",
+    "img": "img/shapes/15.webp"
+   },
+   {
+    "ar": "سمكة منتفخة",
+    "en": "Pufferfish",
+    "emoji": "🐡",
+    "color": "#ffe066",
+    "img": "img/shapes/16.webp"
+   },
+   {
+    "ar": "أخطبوط",
+    "en": "Octopus",
+    "emoji": "🐙",
+    "color": "#da77f2",
+    "img": "img/shapes/17.webp"
+   },
+   {
+    "ar": "حبار",
+    "en": "Squid",
+    "emoji": "🦑",
+    "color": "#f783ac",
+    "img": "img/shapes/18.webp"
+   },
+   {
+    "ar": "سلحفاة",
+    "en": "Turtle",
+    "emoji": "🐢",
+    "color": "#69db7c",
+    "img": "img/shapes/19.webp"
+   },
+   {
+    "ar": "قرش",
+    "en": "Shark",
+    "emoji": "🦈",
+    "color": "#a5d8ff",
+    "img": "img/shapes/20.webp"
+   },
+   {
+    "ar": "دولفين",
+    "en": "Dolphin",
+    "emoji": "🐬",
+    "color": "#74c0fc",
+    "img": "img/shapes/21.webp"
+   },
+   {
+    "ar": "حوت",
+    "en": "Whale",
+    "emoji": "🐳",
+    "color": "#4dabf7",
+    "img": "img/shapes/22.webp"
+   }
+  ]
+ },
+ {
+  "id": "theme-desert",
+  "ar": "الصحراء",
+  "en": "Desert",
+  "emoji": "🏜️",
+  "color": "#e8a13a",
+  "shapes": [
+   {
+    "ar": "تمرة",
+    "en": "Date",
+    "emoji": "🟤",
+    "color": "#d8a05a",
+    "img": "img/shapes/23.webp"
+   },
+   {
+    "ar": "عقرب",
+    "en": "Scorpion",
+    "emoji": "🦂",
+    "color": "#e8b04b",
+    "img": "img/shapes/24.webp"
+   },
+   {
+    "ar": "سحلية",
+    "en": "Lizard",
+    "emoji": "🦎",
+    "color": "#a9e34b",
+    "img": "img/shapes/25.webp"
+   },
+   {
+    "ar": "ثعبان",
+    "en": "Snake",
+    "emoji": "🐍",
+    "color": "#69db7c",
+    "img": "img/shapes/26.webp"
+   },
+   {
+    "ar": "صبار صغير",
+    "en": "Small cactus",
+    "emoji": "🌵",
+    "color": "#51cf66",
+    "img": "img/shapes/27.webp"
+   },
+   {
+    "ar": "نخلة",
+    "en": "Palm tree",
+    "emoji": "🌴",
+    "color": "#8ce99a",
+    "img": "img/shapes/28.webp"
+   },
+   {
+    "ar": "جمل",
+    "en": "Camel",
+    "emoji": "🐪",
+    "color": "#ffd8a8",
+    "img": "img/shapes/29.webp"
+   },
+   {
+    "ar": "شمس",
+    "en": "Sun",
+    "emoji": "☀️",
+    "color": "#ffe066",
+    "img": "img/shapes/30.webp"
+   },
+   {
+    "ar": "خيمة",
+    "en": "Tent",
+    "emoji": "⛺",
+    "color": "#f0c297",
+    "img": "img/shapes/31.webp"
+   },
+   {
+    "ar": "واحة",
+    "en": "Oasis",
+    "emoji": "🏝️",
+    "color": "#99e9f2",
+    "img": "img/shapes/32.webp"
+   },
+   {
+    "ar": "هرم",
+    "en": "Pyramid",
+    "emoji": "⛰️",
+    "color": "#ffe3b3",
+    "img": "img/shapes/33.webp"
+   }
+  ]
+ },
+ {
+  "id": "theme-night",
+  "ar": "الليل والنجوم",
+  "en": "Night & Stars",
+  "emoji": "🌙",
+  "color": "#845ef7",
+  "shapes": [
+   {
+    "ar": "نجمة صغيرة",
+    "en": "Small star",
+    "emoji": "⭐",
+    "color": "#ffe066",
+    "img": "img/shapes/34.webp"
+   },
+   {
+    "ar": "هلال",
+    "en": "Crescent moon",
+    "emoji": "🌙",
+    "color": "#d0bfff",
+    "img": "img/shapes/35.webp"
+   },
+   {
+    "ar": "قمر كامل",
+    "en": "Full moon",
+    "emoji": "🌕",
+    "color": "#fff3bf",
+    "img": "img/shapes/36.webp"
+   },
+   {
+    "ar": "رائد فضاء",
+    "en": "Astronaut",
+    "emoji": "👨‍🚀",
+    "color": "#e7f5ff",
+    "img": "img/shapes/37.webp"
+   },
+   {
+    "ar": "طبق طائر",
+    "en": "UFO",
+    "emoji": "🛸",
+    "color": "#c3fae8",
+    "img": "img/shapes/38.webp"
+   },
+   {
+    "ar": "صاروخ",
+    "en": "Rocket",
+    "emoji": "🚀",
+    "color": "#ffc9c9",
+    "img": "img/shapes/39.webp"
+   },
+   {
+    "ar": "كوكب صغير",
+    "en": "Small planet",
+    "emoji": "🪐",
+    "color": "#e5dbff",
+    "img": "img/shapes/40.webp"
+   },
+   {
+    "ar": "كوكب الأرض",
+    "en": "Earth",
+    "emoji": "🌍",
+    "color": "#a5d8ff",
+    "img": "img/shapes/41.webp"
+   },
+   {
+    "ar": "زحل",
+    "en": "Saturn",
+    "emoji": "🪐",
+    "color": "#ffe8cc",
+    "img": "img/shapes/42.webp"
+   },
+   {
+    "ar": "الشمس",
+    "en": "The Sun",
+    "emoji": "🌞",
+    "color": "#ffd43b",
+    "img": "img/shapes/43.webp"
+   },
+   {
+    "ar": "مجرة",
+    "en": "Galaxy",
+    "emoji": "🌌",
+    "color": "#b197fc",
+    "img": "img/shapes/44.webp"
+   }
+  ]
+ },
+ {
+  "id": "theme-snow",
+  "ar": "الثلج",
+  "en": "Snow",
+  "emoji": "❄️",
+  "color": "#74c0fc",
+  "shapes": [
+   {
+    "ar": "ندفة ثلج",
+    "en": "Snowflake",
+    "emoji": "❄️",
+    "color": "#e7f5ff",
+    "img": "img/shapes/45.webp"
+   },
+   {
+    "ar": "بومة",
+    "en": "Owl",
+    "emoji": "🦉",
+    "color": "#d8b48f",
+    "img": "img/shapes/46.webp"
+   },
+   {
+    "ar": "بطريق",
+    "en": "Penguin",
+    "emoji": "🐧",
+    "color": "#dee2e6",
+    "img": "img/shapes/47.webp"
+   },
+   {
+    "ar": "فقمة",
+    "en": "Seal",
+    "emoji": "🦭",
+    "color": "#ced4da",
+    "img": "img/shapes/48.webp"
+   },
+   {
+    "ar": "رنة",
+    "en": "Reindeer",
+    "emoji": "🦌",
+    "color": "#e6ccb2",
+    "img": "img/shapes/49.webp"
+   },
+   {
+    "ar": "دب قطبي",
+    "en": "Polar bear",
+    "emoji": "🐻‍❄️",
+    "color": "#ffffff",
+    "img": "img/shapes/50.webp"
+   },
+   {
+    "ar": "رجل الثلج",
+    "en": "Snowman",
+    "emoji": "☃️",
+    "color": "#ffffff",
+    "img": "img/shapes/51.webp"
+   },
+   {
+    "ar": "كوخ ثلجي",
+    "en": "Igloo",
+    "emoji": "🧊",
+    "color": "#e7f5ff",
+    "img": "img/shapes/52.webp"
+   },
+   {
+    "ar": "جبل ثلج",
+    "en": "Iceberg",
+    "emoji": "🏔️",
+    "color": "#dbe4ff",
+    "img": "img/shapes/53.webp"
+   },
+   {
+    "ar": "بابا نويل",
+    "en": "Santa Claus",
+    "emoji": "🎅",
+    "color": "#ffe3e3",
+    "img": "img/shapes/54.webp"
+   },
+   {
+    "ar": "زلاجة بابا نويل",
+    "en": "Santa's sleigh",
+    "emoji": "🛷",
+    "color": "#ffc9c9",
+    "img": "img/shapes/55.webp"
+   }
+  ]
+ },
+ {
+  "id": "theme-candy",
+  "ar": "الحلويات",
+  "en": "Sweets",
+  "emoji": "🍬",
+  "color": "#f783ac",
+  "shapes": [
+   {
+    "ar": "حلوى",
+    "en": "Candy",
+    "emoji": "🍬",
+    "color": "#ffc2d4",
+    "img": "img/shapes/56.webp"
+   },
+   {
+    "ar": "مصاصة",
+    "en": "Lollipop",
+    "emoji": "🍭",
+    "color": "#f783ac",
+    "img": "img/shapes/57.webp"
+   },
+   {
+    "ar": "بسكويت",
+    "en": "Cookie",
+    "emoji": "🍪",
+    "color": "#e6ccb2",
+    "img": "img/shapes/58.webp"
+   },
+   {
+    "ar": "مثلجات",
+    "en": "Ice cream",
+    "emoji": "🍦",
+    "color": "#fff3bf",
+    "img": "img/shapes/59.webp"
+   },
+   {
+    "ar": "شوكولاتة",
+    "en": "Chocolate",
+    "emoji": "🍫",
+    "color": "#b08968",
+    "img": "img/shapes/60.webp"
+   },
+   {
+    "ar": "كعكة صغيرة",
+    "en": "Cupcake",
+    "emoji": "🧁",
+    "color": "#ffd6e7",
+    "img": "img/shapes/61.webp"
+   },
+   {
+    "ar": "فطائر",
+    "en": "Pancakes",
+    "emoji": "🥞",
+    "color": "#ffe3b3",
+    "img": "img/shapes/62.webp"
+   },
+   {
+    "ar": "كيكة فراولة",
+    "en": "Strawberry cake",
+    "emoji": "🍰",
+    "color": "#ffd6e7",
+    "img": "img/shapes/63.webp"
+   },
+   {
+    "ar": "كريم كراميل",
+    "en": "Crème caramel",
+    "emoji": "🍮",
+    "color": "#ffe8cc",
+    "img": "img/shapes/64.webp"
+   },
+   {
+    "ar": "كعكة كبيرة",
+    "en": "Cake",
+    "emoji": "🎂",
+    "color": "#ffc9c9",
+    "img": "img/shapes/65.webp"
+   },
+   {
+    "ar": "تاج الحلويات",
+    "en": "Sweets crown",
+    "emoji": "👑",
+    "color": "#ffe066",
+    "img": "img/shapes/66.webp"
+   }
+  ]
+ },
+ {
+  "id": "theme-farm",
+  "ar": "المزرعة",
+  "en": "Farm",
+  "emoji": "🚜",
+  "color": "#94d82d",
+  "shapes": [
+   {
+    "ar": "عباد الشمس",
+    "en": "Sunflower",
+    "emoji": "🌻",
+    "color": "#ffe066",
+    "img": "img/shapes/67.webp"
+   },
+   {
+    "ar": "بيضة",
+    "en": "Egg",
+    "emoji": "🥚",
+    "color": "#fff8e7",
+    "img": "img/shapes/68.webp"
+   },
+   {
+    "ar": "صوص",
+    "en": "Chick",
+    "emoji": "🐣",
+    "color": "#ffe066",
+    "img": "img/shapes/69.webp"
+   },
+   {
+    "ar": "بطة",
+    "en": "Duck",
+    "emoji": "🦆",
+    "color": "#b2f2bb",
+    "img": "img/shapes/70.webp"
+   },
+   {
+    "ar": "أرنب",
+    "en": "Rabbit",
+    "emoji": "🐇",
+    "color": "#e9ecef",
+    "img": "img/shapes/71.webp"
+   },
+   {
+    "ar": "ماعز",
+    "en": "Goat",
+    "emoji": "🐐",
+    "color": "#e6ccb2",
+    "img": "img/shapes/72.webp"
+   },
+   {
+    "ar": "خروف",
+    "en": "Sheep",
+    "emoji": "🐑",
+    "color": "#f8f9fa",
+    "img": "img/shapes/73.webp"
+   },
+   {
+    "ar": "حمار",
+    "en": "Donkey",
+    "emoji": "🫏",
+    "color": "#ffc2d4",
+    "img": "img/shapes/74.webp"
+   },
+   {
+    "ar": "بقرة",
+    "en": "Cow",
+    "emoji": "🐄",
+    "color": "#f1f3f5",
+    "img": "img/shapes/75.webp"
+   },
+   {
+    "ar": "حصان",
+    "en": "Horse",
+    "emoji": "🐎",
+    "color": "#ffd8a8",
+    "img": "img/shapes/76.webp"
+   },
+   {
+    "ar": "جرار",
+    "en": "Tractor",
+    "emoji": "🚜",
+    "color": "#b2f2bb",
+    "img": "img/shapes/77.webp"
+   }
+  ]
+ },
+ {
+  "id": "theme-jungle",
+  "ar": "الغابة",
+  "en": "Jungle",
+  "emoji": "🦁",
+  "color": "#ffa94d",
+  "shapes": [
+   {
+    "ar": "دودة",
+    "en": "Caterpillar",
+    "emoji": "🐛",
+    "color": "#b2f2bb",
+    "img": "img/shapes/78.webp"
+   },
+   {
+    "ar": "فراشة",
+    "en": "Butterfly",
+    "emoji": "🦋",
+    "color": "#a5d8ff",
+    "img": "img/shapes/79.webp"
+   },
+   {
+    "ar": "ضفدع",
+    "en": "Frog",
+    "emoji": "🐸",
+    "color": "#8ce99a",
+    "img": "img/shapes/80.webp"
+   },
+   {
+    "ar": "ببغاء",
+    "en": "Parrot",
+    "emoji": "🦜",
+    "color": "#69db7c",
+    "img": "img/shapes/81.webp"
+   },
+   {
+    "ar": "قرد",
+    "en": "Monkey",
+    "emoji": "🐒",
+    "color": "#e6ccb2",
+    "img": "img/shapes/82.webp"
+   },
+   {
+    "ar": "حمار وحشي",
+    "en": "Zebra",
+    "emoji": "🦓",
+    "color": "#f1f3f5",
+    "img": "img/shapes/83.webp"
+   },
+   {
+    "ar": "زرافة",
+    "en": "Giraffe",
+    "emoji": "🦒",
+    "color": "#ffe066",
+    "img": "img/shapes/84.webp"
+   },
+   {
+    "ar": "فرس النهر",
+    "en": "Hippopotamus",
+    "emoji": "🦛",
+    "color": "#d0bfff",
+    "img": "img/shapes/85.webp"
+   },
+   {
+    "ar": "فيل",
+    "en": "Elephant",
+    "emoji": "🐘",
+    "color": "#ced4da",
+    "img": "img/shapes/86.webp"
+   },
+   {
+    "ar": "نمر",
+    "en": "Tiger",
+    "emoji": "🐅",
+    "color": "#ffc078",
+    "img": "img/shapes/87.webp"
+   },
+   {
+    "ar": "أسد",
+    "en": "Lion",
+    "emoji": "🦁",
+    "color": "#ffd43b",
+    "img": "img/shapes/88.webp"
+   }
+  ]
+ }
+]
