@@ -1,6 +1,6 @@
-// عالم هجورة service worker — version ad58149c2021
+// عالم هجورة service worker — version 06c886f03887
 "use strict";
-var VERSION = "ad58149c2021";
+var VERSION = "06c886f03887";
 var SHELL = "hagora-shell-" + VERSION;
 var RUNTIME = "hagora-runtime-v1";
 var PRECACHE = [
