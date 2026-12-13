@@ -17,23 +17,46 @@
   .bar.hidden, #evolution.hidden, #tools.hidden { display: none; }
   #tools {
     display: flex; gap: 5px; justify-content: center;
-    margin-bottom: 8px; width: 100%; max-width: 540px;
+    margin-bottom: 8px; width: 100%; max-width: 540px; padding-top: 6px;
   }
-  .tool-icon { font-size: 22px; line-height: 1; }
+  .tool-icon { line-height: 0; display: flex; }
+  .tool-icon img, button.icon img.hud-icon {
+    width: 32px; height: 32px; object-fit: contain; pointer-events: none;
+    filter: drop-shadow(0 2px 2px rgba(91,58,30,.25));
+  }
+  button.icon img.hud-icon { width: 34px; height: 34px; }
   .tool {
-    background: rgba(255,255,255,.55); color: #5b3a1e; border-radius: 999px;
-    box-shadow: 0 2px 6px rgba(91,58,30,.18);
-    font-size: 13px; font-weight: 800; padding: 7px 2px;
+    position: relative;
+    background: transparent; color: #5b3a1e; border-radius: 999px;
+    box-shadow: none;
+    font-size: 13px; font-weight: 800; padding: 5px 2px;
     display: flex; align-items: center; justify-content: center; gap: 4px;
     flex: 1; min-width: 0; white-space: nowrap;
   }
   .tool .count {
-    background: #ffd43b; color: #7a4a00; font-size: 12px; font-weight: 900;
-    min-width: 20px; height: 20px; border-radius: 999px;
-    display: flex; align-items: center; justify-content: center; padding: 0 5px;
+    position: absolute; top: -6px; inset-inline-end: -4px; z-index: 2;
+    min-width: 22px; height: 22px; padding: 0 5px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 999px;
+    background: linear-gradient(180deg,#ff8a80 0%,#f45a6e 100%);
+    border: 2px solid #fff;
+    box-shadow: 0 2px 5px rgba(180,90,60,.35), inset 0 2px 3px rgba(255,255,255,.55), inset 0 -3px 5px rgba(190,60,80,.35);
+    color: #fff; font: 800 13px/1 system-ui, sans-serif;
+    text-shadow: 0 1px 2px rgba(160,40,60,.55);
+    pointer-events: none;
+  }
+  .tool .count::after {
+    content: ""; position: absolute; top: 2px; inset-inline-start: 4px;
+    width: 8px; height: 5px; border-radius: 50%;
+    background: rgba(255,255,255,.75); transform: rotate(-20deg);
+  }
+  .tool .count.zero {
+    background: linear-gradient(180deg,#cdc8c0,#a59e94);
+    box-shadow: 0 2px 5px rgba(120,105,85,.3), inset 0 2px 3px rgba(255,255,255,.5);
+    text-shadow: 0 1px 2px rgba(110,100,88,.6);
   }
   .tool.active { background: rgba(232,89,12,.18); outline: 3px solid #e8590c; }
-  .tool.empty { opacity: .4; filter: grayscale(.7); }
+  .tool.empty .tool-icon { opacity: .45; filter: grayscale(.7); }
   #evolution {
     margin-top: 8px; display: flex; gap: 2px; align-items: center;
     direction: ltr; font-size: 17px; background: rgba(255,255,255,.5);
@@ -51,18 +74,20 @@
   .record.hidden { display: none; }
   @keyframes record-pop { from { transform: scale(1); } to { transform: scale(1.08); } }
   .box {
-    background: rgba(255,255,255,.45); color: #5b3a1e; border-radius: 16px;
-    padding: 4px 6px; text-align: center; min-width: 54px; flex: 1;
+    background: transparent; color: #5b3a1e; border-radius: 16px;
+    padding: 2px 4px; text-align: center; min-width: 0; flex: 1;
     display: flex; flex-direction: column; justify-content: center;
   }
-  .box .label { font-size: 10px; opacity: .85; }
-  .box .value { font-size: 17px; font-weight: 800; line-height: 1.15; }
+  .box .label { font-size: 11.5px; font-weight: 800; color: #a06a35; letter-spacing: .2px; line-height: 1.2; }
+  .box .value { font-size: 20px; font-weight: 900; line-height: 1.15; color: #5b3a1e;
+    font-family: ui-rounded, "Segoe UI", Tahoma, Arial, sans-serif;
+    text-shadow: 0 1px 0 rgba(255,255,255,.65); font-variant-numeric: tabular-nums; }
   button {
     font-family: inherit; cursor: pointer; border: none; border-radius: 12px;
     background: #8a5a2b; color: #fff; font-size: 14px; font-weight: 700; padding: 6px 12px;
     white-space: nowrap;
   }
-  button.icon { padding: 0; width: 42px; height: 42px; flex: none; font-size: 19px; background: rgba(255,255,255,.55); color: #5b3a1e; border-radius: 50%; box-shadow: 0 2px 6px rgba(91,58,30,.18); display: flex; align-items: center; justify-content: center; }
+  button.icon { padding: 0; width: 42px; height: 42px; flex: none; font-size: 19px; background: transparent; color: #5b3a1e; border-radius: 50%; box-shadow: none; display: flex; align-items: center; justify-content: center; }
   button:active { transform: scale(.96); }
   #wrap { position: relative; }
   canvas {

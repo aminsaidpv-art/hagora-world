@@ -1,6 +1,6 @@
-// عالم هجورة service worker — version 0c00da2e2341
+// عالم هجورة service worker — version 094c2e4a62d4
 "use strict";
-var VERSION = "0c00da2e2341";
+var VERSION = "094c2e4a62d4";
 var SHELL = "hagora-shell-" + VERSION;
 var RUNTIME = "hagora-runtime-v1";
 var PRECACHE = [
@@ -18,11 +18,12 @@ var PRECACHE = [
  "/img/maskable-512.png",
  "/img/apple-touch-icon.png",
  "/img/icon-512.jpg",
- "/play/assets/game.css?v=5bdf14dd",
+ "/play/assets/game.css?v=027804e0",
  "/play/assets/planet.webp",
- "/play/assets/game-0.js?v=4a125ef5",
- "/play/assets/game-1.js?v=cf35f597",
- "/play/assets/game-2.js?v=335072f8",
+ "/play/assets/game-0.js?v=87caa129",
+ "/play/assets/game-1.js?v=3d2a3156",
+ "/play/assets/game-2.js?v=ca8c81a9",
+ "/play/assets/game-3.js?v=c4600e58",
  "/play/assets/sprites/00-base.webp",
  "/play/assets/sprites/01-base.webp",
  "/play/assets/sprites/02-base.webp",

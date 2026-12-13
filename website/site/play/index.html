@@ -37,24 +37,24 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=5bdf14dd">
+<link rel="stylesheet" href="assets/game.css?v=027804e0">
 </head>
 <body>
   <div class="bar hidden" id="hud">
     <div class="box" id="score-box"><div class="label" id="score-label">النقاط</div><div class="value" id="score">0</div></div>
     <div class="box"><div class="label" id="best-label">الأفضل</div><div class="value" id="best">0</div></div>
     <div class="box"><div class="label" id="next-label">التالي</div><div class="value" id="next">🍒</div></div>
-    <button id="pause-btn" class="icon" type="button" title="إيقاف مؤقت">⏸️</button>
-    <button id="open-settings" class="icon" type="button" title="الإعدادات">⚙️</button>
-    <button id="exit-btn" class="icon" type="button" title="الخروج إلى البداية">🏠</button>
+    <button id="pause-btn" class="icon" type="button" title="إيقاف مؤقت" aria-label="إيقاف مؤقت"><img class="hud-icon" data-icon="pause" alt="" aria-hidden="true"></button>
+    <button id="open-settings" class="icon" type="button" title="الإعدادات" aria-label="الإعدادات"><img class="hud-icon" data-icon="settings" alt="" aria-hidden="true"></button>
+    <button id="exit-btn" class="icon" type="button" title="الخروج إلى البداية" aria-label="الخروج إلى البداية"><img class="hud-icon" data-icon="home" alt="" aria-hidden="true"></button>
   </div>
   <div id="tools" class="hidden">
-    <button id="tool-hammer" class="tool" type="button"><span class="tool-icon">🔨</span><span class="count" id="count-hammer">0</span></button>
-    <button id="tool-bomb" class="tool" type="button"><span class="tool-icon">💣</span><span class="count" id="count-bomb">0</span></button>
-    <button id="tool-swap" class="tool" type="button"><span class="tool-icon">🔄</span><span class="count" id="count-swap">1</span></button>
-    <button id="tool-shake" class="tool" type="button"><span class="tool-icon">🫨</span><span class="count" id="count-shake">0</span></button>
-    <button id="tool-shrink" class="tool" type="button"><span class="tool-icon">🔽</span><span class="count" id="count-shrink">0</span></button>
-    <button id="tool-undo" class="tool empty" type="button" title="التراجع عن آخر إسقاط"><span class="tool-icon">↩️</span></button>
+    <button id="tool-hammer" class="tool" type="button"><span class="tool-icon"><img class="hud-icon" data-icon="hammer" alt="" aria-hidden="true"></span><span class="count zero" id="count-hammer">0</span></button>
+    <button id="tool-bomb" class="tool" type="button"><span class="tool-icon"><img class="hud-icon" data-icon="bomb" alt="" aria-hidden="true"></span><span class="count zero" id="count-bomb">0</span></button>
+    <button id="tool-swap" class="tool" type="button"><span class="tool-icon"><img class="hud-icon" data-icon="swap" alt="" aria-hidden="true"></span><span class="count" id="count-swap">1</span></button>
+    <button id="tool-shake" class="tool" type="button"><span class="tool-icon"><img class="hud-icon" data-icon="shake" alt="" aria-hidden="true"></span><span class="count zero" id="count-shake">0</span></button>
+    <button id="tool-shrink" class="tool" type="button"><span class="tool-icon"><img class="hud-icon" data-icon="shrink" alt="" aria-hidden="true"></span><span class="count zero" id="count-shrink">0</span></button>
+    <button id="tool-undo" class="tool empty" type="button" title="التراجع عن آخر إسقاط" aria-label="التراجع عن آخر إسقاط"><span class="tool-icon"><img class="hud-icon" data-icon="undo" alt="" aria-hidden="true"></span></button>
   </div>
   <div id="wrap">
     <canvas id="game" width="400" height="700"></canvas>
@@ -168,9 +168,10 @@
   <div id="evolution" class="hidden" title="سلسلة التطور"></div>
 
 <script>var MUSIC_CHUNKS = 21;</script>
-<script src="assets/game-0.js?v=4a125ef5"></script>
-<script src="assets/game-1.js?v=cf35f597"></script>
-<script src="assets/game-2.js?v=335072f8"></script>
+<script src="assets/game-0.js?v=87caa129"></script>
+<script src="assets/game-1.js?v=3d2a3156"></script>
+<script src="assets/game-2.js?v=ca8c81a9"></script>
+<script src="assets/game-3.js?v=c4600e58"></script>
 <script src="../pwa.js" defer></script>
 
 </body>
