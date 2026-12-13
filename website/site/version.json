@@ -1,25 +1,25 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-13T23:20:57Z",
+  "generatedAt": "2026-12-13T23:41:25Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "6.4",
-      "versionCode": 55,
+      "versionName": "6.5",
+      "versionCode": 56,
       "minSupportedVersionCode": 0,
       "force": false,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v6.4/hagora-world-v6.4.apk",
-      "size": 29873800,
-      "sha256": "bc343fd517956d520927bdbdfa04a605dfea346d439fb169acb5a7dd6595d6b0",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v6.5/hagora-world-v6.5.apk",
+      "size": 29890252,
+      "sha256": "6dd54e82a6477c71363e4e7abba46aa463bc34abebcb35636b1c4d23a4ce1bdb",
       "notes": {
-        "ar": "حركات أشكال أنعم، وإصلاح مزامنة الحفظ السحابي.",
-        "en": "Smoother shape animation and a cloud-save sync fix."
+        "ar": "إصلاحات كبيرة: شاشة المراحل والبداية تعمل الآن على الشاشات الصغيرة، التحدي اليومي ثابت وموثوق، مزامنة الحفظ السحابي لا تمسح التقدم الأحدث، وتحديثات مستقبلية من داخل اللعبة.",
+        "en": "Big fixes: stages and start screens now fit small phones, the daily challenge is deterministic and reliable, cloud sync no longer overwrites newer progress, and future updates arrive in-game."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-6.4",
-      "versionCode": 23,
+      "versionName": "trial-6.5",
+      "versionCode": 24,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
