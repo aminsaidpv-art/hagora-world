@@ -42,7 +42,7 @@ function setLang(l){ lang=l; localStorage.setItem('hagora-lang',l);
 document.getElementById('lang-ar').addEventListener('click', ()=>setLang('ar'));
 document.getElementById('lang-en').addEventListener('click', ()=>setLang('en'));
 // Feedback: set Amin's Web3Forms access key here when provided. Empty = ready but unavailable.
-const WEB3FORMS_ACCESS_KEY = "";
+const WEB3FORMS_ACCESS_KEY = "98a4140c-0643-43f5-a0f2-18c75d2639f5";
 let fbType='idea';
 document.querySelectorAll('.feedback-type').forEach(b=>b.addEventListener('click',()=>{fbType=b.dataset.fbType;document.querySelectorAll('.feedback-type').forEach(x=>x.classList.toggle('active',x===b));}));
 try{const d=JSON.parse(localStorage.getItem('hagora-feedback-draft')||'null');if(d){document.getElementById('fb-message').value=d.message||'';document.getElementById('fb-email').value=d.email||'';}}catch(e){}
@@ -52,7 +52,7 @@ document.getElementById('feedback-form').addEventListener('submit',async e=>{
  try{localStorage.setItem('hagora-feedback-draft',JSON.stringify({type:fbType,message:msg.value.trim(),email:em.value.trim()}));}catch(err){}
  if(!WEB3FORMS_ACCESS_KEY){st.textContent=t('fbUnavailable');return;}
  st.textContent=t('fbSending');
- try{const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({access_key:WEB3FORMS_ACCESS_KEY,subject:'Hagora World feedback ('+fbType+')',message:msg.value.trim(),email:em.value.trim(),feedback_type:fbType,language:lang,version:'6.1',platform:navigator.userAgent})});
+ try{const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({access_key:WEB3FORMS_ACCESS_KEY,subject:'Hagora World feedback ('+fbType+')',message:msg.value.trim(),email:em.value.trim()||undefined,feedback_type:fbType,language:lang,version:'6.1',platform:navigator.userAgent})});
  const data=await r.json(); if(data&&data.success){st.textContent=t('fbSent');msg.value='';em.value='';localStorage.removeItem('hagora-feedback-draft');}else st.textContent=t('fbError');}
  catch(err){st.textContent=t('fbError');}
 });

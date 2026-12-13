@@ -630,7 +630,7 @@
 
   /* Feedback: set Amin's Web3Forms access key here when provided.
      Empty = form is ready but sending is unavailable; text is preserved. */
-  var WEB3FORMS_ACCESS_KEY = "";
+  var WEB3FORMS_ACCESS_KEY = "98a4140c-0643-43f5-a0f2-18c75d2639f5";
   var feedbackType = "idea";
   function refreshFeedbackText() {
     setText("feedback-title", t("feedbackTitle"));
@@ -669,7 +669,7 @@
     fetch("https://api.web3forms.com/submit", {
       method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({ access_key: WEB3FORMS_ACCESS_KEY, subject: "Hagora World feedback (" + feedbackType + ")",
-        message: message, email: emailEl.value.trim(), feedback_type: feedbackType,
+        message: message, email: emailEl.value.trim() || undefined, feedback_type: feedbackType,
         language: LANG, stage: currentTheme, version: "6.1", platform: navigator.userAgent })
     }).then(function (r) { return r.json(); }).then(function (data) {
       if (data && data.success) {
