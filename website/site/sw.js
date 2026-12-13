@@ -1,6 +1,6 @@
-// عالم هجورة service worker — version cec4aaea5da9
+// عالم هجورة service worker — version 8188fedd540d
 "use strict";
-var VERSION = "cec4aaea5da9";
+var VERSION = "8188fedd540d";
 var SHELL = "hagora-shell-" + VERSION;
 var RUNTIME = "hagora-runtime-v1";
 var PRECACHE = [
