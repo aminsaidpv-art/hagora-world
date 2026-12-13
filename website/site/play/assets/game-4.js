@@ -1,3 +1,210 @@
+  function drawFruit(b) {
+    var set = currentSet();
+    var f = set ? set[b.level] : FRUITS[b.level];
+    var squash = 1 + (b.pop || 0) * 0.18;
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    if (b.angle) ctx.rotate(b.angle);
+    ctx.scale(squash, 2 - squash > 0 ? 1 / squash : 1);
+    // arms appear only while falling, not all the time
+    if (!set && !b.isPreview && b.vy > 150 && !b.dead) drawArms(b, f);
+    if (set) {
+      // the drawing itself, round and full-size: no circle around it.
+      // Animals keep their own features and animate as a whole per mood;
+      // non-animal shapes get the animated face.
+      var expr = expressionOf(b);
+      var seed = ((b.id || 0) * 1.37) % 6.28;
+      if (expr !== "dead") shapePersonality(f, b, seed, expr);
+      if (f.animal) {
+        // lively whole-body animation so the animal's own features move:
+        // sway + bob + squash-stretch, stronger per mood
+        var sway = Math.sin(nowSec * 2.6 + seed) * 0.07;
+        var bob = Math.sin(nowSec * 3.4 + seed) * b.r * 0.045;
+        var squashA = Math.sin(nowSec * 4.2 + seed) * 0.055;
+        if (expr === "fear") {
+          ctx.translate(Math.sin(nowSec * 31 + seed) * 1.6, Math.cos(nowSec * 27 + seed) * 1.6);
+          sway *= 2.2;
+        }
+        if (expr === "happy") {
+          bob = -Math.abs(Math.sin(nowSec * 9 + seed)) * b.r * 0.22;
+          squashA = Math.sin(nowSec * 9 + seed) * 0.12;
+          sway = Math.sin(nowSec * 9 + seed) * 0.1;
+        }
+        if (expr === "hearts") { bob = Math.sin(nowSec * 5 + seed) * b.r * 0.08; sway *= 1.8; }
+        if (expr === "bored") { sway = Math.sin(nowSec * 1.2 + seed) * 0.12; bob *= 0.4; squashA *= 0.5; }
+        if (expr === "lonely") sway = Math.sin(nowSec * 4.5 + seed) * 0.16;
+        if (expr === "dead") { sway = 0; bob = 0; squashA = 0; }
+        ctx.translate(0, bob);
+        ctx.rotate(sway);
+        // periodic blink: a quick vertical squash so the face itself moves
+        ctx.scale(1 + squashA, 1 - squashA);
+      }
+      var spr = animalSprite(f, b, seed, expr);
+      var drewSprite = false;
+      if (spr) {
+        var ss = b.r * 2.08 * (f.scale || 1);
+        var nm = (typeof SPRITE_NORM !== "undefined" && SPRITE_NORM[f.name] && SPRITE_NORM[f.name][b._sprVariant]) || [1,0,0];
+        var ds = ss * nm[0];
+        ctx.drawImage(spr, -ds / 2 + ss * nm[1], -ds / 2 + ss * nm[2], ds, ds);
+        drewSprite = true;
+      } else if (f.custom === "date") {
+        // a real date: brown oval with wrinkle lines and a little stem
+        var dg = ctx.createRadialGradient(-b.r * 0.3, -b.r * 0.4, b.r * 0.15, 0, 0, b.r);
+        dg.addColorStop(0, "#c47b3a"); dg.addColorStop(0.55, "#8a4b1f"); dg.addColorStop(1, "#5e2f10");
+        ctx.beginPath(); ctx.ellipse(0, 0, b.r * 0.82, b.r * 0.98, 0, 0, Math.PI * 2);
+        ctx.fillStyle = dg; ctx.fill();
+        ctx.strokeStyle = "rgba(62,32,10,.65)"; ctx.lineWidth = Math.max(1.4, b.r * 0.06);
+        for (var wl = -2; wl <= 2; wl++) {
+          ctx.beginPath();
+          ctx.moveTo(wl * b.r * 0.3, -b.r * 0.72);
+          ctx.quadraticCurveTo(wl * b.r * 0.38, 0, wl * b.r * 0.3, b.r * 0.72);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = "#7a4a21"; ctx.lineWidth = Math.max(2, b.r * 0.09);
+        ctx.beginPath(); ctx.moveTo(0, -b.r * 0.95); ctx.lineTo(b.r * 0.16, -b.r * 1.12); ctx.stroke();
+      } else if (f.custom === "pyramid") {
+        // a sandy pyramid: two shaded faces with stone courses
+        var pw = b.r * 1.02, ph = b.r * 0.95;
+        ctx.beginPath();
+        ctx.moveTo(0, -ph); ctx.lineTo(-pw, ph); ctx.lineTo(0, ph); ctx.closePath();
+        ctx.fillStyle = "#e8c07a"; ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(0, -ph); ctx.lineTo(pw, ph); ctx.lineTo(0, ph); ctx.closePath();
+        ctx.fillStyle = "#c9974f"; ctx.fill();
+        ctx.strokeStyle = "rgba(122,84,32,.55)";
+        ctx.lineWidth = Math.max(1.2, b.r * 0.045);
+        for (var row = 1; row <= 4; row++) {
+          var ry = -ph + (2 * ph) * row / 5;
+          var half = pw * row / 5;
+          ctx.beginPath(); ctx.moveTo(-half, ry); ctx.lineTo(half, ry); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(0, -ph); ctx.lineTo(0, ph); ctx.stroke();
+      } else if (f.custom === "planet") {
+        // a cute little planet: violet sphere, soft spots, thin ring
+        ctx.save();
+        ctx.rotate(-0.32);
+        ctx.beginPath(); ctx.ellipse(0, b.r * 0.18, b.r * 1.18, b.r * 0.34, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(209,196,255,.85)"; ctx.lineWidth = Math.max(3, b.r * 0.13); ctx.stroke();
+        ctx.restore();
+        var pg = ctx.createRadialGradient(-b.r * 0.35, -b.r * 0.4, b.r * 0.15, 0, 0, b.r);
+        pg.addColorStop(0, "#f3e8ff"); pg.addColorStop(0.45, "#b197fc"); pg.addColorStop(1, "#7048e8");
+        ctx.beginPath(); ctx.arc(0, 0, b.r * 0.92, 0, Math.PI * 2);
+        ctx.fillStyle = pg; ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.35)";
+        [[-0.42, 0.32, 0.2], [0.38, -0.42, 0.16], [0.52, 0.42, 0.13]].forEach(function (p) {
+          ctx.beginPath(); ctx.ellipse(p[0] * b.r, p[1] * b.r, p[2] * b.r, p[2] * b.r * 0.7, 0.4, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.save();
+        ctx.rotate(-0.32);
+        ctx.beginPath(); ctx.ellipse(0, b.r * 0.18, b.r * 1.18, b.r * 0.34, 0, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.strokeStyle = "#d0bfff"; ctx.lineWidth = Math.max(3, b.r * 0.13); ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.font = Math.round(b.r * 1.95) + "px serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(f.emoji, 0, b.r * 0.05);
+      }
+      // glossy highlight so the shape reads round and alive, not flat
+      // (fallback art only: over a sprite it would draw a visible disc)
+      if (!drewSprite) {
+      ctx.save();
+      var gloss = ctx.createRadialGradient(-b.r * 0.38, -b.r * 0.45, 2, -b.r * 0.38, -b.r * 0.45, b.r * 0.85);
+      gloss.addColorStop(0, "rgba(255,255,255,.5)");
+      gloss.addColorStop(0.55, "rgba(255,255,255,.12)");
+      gloss.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.beginPath();
+      ctx.arc(0, 0, b.r * 0.96, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = gloss;
+      ctx.fillRect(-b.r, -b.r, b.r * 2, b.r * 2);
+      var shade = ctx.createLinearGradient(0, b.r * 0.25, 0, b.r);
+      shade.addColorStop(0, "rgba(0,0,0,0)");
+      shade.addColorStop(1, "rgba(0,0,0,.16)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(-b.r, -b.r, b.r * 2, b.r * 2);
+      ctx.restore();
+      }
+      if (f.animal) {
+        if (expr === "hearts") {
+          ctx.fillStyle = "#ff5d8f";
+          drawHeart(-b.r * 0.75, -b.r * 0.85 + Math.sin(nowSec * 4 + seed) * 3, b.r * 0.16);
+          drawHeart(b.r * 0.78, -b.r * 0.7 + Math.cos(nowSec * 4 + seed) * 3, b.r * 0.13);
+        }
+        if (expr === "happy") {
+          ctx.font = Math.round(b.r * 0.42) + "px serif";
+          ctx.textAlign = "center";
+          ctx.fillText("✨", -b.r * 0.8, -b.r * 0.75 + Math.sin(nowSec * 6 + seed) * 3);
+          ctx.fillText("✨", b.r * 0.82, -b.r * 0.55 + Math.cos(nowSec * 6 + seed) * 3);
+        }
+        if (expr === "fear") {
+          ctx.font = Math.round(b.r * 0.4) + "px serif";
+          ctx.textAlign = "center";
+          ctx.fillText("💦", b.r * 0.85, -b.r * 0.7 + Math.abs(Math.sin(nowSec * 7 + seed)) * 5);
+        }
+        if (expr === "bored") {
+          ctx.fillStyle = "rgba(90,90,160,.85)";
+          ctx.font = "bold " + Math.round(b.r * 0.5) + "px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Z", b.r * 0.72, -b.r * 0.78 + Math.sin(nowSec * 2 + seed) * 3);
+        }
+      } else if (!f.animal && !drewSprite) {
+        drawFace(b);
+      }
+      ctx.restore();
+      return;
+    }
+    // fruit sprite 3d: same generated style, size fills the ball
+    var fspr = animalSprite(f, b, ((b.id || 0) * 1.37) % 6.28, expressionOf(b));
+    if (fspr) {
+      var fss = b.r * 2.08;
+      var fnm = (typeof SPRITE_NORM !== "undefined" && SPRITE_NORM[f.name] && SPRITE_NORM[f.name][b._sprVariant]) || [1,0,0];
+      var fds = fss * fnm[0];
+      ctx.drawImage(fspr, -fds / 2 + fss * fnm[1], -fds / 2 + fss * fnm[2], fds, fds);
+      ctx.restore();
+      return;
+    }
+    var grad = ctx.createRadialGradient(-b.r * 0.35, -b.r * 0.4, b.r * 0.15, 0, 0, b.r);
+    grad.addColorStop(0, "#ffffff");
+    grad.addColorStop(0.25, f.color);
+    grad.addColorStop(1, f.dark);
+    ctx.beginPath();
+    ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = f.dark;
+    ctx.stroke();
+    // watermelon stripes / pineapple crosshatch
+    if (b.level === MAX_LEVEL || b.level === 8) {
+      ctx.save();
+      ctx.clip();
+      ctx.strokeStyle = b.level === MAX_LEVEL ? "rgba(27,94,32,.55)" : "rgba(184,115,0,.45)";
+      ctx.lineWidth = Math.max(3, b.r * 0.09);
+      for (var s = -2; s <= 2; s++) {
+        ctx.beginPath();
+        ctx.moveTo(s * b.r * 0.42, -b.r);
+        ctx.quadraticCurveTo(s * b.r * 0.62, 0, s * b.r * 0.42, b.r);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // stem + leaf
+    if (b.level !== 2) {
+      ctx.strokeStyle = "#7a4a21";
+      ctx.lineWidth = Math.max(2, b.r * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(0, -b.r + 2);
+      ctx.quadraticCurveTo(2, -b.r - b.r * 0.18, b.r * 0.18, -b.r - b.r * 0.24);
+      ctx.stroke();
+      ctx.fillStyle = "#37b24d";
+      ctx.beginPath();
+      ctx.ellipse(b.r * 0.3, -b.r - b.r * 0.16, b.r * 0.22, b.r * 0.11, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    drawFace(b);
+    ctx.restore();
+  }
 
   function frame(now) {
     requestAnimationFrame(frame);
@@ -1024,7 +1231,7 @@
       body: JSON.stringify({ access_key: WEB3FORMS_ACCESS_KEY, subject: "Hagora World feedback (" + feedbackType + ")",
         message: message, email: email || undefined, feedback_type: feedbackType,
         botcheck: false, website: feedbackHoneypot.value,
-        language: LANG, stage: currentTheme, version: "6.5", platform: navigator.userAgent })
+        language: LANG, stage: currentTheme, version: "6.6", platform: navigator.userAgent })
     }).then(function (r) { return r.json(); }).then(function (data) {
       if (data && data.success) {
         statusEl.textContent = t("feedbackSent"); msgEl.value = ""; emailEl.value = "";
@@ -1121,212 +1328,4 @@
       lastDevice: cloudDeviceLabel(),
       deviceId: deviceId
     };
-  }
-  function cloudHash(data) {
-    var copy = cloudSanitize(data);
-    delete copy.updatedAt; delete copy.lastDevice;
-    delete copy.rev; delete copy.deviceId;
-    if (copy.run) delete copy.run.savedAt; // saveRun refreshes it on collect
-    var str = "";
-    try { str = JSON.stringify(copy); } catch (e) { return ""; }
-    var h = 5381;
-    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
-    return h.toString(36) + ":" + str.length;
-  }
-  function cloudApply(data) {
-    if (!isPlainObj(data)) return null;
-    // Always merge with the current local state first: progress made
-    // while a sync was in flight can never be rolled back by applying.
-    var before = cloudCollect();
-    var merged = hagoraMergeProgress(before, cloudRestore(data));
-    if (cloudHash(merged) !== cloudHash(before)) {
-      try { storeSet("hagora-precloud-backup", JSON.stringify({ at: Date.now(), data: before })); } catch (e) {}
-    }
-    Object.keys(stats).forEach(function (k) { delete stats[k]; });
-    Object.assign(stats, sanitizeStatsData(merged.stats));
-    saveStats();
-    best = Math.max(clampInt(best, 0, 10000000, 0), merged.best);
-    storeSet("suika-best", String(best));
-    if (merged.dailyBest) storeSet("suika-daily-best", JSON.stringify(merged.dailyBest));
-    else storeRemove("suika-daily-best");
-    storeSet("suika-history", JSON.stringify(merged.history));
-    setToolBank(merged.toolbank);
-    if (merged.run) storeSet("suika-run", JSON.stringify(merged.run));
-    else storeRemove("suika-run");
-    // Settings sync too (newer timestamp wins in the merge), including
-    // language; the daily/end overlay is re-rendered, not reset.
-    var langChanged = merged.settings.lang !== LANG;
-    settings = sanitizeSettingsData(merged.settings);
-    settingsUpdatedAt = merged.settingsUpdatedAt;
-    storeSet("suika-settings", JSON.stringify(settings));
-    storeSet("hagora-settings-updated-at", String(settingsUpdatedAt));
-    soundOn = settings.sfx;
-    if (!playing || over) {
-      applyTheme(merged.theme, { ts: merged.themeUpdatedAt });
-      cloudPendingTheme = null;
-    } else if (merged.theme !== currentTheme) {
-      cloudPendingTheme = { id: merged.theme, ts: merged.themeUpdatedAt };
-    }
-    try {
-      refreshSettingsUI(); refreshStartScreen(); renderThemes();
-      renderAlbum(); renderMissions(); refreshDailyScreen();
-      lastBarKey = ""; updateBar();
-    } catch (e) {}
-    if (langChanged) { LANG = settings.lang; applyLanguage(); }
-    // A mission completed by the other device is rewarded here too
-    // (claimed missions are unioned, so this cannot double-pay).
-    checkMissions();
-    return merged;
-  }
-  function cloudSetStatus(key, arg) {
-    cloudStatusKey = key; cloudStatusArg = arg || null;
-    refreshCloudUI();
-  }
-  function cloudStatusText() {
-    if (cloudStatusKey) {
-      var v = t(cloudStatusKey);
-      return typeof v === "function" ? v(cloudStatusArg) : v;
-    }
-    if (cloudUser && cloudLastSyncAt) {
-      return t("cloudLastSync")(new Date(cloudLastSyncAt).toLocaleString(LANG === "en" ? "en-US" : "ar-EG-u-nu-latn"));
-    }
-    return "";
-  }
-  function refreshCloudUI() {
-    var card = document.getElementById("cloud-card");
-    var section = document.getElementById("cloud-settings");
-    if (!card || !section) return;
-    if (!cloudEnabled()) { card.hidden = true; section.hidden = true; return; }
-    card.hidden = false; section.hidden = false;
-    ["start", "settings"].forEach(function (where) {
-      setText("cloud-title-" + where, t("cloudTitle"));
-      setText("cloud-benefit-" + where, t("cloudBenefit"));
-      setText("cloud-signin-label-" + where, t("cloudSignIn"));
-      setText("cloud-status-" + where, cloudStatusText());
-      var signin = document.getElementById("cloud-signin-" + where);
-      var userRow = document.getElementById("cloud-user-" + where);
-      if (signin) signin.hidden = !!cloudUser;
-      if (userRow) userRow.hidden = !cloudUser;
-      if (cloudUser) {
-        setText("cloud-name-" + where, cloudUser.displayName || cloudUser.email || t("cloudSignedIn"));
-        var photo = document.getElementById("cloud-photo-" + where);
-        if (photo) {
-          if (cloudUser.photoURL) { photo.src = cloudUser.photoURL; photo.hidden = false; }
-          else { photo.removeAttribute("src"); photo.hidden = true; }
-        }
-      }
-    });
-    setText("cloud-signout", t("cloudSignOut"));
-    setText("cloud-delete", t("cloudDelete"));
-    var signout = document.getElementById("cloud-signout");
-    var del = document.getElementById("cloud-delete");
-    if (signout) signout.hidden = !cloudUser;
-    if (del) del.hidden = !cloudUser;
-  }
-  var cloudSdkPromise = null;
-  function cloudLoadSdk() {
-    if (!cloudConfigured()) return Promise.reject(new Error("cloud-not-configured"));
-    if (window.firebase && window.firebase.auth && window.firebase.firestore) return Promise.resolve(window.firebase);
-    if (cloudSdkPromise) return cloudSdkPromise;
-    var base = "https://www.gstatic.com/firebasejs/10.12.2/";
-    var files = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js"];
-    cloudSdkPromise = files.reduce(function (chain, file) {
-      return chain.then(function () {
-        return new Promise(function (resolve, reject) {
-          var s = document.createElement("script");
-          s.src = base + file; s.async = true;
-          s.onload = resolve; s.onerror = function () { reject(new Error("cloud-sdk-load")); };
-          document.head.appendChild(s);
-        });
-      });
-    }, Promise.resolve()).then(function () {
-      if (!window.firebase.apps.length) window.firebase.initializeApp(window.HAGORA_FIREBASE_CONFIG);
-      return window.firebase;
-    }).catch(function (err) { cloudSdkPromise = null; throw err; });
-    return cloudSdkPromise;
-  }
-  function cloudEnsureFirebase() {
-    return cloudLoadSdk().then(function (firebase) {
-      if (!cloudAuth) {
-        cloudAuth = firebase.auth();
-        cloudDb = firebase.firestore();
-        cloudAuth.onAuthStateChanged(function (user) {
-          cloudUser = user || null;
-          if (!user) {
-            cloudStopListener();
-            cloudMergedForUid = "";
-            cloudKnownRev = -1;
-            cloudLastHash = "";
-            storeRemove("hagora-cloud-signed-in");
-            refreshCloudUI();
-            return;
-          }
-          storeSet("hagora-cloud-signed-in", "1");
-          storeRemove("hagora-cloud-pending-signin");
-          if (cloudExplicitSignIn && storeGet("hagora-cloud-deleted-uid") === user.uid) {
-            storeRemove("hagora-cloud-deleted-uid");
-          }
-          cloudExplicitSignIn = false;
-          refreshCloudUI();
-          if (cloudSyncSuppressed()) {
-            cloudSetStatus("cloudReauth");
-            return;
-          }
-          if (cloudMergedForUid !== user.uid) {
-            cloudMergedForUid = user.uid;
-            cloudInitialSync();
-          }
-        });
-        if (cloudAuth.getRedirectResult && storeGet("hagora-cloud-pending-signin") === "1") {
-          cloudAuth.getRedirectResult().then(function () {
-            storeRemove("hagora-cloud-pending-signin");
-          }).catch(function (err) {
-            storeRemove("hagora-cloud-pending-signin");
-            cloudWarn("redirect-result", err);
-            cloudSetStatus("cloudSignInError");
-          });
-        }
-      }
-      return firebase;
-    });
-  }
-  function cloudDocRef() {
-    return cloudDb.collection("players").doc(cloudUser.uid);
-  }
-  function cloudMarkDirty(dirty) {
-    if (dirty) storeSet("hagora-cloud-dirty", "1");
-    else storeRemove("hagora-cloud-dirty");
-  }
-  function cloudStopListener() {
-    if (cloudUnsubscribe) {
-      try { cloudUnsubscribe(); } catch (e) {}
-      cloudUnsubscribe = null;
-    }
-  }
-  function cloudStartListener() {
-    if (!cloudUser || !cloudDb || cloudUnsubscribe || cloudSyncSuppressed()) return;
-    var uid = cloudUser.uid;
-    cloudUnsubscribe = cloudDocRef().onSnapshot(function (snap) {
-      if (!cloudUser || cloudUser.uid !== uid || cloudSyncSuppressed()) return;
-      if (!snap || !snap.exists) return;
-      var data = snap.data();
-      var rev = clampInt(data && data.rev, 0, 1000000000, 0);
-      if (rev <= cloudKnownRev) return; // our own write / already applied
-      cloudKnownRev = rev;
-      var merged = cloudApply(data);
-      if (!merged) return;
-      cloudLastHash = cloudHash(merged);
-      cloudLastSyncAt = Date.now();
-      storeSet("hagora-cloud-last-sync", String(cloudLastSyncAt));
-      cloudSetStatus("cloudSynced",
-        new Date(cloudLastSyncAt).toLocaleTimeString(LANG === "en" ? "en-US" : "ar-EG-u-nu-latn"));
-      // Local-only progress merged in above still needs pushing.
-      if (cloudHash(merged) !== cloudHash(cloudRestore(data))) cloudScheduleSync();
-    }, function (err) {
-      cloudWarn("listener", err);
-      if (cloudUser) {
-        cloudSetStatus(typeof navigator !== "undefined" && navigator.onLine === false
-          ? "cloudOffline" : "cloudError");
-      }
-    });
   }

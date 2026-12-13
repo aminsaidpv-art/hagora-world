@@ -1,3 +1,41 @@
+  function renderMissions() {
+    document.getElementById("missions-list").innerHTML = MISSIONS.map(function (m, mi) {
+      var v = Math.min(m.value(), m.goal);
+      var done = !!stats.missionsClaimed[m.id];
+      return '<div class="mission' + (done ? " done" : "") + '">' +
+        '<div class="m-title">' + t("missionTitles")[mi] + (done ? " ✓" : "") + "</div>" +
+        '<div class="m-bar"><div class="m-fill" style="width:' + Math.round(v / m.goal * 100) + '%"></div></div>' +
+        '<div class="m-prog">' + t("missionProg")(v, m.goal) + (done ? t("missionReward") : "") + "</div></div>";
+    }).join("");
+  }
+  window.__hagoraSaveRun = function () { try { saveRun(); } catch (e) {} };
+  function saveRun() {
+    if (!playing || over) return;
+    // An empty board is still a live run (score/tools/daily drops left):
+    // saving it keeps Continue instead of wiping it mid-run.
+    var run = sanitizeRunData({
+      score: score, current: current, next: next, maxLevel: maxLevelReached, tools: tools,
+      theme: currentTheme, bestAtRunStart: bestAtRunStart, nextMilestone: nextMilestone,
+      dangerTimer: dangerTimer, aimX: aimX, savedAt: Date.now(),
+      dailyMode: dailyMode, dailySeed: dailySeed, dailyIndex: dailyIndex,
+      dailyGoalLevel: dailyGoalLevel, dailyDropsLeft: dailyDropsLeft,
+      dailyStageId: dailyStageId, dailyDate: dailyDateStr,
+      balls: balls.map(function (b) {
+        return { level: b.level, x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.r),
+                 vx: Math.round(b.vx), vy: Math.round(b.vy), age: Math.round(b.age * 10) / 10 };
+      })
+    }, { toolCap: toolCap() });
+    if (run) storeSet("suika-run", JSON.stringify(run));
+  }
+  // Deletion is a tombstone, not an absence, so cloud merge cannot
+  // resurrect a finished/deleted run from another device.
+  function clearRun() {
+    storeSet("suika-run", JSON.stringify({ deleted: true, balls: [], savedAt: Date.now() }));
+  }
+  function loadRun() {
+    var run = sanitizeRunData(safeStoredJSON("suika-run", null), { toolCap: toolCap() });
+    return run && !run.deleted ? run : null;
+  }
   // ---- score history (last 5 runs) -------------------------------------
   function loadHistory() {
     return sanitizeHistoryData(safeStoredJSON("suika-history", []));
@@ -315,49 +353,3 @@
   // farm: chicken clucking (MBPL, Freesound, CC0)
   // jungle: monkey calls (Archeos, Freesound, CC0)
   var SFX_URLS = { garden: "assets/sfx/garden.mp3", sea: "assets/sfx/sea.mp3", desert: "assets/sfx/desert.mp3", night: "assets/sfx/night.mp3", snow: "assets/sfx/snow.mp3", candy: "assets/sfx/candy.mp3", farm: "assets/sfx/farm.mp3", jungle: "assets/sfx/jungle.mp3" };
-  var sfxBuffers = {}, sfxPending = {};
-  function decodeStageSample(key, done) {
-    if (sfxBuffers[key]) { if (done) done(sfxBuffers[key]); return; }
-    if (!audioCtx || typeof SFX_URLS === "undefined" || !SFX_URLS[key]) return;
-    if (sfxPending[key]) { if (done) sfxPending[key].push(done); return; }
-    sfxPending[key] = done ? [done] : [];
-    function finish(buf) {
-      var waiters = sfxPending[key] || [];
-      delete sfxPending[key];
-      if (buf) {
-        sfxBuffers[key] = buf;
-        waiters.forEach(function (cb) { try { cb(buf); } catch (e) {} });
-      }
-    }
-    fetch(SFX_URLS[key]).then(function (r) {
-        if (!r.ok) throw new Error(SFX_URLS[key] + " " + r.status);
-        return r.arrayBuffer();
-      }).then(function (buf) { return audioCtx.decodeAudioData(buf); })
-      .then(finish).catch(function () { finish(null); });
-  }
-  function preloadStageSamples() {
-    if (!audioCtx || typeof SFX_URLS === "undefined") return;
-    Object.keys(SFX_URLS).forEach(function (key) { decodeStageSample(key); });
-  }
-  function playStageSample(level, rateMul, delaySec) {
-    if (!audioCtx || !settings.sfx || settings.sfxVol <= 0) return;
-    var key = ({ "theme-sea": "sea", "theme-desert": "desert", "theme-night": "night", "theme-snow": "snow", "theme-candy": "candy", "theme-farm": "farm", "theme-jungle": "jungle" })[currentTheme] || "garden";
-    function start(buf) {
-      var src = audioCtx.createBufferSource();
-      src.buffer = buf;
-      src.playbackRate.value = (0.82 + level * 0.055) * (rateMul || 1);
-      var gain = audioCtx.createGain();
-      gain.gain.value = Math.min(1, settings.sfxVol) * 0.9;
-      src.connect(gain); gain.connect(audioCtx.destination);
-      src.start(audioCtx.currentTime + (delaySec || 0));
-    }
-    if (sfxBuffers[key]) { start(sfxBuffers[key]); return; }
-    decodeStageSample(key, start);
-  }
-  function mergeSound(level) { // bubble pop + xylophone note of its colour
-    var f = fruitFreq(level);
-    playStageSample(level);
-    xylo(f * 2, 0.16, 0.04);
-    if (level >= 4) giggle(f * 2.2, 0.1);
-    if (level >= 7) { xylo(f * 3, 0.14, 0.16); xylo(f * 4, 0.12, 0.24); }
-  }

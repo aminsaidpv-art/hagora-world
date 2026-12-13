@@ -1,3 +1,49 @@
+  var sfxBuffers = {}, sfxPending = {};
+  function decodeStageSample(key, done) {
+    if (sfxBuffers[key]) { if (done) done(sfxBuffers[key]); return; }
+    if (!audioCtx || typeof SFX_URLS === "undefined" || !SFX_URLS[key]) return;
+    if (sfxPending[key]) { if (done) sfxPending[key].push(done); return; }
+    sfxPending[key] = done ? [done] : [];
+    function finish(buf) {
+      var waiters = sfxPending[key] || [];
+      delete sfxPending[key];
+      if (buf) {
+        sfxBuffers[key] = buf;
+        waiters.forEach(function (cb) { try { cb(buf); } catch (e) {} });
+      }
+    }
+    fetch(SFX_URLS[key]).then(function (r) {
+        if (!r.ok) throw new Error(SFX_URLS[key] + " " + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) { return audioCtx.decodeAudioData(buf); })
+      .then(finish).catch(function () { finish(null); });
+  }
+  function preloadStageSamples() {
+    if (!audioCtx || typeof SFX_URLS === "undefined") return;
+    Object.keys(SFX_URLS).forEach(function (key) { decodeStageSample(key); });
+  }
+  function playStageSample(level, rateMul, delaySec) {
+    if (!audioCtx || !settings.sfx || settings.sfxVol <= 0) return;
+    var key = ({ "theme-sea": "sea", "theme-desert": "desert", "theme-night": "night", "theme-snow": "snow", "theme-candy": "candy", "theme-farm": "farm", "theme-jungle": "jungle" })[currentTheme] || "garden";
+    function start(buf) {
+      var src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = (0.82 + level * 0.055) * (rateMul || 1);
+      var gain = audioCtx.createGain();
+      gain.gain.value = Math.min(1, settings.sfxVol) * 0.9;
+      src.connect(gain); gain.connect(audioCtx.destination);
+      src.start(audioCtx.currentTime + (delaySec || 0));
+    }
+    if (sfxBuffers[key]) { start(sfxBuffers[key]); return; }
+    decodeStageSample(key, start);
+  }
+  function mergeSound(level) { // bubble pop + xylophone note of its colour
+    var f = fruitFreq(level);
+    playStageSample(level);
+    xylo(f * 2, 0.16, 0.04);
+    if (level >= 4) giggle(f * 2.2, 0.1);
+    if (level >= 7) { xylo(f * 3, 0.14, 0.16); xylo(f * 4, 0.12, 0.24); }
+  }
   function bigShapeSound(level) {
     // Each big shape gets its own motif, played with the stage's real
     // recorded sample at different pitches: bigger shape, longer motif.
@@ -1118,42 +1164,4 @@
       ctx.translate(0, -Math.sin(gp * Math.PI) * r * 0.3);
       ctx.rotate(Math.sin(gp * Math.PI * 4) * 0.14);
     }
-  }
-  // eyelid blink on each animal's OWN eyes, positions tuned per drawing
-  var ANIMAL_EYES = {
-    "سلطعون": { lid: "#e03131", eyes: [[-0.17, -0.58, 0.1], [0.17, -0.58, 0.1]] },
-    "جمبري": { lid: "#f76707", eyes: [[-0.38, -0.28, 0.1]] },
-    "سمكة": { lid: "#fab005", eyes: [[-0.46, -0.12, 0.11]] },
-    "أخطبوط": { lid: "#e64980", eyes: [[-0.26, 0.02, 0.12], [0.26, 0.02, 0.12]] },
-    "سمكة منتفخة": { lid: "#e8a13a", eyes: [[-0.34, -0.18, 0.11], [0.34, -0.18, 0.11]] },
-    "حبار": { lid: "#c2255c", eyes: [[-0.3, 0.08, 0.12], [0.3, 0.08, 0.12]] },
-    "سلحفاة": { lid: "#2b8a3e", eyes: [[-0.56, -0.36, 0.1]] },
-    "قرش": { lid: "#1971c2", eyes: [[-0.52, -0.16, 0.1]] },
-    "دولفين": { lid: "#1864ab", eyes: [[-0.46, -0.22, 0.1]] },
-    "حوت": { lid: "#0b4f8a", eyes: [[-0.46, 0.02, 0.11]] },
-    "عقرب": { lid: "#b07d2b", eyes: [[-0.16, -0.42, 0.09], [0.16, -0.42, 0.09]] },
-    "سحلية": { lid: "#5c940d", eyes: [[-0.42, -0.32, 0.1]] },
-    "ثعبان": { lid: "#2b8a3e", eyes: [[-0.36, -0.36, 0.11]] },
-    "جمل": { lid: "#d9480f", eyes: [[-0.56, -0.46, 0.1]] },
-    "جمل بسنامين": { lid: "#d9480f", eyes: [[-0.56, -0.46, 0.1]] },
-    "رائد فضاء": { lid: "#ffe3c2", eyes: [[-0.22, -0.12, 0.1], [0.22, -0.12, 0.1]] }
-  };
-  function animalBlink(f, b, seed, expr) {
-    var spec = ANIMAL_EYES[f.name];
-    if (!spec) return;
-    var cycle = (nowSec + seed * 1.7) % 2.9;
-    var closing = 0;
-    if (cycle < 0.16) closing = Math.sin(cycle / 0.16 * Math.PI);
-    if (expr === "bored") closing = Math.max(closing, 0.75 + Math.sin(nowSec * 1.5 + seed) * 0.2);
-    if (expr === "happy" || expr === "hearts") closing = Math.max(closing, 0.55);
-    if (closing <= 0.05) return;
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, closing + 0.15);
-    ctx.fillStyle = spec.lid;
-    spec.eyes.forEach(function (e) {
-      ctx.beginPath();
-      ctx.ellipse(e[0] * b.r, e[1] * b.r, e[2] * b.r * 1.25, e[2] * b.r * 1.35 * closing, 0, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.restore();
   }

@@ -650,6 +650,8 @@ function randomDropLevel() {
     }
     var contrib = sanitizeContrib(v._contrib);
     if (Object.keys(contrib).length) out._contrib = contrib;
+    var syncMeta = sanitizeSyncMeta(v._sync);
+    if (syncMeta) out._sync = syncMeta;
     return out;
   }
   function sanitizeHistoryData(v, nowMs) {
@@ -785,9 +787,43 @@ function randomDropLevel() {
     });
     return out;
   }
+  // The published Firestore rules whitelist exactly these 11 top-level
+  // keys. Sync metadata (rev/settingsUpdatedAt/themeUpdatedAt/deviceId)
+  // therefore travels packed in stats._sync on the wire and is unpacked
+  // back to top level on read, so merge/hash/rev logic is unchanged.
+  var CLOUD_WIRE_KEYS = ["settings", "stats", "best", "dailyBest",
+    "history", "theme", "toolbank", "run", "schemaVersion",
+    "updatedAt", "lastDevice"];
+  function sanitizeSyncMeta(v) {
+    if (!isPlainObj(v)) return null;
+    var out = {
+      rev: clampInt(v.rev, 0, 1000000000, 0),
+      settingsUpdatedAt: clampInt(v.settingsUpdatedAt, 0, 4102444800000, 0),
+      themeUpdatedAt: clampInt(v.themeUpdatedAt, 0, 4102444800000, 0),
+      deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : ""
+    };
+    return out;
+  }
   function cloudSanitize(data) {
     var out = cloudClone(data) || {};
+    if (!isPlainObj(out.stats)) out.stats = {};
     var st = out.stats;
+    // Pack sync metadata into stats._sync; an explicit top-level value
+    // (even 0/"") wins over any stale packed copy, then strip every
+    // non-whitelisted top-level key so the wire payload always fits
+    // the published rules.
+    var packed = isPlainObj(st._sync) ? st._sync : {};
+    st._sync = sanitizeSyncMeta({
+      rev: "rev" in out ? out.rev : packed.rev,
+      settingsUpdatedAt: "settingsUpdatedAt" in out
+        ? out.settingsUpdatedAt : packed.settingsUpdatedAt,
+      themeUpdatedAt: "themeUpdatedAt" in out
+        ? out.themeUpdatedAt : packed.themeUpdatedAt,
+      deviceId: "deviceId" in out ? out.deviceId : packed.deviceId
+    });
+    Object.keys(out).forEach(function (k) {
+      if (CLOUD_WIRE_KEYS.indexOf(k) < 0) delete out[k];
+    });
     if (isPlainObj(st)) {
       if (isPlainObj(st.stageMax) && Object.prototype.hasOwnProperty.call(st.stageMax, "")) {
         st.stageMax.garden = Math.max(cloudNum(st.stageMax.garden), cloudNum(st.stageMax[""]));
@@ -806,6 +842,19 @@ function randomDropLevel() {
   function cloudRestore(data) {
     var out = cloudDecodeEmptyKeys(cloudClone(data) || {});
     var st = out.stats;
+    // Unpack stats._sync to top level. A future top-level field (once
+    // the corrected rules allowing it are published) wins over the
+    // packed copy.
+    if (isPlainObj(st) && isPlainObj(st._sync)) {
+      var meta = sanitizeSyncMeta(st._sync);
+      if (!("rev" in out)) out.rev = meta.rev;
+      if (!("settingsUpdatedAt" in out)) {
+        out.settingsUpdatedAt = meta.settingsUpdatedAt;
+      }
+      if (!("themeUpdatedAt" in out)) out.themeUpdatedAt = meta.themeUpdatedAt;
+      if (!("deviceId" in out)) out.deviceId = meta.deviceId;
+      delete st._sync;
+    }
     if (isPlainObj(st)) {
       if (isPlainObj(st.stageMax) && Object.prototype.hasOwnProperty.call(st.stageMax, "garden")) {
         st.stageMax[""] = Math.max(cloudNum(st.stageMax[""]), cloudNum(st.stageMax.garden));
@@ -1029,42 +1078,4 @@ if (typeof module !== "undefined" && module.exports) {
         else addToolBank(1);
       }
     });
-  }
-  function renderMissions() {
-    document.getElementById("missions-list").innerHTML = MISSIONS.map(function (m, mi) {
-      var v = Math.min(m.value(), m.goal);
-      var done = !!stats.missionsClaimed[m.id];
-      return '<div class="mission' + (done ? " done" : "") + '">' +
-        '<div class="m-title">' + t("missionTitles")[mi] + (done ? " ✓" : "") + "</div>" +
-        '<div class="m-bar"><div class="m-fill" style="width:' + Math.round(v / m.goal * 100) + '%"></div></div>' +
-        '<div class="m-prog">' + t("missionProg")(v, m.goal) + (done ? t("missionReward") : "") + "</div></div>";
-    }).join("");
-  }
-  window.__hagoraSaveRun = function () { try { saveRun(); } catch (e) {} };
-  function saveRun() {
-    if (!playing || over) return;
-    // An empty board is still a live run (score/tools/daily drops left):
-    // saving it keeps Continue instead of wiping it mid-run.
-    var run = sanitizeRunData({
-      score: score, current: current, next: next, maxLevel: maxLevelReached, tools: tools,
-      theme: currentTheme, bestAtRunStart: bestAtRunStart, nextMilestone: nextMilestone,
-      dangerTimer: dangerTimer, aimX: aimX, savedAt: Date.now(),
-      dailyMode: dailyMode, dailySeed: dailySeed, dailyIndex: dailyIndex,
-      dailyGoalLevel: dailyGoalLevel, dailyDropsLeft: dailyDropsLeft,
-      dailyStageId: dailyStageId, dailyDate: dailyDateStr,
-      balls: balls.map(function (b) {
-        return { level: b.level, x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.r),
-                 vx: Math.round(b.vx), vy: Math.round(b.vy), age: Math.round(b.age * 10) / 10 };
-      })
-    }, { toolCap: toolCap() });
-    if (run) storeSet("suika-run", JSON.stringify(run));
-  }
-  // Deletion is a tombstone, not an absence, so cloud merge cannot
-  // resurrect a finished/deleted run from another device.
-  function clearRun() {
-    storeSet("suika-run", JSON.stringify({ deleted: true, balls: [], savedAt: Date.now() }));
-  }
-  function loadRun() {
-    var run = sanitizeRunData(safeStoredJSON("suika-run", null), { toolCap: toolCap() });
-    return run && !run.deleted ? run : null;
   }

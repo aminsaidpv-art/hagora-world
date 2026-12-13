@@ -1,3 +1,222 @@
+  function cloudHash(data) {
+    var copy = cloudSanitize(data);
+    delete copy.updatedAt; delete copy.lastDevice;
+    delete copy.rev; delete copy.deviceId;
+    if (isPlainObj(copy.stats) && isPlainObj(copy.stats._sync)) {
+      delete copy.stats._sync.rev; delete copy.stats._sync.deviceId;
+    }
+    if (copy.run) delete copy.run.savedAt; // saveRun refreshes it on collect
+    var str = "";
+    try { str = JSON.stringify(copy); } catch (e) { return ""; }
+    var h = 5381;
+    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+    return h.toString(36) + ":" + str.length;
+  }
+  function cloudApply(data) {
+    if (!isPlainObj(data)) return null;
+    // Always merge with the current local state first: progress made
+    // while a sync was in flight can never be rolled back by applying.
+    var before = cloudCollect();
+    var merged = hagoraMergeProgress(before, cloudRestore(data));
+    if (cloudHash(merged) !== cloudHash(before)) {
+      try { storeSet("hagora-precloud-backup", JSON.stringify({ at: Date.now(), data: before })); } catch (e) {}
+    }
+    Object.keys(stats).forEach(function (k) { delete stats[k]; });
+    Object.assign(stats, sanitizeStatsData(merged.stats));
+    saveStats();
+    best = Math.max(clampInt(best, 0, 10000000, 0), merged.best);
+    storeSet("suika-best", String(best));
+    if (merged.dailyBest) storeSet("suika-daily-best", JSON.stringify(merged.dailyBest));
+    else storeRemove("suika-daily-best");
+    storeSet("suika-history", JSON.stringify(merged.history));
+    setToolBank(merged.toolbank);
+    if (merged.run) storeSet("suika-run", JSON.stringify(merged.run));
+    else storeRemove("suika-run");
+    // Settings sync too (newer timestamp wins in the merge), including
+    // language; the daily/end overlay is re-rendered, not reset.
+    var langChanged = merged.settings.lang !== LANG;
+    settings = sanitizeSettingsData(merged.settings);
+    settingsUpdatedAt = merged.settingsUpdatedAt;
+    storeSet("suika-settings", JSON.stringify(settings));
+    storeSet("hagora-settings-updated-at", String(settingsUpdatedAt));
+    soundOn = settings.sfx;
+    if (!playing || over) {
+      applyTheme(merged.theme, { ts: merged.themeUpdatedAt });
+      cloudPendingTheme = null;
+    } else if (merged.theme !== currentTheme) {
+      cloudPendingTheme = { id: merged.theme, ts: merged.themeUpdatedAt };
+    }
+    try {
+      refreshSettingsUI(); refreshStartScreen(); renderThemes();
+      renderAlbum(); renderMissions(); refreshDailyScreen();
+      lastBarKey = ""; updateBar();
+    } catch (e) {}
+    if (langChanged) { LANG = settings.lang; applyLanguage(); }
+    // A mission completed by the other device is rewarded here too
+    // (claimed missions are unioned, so this cannot double-pay).
+    checkMissions();
+    return merged;
+  }
+  function cloudSetStatus(key, arg) {
+    cloudStatusKey = key; cloudStatusArg = arg || null;
+    refreshCloudUI();
+  }
+  function cloudStatusText() {
+    if (cloudStatusKey) {
+      var v = t(cloudStatusKey);
+      return typeof v === "function" ? v(cloudStatusArg) : v;
+    }
+    if (cloudUser && cloudLastSyncAt) {
+      return t("cloudLastSync")(new Date(cloudLastSyncAt).toLocaleString(LANG === "en" ? "en-US" : "ar-EG-u-nu-latn"));
+    }
+    return "";
+  }
+  function refreshCloudUI() {
+    var card = document.getElementById("cloud-card");
+    var section = document.getElementById("cloud-settings");
+    if (!card || !section) return;
+    if (!cloudEnabled()) { card.hidden = true; section.hidden = true; return; }
+    card.hidden = false; section.hidden = false;
+    // Start screen: guests get the sign-in card; signed-in players get
+    // only a small name/photo chip (full card + status stay in Settings).
+    card.classList.toggle("cloud-chip", !!cloudUser);
+    ["cloud-title-start", "cloud-benefit-start", "cloud-status-start"]
+      .forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.hidden = !!cloudUser;
+      });
+    ["start", "settings"].forEach(function (where) {
+      setText("cloud-title-" + where, t("cloudTitle"));
+      setText("cloud-benefit-" + where, t("cloudBenefit"));
+      setText("cloud-signin-label-" + where, t("cloudSignIn"));
+      setText("cloud-status-" + where, cloudStatusText());
+      var signin = document.getElementById("cloud-signin-" + where);
+      var userRow = document.getElementById("cloud-user-" + where);
+      if (signin) signin.hidden = !!cloudUser;
+      if (userRow) userRow.hidden = !cloudUser;
+      if (cloudUser) {
+        setText("cloud-name-" + where, cloudUser.displayName || cloudUser.email || t("cloudSignedIn"));
+        var photo = document.getElementById("cloud-photo-" + where);
+        if (photo) {
+          if (cloudUser.photoURL) { photo.src = cloudUser.photoURL; photo.hidden = false; }
+          else { photo.removeAttribute("src"); photo.hidden = true; }
+        }
+      }
+    });
+    setText("cloud-signout", t("cloudSignOut"));
+    setText("cloud-delete", t("cloudDelete"));
+    var signout = document.getElementById("cloud-signout");
+    var del = document.getElementById("cloud-delete");
+    if (signout) signout.hidden = !cloudUser;
+    if (del) del.hidden = !cloudUser;
+  }
+  var cloudSdkPromise = null;
+  function cloudLoadSdk() {
+    if (!cloudConfigured()) return Promise.reject(new Error("cloud-not-configured"));
+    if (window.firebase && window.firebase.auth && window.firebase.firestore) return Promise.resolve(window.firebase);
+    if (cloudSdkPromise) return cloudSdkPromise;
+    var base = "https://www.gstatic.com/firebasejs/10.12.2/";
+    var files = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js"];
+    cloudSdkPromise = files.reduce(function (chain, file) {
+      return chain.then(function () {
+        return new Promise(function (resolve, reject) {
+          var s = document.createElement("script");
+          s.src = base + file; s.async = true;
+          s.onload = resolve; s.onerror = function () { reject(new Error("cloud-sdk-load")); };
+          document.head.appendChild(s);
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      if (!window.firebase.apps.length) window.firebase.initializeApp(window.HAGORA_FIREBASE_CONFIG);
+      return window.firebase;
+    }).catch(function (err) { cloudSdkPromise = null; throw err; });
+    return cloudSdkPromise;
+  }
+  function cloudEnsureFirebase() {
+    return cloudLoadSdk().then(function (firebase) {
+      if (!cloudAuth) {
+        cloudAuth = firebase.auth();
+        cloudDb = firebase.firestore();
+        cloudAuth.onAuthStateChanged(function (user) {
+          cloudUser = user || null;
+          if (!user) {
+            cloudStopListener();
+            cloudMergedForUid = "";
+            cloudKnownRev = -1;
+            cloudLastHash = "";
+            storeRemove("hagora-cloud-signed-in");
+            refreshCloudUI();
+            return;
+          }
+          storeSet("hagora-cloud-signed-in", "1");
+          storeRemove("hagora-cloud-pending-signin");
+          if (cloudExplicitSignIn && storeGet("hagora-cloud-deleted-uid") === user.uid) {
+            storeRemove("hagora-cloud-deleted-uid");
+          }
+          cloudExplicitSignIn = false;
+          refreshCloudUI();
+          if (cloudSyncSuppressed()) {
+            cloudSetStatus("cloudReauth");
+            return;
+          }
+          if (cloudMergedForUid !== user.uid) {
+            cloudMergedForUid = user.uid;
+            cloudInitialSync();
+          }
+        });
+        if (cloudAuth.getRedirectResult && storeGet("hagora-cloud-pending-signin") === "1") {
+          cloudAuth.getRedirectResult().then(function () {
+            storeRemove("hagora-cloud-pending-signin");
+          }).catch(function (err) {
+            storeRemove("hagora-cloud-pending-signin");
+            cloudWarn("redirect-result", err);
+            cloudSetStatus("cloudSignInError");
+          });
+        }
+      }
+      return firebase;
+    });
+  }
+  function cloudDocRef() {
+    return cloudDb.collection("players").doc(cloudUser.uid);
+  }
+  function cloudMarkDirty(dirty) {
+    if (dirty) storeSet("hagora-cloud-dirty", "1");
+    else storeRemove("hagora-cloud-dirty");
+  }
+  function cloudStopListener() {
+    if (cloudUnsubscribe) {
+      try { cloudUnsubscribe(); } catch (e) {}
+      cloudUnsubscribe = null;
+    }
+  }
+  function cloudStartListener() {
+    if (!cloudUser || !cloudDb || cloudUnsubscribe || cloudSyncSuppressed()) return;
+    var uid = cloudUser.uid;
+    cloudUnsubscribe = cloudDocRef().onSnapshot(function (snap) {
+      if (!cloudUser || cloudUser.uid !== uid || cloudSyncSuppressed()) return;
+      if (!snap || !snap.exists) return;
+      var data = snap.data();
+      var rev = clampInt(cloudRestore(data).rev, 0, 1000000000, 0);
+      if (rev <= cloudKnownRev) return; // our own write / already applied
+      cloudKnownRev = rev;
+      var merged = cloudApply(data);
+      if (!merged) return;
+      cloudLastHash = cloudHash(merged);
+      cloudLastSyncAt = Date.now();
+      storeSet("hagora-cloud-last-sync", String(cloudLastSyncAt));
+      cloudSetStatus("cloudSynced",
+        new Date(cloudLastSyncAt).toLocaleTimeString(LANG === "en" ? "en-US" : "ar-EG-u-nu-latn"));
+      // Local-only progress merged in above still needs pushing.
+      if (cloudHash(merged) !== cloudHash(cloudRestore(data))) cloudScheduleSync();
+    }, function (err) {
+      cloudWarn("listener", err);
+      if (cloudUser) {
+        cloudSetStatus(typeof navigator !== "undefined" && navigator.onLine === false
+          ? "cloudOffline" : "cloudError");
+      }
+    });
+  }
   // Every write is a transaction: read the current cloud doc, merge,
   // write back with rev+1. A stale device can never overwrite newer
   // progress from another device, however long it was offline.
@@ -25,7 +244,8 @@
       return tx.get(ref).then(function (snap) {
         var cloudData = snap && snap.exists ? snap.data() : null;
         var merged = hagoraMergeProgress(localData, cloudData || {});
-        merged.rev = (cloudData ? clampInt(cloudData.rev, 0, 1000000000, 0) : 0) + 1;
+        merged.rev = clampInt(cloudRestore(cloudData || {}).rev,
+          0, 1000000000, 0) + 1;
         merged.updatedAt = Date.now();
         tx.set(ref, cloudSanitize(merged));
         return merged;
