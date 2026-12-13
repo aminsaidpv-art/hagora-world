@@ -659,7 +659,7 @@ if (typeof module !== "undefined" && module.exports) {
     var set = (typeof currentSet === "function") ? currentSet() : null;
     var icons = FRUITS.map(function (f, i) {
       var nm = set ? set[i].name : f.name;
-      if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm]) return '<img class="evo-sprite" src="' + ANIMAL_SPRITES[nm].base + '" alt="">';
+      if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm]) return '<img class="evo-sprite" src="' + ANIMAL_SPRITES[nm].base + '" alt="" style="--s:' + spriteBoost(nm) + ';--g:' + (0.62 + i * 0.038).toFixed(3) + '">';
       return set ? set[i].emoji : f.icon;
     });
     var el = document.getElementById("evolution");
@@ -668,7 +668,7 @@ if (typeof module !== "undefined" && module.exports) {
       return '<span class="' + cls + '">' + icon + "</span>" +
         (i < icons.length - 1 ? '<span class="arrow">›</span>' : "");
     }).join("");
-    document.getElementById("pause-evolution").textContent = FRUITS.map(function (f, i) { return set ? set[i].emoji : f.icon; }).join(LANG === "en" ? " → " : " ← ");
+    document.getElementById("pause-evolution").innerHTML = chainSprites(FRUITS.map(function (f, i) { return set ? set[i].name : f.name; }));
   }
 
   // ---- cartoon sounds, one pitch per fruit colour ---------------------
@@ -682,6 +682,8 @@ if (typeof module !== "undefined" && module.exports) {
   if (savedSettings && typeof savedSettings === "object") Object.assign(settings, savedSettings);
   settings.sfx = !!settings.sfx; settings.music = !!settings.music;
   settings.tilt = !!settings.tilt; settings.vibrate = !!settings.vibrate;
+  var _qlang = new URLSearchParams(location.search).get("lang");
+  if (_qlang === "en" || _qlang === "ar") settings.lang = _qlang;
   settings.lang = settings.lang === "en" ? "en" : "ar"; LANG = settings.lang;
   settings.sfxVol = isFinite(settings.sfxVol) ? Math.max(0, Math.min(1, settings.sfxVol)) : 0.9;
   settings.musicVol = isFinite(settings.musicVol) ? Math.max(0, Math.min(1, settings.musicVol)) : 0.45;
@@ -799,7 +801,11 @@ if (typeof module !== "undefined" && module.exports) {
   // sea: water plop (junggle, Freesound, CC BY-NC)
   // desert: bottle plopp (Moehre1992, Wikimedia Commons)
   // night: wind chimes (Wikimedia Commons, public domain)
-  var SFX_URLS = { garden: "assets/sfx/garden.mp3", sea: "assets/sfx/sea.mp3", desert: "assets/sfx/desert.mp3", night: "assets/sfx/night.mp3" };
+  // snow: sleigh bells hit (Selector, Freesound, CC0)
+  // candy: hard candy crunch (clif_creates, Freesound, CC0)
+  // farm: chicken clucking (MBPL, Freesound, CC0)
+  // jungle: monkey calls (Archeos, Freesound, CC0)
+  var SFX_URLS = { garden: "assets/sfx/garden.mp3", sea: "assets/sfx/sea.mp3", desert: "assets/sfx/desert.mp3", night: "assets/sfx/night.mp3", snow: "assets/sfx/snow.mp3", candy: "assets/sfx/candy.mp3", farm: "assets/sfx/farm.mp3", jungle: "assets/sfx/jungle.mp3" };
   var sfxBuffers = {}, sfxPending = {};
   function decodeStageSample(key, done) {
     if (sfxBuffers[key]) { if (done) done(sfxBuffers[key]); return; }
@@ -938,7 +944,7 @@ if (typeof module !== "undefined" && module.exports) {
     lastBarKey = barKey;
     scoreEl.textContent = fmtNum(score);
     bestEl.textContent = fmtNum(best);
-    if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[setItem(next).name]) nextEl.innerHTML = '<img class="next-sprite" src="' + ANIMAL_SPRITES[setItem(next).name].base + '" alt="">';
+    if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[setItem(next).name]) nextEl.innerHTML = '<img class="next-sprite" src="' + ANIMAL_SPRITES[setItem(next).name].base + '" alt="" style="--s:' + spriteBoost(setItem(next).name) + '">';
   else nextEl.textContent = setItem(next).emoji;
   }
 

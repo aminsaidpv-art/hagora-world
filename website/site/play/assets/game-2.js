@@ -1,3 +1,15 @@
+var SPRITE_BOOST = {"سلطعون": 1.16, "جمبري": 1.18, "سمكة": 1.027, "أخطبوط": 1.0, "سمكة منتفخة": 1.028, "حبار": 1.046, "سلحفاة": 1.098, "قرش": 1.145, "دولفين": 1.103, "حوت": 1.08, "عقرب": 1.038, "سحلية": 1.02, "ثعبان": 1.031, "جمل": 1.135, "رائد فضاء": 1.18, "صدفة": 1.18, "صبار صغير": 1.046, "نخلة": 1.085, "واحة": 1.003, "شمس": 1.007, "الشمس": 1.007, "نجمة صغيرة": 1.02, "صاروخ": 1.043, "طبق طائر": 1.18, "كوكب الأرض": 1.025, "زحل": 1.18, "مجرة": 1.09, "ندفة تلج": 1.053, "بطريق": 1.106, "فقمة": 1.053, "بومة": 1.081, "رنة": 1.18, "جبل تلج": 1.135, "رجل التلج": 1.084, "بونبوني": 1.18, "مصاصة": 1.18, "كب كيك": 1.116, "بان كيك": 1.067, "آيس كريم": 1.18, "كوكيز": 1.01, "شوكولاتة": 1.165, "تورتة": 1.013, "كريم كراميل": 1.18, "كيكة فراولة": 1.007, "تاج الحلويات": 1.107, "بيضة": 1.112, "كتكوت": 1.155, "بطة": 1.135, "أرنب": 1.18, "خروف": 1.038, "ماعز": 1.09, "بقرة": 1.073, "حصان": 1.18, "جرار": 1.035, "عباد الشمس": 1.103, "دودة": 1.18, "فراشة": 1.081, "ضفدع": 1.053, "قرد": 1.106, "ببغاء": 1.18, "حمار وحشي": 1.18, "زرافة": 1.18, "فرس النهر": 1.155, "نمر": 1.135, "فيل": 1.065, "أسد": 1.075, "زلاجة بابا نويل": 1.135, "بابا نويل": 1.18, "بيت إسكيمو": 1.18, "تمرة": 1.18, "هرم": 1.103, "كوكب صغير": 1.003, "كرز": 1.035, "فراولة": 1.107, "عنب": 1.09, "يوسفي": 1.0, "كاكا": 1.003, "تفاح": 1.013, "كمثرى": 1.121, "خوخ": 1.038, "أناناس": 1.18, "شمام": 1.069, "بطيخ": 1.027, "هلال": 1.057, "قمر كامل": 1.035, "حمار": 1.135, "خيمة": 1.075, "دب قطبي": 1.16};
+function spriteBoost(nm) { return (typeof SPRITE_BOOST !== "undefined" && SPRITE_BOOST[nm]) || 1; }
+function chainSprites(names) {
+  var arrow = (typeof LANG !== "undefined" && LANG === "en") ? "\u2192" : "\u2190";
+  return names.map(function (nm, i) {
+    var g = (0.62 + i * 0.038).toFixed(3);
+    if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm])
+      return '<img class="chain-sprite" src="' + ANIMAL_SPRITES[nm].base +
+        '" alt="" style="--s:' + spriteBoost(nm) + ';--g:' + g + '">';
+    return nm;
+  }).join(arrow);
+}
   var spriteImgs = {};
   function spriteImg(name, v) {
     if (!spriteImgs[name]) spriteImgs[name] = {};
@@ -614,7 +626,7 @@
   function refreshStartScreen() {
     var icons = FRUITS.map(function (f, i) { return setItem(i).emoji; });
     document.getElementById("start-title").textContent = icons[10] + " " + t("title") + (TRIAL_ALL_UNLOCKED ? " " + t("trial") : "");
-    document.getElementById("start-chain").textContent = icons.join(LANG === "en" ? " → " : " ← ");
+    document.getElementById("start-chain").innerHTML = chainSprites(FRUITS.map(function (f, i) { return setItem(i).name; }));
     document.getElementById("start-sub").textContent =
       t("startSub")(shapeName(setItem(10).name), icons[10]);
     document.getElementById("album-btn").textContent = t("albumTitle");
@@ -841,7 +853,7 @@
       var locked = c === 0 && i > 4 && reachedBefore < i;
       var emoji = set ? set[i].emoji : FRUIT_EMOJI[i];
       var nm = set ? set[i].name : f.name;
-      if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm]) emoji = '<img class="a-sprite" src="' + ANIMAL_SPRITES[nm].base + '" alt="">';
+      if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm]) emoji = '<img class="a-sprite" src="' + ANIMAL_SPRITES[nm].base + '" alt="" style="--s:' + spriteBoost(nm) + '">';
       var name = shapeName(set ? set[i].name : f.name);
       return '<div class="album-item' + (locked ? " locked" : "") + '">' +
         '<div class="a-emoji">' + (locked ? "❓" : emoji) + "</div>" +
@@ -1114,7 +1126,8 @@
   function applyLanguage() {
     document.documentElement.lang = LANG;
     document.documentElement.dir = LANG === "en" ? "ltr" : "rtl";
-    document.title = t("title");
+    document.title = LANG === "en" ? "Play Hagora World — Free Merge Game for Kids"
+      : "العب عالم هجورة — لعبة دمج مجانية للأطفال";
     setText("score-label", t("score")); setText("best-label", t("best"));
     setText("next-label", t("next"));
     document.getElementById("pause-btn").title = t("pause");
