@@ -109,24 +109,33 @@
   var startScreen = document.getElementById("start-screen");
   var settingsScreen = document.getElementById("settings-screen");
   var confirmScreen = document.getElementById("confirm-screen");
+  function spriteTag(name, size) {
+    if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[name])
+      return '<img src="' + ANIMAL_SPRITES[name].base + '" alt="" style="width:' + size + 'px;height:' + size + 'px">';
+    return "";
+  }
   function refreshStartScreen() {
     var icons = FRUITS.map(function (f, i) { return setItem(i).emoji; });
     document.getElementById("start-title").textContent = icons[10] + " " + t("title") + (TRIAL_ALL_UNLOCKED ? " " + t("trial") : "");
+    document.getElementById("evolution-label").textContent = t("evolution");
+    document.getElementById("start-stage-chip").textContent = t("evolutionStage")(STAGE_ICONS[currentTheme], stageName(currentTheme));
     document.getElementById("start-chain").innerHTML = chainSprites(FRUITS.map(function (f, i) { return setItem(i).name; }));
     document.getElementById("start-sub").textContent =
       t("startSub")(shapeName(setItem(10).name), icons[10]);
     document.getElementById("album-btn").textContent = t("albumTitle");
+    document.getElementById("feedback-open").textContent = t("feedbackTile");
     document.getElementById("start-best").textContent =
       best > 0 ? t("bestScore")(best) : "";
     document.getElementById("start-stats").innerHTML =
-      t("biggestMade")(stats.watermelons) +
-      " &nbsp;•&nbsp; " + t("bestCombo")(Math.max(stats.bestCombo, 1)) +
-      "<br>" + t("gamesPlayed")(stats.games);
+      '<div class="mini-stats">' +
+      '<div class="mini-stat"><b>' + t("timesShort")(stats.watermelons) + '</b><span>' + t("biggestShort") + "</span></div>" +
+      '<div class="mini-stat"><b>×' + fmtNum(Math.max(stats.bestCombo, 1)) + '</b><span>' + t("comboShort") + "</span></div>" +
+      '<div class="mini-stat"><b>' + fmtNum(stats.games) + '</b><span>' + t("gamesShort") + "</span></div></div>";
     var history = loadHistory();
     document.getElementById("start-history").innerHTML = history.length
-      ? t("lastRuns") + history.map(function (h) {
-          var hs = THEME_SETS[h.theme || ""]; return (hs ? hs[h.maxLevel].emoji : FRUITS[h.maxLevel].icon) + " " + t("points")(h.score);
-        }).join(" &nbsp;•&nbsp; ")
+      ? '<div class="history-chips"><span>' + t("lastRuns").replace("<br>", "") + "</span>" + history.map(function (h) {
+          var hs = THEME_SETS[h.theme || ""]; return '<span class="history-chip">' + (hs ? hs[h.maxLevel].emoji : FRUITS[h.maxLevel].icon) + " " + t("points")(h.score) + "</span>";
+        }).join("") + "</div>"
       : "";
     document.getElementById("daily-btn").textContent = t("daily");
     var run = loadRun();
@@ -380,9 +389,11 @@
     return set ? set[level] : { name: FRUITS[level].name, emoji: FRUITS[level].icon };
   }
   var selectedTheme = null;
+  var STAGE_COLORS = ["#b2f2bb", "#a5d8ff", "#ffe8cc", "#3b3b63", "#e7f5ff", "#ffd6e7", "#e9fac8", "#c3fae8"];
   function renderThemes() {
     if (selectedTheme === null) selectedTheme = currentTheme;
     var current = selectedTheme;
+    document.getElementById("themes-sub").textContent = t("stagesSub");
     document.getElementById("themes-list").innerHTML = THEMES.map(function (th, idx) {
       var un = stageUnlocked(idx);
       var goal = stageItem(th.id, 10);
@@ -392,11 +403,18 @@
         ? t("lockedStatus")(prevGoal.emoji, shapeName(prevGoal.name))
         : (reached >= 10 ? t("completedGoal")(goal.emoji, shapeName(goal.name))
                          : t("goalStatus")(goal.emoji, shapeName(goal.name), reached > 0 ? stageItem(th.id, reached).emoji : ""));
+      var art = spriteTag(goal.name, 54);
+      var state = !un ? '<span class="stage-state">🔒</span>'
+        : current === th.id ? '<span class="stage-state sel">' + t("selected") + "</span>"
+        : reached >= 10 ? '<span class="stage-state done">✓</span>' : "";
       return '<button type="button" class="theme-btn' + (current === th.id ? " active" : "") + (un ? "" : " locked") +
-        '" data-theme="' + th.id + '"><span class="t-main">' + t("stage")(idx + 1, stageName(th.id), STAGE_ICONS[th.id]) +
-        '<span class="t-status">' + status + "</span></span>" +
-        '<span class="t-cond">' + (un ? (current === th.id ? t("selected") : t("choose")) : "🔒") + "</span></button>";
+        '" data-theme="' + th.id + '" style="background:' + STAGE_COLORS[idx] + (idx === 3 ? ";color:#e7e7ff" : "") + '">' +
+        '<span class="stage-num">' + fmtNum(idx + 1) + "</span>" + state +
+        (art ? '<img class="stage-art" src="' + ANIMAL_SPRITES[goal.name].base + '" alt="">' : '<span class="stage-art">' + goal.emoji + "</span>") +
+        '<span class="stage-name">' + STAGE_ICONS[th.id] + " " + stageName(th.id) + "</span>" +
+        '<span class="t-status">' + status + "</span></button>";
     }).join("");
+    document.getElementById("start-stage").textContent = t("startStageNamed")(stageName(current));
     document.querySelectorAll(".theme-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var idx = THEMES.findIndex(function (x) { return x.id === btn.dataset.theme; });
@@ -609,6 +627,64 @@
       dailyBest && dailyBest.date === todayStr
         ? t("dailyBestToday")(dailyBest.score) : t("dailyNotPlayed");
   }
+
+  /* Feedback: set Amin's Web3Forms access key here when provided.
+     Empty = form is ready but sending is unavailable; text is preserved. */
+  var WEB3FORMS_ACCESS_KEY = "";
+  var feedbackType = "idea";
+  function refreshFeedbackText() {
+    setText("feedback-title", t("feedbackTitle"));
+    setText("feedback-intro", t("feedbackIntro"));
+    setText("feedback-type-idea", t("feedbackIdea"));
+    setText("feedback-type-bug", t("feedbackBug"));
+    setText("feedback-type-other", t("feedbackOther"));
+    document.getElementById("feedback-message").placeholder = t("feedbackPlaceholder");
+    document.getElementById("feedback-email").placeholder = t("feedbackEmailPlaceholder");
+    setText("feedback-privacy", t("feedbackPrivacy"));
+    setText("feedback-send", t("feedbackSend"));
+    setText("close-feedback", t("back"));
+  }
+  document.getElementById("feedback-open").addEventListener("click", function () {
+    refreshFeedbackText();
+    document.getElementById("feedback-screen").classList.remove("hidden");
+  });
+  document.getElementById("close-feedback").addEventListener("click", function () {
+    document.getElementById("feedback-screen").classList.add("hidden");
+  });
+  document.querySelectorAll(".feedback-type").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      feedbackType = btn.dataset.feedbackType;
+      document.querySelectorAll(".feedback-type").forEach(function (b) { b.classList.toggle("active", b === btn); });
+    });
+  });
+  document.getElementById("feedback-send").addEventListener("click", function () {
+    var msgEl = document.getElementById("feedback-message");
+    var emailEl = document.getElementById("feedback-email");
+    var statusEl = document.getElementById("feedback-status");
+    var message = msgEl.value.trim();
+    if (!message) { statusEl.textContent = t("feedbackEmpty"); return; }
+    try { localStorage.setItem("hagora-feedback-draft", JSON.stringify({ type: feedbackType, message: message, email: emailEl.value.trim() })); } catch (e) {}
+    if (!WEB3FORMS_ACCESS_KEY) { statusEl.textContent = t("feedbackUnavailable"); return; }
+    statusEl.textContent = t("feedbackSending");
+    fetch("https://api.web3forms.com/submit", {
+      method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ access_key: WEB3FORMS_ACCESS_KEY, subject: "Hagora World feedback (" + feedbackType + ")",
+        message: message, email: emailEl.value.trim(), feedback_type: feedbackType,
+        language: LANG, stage: currentTheme, version: "6.1", platform: navigator.userAgent })
+    }).then(function (r) { return r.json(); }).then(function (data) {
+      if (data && data.success) {
+        statusEl.textContent = t("feedbackSent"); msgEl.value = ""; emailEl.value = "";
+        try { localStorage.removeItem("hagora-feedback-draft"); } catch (e) {}
+      } else statusEl.textContent = t("feedbackError");
+    }).catch(function () { statusEl.textContent = t("feedbackError"); });
+  });
+  try {
+    var draft = JSON.parse(localStorage.getItem("hagora-feedback-draft") || "null");
+    if (draft) {
+      document.getElementById("feedback-message").value = draft.message || "";
+      document.getElementById("feedback-email").value = draft.email || "";
+    }
+  } catch (e) {}
   function applyLanguage() {
     document.documentElement.lang = LANG;
     document.documentElement.dir = LANG === "en" ? "ltr" : "rtl";
@@ -658,6 +734,7 @@
     if (tiltStatusKey) tiltStatus.textContent = t(tiltStatusKey);
     updateScoreLabel();
     refreshStartScreen();
+    refreshFeedbackText();
     renderThemes();
     renderAlbum();
     renderMissions();

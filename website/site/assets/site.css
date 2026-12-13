@@ -69,6 +69,13 @@ h2{font-size:clamp(1.6rem,4.5vw,2.2rem);font-weight:900;text-align:center;margin
 .feedback-panel{background:var(--card);border:3px solid #a5d8ff;border-radius:24px;padding:26px 22px;text-align:center;box-shadow:0 6px 18px rgba(90,58,20,.10)}
 .feedback-panel p{font-weight:700;max-width:640px;margin:0 auto 14px}
 .feedback-panel .note{color:var(--muted);font-size:.9rem;margin:12px auto 0}
+.feedback-form{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px;text-align:start}
+.feedback-types{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.feedback-type{border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:900;background:#e7f5ff;color:#1864ab;cursor:pointer}
+.feedback-type.active{background:#1864ab;color:#fff}
+.feedback-form textarea,.feedback-form input{width:100%;box-sizing:border-box;border:2px solid #d8c7ae;border-radius:16px;padding:12px 14px;font:inherit;background:#fff;color:#4a3208}
+.feedback-form textarea{min-height:120px;resize:vertical}
+.feedback-status{min-height:24px;text-align:center;font-weight:800;color:var(--muted)}
 footer{margin-top:44px;background:#4a3208;color:#ffe8cc;padding:28px 0;text-align:center}
 footer a{color:#ffd43b;font-weight:800}
 footer nav{display:flex;gap:8px 18px;flex-wrap:wrap;justify-content:center;margin:10px 0}

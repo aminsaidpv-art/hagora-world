@@ -37,7 +37,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=027804e0">
+<link rel="stylesheet" href="assets/game.css?v=51cb98f5">
 </head>
 <body>
   <div class="bar hidden" id="hud">
@@ -77,7 +77,7 @@
     <div id="start-screen" class="screen">
       <img id="start-planet" src="assets/planet.webp" alt="">
       <div class="screen-title" id="start-title">عالم هجورة</div>
-      <div class="chain-line" id="start-chain">🍒 ← 🍓 ← 🍇 ← 🍊 ← 🍎 ← 🍐 ← 🍑 ← 🍍 ← 🍈 ← 🍉</div>
+      <div class="evolution-card"><div class="evolution-head"><span id="evolution-label">سلسلة التطور</span><span class="stage-chip" id="start-stage-chip"></span></div><div class="chain-line" id="start-chain"></div></div>
       <p class="screen-text" id="start-sub">أسقط العناصر وادمج المتشابه منها حتى تصل إلى البطيخ 🍉، وأمِل الهاتف لدفعها دفعة بسيطة!</p>
       <button id="continue-btn" class="big-btn hidden" type="button">⏩ تابع الجولة</button>
       <button id="play" class="big-btn" type="button">▶ العب</button>
@@ -87,6 +87,7 @@
         <button id="album-btn" class="ghost-btn" type="button">📖 الألبوم</button>
         <button id="start-settings" class="ghost-btn" type="button">⚙️ الإعدادات</button>
       </div>
+      <button id="feedback-open" type="button">💬 ملاحظاتك — شاركنا رأيك في اللعبة</button>
       <button id="install-btn" class="ghost-btn" type="button" data-install-btn hidden
         style="background:linear-gradient(180deg,#ffa94d,#f76707);color:#fff;font-weight:900;padding:10px 22px">📲 ثبّت اللعبة</button>
       <p data-ios-help hidden style="max-width:320px;font-size:13px;font-weight:700;background:#fff3bf;border:2px solid #ffd43b;border-radius:14px;padding:8px 12px"></p>
@@ -97,7 +98,7 @@
       </div>
       <div style="display:flex;gap:14px;justify-content:center;font-size:12px;font-weight:800;white-space:nowrap">
         <a href="../" style="color:#1864ab">🏠 الموقع الرئيسي · Home</a>
-        <a href="https://github.com/aminsaidpv-art/hagora-world/issues" rel="noopener" style="color:#1864ab">💬 الملاحظات · Feedback</a>
+        <a href="../#feedback-sec" rel="noopener" style="color:#1864ab">💬 الملاحظات · Feedback</a>
       </div>
       <div class="credit">الموسيقى: "Monkeys Spinning Monkeys" — Kevin MacLeod (incompetech.com)<br>مرخصة بموجب CC BY 4.0</div>
     </div>
@@ -109,6 +110,7 @@
     </div>
     <div id="themes-screen" class="screen hidden">
       <div class="screen-title small" id="themes-title">🗺️ المراحل</div>
+      <div id="themes-sub"></div>
       <div id="themes-list"></div>
       <button id="start-stage" class="big-btn" type="button">▶ ابدأ اللعب</button>
       <button id="close-themes" class="ghost-btn" type="button">رجوع</button>
@@ -132,6 +134,23 @@
       <p class="screen-text" id="confirm-text">سيُحفظ تقدمك، ويمكنك متابعة هذه الجولة لاحقًا من شاشة البداية.</p>
       <button id="cancel-exit" class="big-btn" type="button">لا، تابع اللعب</button>
         <button id="confirm-exit" class="ghost-btn" type="button">نعم، اخرج</button>
+    </div>
+    <div id="feedback-screen" class="screen hidden">
+      <div class="screen-title small" id="feedback-title">💬 ملاحظاتك تهمنا</div>
+      <div class="feedback-card">
+        <div class="feedback-privacy" id="feedback-intro"></div>
+        <div class="feedback-types" role="group" aria-label="Feedback type">
+          <button type="button" class="feedback-type active" data-feedback-type="idea" id="feedback-type-idea"></button>
+          <button type="button" class="feedback-type" data-feedback-type="bug" id="feedback-type-bug"></button>
+          <button type="button" class="feedback-type" data-feedback-type="other" id="feedback-type-other"></button>
+        </div>
+        <textarea id="feedback-message" maxlength="2000"></textarea>
+        <input id="feedback-email" type="email" autocomplete="email" maxlength="160">
+        <div class="feedback-privacy" id="feedback-privacy"></div>
+        <button id="feedback-send" class="big-btn" type="button"></button>
+        <div class="feedback-status" id="feedback-status" role="status"></div>
+      </div>
+      <button id="close-feedback" class="ghost-btn" type="button">رجوع</button>
     </div>
     <div id="settings-screen" class="screen hidden">
       <div class="screen-title small" id="settings-title">⚙️ الإعدادات</div>
@@ -168,10 +187,10 @@
   <div id="evolution" class="hidden" title="سلسلة التطور"></div>
 
 <script>var MUSIC_CHUNKS = 21;</script>
-<script src="assets/game-0.js?v=8b6df932"></script>
+<script src="assets/game-0.js?v=710c0c53"></script>
 <script src="assets/game-1.js?v=3d2a3156"></script>
 <script src="assets/game-2.js?v=bce98306"></script>
-<script src="assets/game-3.js?v=c4600e58"></script>
+<script src="assets/game-3.js?v=bf9bc4cf"></script>
 <script src="../pwa.js" defer></script>
 
 </body>

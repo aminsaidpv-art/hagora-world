@@ -256,7 +256,7 @@
   .evo-sprite { transform: scale(calc(var(--g,1) * var(--s,1))); }
   .album-item .a-sprite { transform: scale(var(--s,1)); }
   .next-sprite { width: 30px; height: 30px; transform: scale(var(--s,1)); }
-  .chain-sprite { width: 19px; height: 19px; object-fit: contain; vertical-align: middle;
+  .chain-sprite { width: 25px; height: 25px; object-fit: contain; vertical-align: middle;
     transform: scale(calc(var(--g,1) * var(--s,1))); }
   #start-chain, #pause-evolution { white-space: nowrap; font-size: 11px; letter-spacing: 0; }
   @media (max-width: 400px) {
@@ -286,4 +286,54 @@
     .album-item .a-count { font-size: 10.5px; }
     #close-album { font-size: 18px; padding: 7px 40px; }
   }
+
+  /* --- v6.1 start / stages / feedback --- */
+  #start-screen{justify-content:flex-start;gap:9px;padding:14px 16px 10px;overflow-y:auto}
+  #start-planet{width:92px;height:92px;flex:none}
+  #start-screen .screen-title{font-size:31px;line-height:1.15;margin:0}
+  #start-screen .screen-text{font-size:13.5px;line-height:1.55;max-width:340px}
+  .evolution-card{width:100%;max-width:348px;background:rgba(255,255,255,.78);border:1.5px solid rgba(122,74,0,.13);border-radius:20px;padding:9px 12px 10px;box-shadow:0 5px 16px rgba(91,58,30,.10)}
+  .evolution-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;font-size:12.5px;font-weight:900;color:#8a5a2b}
+  .stage-chip{background:#e7f5ff;color:#1864ab;border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}
+  #start-chain{display:flex;align-items:flex-end;justify-content:center;gap:1px;direction:ltr;white-space:nowrap}
+  #start-chain img{object-fit:contain;flex:none}
+  #start-screen .big-btn{width:100%;max-width:348px;padding:11px 18px;font-size:21px;flex:none}
+  .menu-grid{max-width:348px;gap:9px}
+  .menu-grid .ghost-btn{background:rgba(255,255,255,.82);color:#5b3a1e;border:1.5px solid rgba(122,74,0,.12);border-radius:18px;padding:12px 5px;font-size:15px;box-shadow:0 4px 12px rgba(91,58,30,.09);min-height:52px}
+  #feedback-open{width:100%;max-width:348px;background:linear-gradient(180deg,#e7f5ff,#d0ebff);color:#1864ab;border:1.5px dashed #74c0fc;border-radius:18px;padding:11px 14px;font-size:15px;font-weight:900;flex:none}
+  .stats-card{max-width:348px;background:rgba(255,255,255,.78);border-radius:20px;padding:11px 14px;gap:7px;box-shadow:0 5px 16px rgba(91,58,30,.10)}
+  .stats-card .screen-best{font-size:20px;color:#5b3a1e}
+  .mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .mini-stat{background:rgba(255,243,214,.8);border-radius:14px;padding:7px 3px}
+  .mini-stat b{display:block;font-size:16px;color:#5b3a1e}
+  .mini-stat span{font-size:11px;color:#8a6a45;font-weight:800;line-height:1.3;display:block}
+  .history-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;font-size:12.5px;font-weight:800;color:#8a6a45}
+  .history-chip{background:rgba(138,90,43,.10);border-radius:999px;padding:4px 10px;color:#5b3a1e}
+  #themes-screen{justify-content:flex-start;gap:8px;padding:12px 14px 10px;overflow:hidden}
+  #themes-screen .screen-title.small{font-size:27px}
+  #themes-sub{font-size:12.5px;color:#8a6a45;font-weight:800;line-height:1.5;max-width:348px}
+  #themes-list{max-width:348px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .theme-btn{position:relative;min-height:118px;border-radius:22px;padding:9px 8px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 5px 0 rgba(91,58,30,.16),0 8px 16px rgba(91,58,30,.10);border:3px solid transparent;color:#5b3a1e;white-space:normal}
+  .theme-btn.active{border-color:#e8590c;outline:none;box-shadow:0 0 0 2px #fff,0 0 0 5px #e8590c,0 8px 18px rgba(91,58,30,.16)}
+  .theme-btn.locked{opacity:.72}
+  .theme-btn.locked .stage-art{filter:grayscale(1);opacity:.55}
+  .stage-num{color:#5b3a1e;position:absolute;top:7px;inset-inline-start:8px;width:25px;height:25px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900}
+  .stage-state{position:absolute;top:7px;inset-inline-end:8px;min-width:25px;height:25px;padding:0 6px;border-radius:999px;background:rgba(91,58,30,.55);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900}
+  .stage-state.done{background:#2b8a3e}.stage-state.sel{background:#e8590c}
+  .stage-art{width:54px;height:54px;object-fit:contain;line-height:1;font-size:44px}
+  .stage-name{font-size:17px;font-weight:900;line-height:1.2}
+  .theme-btn .t-status{font-size:11px;line-height:1.35;color:inherit;opacity:.78;white-space:normal;overflow:visible;text-overflow:clip}
+  #start-stage{width:100%;max-width:348px;font-size:20px;padding:11px 18px}
+  #close-themes{background:transparent;box-shadow:none;font-size:15px;padding:4px 20px}
+  #feedback-screen{justify-content:flex-start;gap:10px;padding:16px;overflow-y:auto;background:linear-gradient(180deg,#fff3d6,#ffe0ae)}
+  .feedback-card{width:100%;max-width:348px;background:rgba(255,255,255,.82);border-radius:22px;padding:16px;box-shadow:0 6px 18px rgba(91,58,30,.12);display:flex;flex-direction:column;gap:11px;text-align:start}
+  .feedback-types{display:flex;gap:7px;flex-wrap:wrap}
+  .feedback-type{background:rgba(138,90,43,.12);color:#8a5a2b;border-radius:999px;padding:8px 13px;font-size:14px;font-weight:900}
+  .feedback-type.active{background:#1864ab;color:#fff}
+  .feedback-card textarea,.feedback-card input{width:100%;border:2px solid rgba(138,90,43,.22);border-radius:14px;padding:11px 12px;font:inherit;font-size:15px;color:#5b3a1e;background:#fff;resize:vertical;user-select:text}
+  .feedback-card textarea{min-height:104px}
+  .feedback-privacy,.feedback-status{font-size:12px;line-height:1.6;color:#8a6a45;font-weight:700}
+  .feedback-status{min-height:19px;text-align:center}
+  #feedback-send{width:100%;font-size:19px;padding:11px 18px}
+  @media(max-height:760px){#start-planet{width:70px;height:70px}#start-screen{gap:7px;padding-top:9px}#start-screen .screen-title{font-size:27px}.evolution-card{padding:7px 10px}.menu-grid .ghost-btn{min-height:46px;padding:9px 4px}.stats-card{padding:8px 11px}.theme-btn{min-height:104px}.stage-art{width:44px;height:44px}}
   

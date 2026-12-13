@@ -130,9 +130,15 @@
 <section id="feedback-sec">
 <h2 data-i18n="feedbackH">ملاحظاتكم تهمنا</h2>
 <div class="feedback-panel">
-<p data-i18n="feedbackT">هل لديكم اقتراح لتحسين اللعبة، أو وجدتم مشكلة في اللعبة أو الموقع؟ أخبرونا عبر صفحة الملاحظات على GitHub، وسنقرأ كل ملاحظة تصلنا.</p>
-<a class="btn btn-play" href="https://github.com/aminsaidpv-art/hagora-world/issues" rel="noopener">💬 <span data-i18n="feedbackBtn">إرسال ملاحظة أو إبلاغ عن مشكلة</span></a>
-<p class="note" data-i18n="feedbackNote">ستحتاجون إلى حساب GitHub مجاني لإرسال الملاحظة.</p>
+<p data-i18n="feedbackT">هل لديكم اقتراح لتحسين اللعبة، أو وجدتم مشكلة في اللعبة أو الموقع؟ اكتبوا ملاحظتكم هنا، وسنقرأ كل ملاحظة تصلنا.</p>
+<form class="feedback-form" id="feedback-form">
+<div class="feedback-types"><button type="button" class="feedback-type active" data-fb-type="idea" data-i18n="fbIdea">💡 اقتراح</button><button type="button" class="feedback-type" data-fb-type="bug" data-i18n="fbBug">🐞 مشكلة</button><button type="button" class="feedback-type" data-fb-type="other" data-i18n="fbOther">💬 أخرى</button></div>
+<textarea id="fb-message" maxlength="2000"></textarea>
+<input id="fb-email" type="email" autocomplete="email" maxlength="160">
+<button class="btn btn-play" type="submit">💬 <span data-i18n="feedbackBtn">إرسال الملاحظة</span></button>
+<div class="feedback-status" id="fb-status" role="status"></div>
+</form>
+<p class="note" data-i18n="feedbackNote">لا نطلب اسمكم. إذا كتبتم بريدكم فسنستخدمه للرد على ملاحظتكم فقط.</p>
 </div>
 </section>
 </main>
@@ -145,7 +151,7 @@
 <a href="#gallery-sec" data-i18n="navGallery">الأشكال</a>
 <a href="#how-sec" data-i18n="navHow">طريقة اللعب</a>
 <a href="#download-sec" data-i18n="download">تنزيل للأندرويد</a>
-<a href="https://github.com/aminsaidpv-art/hagora-world/issues" rel="noopener" data-i18n="navFeedback">الملاحظات</a>
+<a href="#feedback-sec" data-i18n="navFeedback">الملاحظات</a>
 <a href="privacy" data-i18n="privacy">سياسة الخصوصية</a>
 </nav>
 <p data-i18n="music">الموسيقى: «Monkeys Spinning Monkeys» — Kevin MacLeod، مرخصة بموجب CC BY 4.0</p>
