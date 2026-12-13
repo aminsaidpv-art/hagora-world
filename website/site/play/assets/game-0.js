@@ -864,17 +864,9 @@ if (typeof module !== "undefined" && module.exports) {
     }
   }
   function yaaySound() {
-    // cheerful arpeggio + an actual little "yaaay!" voice
+    // cheerful arpeggio only; no spoken voice (removed at Amin's request)
     [523, 659, 784, 1046].forEach(function (f, i) { xylo(f, 0.17, i * 0.08); });
     giggle(900, 0.3);
-    if (soundOn && window.speechSynthesis) {
-      try {
-        var u = new SpeechSynthesisUtterance("yaaay!");
-        u.pitch = 1.9; u.rate = 1.05; u.volume = 0.9;
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(u);
-      } catch (e) { /* voice is a bonus, never break the game */ }
-    }
   }
   function watermelonPopSound() {
     [0, 4, 7, 10].forEach(function (lv, i) { xylo(fruitFreq(lv) * 2, 0.2, i * 0.09); });
