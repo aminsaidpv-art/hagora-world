@@ -251,20 +251,13 @@
   .theme-btn .t-main { flex: 1; overflow: hidden; }
   .credit { max-width: 100%; overflow-wrap: break-word; }
   #start-chain { font-size: 13px; letter-spacing: 0; max-width: 100%; overflow: hidden; }
-  #evolution { max-width: calc(100vw - 16px); }
-  #evolution img { width: 22px; height: 22px; }
   .evo-sprite { transform: scale(calc(var(--g,1) * var(--s,1))); }
   .album-item .a-sprite { transform: scale(var(--s,1)); }
-  .next-sprite { width: 30px; height: 30px; transform: scale(var(--s,1)); }
-  .chain-sprite { width: 25px; height: 25px; object-fit: contain; vertical-align: middle;
+  .next-sprite { transform: scale(var(--s,1)); }
+  #start-chain, #pause-evolution { display: flex; align-items: center; justify-content: center; gap: 1px; direction: ltr; max-width: 100%; }
+  .chain-sprite { flex: 1 1 0; min-width: 0; width: auto; height: auto; max-width: 30px; aspect-ratio: 1;
+    object-fit: contain; vertical-align: middle;
     transform: scale(calc(var(--g,1) * var(--s,1))); }
-  #start-chain, #pause-evolution { white-space: nowrap; font-size: 11px; letter-spacing: 0; }
-  @media (max-width: 400px) {
-    #evolution { font-size: 13px; gap: 1px; padding: 4px 6px; }
-    #evolution img { width: 18px; height: 18px; }
-    #evolution .arrow { font-size: 9px; }
-    #start-chain { font-size: 11px; }
-  }
   @media (max-width: 380px) { #start-chain { font-size: 11.5px; } }
   @media (max-height: 700px) {
     #start-planet { width: 82px; height: 82px; }
@@ -356,4 +349,152 @@
   .cloud-actions .ghost-btn{flex:1;padding:7px 6px;font-size:13.5px;font-weight:800}
   #cloud-delete{background:rgba(224,49,49,.12);color:#c92a2a}
   @media(max-height:700px){.cloud-card{padding:8px 11px;gap:5px}.cloud-btn{padding:7px 10px;font-size:13.5px}.cloud-benefit{font-size:11.5px}}
+  /* --- v6.5 UI/layout audit fixes --- */
+  :focus-visible { outline: 3px solid #1864ab; outline-offset: 2px; }
+  button { white-space: normal; }
+  body { padding: 6px 8px 8px; }
+  .screen { background: linear-gradient(180deg, #fff3d6, #ffe0ae); }
+  .screen > * { max-width: 100%; }
+  /* contrast: muted text on cream */
+  .sub, .screen-text, .stats-line, .hint, .setting-note, .mission .m-prog,
+  .album-item .a-count, #themes-sub, .cloud-benefit, .cloud-status,
+  .mini-stat span, .history-chips, .feedback-privacy, .feedback-status { color: #6e4e28; }
+  .credit, #start-screen .credit { color: #6b4a1f; font-size: 11px; opacity: 1; }
+  .credit bdi { unicode-bidi: isolate; }
+  .box .label { color: #7c4f1e; }
+  .ghost-btn { color: #74481c; min-height: 44px; }
+  .evolution-head { color: #74481c; }
+  .album-tab { color: #74481c; min-height: 44px; padding: 8px 12px; }
+  .album-tab.active, .lang-btn.active { background: #c24e02; color: #fff; }
+  .lang-btn { color: #74481c; min-height: 44px; padding: 8px 16px; }
+  .feedback-type { color: #6e4e28; min-height: 44px; }
+  .stage-state { background: rgba(74,50,8,.82); }
+  .stage-state.sel { background: #c24e02; }
+  .theme-btn .t-status { opacity: .95; }
+  .tool .count { background: linear-gradient(180deg,#d6336c,#a61e4d); }
+  .tool .count.zero { background: linear-gradient(180deg,#6c665c,#57534a); }
+  .big-btn { background: linear-gradient(180deg,#2f9e44,#1e7a34); min-height: 48px; }
+  #continue-btn { background: linear-gradient(180deg,#e8590c,#c24e02); }
+  .album-item.locked { opacity: .68; filter: grayscale(.55); }
+  #evolution .evo { opacity: .45; filter: grayscale(.75); }
+  #evolution .evo.reached { opacity: 1; filter: none; }
+  .tool.empty .tool-icon { opacity: .62; filter: grayscale(.45); }
+  .theme-btn.locked { opacity: .85; }
+  .theme-btn.locked .stage-art { filter: grayscale(.7); opacity: .72; }
+  body.theme-night .box .label { color: #ffd8a8; }
+  body.theme-night .box .value { color: #fff; }
+  body.theme-night #evolution { background: rgba(255,255,255,.88); }
+  body.theme-night .screen-title, body.theme-night .screen-sub { color: #5b3a1e; }
+  /* touch targets >= 44px */
+  button.icon { width: 44px; height: 44px; }
+  .tool { min-height: 44px; }
+  #tools { padding-top: 2px; margin-bottom: 6px; }
+  .bar { margin-bottom: 6px; }
+  #feedback-open { min-height: 48px; }
+  .cloud-btn { min-height: 48px; }
+  .cloud-actions .ghost-btn { min-height: 44px; }
+  #tilt-enable { min-height: 44px; }
+  #close-themes { min-height: 44px; padding: 8px 24px; background: rgba(138,90,43,.14); color: #74481c; }
+  .feedback-card textarea, .feedback-card input { min-height: 48px; }
+  .setting { padding: 7px 12px; gap: 2px; }
+  .setting label { min-height: 44px; }
+  .setting input[type="checkbox"] { appearance: none; -webkit-appearance: none;
+    width: 44px; height: 44px; flex: none; cursor: pointer; position: relative;
+    background: transparent; border: 0; margin: 0; }
+  .setting input[type="checkbox"]::before { content: ""; position: absolute; inset: 9px;
+    border: 3px solid #8a5a2b; border-radius: 8px; background: #fff; }
+  .setting input[type="checkbox"]:checked::before { background: #2b8a3e; border-color: #1e7a34; }
+  .setting input[type="checkbox"]:checked::after { content: "✓"; position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 900; font-size: 20px; }
+  .setting input[type="range"] { height: 44px; margin: 0; }
+  /* evolution strip: always fits the viewport width */
+  #evolution { width: min(430px, calc(100vw - 16px)); max-width: calc(100vw - 16px);
+    padding: 4px 8px; margin-top: 6px; gap: 1px; }
+  #evolution .evo { display: flex; align-items: center; justify-content: center;
+    flex: 1 1 0; min-width: 0; }
+  #evolution .evo-sprite { width: 100%; max-width: 26px; height: auto; aspect-ratio: 1; }
+  #evolution .evo.max { transform: scale(1.22); }
+  #evolution .arrow, #pause-evolution .arrow { color: #8a5a2b; font-size: 12px; font-weight: 900; flex: none; }
+  .next-sprite { width: 30px; height: 30px; }
+  /* pause evolution: one row of sprites, like the HUD strip */
+  #pause-evolution { display: flex; align-items: center; justify-content: center; gap: 1px;
+    direction: ltr; width: min(430px, 100%); max-width: 100%; }
+  #pause-evolution .evo { display: flex; align-items: center; justify-content: center;
+    flex: 1 1 0; min-width: 0; }
+  #pause-evolution .evo-sprite { width: 100%; max-width: 30px; height: auto; aspect-ratio: 1; }
+  #start-chain { max-width: 100%; }
+  #start-chain img { flex: 0 1 auto; min-width: 0; height: auto !important; }
+  /* stages: cards shrink to fit; Start/Back always reachable */
+  #themes-screen { overflow-y: auto; gap: 7px; padding: 10px 12px; }
+  #themes-screen > * { flex: none; }
+  #themes-list { flex: 1 1 auto; min-height: 0; max-height: 600px; margin-block: auto;
+    width: 100%; max-width: 380px; grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .theme-btn { min-height: 0; height: 100%; overflow: hidden; padding: 6px; }
+  .stage-art { width: auto; height: min(54px, 7.5dvh); max-width: 64px; aspect-ratio: 1; }
+  span.stage-art { height: auto; font-size: min(44px, 6dvh); }
+  #start-stage { min-height: 48px; }
+  /* start screen: fits without scrolling at 390/desktop; compact on short phones */
+  #start-screen { gap: 6px; padding: 9px 14px; overflow-y: auto; justify-content: flex-start; }
+  #start-screen > * { flex: none; }
+  #start-planet { width: 62px; height: 62px; }
+  #start-screen .screen-title { font-size: 29px; }
+  .evolution-card { padding: 7px 10px 8px; }
+  #start-screen .screen-text { font-size: 13px; line-height: 1.5; }
+  #start-screen .big-btn { min-height: 48px; padding: 9px 18px; }
+  .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .menu-grid .ghost-btn { min-height: 48px; padding: 8px 4px; min-width: 0; }
+  #feedback-open { padding: 8px 12px; }
+  .cloud-card { padding: 8px 12px; gap: 5px; }
+  .cloud-benefit { font-size: 11.5px; line-height: 1.45; }
+  .stats-card { padding: 8px 12px; gap: 5px; }
+  #start-screen .credit { margin-top: auto; }
+  #start-screen:has(#continue-btn:not(.hidden)) #start-planet,
+  #start-screen:has(#install-btn:not([hidden])) #start-planet { width: 48px; height: 48px; }
+  #start-screen:has(#install-btn:not([hidden])) #start-history { display: none; }
+  #start-screen:has(#install-btn:not([hidden])) .credit { display: none; }
+  /* other screens */
+  #daily-screen, #confirm-screen, #pause-screen { justify-content: center; gap: 14px; }
+  #settings-screen, #album-screen, #missions-screen { gap: 6px; padding: 9px 12px; }
+  #settings-screen .setting { padding: 5px 12px; }
+  #close-settings, #close-album, #close-missions {
+    position: sticky; bottom: 4px; z-index: 3; flex: none; min-height: 48px; }
+  .mission { padding: 8px 14px; }
+  #overlay .ghost-btn { min-height: 48px; padding: 10px 24px; }
+  #overlay-text { max-width: 320px; line-height: 1.6; }
+  .cloud-g svg { display: block; }
+  @media (max-height: 700px) {
+    #start-screen { gap: 5px; padding: 7px 12px; }
+    #start-planet { width: 44px; height: 44px; }
+    #start-screen .screen-title { font-size: 24px; }
+    .evolution-card { padding: 5px 8px 6px; }
+    .evolution-head { font-size: 11.5px; margin-bottom: 2px; }
+    #start-screen .screen-text { font-size: 12px; line-height: 1.4; }
+    #start-screen .big-btn { min-height: 46px; font-size: 19px; padding: 7px 14px; }
+    .menu-grid { gap: 6px; }
+    .menu-grid .ghost-btn { min-height: 44px; font-size: 14px; padding: 6px 3px; }
+    #feedback-open { min-height: 44px; font-size: 13.5px; padding: 6px 10px; }
+    .cloud-card { padding: 6px 10px; gap: 3px; }
+    .cloud-title { font-size: 13.5px; }
+    .cloud-benefit { font-size: 11px; line-height: 1.35; }
+    .cloud-btn { min-height: 44px; padding: 6px 10px; font-size: 13.5px; }
+    .stats-card { padding: 6px 10px; gap: 3px; }
+    .stats-card .screen-best { font-size: 16px; }
+    .mini-stat { padding: 4px 2px; }
+    .mini-stat b { font-size: 14px; }
+    .mini-stat span { font-size: 10px; }
+    #start-history { display: none; }
+    #start-screen .credit { display: none; }
+    #themes-screen .screen-title.small { font-size: 22px; }
+    #themes-sub { font-size: 11.5px; line-height: 1.4; }
+    .theme-btn { padding: 4px; gap: 0; }
+    .stage-art { height: 32px; }
+    span.stage-art { font-size: 28px; }
+    .stage-name { font-size: 15px; }
+    .theme-btn .t-status { font-size: 10.5px; line-height: 1.25; }
+    .album-tab { padding: 6px 10px; font-size: 12.5px; }
+    #start-screen:has(#install-btn:not([hidden])) #start-planet { width: 34px; height: 34px; }
+    #start-screen:has(#install-btn:not([hidden])) .screen-text { display: none; }
+    #start-screen:has(#install-btn:not([hidden])) .stats-card { display: none; }
+  }
   

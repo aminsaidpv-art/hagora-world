@@ -8,6 +8,11 @@
   "start_url": "/play/",
   "scope": "/",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "prefer_related_applications": false,
   "orientation": "portrait",
   "background_color": "#fff6e0",
   "theme_color": "#fff3d6",

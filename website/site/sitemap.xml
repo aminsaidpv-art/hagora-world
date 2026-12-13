@@ -10,5 +10,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://hagora-world.pages.dev/?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://hagora-world.pages.dev/"/></url>
   <url><loc>https://hagora-world.pages.dev/play/</loc><lastmod>2026-12-13</lastmod><priority>0.9</priority></url>
-  <url><loc>https://hagora-world.pages.dev/privacy</loc><lastmod>2026-12-13</lastmod><priority>0.3</priority></url>
+  <url><loc>https://hagora-world.pages.dev/privacy</loc><lastmod>2026-12-14</lastmod><priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hagora-world.pages.dev/privacy"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hagora-world.pages.dev/privacy?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hagora-world.pages.dev/privacy"/></url>
 </urlset>

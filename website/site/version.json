@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-13T23:20:57Z",
+  "channels": {
+    "main": {
+      "enabled": true,
+      "versionName": "6.4",
+      "versionCode": 55,
+      "minSupportedVersionCode": 0,
+      "force": false,
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v6.4/hagora-world-v6.4.apk",
+      "size": 29873800,
+      "sha256": "bc343fd517956d520927bdbdfa04a605dfea346d439fb169acb5a7dd6595d6b0",
+      "notes": {
+        "ar": "حركات أشكال أنعم، وإصلاح مزامنة الحفظ السحابي.",
+        "en": "Smoother shape animation and a cloud-save sync fix."
+      }
+    },
+    "trial": {
+      "enabled": false,
+      "versionName": "trial-6.4",
+      "versionCode": 23,
+      "minSupportedVersionCode": 0,
+      "force": false,
+      "url": null,
+      "size": null,
+      "sha256": null,
+      "notes": {
+        "ar": "النسخة التجريبية غير متاحة للتنزيل العام.",
+        "en": "The trial build is not available as a public download."
+      },
+      "informational": true
+    }
+  }
+}
