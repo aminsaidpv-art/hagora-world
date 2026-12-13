@@ -377,11 +377,12 @@ function seededRoll() {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 function randomDropLevel() {
+  // drop weights levels 1-5: 34/28/20/12/6% (high levels rarer)
   var roll = Math.random();
-  if (roll < 0.30) return 0;
-  if (roll < 0.56) return 1;
-  if (roll < 0.76) return 2;
-  if (roll < 0.90) return 3;
+  if (roll < 0.34) return 0;
+  if (roll < 0.62) return 1;
+  if (roll < 0.82) return 2;
+  if (roll < 0.94) return 3;
   return 4;
 }
 

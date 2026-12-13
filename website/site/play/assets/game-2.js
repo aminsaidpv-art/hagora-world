@@ -232,14 +232,6 @@ function chainSprites(names) {
         var blink = blinkCycle < 0.13 ? Math.sin(blinkCycle / 0.13 * Math.PI) * 0.16 : 0;
         ctx.scale(1 + squashA + blink * 0.4, 1 - squashA - blink);
       }
-      // soft ground shadow for depth
-      ctx.save();
-      ctx.globalAlpha = 0.18;
-      ctx.fillStyle = "#3a2a1a";
-      ctx.beginPath();
-      ctx.ellipse(b.r * 0.08, b.r * 0.92, b.r * 0.78, b.r * 0.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
       var spr = animalSprite(f, b, seed, expr);
       var drewSprite = false;
       if (spr) {
