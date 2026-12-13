@@ -37,7 +37,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=51cb98f5">
+<link rel="stylesheet" href="assets/game.css?v=993e21b0">
 </head>
 <body>
   <div class="bar hidden" id="hud">
@@ -88,6 +88,13 @@
         <button id="start-settings" class="ghost-btn" type="button">⚙️ الإعدادات</button>
       </div>
       <button id="feedback-open" type="button">💬 ملاحظاتك — شاركنا رأيك في اللعبة</button>
+      <div id="cloud-card" class="cloud-card" hidden>
+        <div class="cloud-title" id="cloud-title-start"></div>
+        <div class="cloud-benefit" id="cloud-benefit-start"></div>
+        <div class="cloud-user" id="cloud-user-start" hidden><img class="cloud-photo" id="cloud-photo-start" alt="" hidden><span class="cloud-name" id="cloud-name-start"></span></div>
+        <button id="cloud-signin-start" class="cloud-btn" type="button"><span class="cloud-g" aria-hidden="true"><span class="g1">G</span></span><span id="cloud-signin-label-start"></span></button>
+        <div class="cloud-status" id="cloud-status-start" role="status"></div>
+      </div>
       <button id="install-btn" class="ghost-btn" type="button" data-install-btn hidden
         style="background:linear-gradient(180deg,#ffa94d,#f76707);color:#fff;font-weight:900;padding:10px 22px">📲 ثبّت اللعبة</button>
       <p data-ios-help hidden style="max-width:320px;font-size:13px;font-weight:700;background:#fff3bf;border:2px solid #ffd43b;border-radius:14px;padding:8px 12px"></p>
@@ -180,6 +187,14 @@
       <div class="setting">
         <label><span id="set-vibrate-label">📳 الاهتزاز</span><input type="checkbox" id="set-vibrate"></label>
       </div>
+      <div id="cloud-settings" class="setting cloud-setting" hidden>
+        <div class="cloud-title" id="cloud-title-settings"></div>
+        <div class="cloud-benefit" id="cloud-benefit-settings"></div>
+        <div class="cloud-user" id="cloud-user-settings" hidden><img class="cloud-photo" id="cloud-photo-settings" alt="" hidden><span class="cloud-name" id="cloud-name-settings"></span></div>
+        <button id="cloud-signin-settings" class="cloud-btn" type="button"><span class="cloud-g" aria-hidden="true"><span class="g1">G</span></span><span id="cloud-signin-label-settings"></span></button>
+        <div class="cloud-actions"><button id="cloud-signout" class="ghost-btn" type="button" hidden></button><button id="cloud-delete" class="ghost-btn" type="button" hidden></button></div>
+        <div class="cloud-status" id="cloud-status-settings" role="status"></div>
+      </div>
       <button id="close-settings" class="big-btn" type="button">حسنًا ✓</button>
       <div class="credit">الموسيقى: "Monkeys Spinning Monkeys" — Kevin MacLeod (incompetech.com)<br>مرخصة بموجب CC BY 4.0</div>
     </div>
@@ -187,10 +202,10 @@
   <div id="evolution" class="hidden" title="سلسلة التطور"></div>
 
 <script>var MUSIC_CHUNKS = 21;</script>
-<script src="assets/game-0.js?v=710c0c53"></script>
+<script src="assets/game-0.js?v=7c0a77dd"></script>
 <script src="assets/game-1.js?v=3d2a3156"></script>
 <script src="assets/game-2.js?v=bce98306"></script>
-<script src="assets/game-3.js?v=657ae48a"></script>
+<script src="assets/game-3.js?v=c1ff9b97"></script>
 <script src="../pwa.js" defer></script>
 
 </body>

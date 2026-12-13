@@ -336,4 +336,24 @@
   .feedback-status{min-height:19px;text-align:center}
   #feedback-send{width:100%;font-size:19px;padding:11px 18px}
   @media(max-height:760px){#start-planet{width:70px;height:70px}#start-screen{gap:7px;padding-top:9px}#start-screen .screen-title{font-size:27px}.evolution-card{padding:7px 10px}.menu-grid .ghost-btn{min-height:46px;padding:9px 4px}.stats-card{padding:8px 11px}.theme-btn{min-height:104px}.stage-art{width:44px;height:44px}}
+
+  /* --- cloud save account card / settings section --- */
+  .cloud-card{width:100%;max-width:348px;background:rgba(255,255,255,.82);border:1.5px solid rgba(122,74,0,.14);border-radius:20px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 5px 16px rgba(91,58,30,.10);flex:none;text-align:start}
+  .cloud-card[hidden],.cloud-setting[hidden],.cloud-user[hidden],.cloud-btn[hidden]{display:none!important}
+  .cloud-title{font-size:15px;font-weight:900;color:#5b3a1e}
+  .cloud-benefit{font-size:12px;line-height:1.55;color:#8a6a45;font-weight:700}
+  .cloud-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#3c4043;border:1.5px solid #dadce0;border-radius:999px;padding:9px 12px;font-size:14.5px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+  .cloud-btn:active{transform:translateY(1px)}
+  .cloud-g{font-weight:900;font-size:17px;line-height:1}
+  .cloud-g .g1{color:#4285f4}.cloud-g .g2{color:#ea4335}.cloud-g .g3{color:#fbbc05}.cloud-g .g4{color:#34a853}
+  .cloud-user{display:flex;align-items:center;gap:8px;min-width:0}
+  .cloud-photo{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}
+  .cloud-name{font-size:14px;font-weight:900;color:#5b3a1e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cloud-status{font-size:11.5px;line-height:1.5;color:#8a6a45;font-weight:700;min-height:0;text-align:center;overflow-wrap:break-word}
+  .cloud-status:empty{display:none}
+  .cloud-setting{text-align:start}
+  .cloud-actions{display:flex;gap:7px}
+  .cloud-actions .ghost-btn{flex:1;padding:7px 6px;font-size:13.5px;font-weight:800}
+  #cloud-delete{background:rgba(224,49,49,.12);color:#c92a2a}
+  @media(max-height:700px){.cloud-card{padding:8px 11px;gap:5px}.cloud-btn{padding:7px 10px;font-size:13.5px}.cloud-benefit{font-size:11.5px}}
   

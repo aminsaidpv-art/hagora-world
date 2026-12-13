@@ -212,6 +212,23 @@ function isDanger(balls) {
       feedbackUnavailable: "الإرسال غير متاح بعد، لكن ملاحظتك محفوظة هنا ولن تضيع.",
       feedbackError: "تعذّر الإرسال الآن. ملاحظتك محفوظة هنا، حاول مرة أخرى لاحقًا.",
       feedbackEmpty: "اكتب ملاحظتك أولًا.",
+      cloudTitle: "☁️ حفظ التقدم في السحابة",
+      cloudBenefit: "سجّل الدخول لحفظ تقدمك واستعادته على أي جهاز، حتى لا يضيع إذا غيّرت الهاتف.",
+      cloudSignIn: "تسجيل الدخول بحساب Google (للوالدين)",
+      cloudSignedIn: "تم تسجيل الدخول",
+      cloudSignOut: "تسجيل الخروج",
+      cloudDelete: "حذف الحساب والبيانات",
+      cloudDeleteConfirm: "هل تريد حذف حسابك وبياناتك المحفوظة في السحابة نهائيًا؟ سيبقى تقدمك على هذا الجهاز.",
+      cloudComingSoon: "حفظ التقدم في السحابة قادم قريبًا، ويمكنك اللعب الآن كضيف دون أي مشكلة.",
+      cloudSyncing: "جارٍ المزامنة…",
+      cloudSynced: function (time) { return "تمت المزامنة ✓ " + time; },
+      cloudLastSync: function (when) { return "آخر مزامنة: " + when; },
+      cloudOffline: "لا يوجد اتصال بالإنترنت الآن؛ سيُحفظ تقدمك ويُزامَن عند عودة الاتصال.",
+      cloudError: "تعذّرت المزامنة الآن، لكن تقدمك محفوظ على هذا الجهاز وسنحاول مرة أخرى.",
+      cloudSignInError: "تعذّر تسجيل الدخول الآن، حاول مرة أخرى لاحقًا. يمكنك اللعب كضيف.",
+      cloudCancelled: "أُلغي تسجيل الدخول، ويمكنك اللعب كضيف.",
+      cloudDeleted: "حُذف حسابك وبياناتك من السحابة، وتقدمك على هذا الجهاز كما هو.",
+      cloudReauth: "لحمايتك، سجّل الخروج ثم سجّل الدخول مرة أخرى، وبعدها احذف الحساب مباشرة.",
       evolutionStage: function (icon, name) { return icon + " مرحلة " + name; },
       stagesSub: "اختر مرحلة، ثم اضغط «ابدأ اللعب» — تُفتح المراحل بالترتيب",
       startStageNamed: function (name) { return "▶ ابدأ اللعب: " + name; },
@@ -294,6 +311,23 @@ function isDanger(balls) {
       feedbackUnavailable: "Sending is not available yet, but your message is saved here and will not be lost.",
       feedbackError: "Could not send right now. Your message is saved here — please try again later.",
       feedbackEmpty: "Please write your feedback first.",
+      cloudTitle: "☁️ Cloud save",
+      cloudBenefit: "Sign in to save your progress and restore it on any device, so it is not lost if you change phones.",
+      cloudSignIn: "Sign in with Google (for parents)",
+      cloudSignedIn: "Signed in",
+      cloudSignOut: "Sign out",
+      cloudDelete: "Delete account & data",
+      cloudDeleteConfirm: "Delete your account and cloud-saved data permanently? Your progress on this device will stay.",
+      cloudComingSoon: "Cloud save is coming soon — you can keep playing as a guest.",
+      cloudSyncing: "Syncing…",
+      cloudSynced: function (time) { return "Synced ✓ " + time; },
+      cloudLastSync: function (when) { return "Last synced: " + when; },
+      cloudOffline: "No internet connection right now; your progress is saved and will sync when you are back online.",
+      cloudError: "Sync did not work just now, but your progress is saved on this device and we will try again.",
+      cloudSignInError: "Sign-in did not work just now; please try again later. You can play as a guest.",
+      cloudCancelled: "Sign-in was cancelled; you can play as a guest.",
+      cloudDeleted: "Your account and cloud data were deleted; progress on this device is unchanged.",
+      cloudReauth: "For your safety, sign out and sign in again, then delete the account right away.",
       evolutionStage: function (icon, name) { return icon + " " + name + " stage"; },
       stagesSub: "Choose a stage, then tap Start playing — stages unlock in order",
       startStageNamed: function (name) { return "▶ Start playing: " + name; },
@@ -500,7 +534,7 @@ if (typeof module !== "undefined" && module.exports) {
     storeSet("suika-run", JSON.stringify({
       score: score, current: current, next: next, maxLevel: maxLevelReached, tools: tools,
       theme: currentTheme, bestAtRunStart: bestAtRunStart, nextMilestone: nextMilestone,
-      dangerTimer: dangerTimer, aimX: aimX,
+      dangerTimer: dangerTimer, aimX: aimX, savedAt: Date.now(),
       dailyMode: dailyMode, dailySeed: dailySeed, dailyIndex: dailyIndex,
       dailyGoalLevel: dailyGoalLevel, dailyDropsLeft: dailyDropsLeft, dailyStageId: dailyStageId,
       balls: balls.map(function (b) {
@@ -531,7 +565,7 @@ if (typeof module !== "undefined" && module.exports) {
   }
   function recordHistory() {
     var h = loadHistory();
-    h.unshift({ score: score, maxLevel: maxLevelReached, theme: currentTheme, date: new Date().toLocaleDateString("ar-EG") });
+    h.unshift({ score: score, maxLevel: maxLevelReached, theme: currentTheme, date: new Date().toLocaleDateString("ar-EG"), ts: Date.now() });
     storeSet("suika-history", JSON.stringify(h.slice(0, 5)));
   }
   function endChallenge(won) {
