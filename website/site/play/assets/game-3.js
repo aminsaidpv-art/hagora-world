@@ -670,7 +670,7 @@
       method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({ access_key: WEB3FORMS_ACCESS_KEY, subject: "Hagora World feedback (" + feedbackType + ")",
         message: message, email: emailEl.value.trim() || undefined, feedback_type: feedbackType,
-        language: LANG, stage: currentTheme, version: "6.1", platform: navigator.userAgent })
+        language: LANG, stage: currentTheme, version: "6.3", platform: navigator.userAgent })
     }).then(function (r) { return r.json(); }).then(function (data) {
       if (data && data.success) {
         statusEl.textContent = t("feedbackSent"); msgEl.value = ""; emailEl.value = "";
@@ -712,6 +712,80 @@
     try { return JSON.parse(JSON.stringify(v)); } catch (e) { return null; }
   }
   function cloudNum(v) { return isFinite(v) && v > 0 ? +v : 0; }
+  // Firestore rejects empty-string field names anywhere in a document.
+  // Locally the garden stage id is "" (stats.stageMax[""]), and legacy
+  // album data may also use "" (albumFor() itself stores "garden").
+  // So before a Firestore write, stats.stageMax / stats.album encode the
+  // garden stage as "garden"; on read/merge/apply, stageMax "garden" is
+  // restored to "" (the local id) while album stays "garden" (its local
+  // key). Any other empty key anywhere is encoded generically and
+  // restored on read, so no empty field name can reach Firestore.
+  var CLOUD_EMPTY_KEY = "hagora-empty-key";
+  function cloudWarn(where, err) {
+    try {
+      console.warn("[hagora cloud] " + where,
+        err && err.code ? err.code : "",
+        err && err.message ? err.message : String(err || ""));
+    } catch (e) {}
+  }
+  function cloudEncodeEmptyKeys(v) {
+    if (Array.isArray(v)) return v.map(cloudEncodeEmptyKeys);
+    if (!v || typeof v !== "object") return v;
+    var out = {};
+    Object.keys(v).forEach(function (k) {
+      var key = k === "" ? CLOUD_EMPTY_KEY : k;
+      var val = cloudEncodeEmptyKeys(v[k]);
+      if (out[key] === undefined) out[key] = val;
+      else if (isFinite(out[key]) && isFinite(val)) out[key] = Math.max(out[key], val);
+      // on a sentinel collision keep the first value rather than crash
+    });
+    return out;
+  }
+  function cloudDecodeEmptyKeys(v) {
+    if (Array.isArray(v)) return v.map(cloudDecodeEmptyKeys);
+    if (!v || typeof v !== "object") return v;
+    var out = {};
+    Object.keys(v).forEach(function (k) {
+      var key = k === CLOUD_EMPTY_KEY ? "" : k;
+      var val = cloudDecodeEmptyKeys(v[k]);
+      if (out[key] === undefined) out[key] = val;
+      else if (isFinite(out[key]) && isFinite(val)) out[key] = Math.max(out[key], val);
+    });
+    return out;
+  }
+  // Local shape -> Firestore-safe shape (never mutates the input).
+  function cloudSanitize(data) {
+    var out = cloudClone(data) || {};
+    var st = out.stats;
+    if (st && typeof st === "object" && !Array.isArray(st)) {
+      if (st.stageMax && typeof st.stageMax === "object" && !Array.isArray(st.stageMax)
+          && Object.prototype.hasOwnProperty.call(st.stageMax, "")) {
+        st.stageMax.garden = Math.max(cloudNum(st.stageMax.garden), cloudNum(st.stageMax[""]));
+        delete st.stageMax[""];
+      }
+      if (st.album && typeof st.album === "object" && !Array.isArray(st.album)) {
+        st.album = cloudMergeAlbum(st.album, {}); // canonicalizes "" -> "garden"
+      }
+    }
+    return cloudEncodeEmptyKeys(out);
+  }
+  // Firestore shape -> local shape (never mutates the input; idempotent
+  // on already-local data, so merged/local payloads pass through safely).
+  function cloudRestore(data) {
+    var out = cloudDecodeEmptyKeys(cloudClone(data) || {});
+    var st = out.stats;
+    if (st && typeof st === "object" && !Array.isArray(st)) {
+      if (st.stageMax && typeof st.stageMax === "object" && !Array.isArray(st.stageMax)
+          && Object.prototype.hasOwnProperty.call(st.stageMax, "garden")) {
+        st.stageMax[""] = Math.max(cloudNum(st.stageMax[""]), cloudNum(st.stageMax.garden));
+        delete st.stageMax.garden;
+      }
+      if (st.album && typeof st.album === "object" && !Array.isArray(st.album)) {
+        st.album = cloudMergeAlbum(st.album, {}); // album local key is "garden"
+      }
+    }
+    return out;
+  }
   function cloudMaxArr(a, b) {
     a = Array.isArray(a) ? a : []; b = Array.isArray(b) ? b : [];
     var out = [], n = Math.max(a.length, b.length);
@@ -722,8 +796,9 @@
     var out = {};
     [a, b].forEach(function (src) {
       if (!src || typeof src !== "object" || Array.isArray(src)) return;
-      Object.keys(src).forEach(function (theme) {
-        var entry = src[theme];
+      Object.keys(src).forEach(function (rawTheme) {
+        var theme = rawTheme === "" ? "garden" : rawTheme;
+        var entry = src[rawTheme];
         if (!out[theme]) out[theme] = { drop: [], made: [] };
         if (entry && typeof entry === "object" && !Array.isArray(entry)) {
           out[theme].drop = cloudMaxArr(out[theme].drop, entry.drop);
@@ -752,7 +827,8 @@
     [a.stageMax, b.stageMax].forEach(function (src) {
       if (!src || typeof src !== "object" || Array.isArray(src)) return;
       Object.keys(src).forEach(function (k) {
-        out.stageMax[k] = Math.max(cloudNum(out.stageMax[k]), cloudNum(src[k]));
+        var key = k === "garden" ? "" : k; // cloud "garden" == local ""
+        out.stageMax[key] = Math.max(cloudNum(out.stageMax[key]), cloudNum(src[k]));
       });
     });
     out.missionsClaimed = {};
@@ -820,7 +896,7 @@
   // Pure merge, exposed for tests: local = this device, cloud = Firestore doc.
   function hagoraMergeProgress(local, cloud) {
     local = (local && typeof local === "object") ? local : {};
-    cloud = (cloud && typeof cloud === "object") ? cloud : {};
+    cloud = cloudRestore((cloud && typeof cloud === "object") ? cloud : {});
     return {
       schemaVersion: Math.max(CLOUD_SCHEMA_VERSION, cloudNum(local.schemaVersion), cloudNum(cloud.schemaVersion)),
       settings: cloudClone(local.settings) || cloudClone(cloud.settings) || {},
@@ -837,6 +913,8 @@
     };
   }
   window.__hagoraMergeProgress = hagoraMergeProgress;
+  window.__hagoraCloudSanitize = cloudSanitize;
+  window.__hagoraCloudRestore = cloudRestore;
   function cloudDeviceLabel() {
     try {
       if (window.Android) return "android-app";
@@ -861,7 +939,7 @@
     };
   }
   function cloudHash(data) {
-    var copy = cloudClone(data) || {};
+    var copy = cloudSanitize(data);
     delete copy.updatedAt; delete copy.lastDevice;
     if (copy.run) delete copy.run.savedAt; // saveRun refreshes it on collect
     var s = "";
@@ -872,6 +950,7 @@
   }
   function cloudApply(data) {
     if (!data || typeof data !== "object") return;
+    data = cloudRestore(data);
     try { storeSet("hagora-precloud-backup", JSON.stringify({ at: Date.now(), data: cloudCollect() })); } catch (e) {}
     if (data.stats && typeof data.stats === "object") {
       Object.keys(stats).forEach(function (k) { delete stats[k]; });
@@ -984,7 +1063,7 @@
           }
         });
         if (cloudAuth.getRedirectResult) {
-          cloudAuth.getRedirectResult().catch(function () { cloudSetStatus("cloudSignInError"); });
+          cloudAuth.getRedirectResult().catch(function (err) { cloudWarn("redirect-result", err); cloudSetStatus("cloudSignInError"); });
         }
       }
       return firebase;
@@ -1004,7 +1083,7 @@
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       cloudMarkDirty(true); cloudSetStatus("cloudOffline"); return Promise.resolve(false);
     }
-    var data = cloudCollect();
+    var data = cloudSanitize(cloudCollect());
     var hash = cloudHash(data);
     if (!force && hash === cloudLastHash) return Promise.resolve(true);
     cloudMarkDirty(true);
@@ -1015,7 +1094,8 @@
       cloudMarkDirty(false);
       cloudSetStatus("cloudSynced", new Date(cloudLastSyncAt).toLocaleTimeString(LANG === "en" ? "en-US" : "ar-EG-u-nu-latn"));
       return true;
-    }).catch(function () {
+    }).catch(function (err) {
+      cloudWarn("write", err);
       cloudMarkDirty(true);
       cloudSetStatus(typeof navigator !== "undefined" && navigator.onLine === false ? "cloudOffline" : "cloudError");
       return false;
@@ -1036,7 +1116,8 @@
       cloudApply(merged);
       cloudBusy = false;
       return cloudWrite(true);
-    }).catch(function () {
+    }).catch(function (err) {
+      cloudWarn("initial-sync", err);
       cloudBusy = false;
       cloudMarkDirty(true);
       cloudSetStatus(typeof navigator !== "undefined" && navigator.onLine === false ? "cloudOffline" : "cloudError");
@@ -1063,6 +1144,7 @@
         throw err;
       });
     }).catch(function (err) {
+      cloudWarn("sign-in", err);
       var code = err && err.code ? err.code : "";
       cloudSetStatus(code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request"
         ? "cloudCancelled" : "cloudSignInError");
@@ -1076,7 +1158,7 @@
     cloudEnsureFirebase().then(function (firebase) {
       var credential = firebase.auth.GoogleAuthProvider.credential(token);
       return cloudAuth.signInWithCredential(credential);
-    }).catch(function () { cloudSetStatus("cloudSignInError"); });
+    }).catch(function (err) { cloudWarn("credential-sign-in", err); cloudSetStatus("cloudSignInError"); });
   };
   window.__onGoogleSignInError = function (code) {
     if (!cloudEnabled()) return;
@@ -1086,7 +1168,7 @@
     if (!cloudAuth) { cloudUser = null; refreshCloudUI(); return; }
     cloudWrite(false).then(function () { return cloudAuth.signOut(); })
       .then(function () { cloudUser = null; cloudSetStatus(null); refreshCloudUI(); })
-      .catch(function () { cloudSetStatus("cloudError"); });
+      .catch(function (err) { cloudWarn("sign-out", err); cloudSetStatus("cloudError"); });
   }
   function cloudDeleteAccount() {
     if (!cloudUser || !cloudDb) return;
@@ -1101,6 +1183,7 @@
         refreshCloudUI();
       })
       .catch(function (err) {
+        cloudWarn("delete-account", err);
         var code = err && err.code ? err.code : "";
         cloudSetStatus(code === "auth/requires-recent-login" ? "cloudReauth" : "cloudError");
       });
@@ -1133,7 +1216,7 @@
       if (cloudHash(cloudCollect()) !== cloudLastHash) cloudScheduleSync();
     }, 45000);
     if (cloudConfigured()) {
-      cloudEnsureFirebase().catch(function () { cloudSetStatus("cloudError"); });
+      cloudEnsureFirebase().catch(function (err) { cloudWarn("init", err); cloudSetStatus("cloudError"); });
     }
   }
   initCloudSave();
@@ -1201,13 +1284,3 @@
     if (LANG === "ar") return;
     LANG = "ar"; settings.lang = "ar"; saveSettings(); applyLanguage();
   });
-  document.getElementById("lang-en").addEventListener("click", function () {
-    if (LANG === "en") return;
-    LANG = "en"; settings.lang = "en"; saveSettings(); applyLanguage();
-  });
-
-  fitCanvas();
-  start();
-  applyLanguage();
-  requestAnimationFrame(frame);
-
