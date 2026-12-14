@@ -133,6 +133,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
+  var GAME_VERSION = "7.3";
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }
@@ -180,7 +181,7 @@ function isDanger(balls) {
       tiltEnable: "تفعيل حساس الميل في المتصفح", vibrate: "📳 الاهتزاز",
       language: "🌐 اللغة", evolution: "سلسلة التطور",
       credit: "الموسيقى: <bdi dir=\"ltr\">\"Monkeys Spinning Monkeys\" — Kevin MacLeod (incompetech.com)</bdi><br>مرخصة بموجب CC BY 4.0<br>صوت البحر: <bdi dir=\"ltr\">«water plop» — junggle (Freesound)</bdi>، مرخص بموجب CC BY-NC",
-      dropsLeft: function (n) { return "🎯 المتبقي " + fmtNum(n) + " إسقاطة"; },
+      dropsLeft: function (n) { return "🎯 " + fmtNum(n); },
       newTool: "أداة جديدة! ", missionDone: "🎯 أُنجزت مهمة!",
       missionReward: " — المكافأة: أداة مساعدة 🛠️",
       missionProg: function (v, g) { return "التقدم: " + fmtNum(v) + " من " + fmtNum(g); },
@@ -401,7 +402,7 @@ function isDanger(balls) {
       tiltEnable: "Enable tilt sensor in browser", vibrate: "📳 Vibration",
       language: "🌐 Language", evolution: "Evolution chain",
       credit: "Music: <bdi dir=\"ltr\">\"Monkeys Spinning Monkeys\" — Kevin MacLeod (incompetech.com)</bdi><br>Licensed under CC BY 4.0<br>Sea sound: <bdi dir=\"ltr\">“water plop” — junggle (Freesound)</bdi>, licensed under CC BY-NC",
-      dropsLeft: function (n) { return "🎯 " + fmtNum(n) + " drops left"; },
+      dropsLeft: function (n) { return "🎯 " + fmtNum(n); },
       newTool: "New tool! ", missionDone: "🎯 Mission complete!",
       missionReward: " — Reward: a helper tool 🛠️",
       missionProg: function (v, g) { return "Progress: " + fmtNum(v) + " of " + fmtNum(g); },
@@ -530,7 +531,7 @@ function isDanger(balls) {
       lbUnavailable: "The leaderboard is unavailable right now; please try again later. You can keep playing as usual.",
       lbYou: "You", lbPlayer: "Player",
       lbYourRank: function (n) { return "Your rank: " + fmtNum(n) + " 🏆"; },
-      lbBiggestLevel: function (n) { return "Biggest shape: level " + fmtNum(n); },
+      lbBiggestLevel: function (n) { return "Biggest: level " + fmtNum(n); },
       lbJoinTitle: "Appear on the leaderboard?",
       lbJoinText: "Your Google name and photo and your best score will be shown to other players. Your email address is never shown, and you can leave and delete your entry at any time from Settings or this page.",
       lbJoin: "Yes, show me ✓", lbNotNow: "Not now",
@@ -622,7 +623,7 @@ function isDanger(balls) {
       tiltEnable: "Activer le capteur d'inclinaison dans le navigateur", vibrate: "📳 Vibration",
       language: "🌐 Langue", evolution: "Chaîne d'évolution",
       credit: "Musique : <bdi dir=\"ltr\">\"Monkeys Spinning Monkeys\" — Kevin MacLeod (incompetech.com)</bdi><br>Sous licence CC BY 4.0<br>Son de la mer : <bdi dir=\"ltr\">« water plop » — junggle (Freesound)</bdi>, sous licence CC BY-NC",
-      dropsLeft: function (n) { return "🎯 Plus que " + fmtNum(n) + (n === 1 ? " lancer" : " lancers"); },
+      dropsLeft: function (n) { return "🎯 " + fmtNum(n); },
       newTool: "Nouvel outil ! ",
       missionDone: "🎯 Mission accomplie !",
       missionReward: " — Récompense : un outil d'aide 🛠️",
@@ -768,7 +769,7 @@ function isDanger(balls) {
       lbYou: "Toi",
       lbPlayer: "Joueur",
       lbYourRank: function (n) { return "Ton rang : " + fmtNum(n) + " 🏆"; },
-      lbBiggestLevel: function (n) { return "Plus grande forme : niveau " + fmtNum(n); },
+      lbBiggestLevel: function (n) { return "Plus grande : niveau " + fmtNum(n); },
       lbJoinTitle: "Apparaître au classement ?",
       lbJoinText: "Ton nom et ta photo Google ainsi que ton meilleur score seront montrés aux autres joueurs. Ton adresse e-mail n'est jamais montrée, et tu peux quitter le classement et supprimer ton entrée à tout moment depuis les Réglages ou cette page.",
       lbJoin: "Oui, me montrer ✓",
@@ -861,7 +862,7 @@ function isDanger(balls) {
       tiltEnable: "Neigungssensor im Browser aktivieren", vibrate: "📳 Vibration",
       language: "🌐 Sprache", evolution: "Entwicklungskette",
       credit: "Musik: <bdi dir=\"ltr\">\"Monkeys Spinning Monkeys\" — Kevin MacLeod (incompetech.com)</bdi><br>Lizenziert unter CC BY 4.0<br>Meeresklang: <bdi dir=\"ltr\">„water plop“ — junggle (Freesound)</bdi>, lizenziert unter CC BY-NC",
-      dropsLeft: function (n) { return "🎯 Noch " + fmtNum(n) + (n === 1 ? " Wurf" : " Würfe") + " übrig"; },
+      dropsLeft: function (n) { return "🎯 " + fmtNum(n); },
       newTool: "Neues Werkzeug! ",
       missionDone: "🎯 Aufgabe geschafft!",
       missionReward: " — Belohnung: ein Hilfswerkzeug 🛠️",
@@ -996,7 +997,7 @@ function isDanger(balls) {
       sharePlayAt: "Kostenlos spielen auf",
       timesShort: function (n) { return fmtNum(n) + (n === 1 ? " Mal" : " Mal"); },
       lbTile: "🏆 Bestenliste",
-      feedbackTileShort: "💬 Rückmeldung",
+      feedbackTileShort: "💬 Feedback",
       lbTitle: "🏆 Bestenliste",
       lbSub: "Die besten Punktzahlen der Hagora-World-Spieler. Auf der Liste zu erscheinen ist völlig freiwillig, und du kannst sie jederzeit verlassen.",
       lbOverall: "🏆 Beste Punktzahl insgesamt",

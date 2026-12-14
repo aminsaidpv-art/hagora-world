@@ -925,4 +925,49 @@
     html[lang="en"] #friend-btn, html[lang="en"] #leaderboard-btn,
     html[lang="en"] #feedback-open { font-size: 11.5px; }
   }
+
+  /* --- v7.3 audit fixes --- */
+  body { padding-top: calc(10px + env(safe-area-inset-top, 0px));
+         padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+         padding-left: calc(8px + env(safe-area-inset-left, 0px));
+         padding-right: calc(8px + env(safe-area-inset-right, 0px)); }
+  .box .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-tabs { -webkit-mask-image: linear-gradient(to right, #000 88%, transparent);
+             mask-image: linear-gradient(to right, #000 88%, transparent);
+             padding-inline-end: 28px; }
+  html[dir="rtl"] .lb-tabs { -webkit-mask-image: linear-gradient(to left, #000 88%, transparent);
+             mask-image: linear-gradient(to left, #000 88%, transparent); }
+  .lb-meta { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+  #close-settings, #close-album, #close-missions {
+    box-shadow: 0 0 0 8px rgba(255,232,204,.92), 0 10px 22px rgba(91,58,30,.28); }
+  .menu-grid .ghost-btn, .start-row button { hyphens: auto; overflow-wrap: break-word; }
+  .mini-stat span { font-size: 11px; }
+  html[lang="en"] .mini-stat span { font-size: 11px; }
+  #start-screen .credit { font-size: 10.5px; }
+  .album-item .a-count { font-size: 11px; }
+  #rotate-prompt { display: none; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    #rotate-prompt { display: flex; position: fixed; inset: 0; z-index: 9000;
+      align-items: center; justify-content: center; text-align: center;
+      background: linear-gradient(180deg, #fff3d6, #ffe0ae); color: #5b3a1e;
+      font-size: 22px; font-weight: 900; padding: 24px; line-height: 1.6; }
+  }
+  @media (max-height: 700px) {
+    #start-screen { gap: 6px; padding: 8px 12px 7px; }
+    #start-planet, #start-screen:has(#continue-btn:not(.hidden)) #start-planet { width: 50px; height: 50px; }
+    #start-screen .screen-title { font-size: 23px; }
+    .evolution-card { padding: 6px 9px 7px; }
+    #start-screen #play { min-height: 48px; font-size: 20px; padding: 8px 16px; }
+    #start-screen #continue-btn { min-height: 44px; font-size: 17px; padding: 7px 14px; }
+    #start-screen .menu-grid .ghost-btn { min-height: 44px; font-size: 12.5px; }
+    .stats-card { padding: 7px 10px; gap: 4px; }
+    .cloud-card { padding: 7px 10px; gap: 4px; }
+  }
+  @media (max-height: 640px) {
+    #start-screen .screen-text { display: none; }
+    #start-planet, #start-screen:has(#continue-btn:not(.hidden)) #start-planet { width: 42px; height: 42px; }
+    #start-screen { gap: 5px; }
+    .mini-stat { padding: 4px 2px; }
+    .stats-card .screen-best { font-size: 15.5px; }
+  }
   

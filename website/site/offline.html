@@ -9,9 +9,10 @@
 </head>
 <body style="font-family:Tahoma,Arial,sans-serif;background:#fff6e0;color:#4a3208;text-align:center;padding:60px 20px;line-height:1.9">
 <img src="/img/icon-192.png" alt="" width="120" height="120" style="border-radius:28px">
-<h1>🍉 أنت دون اتصال الآن</h1>
-<p>لا بأس! إذا لعبت من قبل، فاللعبة محفوظة على جهازك وتعمل دون اتصال.</p>
+<h1 id="t">🍉 أنت دون اتصال الآن</h1>
+<p id="s">لا بأس! إذا لعبت من قبل، فاللعبة محفوظة على جهازك وتعمل دون اتصال.</p>
 <p dir="ltr" lang="en">You are offline. If you have played before, the game is saved on your device and works offline.</p>
-<p><a href="/play/" style="font-weight:900;color:#1e7a34;font-size:1.2rem;display:inline-block;padding:12px 14px">العب الآن — Play now</a></p>
-<p><a href="/" style="font-weight:900;color:#0b5cad;display:inline-block;padding:12px 14px">الصفحة الرئيسية — Home</a></p>
+<p><a id="play" href="/play/" style="font-weight:900;color:#1e7a34;font-size:1.2rem;display:inline-flex;align-items:center;min-height:44px;padding:12px 14px">العب الآن — Play now</a></p>
+<p><a id="home" href="/" style="font-weight:900;color:#0b5cad;display:inline-flex;align-items:center;min-height:44px;padding:12px 14px">الصفحة الرئيسية — Home</a></p>
+<script>try{var L=localStorage.getItem('hagora-lang');var T={ar:['🍉 أنت دون اتصال الآن','لا بأس! إذا لعبت من قبل، فاللعبة محفوظة على جهازك وتعمل دون اتصال.','العب الآن','الصفحة الرئيسية'],en:['🍉 You are offline','No worries! If you have played before, the game is saved on your device and works offline.','Play now','Home'],fr:['🍉 Tu es hors ligne',"Pas de souci ! Si tu as déjà joué, le jeu est sauvegardé sur ton appareil et fonctionne hors ligne.",'Jouer maintenant','Accueil'],de:['🍉 Du bist offline','Kein Problem! Wenn du schon gespielt hast, ist das Spiel auf deinem Gerät gespeichert und funktioniert offline.','Jetzt spielen','Startseite']};if(T[L]){document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';document.getElementById('t').textContent=T[L][0];document.getElementById('s').textContent=T[L][1];document.getElementById('play').textContent=T[L][2];document.getElementById('home').textContent=T[L][3];}}catch(e){}</script>
 </body></html>

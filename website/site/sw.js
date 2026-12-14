@@ -1,6 +1,6 @@
-// عالم هجورة service worker — version 911aafd4e419
+// عالم هجورة service worker — version ae840fb428e1
 "use strict";
-var VERSION = "911aafd4e419";
+var VERSION = "ae840fb428e1";
 var SHELL = "hagora-shell-" + VERSION;
 // Runtime cache is versioned too: activating a new SW deletes the old
 // runtime cache, so runtime entries expire with each release instead
@@ -9,8 +9,8 @@ var RUNTIME = "hagora-runtime-" + VERSION;
 var RUNTIME_MAX = 400;
 var PRECACHE = [
  "/",
- "/assets/site.css",
- "/assets/site.js",
+ "/assets/site.css?v=f02a0f425f",
+ "/assets/site.js?v=3019012a3f",
  "/favicon.png",
  "/img/apple-touch-icon.png",
  "/img/icon-192.png",
@@ -964,6 +964,21 @@ self.addEventListener("install", function (e) {
   );
 });
 
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  e.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true })
+      .then(function (list) {
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].url.indexOf("/play/") >= 0 && "focus" in list[i]) {
+            return list[i].focus();
+          }
+        }
+        return clients.openWindow("/play/");
+      })
+  );
+});
+
 self.addEventListener("message", function (e) {
   if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting();
 });
@@ -990,8 +1005,11 @@ function trimRuntime() {
 function cachePut(cacheName, req, res) {
   if (res && res.ok) {
     var copy = res.clone();
+    // Store under the bare pathname so versioned (?v=hash) requests
+    // still match offline after a cache loss.
+    var key = typeof req === "string" ? req : new URL(req.url).pathname;
     caches.open(cacheName).then(function (c) {
-      c.put(req, copy).then(function () {
+      c.put(key, copy).then(function () {
         if (cacheName === RUNTIME) trimRuntime();
       });
     });
@@ -1038,12 +1056,12 @@ self.addEventListener("fetch", function (e) {
   // anything new goes to the versioned, size-capped runtime cache).
   if (/\.(webp|png|jpg|mp3|bin)$/.test(url.pathname)) {
     e.respondWith(
-      caches.match(req).then(function (cached) {
+      caches.match(req, { ignoreSearch: true }).then(function (cached) {
         return cached || fetch(req).then(function (res) {
           return cachePut(RUNTIME, req, res);
         }).catch(function (err) {
           var m = url.pathname.match(/^(\/play\/assets\/sprites\/\d+)-\w+\.webp$/);
-          if (m) return caches.match(m[1] + "-base.webp");
+          if (m) return caches.match(m[1] + "-base.webp", { ignoreSearch: true });
           throw err;
         });
       })
@@ -1052,8 +1070,10 @@ self.addEventListener("fetch", function (e) {
   }
 
   // JS/CSS/manifest/pwa.js: stale-while-revalidate from the shell.
+  // ignoreSearch: game-N.js?v=hash must match the precached bare path
+  // offline (cache-loss bug fixed in v7.3).
   e.respondWith(
-    caches.match(req).then(function (cached) {
+    caches.match(req, { ignoreSearch: true }).then(function (cached) {
       var network = fetch(req).then(function (res) {
         return cachePut(SHELL, req, res);
       }).catch(function () { return cached; });

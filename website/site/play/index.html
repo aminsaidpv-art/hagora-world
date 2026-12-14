@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>العب عالم هجورة — لعبة دمج مجانية للأطفال</title>
 <meta name="description" content="العب عالم هجورة مجانًا أونلاين في المتصفح: لعبة دمج مبهجة للأطفال في ثماني مراحل و88 شكلًا لطيفًا، دون إعلانات، بالعربية والإنجليزية والفرنسية والألمانية. Play Hagora World free online.">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -41,9 +41,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=d5096ef0">
+<link rel="stylesheet" href="assets/game.css?v=c315392d">
 </head>
 <body>
+  <div id="rotate-prompt" role="note">📱 أدر هاتفك للعب بشكل أفضل</div>
   <div class="bar hidden" id="hud">
     <div class="box" id="score-box"><div class="label" id="score-label">النقاط</div><div class="value" id="score">0</div></div>
     <div class="box"><div class="label" id="best-label">الأفضل</div><div class="value" id="best">0</div></div>
@@ -500,7 +501,11 @@
 
   function lang() {
     try {
-      var s = JSON.parse(localStorage.getItem("suika-settings") || "{}");
+      // Trial saves under "trial:" namespace (storeKey); prefer it when
+      // present so the trial update UI follows the trial language.
+      var raw = localStorage.getItem("trial:suika-settings") ||
+                localStorage.getItem("suika-settings") || "{}";
+      var s = JSON.parse(raw);
       if (["ar", "en", "fr", "de"].indexOf(s.lang) >= 0) return s.lang;
     } catch (e) {}
     var dl = document.documentElement.lang;
@@ -634,7 +639,7 @@
   function renderBlocker(L) {
     var st = status.state;
     blockCard.innerHTML = "";
-    blockCard.dir = lang() === "en" ? "ltr" : "rtl";
+    blockCard.dir = lang() === "ar" ? "rtl" : "ltr";
     blockCard.appendChild(line(L.mandatoryTitle, true));
     blockCard.appendChild(line(L.mustInstall));
     if (status.versionName) blockCard.appendChild(line(L.version(status.versionName)));
@@ -698,8 +703,16 @@
     }
   }
 
+  var lastRenderKey = null;
   function render() {
     buildSettingsRow();
+    // Rebuild DOM only when something visible changed (the 600ms tick
+    // used to replace button nodes constantly: focus/tap churn).
+    var renderKey = JSON.stringify(status) + "|" + lang() + "|" +
+      isBlocking() + "|" + inActiveRun() + "|" + promptAllowed() + "|" +
+      dismissedFor + "|" + manualCheck + "|" + !!settingsBtn;
+    if (renderKey === lastRenderKey) return;
+    lastRenderKey = renderKey;
     var L = t();
     if (settingsBtn) {
       var cur = "";
@@ -721,7 +734,7 @@
 
     var show = false;
     card.innerHTML = "";
-    card.dir = lang() === "en" ? "ltr" : "rtl";
+    card.dir = lang() === "ar" ? "rtl" : "ltr";
     if (status && promptAllowed() && !isBlocking()) {
       var st = status.state;
       var vc = status.versionCode || 0;
@@ -788,13 +801,13 @@
 })();
 </script>
 <!-- UPDATE-UI-END -->
-<script src="assets/game-0.js?v=8e3efcb4"></script>
-<script src="assets/game-1.js?v=598ce985"></script>
-<script src="assets/game-2.js?v=2d093c4e"></script>
-<script src="assets/game-3.js?v=0f82e154"></script>
-<script src="assets/game-4.js?v=16bab3ad"></script>
-<script src="assets/game-5.js?v=84cbca7a"></script>
-<script src="assets/game-6.js?v=230fec9e"></script>
+<script src="assets/game-0.js?v=26779974"></script>
+<script src="assets/game-1.js?v=5e942087"></script>
+<script src="assets/game-2.js?v=42cdf1ed"></script>
+<script src="assets/game-3.js?v=920ad94b"></script>
+<script src="assets/game-4.js?v=0dd75932"></script>
+<script src="assets/game-5.js?v=a507698b"></script>
+<script src="assets/game-6.js?v=09dc2046"></script>
 <script src="../pwa.js" defer></script>
 
 </body>

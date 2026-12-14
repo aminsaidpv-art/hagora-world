@@ -106,55 +106,91 @@
     if (LANG === "de") return SHAPE_DE[name] || name;
     return SHAPE_AR[name] || name;
   }
+  // v7.3 stage order (Amin): garden, farm, sea, desert, jungle,
+  // snow, night, sweets. Stage ids and all per-stage data are keyed
+  // by id and unchanged; only display order + next-unlock change.
   var STAGE_NAMES = {
-    ar: { "": "الحديقة", "theme-sea": "البحر", "theme-desert": "الصحراء",
-          "theme-night": "الليل والنجوم", "theme-snow": "الثلج",
-          "theme-candy": "الحلويات", "theme-farm": "المزرعة", "theme-jungle": "الغابة" },
-    en: { "": "Garden", "theme-sea": "Sea", "theme-desert": "Desert",
-          "theme-night": "Night & Stars", "theme-snow": "Snow",
-          "theme-candy": "Sweets", "theme-farm": "Farm", "theme-jungle": "Jungle" },
-    fr: { "": "Jardin", "theme-sea": "Mer", "theme-desert": "Désert",
-          "theme-night": "Nuit et étoiles", "theme-snow": "Neige",
-          "theme-candy": "Douceurs", "theme-farm": "Ferme", "theme-jungle": "Jungle" },
-    de: { "": "Garten", "theme-sea": "Meer", "theme-desert": "Wüste",
-          "theme-night": "Nacht & Sterne", "theme-snow": "Schnee",
-          "theme-candy": "Süßigkeiten", "theme-farm": "Bauernhof", "theme-jungle": "Dschungel" }
+    ar: { "": "الحديقة", "theme-farm": "المزرعة", "theme-sea": "البحر",
+          "theme-desert": "الصحراء", "theme-jungle": "الغابة",
+          "theme-snow": "الثلج", "theme-night": "الليل والنجوم",
+          "theme-candy": "الحلويات" },
+    en: { "": "Garden", "theme-farm": "Farm", "theme-sea": "Sea",
+          "theme-desert": "Desert", "theme-jungle": "Jungle",
+          "theme-snow": "Snow", "theme-night": "Night & Stars",
+          "theme-candy": "Sweets" },
+    fr: { "": "Jardin", "theme-farm": "Ferme", "theme-sea": "Mer",
+          "theme-desert": "Désert", "theme-jungle": "Jungle",
+          "theme-snow": "Neige", "theme-night": "Nuit et étoiles",
+          "theme-candy": "Douceurs" },
+    de: { "": "Garten", "theme-farm": "Bauernhof", "theme-sea": "Meer",
+          "theme-desert": "Wüste", "theme-jungle": "Dschungel",
+          "theme-snow": "Schnee", "theme-night": "Nacht & Sterne",
+          "theme-candy": "Süßigkeiten" }
   };
-  var STAGE_ICONS = { "": "🌳", "theme-sea": "🌊", "theme-desert": "🏜️",
-    "theme-night": "🌙", "theme-snow": "❄️", "theme-candy": "🍬",
-    "theme-farm": "🚜", "theme-jungle": "🦁" };
+  var STAGE_ICONS = { "": "🌳", "theme-farm": "🚜", "theme-sea": "🌊",
+    "theme-desert": "🏜️", "theme-jungle": "🦁", "theme-snow": "❄️",
+    "theme-night": "🌙", "theme-candy": "🍬" };
   function stageName(id) { return STAGE_NAMES[LANG][id] || id; }
 
-function localDateStr() {
-  var d = new Date();
-  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+// Daily challenge date is the Africa/Cairo calendar date for every
+// player (v7.3), so travelling players get the same daily/seed and
+// done-date as Egypt. Migration: a stored daily-best/run date from
+// device-local time simply compares unequal for at most one day
+// (challenge can be replayed); no progress is lost.
+function hagoraCairoDateStr(ms) {
+  try {
+    var parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Cairo", year: "numeric",
+      month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date(isFinite(ms) ? ms : Date.now()));
+    var v = {};
+    parts.forEach(function (p) { v[p.type] = p.value; });
+    if (v.year && v.month && v.day) return v.year + "-" + v.month + "-" + v.day;
+  } catch (e) {}
+  var d = new Date(isFinite(ms) ? ms : Date.now());
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
+    "-" + String(d.getDate()).padStart(2, "0");
 }
+function localDateStr() { return hagoraCairoDateStr(Date.now()); }
 var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
   var dailyGoalLevel = 8, dailyDropsLeft = 0, dailyStageId = "";
-  var STAGE_IDS = ["", "theme-sea", "theme-desert", "theme-night", "theme-snow", "theme-candy", "theme-farm", "theme-jungle"];
+  var STAGE_IDS = ["", "theme-farm", "theme-sea", "theme-desert",
+                   "theme-jungle", "theme-snow", "theme-night", "theme-candy"];
+  // Pre-v7.3 order, kept only for the one-time unlock migration and
+  // for friend-challenge codes (stage index in the code is stable).
+  var LEGACY_STAGE_IDS = ["", "theme-sea", "theme-desert", "theme-night",
+                          "theme-snow", "theme-candy", "theme-farm", "theme-jungle"];
   function dailySeedFor(dateStr) {
     var seed = 0, str = String(dateStr || "");
     for (var i = 0; i < str.length; i++) seed = (Math.imul(seed, 31) + str.charCodeAt(i)) >>> 0;
     return seed;
   }
-  // Pure: same date + same unlocked-stage count => same challenge for everyone.
-  function dailyChallengeFor(dateStr, unlockedCount) {
+  // Pure: same date + same unlocked-stage list => same challenge.
+  // The stage rotates through the player's actually-unlocked stages
+  // in the v7.3 order.
+  function dailyChallengeForStages(dateStr, stageIds) {
     var seed = dailySeedFor(dateStr);
-    var count = Math.max(1, Math.min(STAGE_IDS.length, Math.floor(unlockedCount) || 1));
-    var stageId = STAGE_IDS[seed % count];
+    var ids = (Array.isArray(stageIds) && stageIds.length)
+      ? stageIds.filter(function (id) { return STAGE_IDS.indexOf(id) >= 0; })
+      : [""];
+    if (!ids.length) ids = [""];
+    var stageId = ids[seed % ids.length];
     var level = 7 + ((seed >> 3) % 3); // 7, 8 or 9
     return { seed: seed, stageId: stageId, level: level, drops: 40 + level * 4, date: String(dateStr || "") };
   }
+  function dailyChallengeFor(dateStr, unlockedCount) {
+    var count = Math.max(1, Math.min(STAGE_IDS.length, Math.floor(unlockedCount) || 1));
+    return dailyChallengeForStages(dateStr, STAGE_IDS.slice(0, count));
+  }
   function todaysChallenge() {
-    var count = 1;
-    if (TRIAL_ALL_UNLOCKED) count = STAGE_IDS.length;
-    else if (typeof stats !== "undefined" && stats && stats.stageMax) {
-      for (var si = 1; si < STAGE_IDS.length; si++) {
-        if ((stats.stageMax[STAGE_IDS[si - 1]] || 0) >= 10) count++;
-        else break;
-      }
+    if (TRIAL_ALL_UNLOCKED) return dailyChallengeForStages(localDateStr(), STAGE_IDS);
+    if (typeof stats !== "undefined" && stats) {
+      var unlocked = STAGE_IDS.filter(function (id, idx) {
+        return stageUnlockedFor(stats, idx);
+      });
+      return dailyChallengeForStages(localDateStr(), unlocked);
     }
-    return dailyChallengeFor(localDateStr(), count);
+    return dailyChallengeFor(localDateStr(), 1);
   }
   function challengeGoalText(ch) {
     var set = THEME_SETS[ch.stageId];
@@ -209,12 +245,14 @@ function randomDropLevel() {
   // no cloud run (saved in a separate local slot only), so a locked
   // stage can be played for the challenge without unlocking it and
   // replaying one seed cannot farm anything.
+  // Slugs/indexes follow LEGACY_STAGE_IDS so codes and links issued
+  // before the v7.3 reorder still decode to the same stage.
   var FRIEND_STAGE_SLUGS = ["garden", "sea", "desert", "night", "snow",
                             "candy", "farm", "jungle"];
   var FRIEND_TARGET_MAX = 1000000;
   var FRIEND_LINK_BASE = "https://hagora-world.pages.dev/play/";
   function friendStageSlug(id) {
-    var i = STAGE_IDS.indexOf(id);
+    var i = LEGACY_STAGE_IDS.indexOf(id);
     return i >= 0 ? FRIEND_STAGE_SLUGS[i] : "garden";
   }
   function friendChecksum(body) {
@@ -227,7 +265,7 @@ function randomDropLevel() {
   }
   function hagoraFriendEncode(ch) {
     if (!ch || typeof ch !== "object") return null;
-    var stageIdx = STAGE_IDS.indexOf(ch.stageId);
+    var stageIdx = LEGACY_STAGE_IDS.indexOf(ch.stageId);
     var seed = Number(ch.seed), target = Number(ch.target);
     if (stageIdx < 0 || !isFinite(seed) || seed < 0 || seed > 4294967295 ||
         Math.floor(seed) !== seed) return null;
@@ -252,7 +290,7 @@ function randomDropLevel() {
         !isFinite(target) || target < 1 || target > FRIEND_TARGET_MAX) {
       return null;
     }
-    return { stageId: STAGE_IDS[stageIdx], seed: seed >>> 0,
+    return { stageId: LEGACY_STAGE_IDS[stageIdx], seed: seed >>> 0,
              target: target, code: c };
   }
   function hagoraFriendSanitizeName(name) {
@@ -309,8 +347,8 @@ function randomDropLevel() {
       if (seed > 4294967295 || target < 1 || target > FRIEND_TARGET_MAX) {
         return null;
       }
-      ch = { stageId: STAGE_IDS[idx], seed: seed >>> 0, target: target,
-             code: hagoraFriendEncode({ stageId: STAGE_IDS[idx],
+      ch = { stageId: LEGACY_STAGE_IDS[idx], seed: seed >>> 0, target: target,
+             code: hagoraFriendEncode({ stageId: LEGACY_STAGE_IDS[idx],
                                          seed: seed, target: target }) };
       if (!ch.code) return null;
     } else {
@@ -635,6 +673,56 @@ function randomDropLevel() {
     });
     return out;
   }
+  // ---- v7.3 stage-order unlock rules (pure) ------------------------
+  // A stage is unlocked when any of these holds:
+  //  1. it is the garden (first stage);
+  //  2. it is in stats.unlockedStages (the one-time migration snapshot
+  //     of stages unlocked under the old order, plus any explicit
+  //     unlocks) — existing players keep every unlocked stage;
+  //  3. the player has actually played it (stageMax/runs/album > 0);
+  //  4. its predecessor in the NEW order is unlocked and completed
+  //     (stageMax >= 10) — this is how the next locked stage opens.
+  function stagePlayedEvidence(statsData, id) {
+    if ((statsData.stageMax[id] || 0) > 0) return true;
+    var key = stageStatsKey(id);
+    var ss = statsData.stageStats[key];
+    if (ss && ss.runs > 0) return true;
+    var album = statsData.album[key];
+    if (album && album.drop.concat(album.made).some(function (n) { return n > 0; })) return true;
+    return false;
+  }
+  function stageUnlockedFor(statsData, idx) {
+    if (idx <= 0) return true;
+    var id = STAGE_IDS[idx];
+    if (!id) return false;
+    if (statsData.unlockedStages.indexOf(id) >= 0) return true;
+    if (stagePlayedEvidence(statsData, id)) return true;
+    var prev = STAGE_IDS[idx - 1];
+    return stageUnlockedFor(statsData, idx - 1) &&
+      (statsData.stageMax[prev] || 0) >= 10;
+  }
+  // One-time migration: snapshot stages unlocked under the legacy
+  // order into unlockedStages and mark stageOrder=2. Runs inside
+  // sanitizeStatsData so local load and cloud merge both migrate;
+  // a fresh v7.3 player is marked immediately, so completing the
+  // garden later opens only the farm (new order), never the sea.
+  function migrateStageOrder(out) {
+    if (out.stageOrder >= 2) return out;
+    var legacyUnlocked = true;
+    LEGACY_STAGE_IDS.forEach(function (id, i) {
+      if (i === 0) legacyUnlocked = true;
+      else legacyUnlocked = legacyUnlocked &&
+        (out.stageMax[LEGACY_STAGE_IDS[i - 1]] || 0) >= 10;
+      if (legacyUnlocked && out.unlockedStages.indexOf(id) < 0) {
+        out.unlockedStages.push(id);
+      }
+    });
+    out.unlockedStages = STAGE_IDS.filter(function (id) {
+      return out.unlockedStages.indexOf(id) >= 0;
+    });
+    out.stageOrder = 2;
+    return out;
+  }
   function sanitizeStatsData(v) {
     v = isPlainObj(v) ? v : {};
     var out = {
@@ -653,7 +741,8 @@ function randomDropLevel() {
       wallet: sanitizeWalletData(v.wallet),
       stageStats: sanitizeStageStatsData(v.stageStats),
       lbOptIn: v.lbOptIn === true ? true : (v.lbOptIn === false ? false : null),
-      lbOptInAt: clampInt(v.lbOptInAt, 0, 4102444800000, 0)
+      lbOptInAt: clampInt(v.lbOptInAt, 0, 4102444800000, 0),
+      stageOrder: clampInt(v.stageOrder, 0, 2, 0)
     };
     if (isPlainObj(v.missionsClaimed)) {
       MISSION_IDS.forEach(function (id) { if (v.missionsClaimed[id]) out.missionsClaimed[id] = true; });
@@ -672,7 +761,7 @@ function randomDropLevel() {
     if (Object.keys(contrib).length) out._contrib = contrib;
     var syncMeta = sanitizeSyncMeta(v._sync);
     if (syncMeta) out._sync = syncMeta;
-    return out;
+    return migrateStageOrder(out);
   }
   function sanitizeHistoryData(v, nowMs) {
     if (!Array.isArray(v)) return [];
@@ -908,7 +997,8 @@ function randomDropLevel() {
       missionsClaimed: {}, fruitCounts: [], dropCounts: [],
       stageMax: {}, unlockedStages: [], album: {},
       wallet: mergeWalletData(a.wallet, b.wallet), stageStats: {},
-      lbOptIn: null, lbOptInAt: Math.max(a.lbOptInAt, b.lbOptInAt)
+      lbOptIn: null, lbOptInAt: Math.max(a.lbOptInAt, b.lbOptInAt),
+      stageOrder: Math.max(a.stageOrder || 0, b.stageOrder || 0)
     };
     if (a.lbOptInAt > b.lbOptInAt) out.lbOptIn = a.lbOptIn;
     else if (b.lbOptInAt > a.lbOptInAt) out.lbOptIn = b.lbOptIn;
@@ -1184,93 +1274,3 @@ function randomDropLevel() {
     if (!runMeaningful(local)) return "adopt";
     return "prompt";
   }
-  // Pure merge, exposed for tests: local = this device, cloud = Firestore doc.
-  function hagoraMergeProgress(local, cloud, nowMs, opts) {
-    local = isPlainObj(local) ? local : {};
-    cloud = cloudRestore(isPlainObj(cloud) ? cloud : {});
-    var now = isFinite(nowMs) ? nowMs : Date.now();
-    var localSettingsTs = clampTs(local.settingsUpdatedAt, now);
-    var cloudSettingsTs = clampTs(cloud.settingsUpdatedAt, now);
-    var localGames = clampInt(isPlainObj(local.stats) ? local.stats.games : 0, 0, 1000000, 0);
-    // Legacy data has no timestamps: a fresh install (no games yet)
-    // adopts the cloud settings/theme; an established device keeps its
-    // own (including garden) until a newer timestamp says otherwise.
-    var settingsFromCloud = cloudSettingsTs > localSettingsTs ||
-      (cloudSettingsTs === localSettingsTs && localGames === 0 && isPlainObj(cloud.settings));
-    var localThemeTs = clampTs(local.themeUpdatedAt, now);
-    var cloudThemeTs = clampTs(cloud.themeUpdatedAt, now);
-    var themeFromCloud = cloudThemeTs > localThemeTs ||
-      (cloudThemeTs === localThemeTs && localGames === 0 && !!cloud.theme);
-    return {
-      schemaVersion: Math.max(CLOUD_SCHEMA_VERSION,
-        clampInt(local.schemaVersion, 0, 99, 0), clampInt(cloud.schemaVersion, 0, 99, 0)),
-      rev: Math.max(clampInt(local.rev, 0, 1000000000, 0), clampInt(cloud.rev, 0, 1000000000, 0)),
-      settings: (function () {
-        var mergedSettings = sanitizeSettingsData(
-          settingsFromCloud ? cloud.settings : local.settings);
-        // Reminder opt-in/hour are device-local: a cloud settings win
-        // must never enable notifications on this device (or disable
-        // them) without the player choosing it here.
-        var localSettings = sanitizeSettingsData(local.settings);
-        mergedSettings.notifyDaily = localSettings.notifyDaily;
-        mergedSettings.notifyHour = localSettings.notifyHour;
-        return mergedSettings;
-      })(),
-      settingsUpdatedAt: Math.max(localSettingsTs, cloudSettingsTs),
-      stats: cloudMergeStats(local.stats, cloud.stats, local.deviceId),
-      best: Math.max(clampInt(local.best, 0, 10000000, 0), clampInt(cloud.best, 0, 10000000, 0)),
-      dailyBest: cloudMergeDailyBest(local.dailyBest, cloud.dailyBest, now),
-      history: cloudMergeHistory(local.history, cloud.history, now),
-      // Garden ("") is a real choice: the newer theme wins, ties stay local.
-      theme: sanitizeThemeId(themeFromCloud ? cloud.theme : local.theme),
-      themeUpdatedAt: Math.max(localThemeTs, cloudThemeTs),
-      toolbank: clampInt(Math.max(cloudNum(local.toolbank), cloudNum(cloud.toolbank)), 0, TOOL_BANK_CAP, 0),
-      run: opts && "runOverride" in opts
-        ? sanitizeRunData(opts.runOverride, { nowMs: now, toolCap: 10 })
-        : cloudMergeRun(local.run, cloud.run, now),
-      updatedAt: Math.max(clampTs(local.updatedAt, now), clampTs(cloud.updatedAt, now)),
-      lastDevice: String(local.lastDevice || cloud.lastDevice || "").slice(0, 64),
-      deviceId: String(local.deviceId || "").slice(0, 64)
-    };
-  }
-
-if (typeof module !== "undefined" && module.exports) {
-  module.exports = {
-    FRUITS: FRUITS, makeBall: makeBall, stepPhysics: stepPhysics,
-    randomDropLevel: randomDropLevel, dropLevelForRoll: dropLevelForRoll,
-    seededDropLevel: seededDropLevel, dailyChallengeFor: dailyChallengeFor,
-    dailySeedFor: dailySeedFor, isDanger: isDanger, W: W, H: H, LINE_Y: LINE_Y,
-    STAGE_IDS: STAGE_IDS, TOOL_CAP: TOOL_CAP, TOOL_BANK_CAP: TOOL_BANK_CAP,
-    sanitizeStatsData: sanitizeStatsData, sanitizeRunData: sanitizeRunData,
-    sanitizeHistoryData: sanitizeHistoryData, sanitizeSettingsData: sanitizeSettingsData,
-    sanitizeDailyBestData: sanitizeDailyBestData, sanitizeToolsData: sanitizeToolsData,
-    hagoraMergeProgress: hagoraMergeProgress, cloudSanitize: cloudSanitize,
-    cloudRestore: cloudRestore, cloudMergeStats: cloudMergeStats,
-    cloudMergeRun: cloudMergeRun, clampTs: clampTs,
-    SHOP_PRICES: SHOP_PRICES, SHOP_BUNDLE_PRICES: SHOP_BUNDLE_PRICES,
-    SHOP_OWNED_CAP: SHOP_OWNED_CAP, COIN_RATES: COIN_RATES,
-    shopPrice: shopPrice, sanitizeWalletData: sanitizeWalletData,
-    walletBalance: walletBalance, walletBalanceRaw: walletBalanceRaw,
-    walletOwned: walletOwned, mergeWalletData: mergeWalletData,
-    sanitizeStageStatsData: sanitizeStageStatsData,
-    LB_STAGE_KEYS: LB_STAGE_KEYS,
-    LB_SUBMIT_THROTTLE_MS: LB_SUBMIT_THROTTLE_MS,
-    sanitizeLeaderboardEntry: sanitizeLeaderboardEntry,
-    hagoraLeaderboardPayload: hagoraLeaderboardPayload,
-    hagoraLeaderboardImproved: hagoraLeaderboardImproved,
-    hagoraLeaderboardMerge: hagoraLeaderboardMerge,
-    hagoraLeaderboardShouldSubmit: hagoraLeaderboardShouldSubmit,
-    hagoraLeaderboardView: hagoraLeaderboardView,
-    hagoraRunConflict: hagoraRunConflict,
-    hagoraFriendEncode: hagoraFriendEncode,
-    hagoraFriendDecode: hagoraFriendDecode,
-    hagoraFriendParse: hagoraFriendParse,
-    hagoraFriendLink: hagoraFriendLink,
-    hagoraFriendLinkAttempted: hagoraFriendLinkAttempted,
-    hagoraFriendSanitizeName: hagoraFriendSanitizeName,
-    hagoraFriendResult: hagoraFriendResult,
-    hagoraNotifyNextFire: hagoraNotifyNextFire,
-    FRIEND_STAGE_SLUGS: FRIEND_STAGE_SLUGS,
-    FRIEND_TARGET_MAX: FRIEND_TARGET_MAX
-  };
-}

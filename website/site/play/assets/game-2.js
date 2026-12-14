@@ -1,3 +1,97 @@
+  // Pure merge, exposed for tests: local = this device, cloud = Firestore doc.
+  function hagoraMergeProgress(local, cloud, nowMs, opts) {
+    local = isPlainObj(local) ? local : {};
+    cloud = cloudRestore(isPlainObj(cloud) ? cloud : {});
+    var now = isFinite(nowMs) ? nowMs : Date.now();
+    var localSettingsTs = clampTs(local.settingsUpdatedAt, now);
+    var cloudSettingsTs = clampTs(cloud.settingsUpdatedAt, now);
+    var localGames = clampInt(isPlainObj(local.stats) ? local.stats.games : 0, 0, 1000000, 0);
+    // Legacy data has no timestamps: a fresh install (no games yet)
+    // adopts the cloud settings/theme; an established device keeps its
+    // own (including garden) until a newer timestamp says otherwise.
+    var settingsFromCloud = cloudSettingsTs > localSettingsTs ||
+      (cloudSettingsTs === localSettingsTs && localGames === 0 && isPlainObj(cloud.settings));
+    var localThemeTs = clampTs(local.themeUpdatedAt, now);
+    var cloudThemeTs = clampTs(cloud.themeUpdatedAt, now);
+    var themeFromCloud = cloudThemeTs > localThemeTs ||
+      (cloudThemeTs === localThemeTs && localGames === 0 && !!cloud.theme);
+    return {
+      schemaVersion: Math.max(CLOUD_SCHEMA_VERSION,
+        clampInt(local.schemaVersion, 0, 99, 0), clampInt(cloud.schemaVersion, 0, 99, 0)),
+      rev: Math.max(clampInt(local.rev, 0, 1000000000, 0), clampInt(cloud.rev, 0, 1000000000, 0)),
+      settings: (function () {
+        var mergedSettings = sanitizeSettingsData(
+          settingsFromCloud ? cloud.settings : local.settings);
+        // Reminder opt-in/hour are device-local: a cloud settings win
+        // must never enable notifications on this device (or disable
+        // them) without the player choosing it here.
+        var localSettings = sanitizeSettingsData(local.settings);
+        mergedSettings.notifyDaily = localSettings.notifyDaily;
+        mergedSettings.notifyHour = localSettings.notifyHour;
+        return mergedSettings;
+      })(),
+      settingsUpdatedAt: Math.max(localSettingsTs, cloudSettingsTs),
+      stats: cloudMergeStats(local.stats, cloud.stats, local.deviceId),
+      best: Math.max(clampInt(local.best, 0, 10000000, 0), clampInt(cloud.best, 0, 10000000, 0)),
+      dailyBest: cloudMergeDailyBest(local.dailyBest, cloud.dailyBest, now),
+      history: cloudMergeHistory(local.history, cloud.history, now),
+      // Garden ("") is a real choice: the newer theme wins, ties stay local.
+      theme: sanitizeThemeId(themeFromCloud ? cloud.theme : local.theme),
+      themeUpdatedAt: Math.max(localThemeTs, cloudThemeTs),
+      toolbank: clampInt(Math.max(cloudNum(local.toolbank), cloudNum(cloud.toolbank)), 0, TOOL_BANK_CAP, 0),
+      run: opts && "runOverride" in opts
+        ? sanitizeRunData(opts.runOverride, { nowMs: now, toolCap: 10 })
+        : cloudMergeRun(local.run, cloud.run, now),
+      updatedAt: Math.max(clampTs(local.updatedAt, now), clampTs(cloud.updatedAt, now)),
+      lastDevice: String(local.lastDevice || cloud.lastDevice || "").slice(0, 64),
+      deviceId: String(local.deviceId || "").slice(0, 64)
+    };
+  }
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    FRUITS: FRUITS, makeBall: makeBall, stepPhysics: stepPhysics,
+    randomDropLevel: randomDropLevel, dropLevelForRoll: dropLevelForRoll,
+    seededDropLevel: seededDropLevel, dailyChallengeFor: dailyChallengeFor,
+    dailySeedFor: dailySeedFor, isDanger: isDanger, W: W, H: H, LINE_Y: LINE_Y,
+    STAGE_IDS: STAGE_IDS, LEGACY_STAGE_IDS: LEGACY_STAGE_IDS,
+    stageUnlockedFor: stageUnlockedFor,
+    dailyChallengeForStages: dailyChallengeForStages,
+    hagoraCairoDateStr: hagoraCairoDateStr,
+    TOOL_CAP: TOOL_CAP, TOOL_BANK_CAP: TOOL_BANK_CAP,
+    sanitizeStatsData: sanitizeStatsData, sanitizeRunData: sanitizeRunData,
+    sanitizeHistoryData: sanitizeHistoryData, sanitizeSettingsData: sanitizeSettingsData,
+    sanitizeDailyBestData: sanitizeDailyBestData, sanitizeToolsData: sanitizeToolsData,
+    hagoraMergeProgress: hagoraMergeProgress, cloudSanitize: cloudSanitize,
+    cloudRestore: cloudRestore, cloudMergeStats: cloudMergeStats,
+    cloudMergeRun: cloudMergeRun, clampTs: clampTs,
+    SHOP_PRICES: SHOP_PRICES, SHOP_BUNDLE_PRICES: SHOP_BUNDLE_PRICES,
+    SHOP_OWNED_CAP: SHOP_OWNED_CAP, COIN_RATES: COIN_RATES,
+    shopPrice: shopPrice, sanitizeWalletData: sanitizeWalletData,
+    walletBalance: walletBalance, walletBalanceRaw: walletBalanceRaw,
+    walletOwned: walletOwned, mergeWalletData: mergeWalletData,
+    sanitizeStageStatsData: sanitizeStageStatsData,
+    LB_STAGE_KEYS: LB_STAGE_KEYS,
+    LB_SUBMIT_THROTTLE_MS: LB_SUBMIT_THROTTLE_MS,
+    sanitizeLeaderboardEntry: sanitizeLeaderboardEntry,
+    hagoraLeaderboardPayload: hagoraLeaderboardPayload,
+    hagoraLeaderboardImproved: hagoraLeaderboardImproved,
+    hagoraLeaderboardMerge: hagoraLeaderboardMerge,
+    hagoraLeaderboardShouldSubmit: hagoraLeaderboardShouldSubmit,
+    hagoraLeaderboardView: hagoraLeaderboardView,
+    hagoraRunConflict: hagoraRunConflict,
+    hagoraFriendEncode: hagoraFriendEncode,
+    hagoraFriendDecode: hagoraFriendDecode,
+    hagoraFriendParse: hagoraFriendParse,
+    hagoraFriendLink: hagoraFriendLink,
+    hagoraFriendLinkAttempted: hagoraFriendLinkAttempted,
+    hagoraFriendSanitizeName: hagoraFriendSanitizeName,
+    hagoraFriendResult: hagoraFriendResult,
+    hagoraNotifyNextFire: hagoraNotifyNextFire,
+    FRIEND_STAGE_SLUGS: FRIEND_STAGE_SLUGS,
+    FRIEND_TARGET_MAX: FRIEND_TARGET_MAX
+  };
+}
 
 
   var canvas = document.getElementById("game");
@@ -23,6 +117,8 @@
   var lastEndState = null;    // for re-rendering the end overlay on language switch
   // ---- lifetime stats + saved run (continue where you left off) -------
   var stats = sanitizeStatsData(safeStoredJSON("suika-stats", null));
+  // Persist the v7.3 stage-order migration snapshot immediately.
+  try { localStorage.setItem(storeKey("suika-stats"), JSON.stringify(stats)); } catch (e) {}
   function albumFor(theme) {
     var key = theme || "garden";
     if (!isPlainObj(stats.album[key])) stats.album[key] = { drop: [], made: [] };
