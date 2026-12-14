@@ -1,3 +1,121 @@
+  function cloudClone(v) {
+    if (v === undefined || v === null) return null;
+    try { return JSON.parse(JSON.stringify(v)); } catch (e) { return null; }
+  }
+  function cloudNum(v) { return isFinite(v) && v > 0 ? +v : 0; }
+  function cloudWarn(where, err) {
+    try {
+      console.warn("[hagora cloud] " + where,
+        err && err.code ? err.code : "",
+        err && err.message ? err.message : String(err || ""));
+    } catch (e) {}
+  }
+  // Firestore rejects empty-string field names anywhere in a document.
+  // Locally the garden stage id is "" (stats.stageMax[""]); before a
+  // Firestore write it is encoded as "garden" and restored on read.
+  // Any other empty key anywhere is encoded generically and restored.
+  var CLOUD_EMPTY_KEY = "hagora-empty-key";
+  function cloudEncodeEmptyKeys(v) {
+    if (Array.isArray(v)) return v.map(cloudEncodeEmptyKeys);
+    if (!isPlainObj(v)) return v;
+    var out = {};
+    Object.keys(v).forEach(function (k) {
+      var key = k === "" ? CLOUD_EMPTY_KEY : k;
+      var val = cloudEncodeEmptyKeys(v[k]);
+      if (out[key] === undefined) out[key] = val;
+      else if (isFinite(out[key]) && isFinite(val)) out[key] = Math.max(out[key], val);
+    });
+    return out;
+  }
+  function cloudDecodeEmptyKeys(v) {
+    if (Array.isArray(v)) return v.map(cloudDecodeEmptyKeys);
+    if (!isPlainObj(v)) return v;
+    var out = {};
+    Object.keys(v).forEach(function (k) {
+      var key = k === CLOUD_EMPTY_KEY ? "" : k;
+      var val = cloudDecodeEmptyKeys(v[k]);
+      if (out[key] === undefined) out[key] = val;
+      else if (isFinite(out[key]) && isFinite(val)) out[key] = Math.max(out[key], val);
+    });
+    return out;
+  }
+  function cloudMaxArr(a, b) {
+    a = Array.isArray(a) ? a : []; b = Array.isArray(b) ? b : [];
+    var out = [], n = Math.max(a.length, b.length);
+    for (var i = 0; i < n; i++) out.push(Math.max(cloudNum(a[i]), cloudNum(b[i])));
+    return out;
+  }
+  // Canonicalize one album ("" -> "garden"); max, not sum: this is a
+  // single source being normalized, not two devices being merged.
+  function cloudMergeAlbum(a, b) {
+    var out = {};
+    [a, b].forEach(function (src) {
+      if (!isPlainObj(src)) return;
+      Object.keys(src).forEach(function (rawTheme) {
+        var theme = rawTheme === "" ? "garden" : rawTheme;
+        if (theme !== "garden" && STAGE_IDS.indexOf(theme) < 0) return;
+        var entry = src[rawTheme];
+        if (!out[theme]) out[theme] = { drop: [], made: [] };
+        if (isPlainObj(entry)) {
+          out[theme].drop = cloudMaxArr(out[theme].drop, entry.drop).slice(0, 11);
+          out[theme].made = cloudMaxArr(out[theme].made, entry.made).slice(0, 11);
+        }
+      });
+    });
+    return out;
+  }
+  // The published Firestore rules whitelist exactly these 11 top-level
+  // keys. Sync metadata (rev/settingsUpdatedAt/themeUpdatedAt/deviceId)
+  // therefore travels packed in stats._sync on the wire and is unpacked
+  // back to top level on read, so merge/hash/rev logic is unchanged.
+  var CLOUD_WIRE_KEYS = ["settings", "stats", "best", "dailyBest",
+    "history", "theme", "toolbank", "run", "schemaVersion",
+    "updatedAt", "lastDevice"];
+  function sanitizeSyncMeta(v) {
+    if (!isPlainObj(v)) return null;
+    var out = {
+      rev: clampInt(v.rev, 0, 1000000000, 0),
+      settingsUpdatedAt: clampInt(v.settingsUpdatedAt, 0, 4102444800000, 0),
+      themeUpdatedAt: clampInt(v.themeUpdatedAt, 0, 4102444800000, 0),
+      deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : ""
+    };
+    return out;
+  }
+  function cloudSanitize(data) {
+    var out = cloudClone(data) || {};
+    if (!isPlainObj(out.stats)) out.stats = {};
+    var st = out.stats;
+    // Pack sync metadata into stats._sync; an explicit top-level value
+    // (even 0/"") wins over any stale packed copy, then strip every
+    // non-whitelisted top-level key so the wire payload always fits
+    // the published rules.
+    var packed = isPlainObj(st._sync) ? st._sync : {};
+    st._sync = sanitizeSyncMeta({
+      rev: "rev" in out ? out.rev : packed.rev,
+      settingsUpdatedAt: "settingsUpdatedAt" in out
+        ? out.settingsUpdatedAt : packed.settingsUpdatedAt,
+      themeUpdatedAt: "themeUpdatedAt" in out
+        ? out.themeUpdatedAt : packed.themeUpdatedAt,
+      deviceId: "deviceId" in out ? out.deviceId : packed.deviceId
+    });
+    Object.keys(out).forEach(function (k) {
+      if (CLOUD_WIRE_KEYS.indexOf(k) < 0) delete out[k];
+    });
+    if (isPlainObj(st)) {
+      if (isPlainObj(st.stageMax) && Object.prototype.hasOwnProperty.call(st.stageMax, "")) {
+        st.stageMax.garden = Math.max(cloudNum(st.stageMax.garden), cloudNum(st.stageMax[""]));
+        delete st.stageMax[""];
+      }
+      if (isPlainObj(st.album)) st.album = cloudMergeAlbum(st.album, {});
+      if (isPlainObj(st._contrib)) {
+        Object.keys(st._contrib).forEach(function (dev) {
+          var bucket = st._contrib[dev];
+          if (isPlainObj(bucket) && isPlainObj(bucket.album)) bucket.album = cloudMergeAlbum(bucket.album, {});
+        });
+      }
+    }
+    return cloudEncodeEmptyKeys(out);
+  }
   function cloudRestore(data) {
     var out = cloudDecodeEmptyKeys(cloudClone(data) || {});
     var st = out.stats;
@@ -32,8 +150,13 @@
       bestScoreRun: Math.max(a.bestScoreRun, b.bestScoreRun),
       missionsClaimed: {}, fruitCounts: [], dropCounts: [],
       stageMax: {}, unlockedStages: [], album: {},
-      wallet: mergeWalletData(a.wallet, b.wallet), stageStats: {}
+      wallet: mergeWalletData(a.wallet, b.wallet), stageStats: {},
+      lbOptIn: null, lbOptInAt: Math.max(a.lbOptInAt, b.lbOptInAt)
     };
+    if (a.lbOptInAt > b.lbOptInAt) out.lbOptIn = a.lbOptIn;
+    else if (b.lbOptInAt > a.lbOptInAt) out.lbOptIn = b.lbOptIn;
+    else out.lbOptIn = (a.lbOptIn === false || b.lbOptIn === false)
+      ? false : (a.lbOptIn === true || b.lbOptIn === true ? true : null);
     STAGE_IDS.forEach(function (id) {
       var key = stageStatsKey(id);
       var bestStage = Math.max((a.stageStats[key] || {}).best || 0,
@@ -133,8 +256,171 @@
     // and a live run over an older tombstone. Ties keep this device's.
     return b.savedAt > a.savedAt ? b : a;
   }
+
+  // ---- v7.0 leaderboard (pure helpers, exposed for tests) -------------
+  // One Firestore doc per opted-in player: leaderboard/{uid}. The client
+  // payload is a strict whitelist mirroring firestore.rules. Scores are
+  // client-reported, so this is friendly competition, not cheat-proof:
+  // sanity caps (best/stageBest <= 10,000,000, maxLevel <= 10) and
+  // monotonic-best rules limit abuse, nothing more is claimed.
+  var LB_STAGE_KEYS = STAGE_IDS.map(stageStatsKey);
+  var LB_SCORE_CAP = 10000000;
+  var LB_SUBMIT_THROTTLE_MS = 60000;
+  function sanitizeLeaderboardEntry(v) {
+    if (!isPlainObj(v)) return null;
+    var stageBest = {};
+    if (isPlainObj(v.stageBest)) {
+      LB_STAGE_KEYS.forEach(function (key) {
+        var raw = v.stageBest[key];
+        if (key === "garden" && raw === undefined) raw = v.stageBest[""];
+        var entryBest = isPlainObj(raw) ? raw.best : raw;
+        var n = clampInt(entryBest, 0, LB_SCORE_CAP, 0);
+        if (n > 0) stageBest[key] = n;
+      });
+    }
+    var name = typeof v.name === "string" ? v.name.trim().slice(0, 60) : "";
+    var photo = typeof v.photo === "string" && v.photo.length <= 500 &&
+      /^https:\/\//.test(v.photo) ? v.photo : "";
+    return {
+      name: name, photo: photo,
+      best: clampInt(v.best, 0, LB_SCORE_CAP, 0),
+      stageBest: stageBest,
+      maxLevel: clampInt(v.maxLevel, 0, MAX_LEVEL, 0),
+      updatedAt: clampInt(v.updatedAt, 0, 4102444800000, 0)
+    };
+  }
+  // Build the exact wire payload (whitelist only, capped, no email ever).
+  function hagoraLeaderboardPayload(input) {
+    input = isPlainObj(input) ? input : {};
+    var entry = sanitizeLeaderboardEntry({
+      name: input.name, photo: input.photo, best: input.best,
+      stageBest: input.stageBest, maxLevel: input.maxLevel,
+      updatedAt: input.updatedAt
+    });
+    if (!entry.name) entry.name = "Player";
+    return entry;
+  }
+  function hagoraLeaderboardImproved(prev, next) {
+    if (!next) return false;
+    if (!prev) return true;
+    prev = sanitizeLeaderboardEntry(prev);
+    next = sanitizeLeaderboardEntry(next);
+    if (!prev) return true;
+    if (next.best > prev.best) return true;
+    return LB_STAGE_KEYS.some(function (key) {
+      return (next.stageBest[key] || 0) > (prev.stageBest[key] || 0);
+    });
+  }
+  // Max-merge so a submit can never lower an existing entry (e.g. a
+  // fresh device that has not synced its best yet). Name/photo are the
+  // freshest (from `next`); updatedAt is the newest.
+  function hagoraLeaderboardMerge(prev, next) {
+    var a = sanitizeLeaderboardEntry(prev);
+    var b = hagoraLeaderboardPayload(next);
+    if (!a) return b;
+    var stageBest = {};
+    LB_STAGE_KEYS.forEach(function (key) {
+      var n = Math.max(a.stageBest[key] || 0, b.stageBest[key] || 0);
+      if (n > 0) stageBest[key] = n;
+    });
+    return {
+      name: b.name, photo: b.photo,
+      best: Math.max(a.best, b.best), stageBest: stageBest,
+      maxLevel: Math.max(a.maxLevel, b.maxLevel),
+      updatedAt: Math.max(a.updatedAt, b.updatedAt)
+    };
+  }
+  // Submit decision: opt-in + signed-in + not trial + improvement +
+  // >=60s throttle. Returns a reason string for tests/UI.
+  function hagoraLeaderboardShouldSubmit(state) {
+    state = isPlainObj(state) ? state : {};
+    if (state.trial) return "trial";
+    if (!state.signedIn) return "guest";
+    if (state.optedIn !== true) return "not-opted-in";
+    if (!hagoraLeaderboardImproved(state.prev, state.next)) {
+      return "not-improved";
+    }
+    var now = isFinite(state.now) ? state.now : Date.now();
+    var last = clampInt(state.lastSubmitAt, 0, 4102444800000, 0);
+    if (last && now - last < LB_SUBMIT_THROTTLE_MS) return "throttled";
+    return "submit";
+  }
+  function leaderboardScoreOf(entry, stageKey) {
+    if (!entry) return 0;
+    if (!stageKey || stageKey === "overall") return entry.best || 0;
+    return (entry.stageBest && entry.stageBest[stageKey]) || 0;
+  }
+  // Ranking view over already-fetched rows: score desc, earlier
+  // updatedAt wins ties, competition ranks (ties share a rank), top 50,
+  // and the own row+rank even when outside the top 50 of `rows`.
+  function hagoraLeaderboardView(rows, uid, stageKey) {
+    var clean = (Array.isArray(rows) ? rows : []).map(function (r) {
+      var e = sanitizeLeaderboardEntry(r);
+      if (!e) return null;
+      e.uid = typeof r.uid === "string" ? r.uid : "";
+      e.score = leaderboardScoreOf(e, stageKey);
+      return e.score > 0 ? e : null;
+    }).filter(Boolean);
+    clean.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return (a.updatedAt || 0) - (b.updatedAt || 0);
+    });
+    clean.forEach(function (e) {
+      e.rank = 1 + clean.filter(function (o) {
+        return o.score > e.score;
+      }).length;
+    });
+    var own = null;
+    clean.forEach(function (e) { if (uid && e.uid === uid) own = e; });
+    return { top: clean.slice(0, 50), own: own,
+             ownInTop: !!(own && clean.slice(0, 50).indexOf(own) >= 0) };
+  }
+  // ---- v7.0 cloud-run conflict decision (pure, exposed for tests) -----
+  function runMeaningful(run) {
+    return !!(run && !run.deleted &&
+      (run.balls.length > 0 || run.score > 0 || run.dailyMode));
+  }
+  function runSignature(run) {
+    if (!run || run.deleted) return "";
+    return [run.score, run.theme, run.dailyMode ? 1 : 0,
+      run.balls.map(function (b) {
+        return b.level + ":" + Math.round(b.x) + ":" + Math.round(b.y);
+      }).join(",")].join("|");
+  }
+  // Decide what an incoming cloud run means for the local run:
+  //  "adopt"  apply the cloud run (fresh device, same device newer, or
+  //           a newer tombstone clearing a finished-elsewhere run)
+  //  "keep"   local run stands (it is newer, or a local tombstone is
+  //           newer than the cloud live run: never resurrect)
+  //  "prompt" newer live cloud run from another device AND a different
+  //           meaningful local live run: ask, never silently overwrite
+  //  "none"   nothing to do (no cloud run / identical run)
+  // Old payloads without v/deviceId are accepted; an unknown device is
+  // treated as another device, so they prompt instead of overwriting.
+  function hagoraRunConflict(localRun, cloudRun, deviceId) {
+    var local = sanitizeRunData(localRun, { toolCap: 10 });
+    var cloud = sanitizeRunData(cloudRun, { toolCap: 10 });
+    if (!cloud) return "none";
+    if (cloud.deleted) {
+      if (!local || local.deleted) return "none";
+      return cloud.savedAt > local.savedAt ? "adopt" : "keep";
+    }
+    if (!local) return "adopt";
+    if (local.deleted) {
+      return local.savedAt >= cloud.savedAt ? "keep" : "adopt";
+    }
+    if (runSignature(local) === runSignature(cloud)) {
+      return cloud.savedAt > local.savedAt ? "adopt" : "none";
+    }
+    if (cloud.deviceId && deviceId && cloud.deviceId === deviceId) {
+      return cloud.savedAt > local.savedAt ? "adopt" : "keep";
+    }
+    if (cloud.savedAt <= local.savedAt) return "keep";
+    if (!runMeaningful(local)) return "adopt";
+    return "prompt";
+  }
   // Pure merge, exposed for tests: local = this device, cloud = Firestore doc.
-  function hagoraMergeProgress(local, cloud, nowMs) {
+  function hagoraMergeProgress(local, cloud, nowMs, opts) {
     local = isPlainObj(local) ? local : {};
     cloud = cloudRestore(isPlainObj(cloud) ? cloud : {});
     var now = isFinite(nowMs) ? nowMs : Date.now();
@@ -164,7 +450,9 @@
       theme: sanitizeThemeId(themeFromCloud ? cloud.theme : local.theme),
       themeUpdatedAt: Math.max(localThemeTs, cloudThemeTs),
       toolbank: clampInt(Math.max(cloudNum(local.toolbank), cloudNum(cloud.toolbank)), 0, TOOL_BANK_CAP, 0),
-      run: cloudMergeRun(local.run, cloud.run, now),
+      run: opts && "runOverride" in opts
+        ? sanitizeRunData(opts.runOverride, { nowMs: now, toolCap: 10 })
+        : cloudMergeRun(local.run, cloud.run, now),
       updatedAt: Math.max(clampTs(local.updatedAt, now), clampTs(cloud.updatedAt, now)),
       lastDevice: String(local.lastDevice || cloud.lastDevice || "").slice(0, 64),
       deviceId: String(local.deviceId || "").slice(0, 64)
@@ -189,7 +477,16 @@ if (typeof module !== "undefined" && module.exports) {
     shopPrice: shopPrice, sanitizeWalletData: sanitizeWalletData,
     walletBalance: walletBalance, walletBalanceRaw: walletBalanceRaw,
     walletOwned: walletOwned, mergeWalletData: mergeWalletData,
-    sanitizeStageStatsData: sanitizeStageStatsData
+    sanitizeStageStatsData: sanitizeStageStatsData,
+    LB_STAGE_KEYS: LB_STAGE_KEYS,
+    LB_SUBMIT_THROTTLE_MS: LB_SUBMIT_THROTTLE_MS,
+    sanitizeLeaderboardEntry: sanitizeLeaderboardEntry,
+    hagoraLeaderboardPayload: hagoraLeaderboardPayload,
+    hagoraLeaderboardImproved: hagoraLeaderboardImproved,
+    hagoraLeaderboardMerge: hagoraLeaderboardMerge,
+    hagoraLeaderboardShouldSubmit: hagoraLeaderboardShouldSubmit,
+    hagoraLeaderboardView: hagoraLeaderboardView,
+    hagoraRunConflict: hagoraRunConflict
   };
 }
 
@@ -517,6 +814,7 @@ if (typeof module !== "undefined" && module.exports) {
       dailyStageId: dailyStageId, dailyDate: dailyDateStr,
       runBestCombo: runBestCombo, runCoins: runCoins,
       comboCoinMask: comboCoinMask, earnedTools: runEarnedTools,
+      v: 2, deviceId: walletDeviceId(),
       balls: balls.map(function (b) {
         return { level: b.level, x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.r),
                  vx: Math.round(b.vx), vy: Math.round(b.vy), age: Math.round(b.age * 10) / 10 };
@@ -527,7 +825,8 @@ if (typeof module !== "undefined" && module.exports) {
   // Deletion is a tombstone, not an absence, so cloud merge cannot
   // resurrect a finished/deleted run from another device.
   function clearRun() {
-    storeSet("suika-run", JSON.stringify({ deleted: true, balls: [], savedAt: Date.now() }));
+    storeSet("suika-run", JSON.stringify({ deleted: true, balls: [],
+      savedAt: Date.now(), v: 2, deviceId: walletDeviceId() }));
   }
   function loadRun() {
     var run = sanitizeRunData(safeStoredJSON("suika-run", null), { toolCap: toolRunCap() });
@@ -593,6 +892,7 @@ if (typeof module !== "undefined" && module.exports) {
     renderDailyEndOverlay();
     overlay.classList.add("show");
     applyMusic();
+    if (window.__hagoraOnRunFinished) window.__hagoraOnRunFinished();
   }
   function cancelDailyEnd() {
     dailyEndSeq++;

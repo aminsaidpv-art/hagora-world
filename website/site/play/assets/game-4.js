@@ -401,6 +401,7 @@
           (runCoins > 0 ? "\n" + t("coinsEarned")(runCoins) : "");
         overlay.classList.add("show");
         applyMusic();
+        if (window.__hagoraOnRunFinished) window.__hagoraOnRunFinished();
       }
     }
 
@@ -684,7 +685,9 @@
       t("startSub")(shapeName(setItem(10).name), icons[10]);
     document.getElementById("album-btn").textContent = t("album");
     refreshShopTile();
-    document.getElementById("feedback-open").textContent = t("feedbackTile");
+    document.getElementById("feedback-open").textContent = t("feedbackTileShort");
+    var lbBtn = document.getElementById("leaderboard-btn");
+    if (lbBtn) { lbBtn.textContent = t("lbTile"); lbBtn.hidden = TRIAL_ALL_UNLOCKED; }
     document.getElementById("start-best").textContent =
       best > 0 ? t("bestScore")(best) : "";
     document.getElementById("start-stats").innerHTML =
@@ -779,9 +782,13 @@
     confirmScreen.classList.add("hidden");
     document.getElementById("shop-screen").classList.add("hidden");
     document.getElementById("stats-screen").classList.add("hidden");
+    document.getElementById("leaderboard-screen").classList.add("hidden");
+    document.getElementById("lb-optin-screen").classList.add("hidden");
     showGameUI(false);
     refreshStartScreen();
     startScreen.classList.remove("hidden");
+    if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
+    if (window.__hagoraMaybeShowRunConflict) window.__hagoraMaybeShowRunConflict();
     applyMusic(); // music only in gameplay
     start();
     if (typeof cloudPendingTheme !== "undefined" && cloudPendingTheme) {
@@ -816,6 +823,7 @@
   window.__onHide = function () {
     if (music) music.pause();
     if (playing && !over && !paused) { paused = true; hiddenPause = true; saveRun(); }
+    if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
   };
   window.__onShow = function () {
     ensureAudio();
@@ -839,6 +847,10 @@
       document.getElementById("feedback-screen").classList.add("hidden");
     } else if (!document.getElementById("shop-screen").classList.contains("hidden")) {
       closeShop();
+    } else if (!document.getElementById("leaderboard-screen").classList.contains("hidden")) {
+      document.getElementById("leaderboard-screen").classList.add("hidden");
+    } else if (!document.getElementById("lb-optin-screen").classList.contains("hidden")) {
+      document.getElementById("lb-optin-screen").classList.add("hidden");
     } else if (!document.getElementById("stats-screen").classList.contains("hidden")) {
       document.getElementById("stats-screen").classList.add("hidden");
     } else if (!document.getElementById("missions-screen").classList.contains("hidden")) {
@@ -1282,9 +1294,11 @@
   document.getElementById("pause-btn").addEventListener("click", function () {
     if (!playing || over) return;
     paused = true;
+    saveRun();
     renderEvolution();
     pauseScreen.classList.remove("hidden");
     applyMusic();
+    if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
   });
   document.getElementById("resume").addEventListener("click", function () {
     pauseScreen.classList.add("hidden");
@@ -1322,28 +1336,3 @@
     settingsReturnToPause = false;
     applyMusic();
   }
-  document.getElementById("open-settings").addEventListener("click", function () {
-    settingsReturnToPause = false; openSettings();
-  });
-  document.getElementById("start-settings").addEventListener("click", function () {
-    settingsReturnToPause = false; openSettings();
-  });
-  // Tapping the signed-in account chip opens Settings at the account /
-  // cloud-sync section, scrolled into view and briefly highlighted.
-  var accountChipBtn = document.getElementById("account-chip");
-  if (accountChipBtn) accountChipBtn.addEventListener("click", function () {
-    settingsReturnToPause = false; openSettings();
-    var section = document.getElementById("cloud-settings");
-    if (!section) return;
-    requestAnimationFrame(function () {
-      var reduceMotion = window.matchMedia &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      try { section.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" }); }
-      catch (e) { section.scrollIntoView(); }
-      section.classList.remove("account-highlight");
-      void section.offsetWidth; // restart the highlight animation
-      section.classList.add("account-highlight");
-      try { section.focus({ preventScroll: true }); } catch (e) {}
-      setTimeout(function () { section.classList.remove("account-highlight"); }, 2600);
-    });
-  });

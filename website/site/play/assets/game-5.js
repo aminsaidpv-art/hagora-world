@@ -1,3 +1,28 @@
+  document.getElementById("open-settings").addEventListener("click", function () {
+    settingsReturnToPause = false; openSettings();
+  });
+  document.getElementById("start-settings").addEventListener("click", function () {
+    settingsReturnToPause = false; openSettings();
+  });
+  // Tapping the signed-in account chip opens Settings at the account /
+  // cloud-sync section, scrolled into view and briefly highlighted.
+  var accountChipBtn = document.getElementById("account-chip");
+  if (accountChipBtn) accountChipBtn.addEventListener("click", function () {
+    settingsReturnToPause = false; openSettings();
+    var section = document.getElementById("cloud-settings");
+    if (!section) return;
+    requestAnimationFrame(function () {
+      var reduceMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      try { section.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" }); }
+      catch (e) { section.scrollIntoView(); }
+      section.classList.remove("account-highlight");
+      void section.offsetWidth; // restart the highlight animation
+      section.classList.add("account-highlight");
+      try { section.focus({ preventScroll: true }); } catch (e) {}
+      setTimeout(function () { section.classList.remove("account-highlight"); }, 2600);
+    });
+  });
   document.getElementById("close-settings").addEventListener("click", closeSettings);
 
   var setSfx = document.getElementById("set-sfx");
@@ -178,6 +203,7 @@
   var cloudKnownRev = -1, cloudUnsubscribe = null;
   var cloudExplicitSignIn = false, cloudDeleting = false;
   var cloudPendingTheme = null;
+  var cloudLastHashNoRun = "";
   function cloudEnabled() { return !TRIAL_ALL_UNLOCKED; }
   function cloudConfigured() {
     return cloudEnabled() && !!window.HAGORA_FIREBASE_CONFIG &&
@@ -236,7 +262,7 @@
       deviceId: deviceId
     };
   }
-  function cloudHash(data) {
+  function cloudHash(data, ignoreRun) {
     var copy = cloudSanitize(data);
     delete copy.updatedAt; delete copy.lastDevice;
     delete copy.rev; delete copy.deviceId;
@@ -244,18 +270,47 @@
       delete copy.stats._sync.rev; delete copy.stats._sync.deviceId;
     }
     if (copy.run) delete copy.run.savedAt; // saveRun refreshes it on collect
+    if (ignoreRun) delete copy.run; // pending run conflict: run excluded
     var str = "";
     try { str = JSON.stringify(copy); } catch (e) { return ""; }
     var h = 5381;
     for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
     return h.toString(36) + ":" + str.length;
   }
+  // While a run conflict awaits the player's choice, the run
+  // difference alone must not mark us dirty (that would rewrite the
+  // cloud doc every sync tick); everything else still syncs.
+  function cloudLocalDirty(data) {
+    if (typeof runConflictPending !== "undefined" && runConflictPending) {
+      return cloudHash(data, true) !== cloudLastHashNoRun;
+    }
+    return cloudHash(data) !== cloudLastHash;
+  }
   function cloudApply(data) {
     if (!isPlainObj(data)) return null;
     // Always merge with the current local state first: progress made
     // while a sync was in flight can never be rolled back by applying.
     var before = cloudCollect();
-    var merged = hagoraMergeProgress(before, cloudRestore(data));
+    var restored = cloudRestore(data);
+    var decision = hagoraRunConflict(before.run, restored.run,
+                                     cloudDeviceId());
+    var mergeOpts = {};
+    if (decision === "prompt" && restored.run &&
+        runConflictDismissedAt() ===
+          sanitizeRunData(restored.run, { toolCap: 10 }).savedAt) {
+      decision = "keep"; // already chose local for this cloud run
+      mergeOpts.runOverride = before.run;
+    } else if (decision === "prompt") {
+      // Never silently overwrite the local run: keep it locally,
+      // keep the cloud run in the cloud, and ask the player.
+      runConflictPending = {
+        cloudRun: sanitizeRunData(restored.run, { toolCap: 10 }) };
+      mergeOpts.runOverride = before.run;
+    } else {
+      runConflictPending = null;
+    }
+    var merged = hagoraMergeProgress(before, restored,
+                                     undefined, mergeOpts);
     if (cloudHash(merged) !== cloudHash(before)) {
       try { storeSet("hagora-precloud-backup", JSON.stringify({ at: Date.now(), data: before })); } catch (e) {}
     }
@@ -294,6 +349,9 @@
     // A mission completed by the other device is rewarded here too
     // (claimed missions are unioned, so this cannot double-pay).
     checkMissions();
+    maybeShowRunConflict();
+    lbRetryPendingDelete();
+    if (lbOptIn() === true) maybeSubmitLeaderboard();
     return merged;
   }
   function cloudSetStatus(key, arg) {
@@ -367,6 +425,7 @@
     var del = document.getElementById("cloud-delete");
     if (signout) signout.hidden = !cloudUser;
     if (del) del.hidden = !cloudUser;
+    refreshLeaderboardSetting();
   }
   var cloudSdkPromise = null;
   function cloudLoadSdk() {
@@ -404,6 +463,8 @@
             cloudLastHash = "";
             storeRemove("hagora-cloud-signed-in");
             refreshCloudUI();
+            lbCache = {}; lbOwn = null;
+            lbOwnRank = null; refreshLeaderboardUI();
             return;
           }
           storeSet("hagora-cloud-signed-in", "1");
@@ -413,6 +474,8 @@
           }
           cloudExplicitSignIn = false;
           refreshCloudUI();
+          lbCache = {}; refreshLeaderboardUI();
+          lbRetryPendingDelete();
           if (cloudSyncSuppressed()) {
             cloudSetStatus("cloudReauth");
             return;
@@ -461,12 +524,16 @@
       var merged = cloudApply(data);
       if (!merged) return;
       cloudLastHash = cloudHash(merged);
+      cloudLastHashNoRun = cloudHash(merged, true);
       cloudLastSyncAt = Date.now();
       storeSet("hagora-cloud-last-sync", String(cloudLastSyncAt));
       cloudSetStatus("cloudSynced",
         new Date(cloudLastSyncAt).toLocaleTimeString(LANG === "en" ? "en-US" : "ar-EG-u-nu-latn"));
       // Local-only progress merged in above still needs pushing.
-      if (cloudHash(merged) !== cloudHash(cloudRestore(data))) cloudScheduleSync();
+      if (cloudHash(merged, !!runConflictPending) !==
+          cloudHash(cloudRestore(data), !!runConflictPending)) {
+        cloudScheduleSync();
+      }
     }, function (err) {
       cloudWarn("listener", err);
       if (cloudUser) {
@@ -491,7 +558,7 @@
       return Promise.resolve(false);
     }
     var localData = cloudCollect();
-    if (!force && cloudKnownRev >= 0 && cloudHash(localData) === cloudLastHash) {
+    if (!force && cloudKnownRev >= 0 && !cloudLocalDirty(localData)) {
       return Promise.resolve(true);
     }
     var uid = cloudUser.uid;
@@ -501,7 +568,29 @@
     cloudSyncPromise = cloudDb.runTransaction(function (tx) {
       return tx.get(ref).then(function (snap) {
         var cloudData = snap && snap.exists ? snap.data() : null;
-        var merged = hagoraMergeProgress(localData, cloudData || {});
+        var cloudRun = cloudRestore(cloudData || {}).run;
+        var decision = hagoraRunConflict(localData.run, cloudRun,
+                                         cloudDeviceId());
+        var mergeOpts = {};
+        if (decision === "prompt" && cloudRun &&
+            runConflictDismissedAt() ===
+              sanitizeRunData(cloudRun, { toolCap: 10 }).savedAt) {
+          // Player already kept the local run: push it newer so it
+          // wins on every device.
+          var kept = sanitizeRunData(localData.run, { toolCap: 10 });
+          if (kept && !kept.deleted) {
+            kept.savedAt = Math.max(Date.now(),
+              sanitizeRunData(cloudRun, { toolCap: 10 }).savedAt + 1);
+            kept.deviceId = cloudDeviceId(); kept.v = 2;
+            mergeOpts.runOverride = kept;
+          }
+        } else if (decision === "prompt") {
+          // Undecided conflict: preserve the cloud run in the cloud
+          // (local run stays on this device) until the player picks.
+          mergeOpts.runOverride = cloudRun;
+        }
+        var merged = hagoraMergeProgress(localData, cloudData || {},
+                                         undefined, mergeOpts);
         merged.rev = clampInt(cloudRestore(cloudData || {}).rev,
           0, 1000000000, 0) + 1;
         merged.updatedAt = Date.now();
@@ -513,9 +602,10 @@
       if (cloudUser && cloudUser.uid === uid) {
         cloudKnownRev = merged.rev;
         cloudLastHash = cloudHash(merged);
+        cloudLastHashNoRun = cloudHash(merged, true);
         cloudLastSyncAt = Date.now();
         storeSet("hagora-cloud-last-sync", String(cloudLastSyncAt));
-        var stillDirty = cloudHash(cloudCollect()) !== cloudLastHash;
+        var stillDirty = cloudLocalDirty(cloudCollect());
         cloudMarkDirty(stillDirty);
         cloudSetStatus("cloudSynced",
           new Date(cloudLastSyncAt).toLocaleTimeString(LANG === "en" ? "en-US" : "ar-EG-u-nu-latn"));
@@ -630,7 +720,11 @@
     storeSet("hagora-cloud-deleted-uid", user.uid);
     cloudMarkDirty(false);
     cloudSetStatus("cloudSyncing");
-    cloudDb.collection("players").doc(user.uid).delete()
+    cloudDb.collection("leaderboard").doc(user.uid).delete()
+      .catch(function () { return null; })
+      .then(function () {
+        return cloudDb.collection("players").doc(user.uid).delete();
+      })
       .then(function () { return user.delete(); })
       .then(function () {
         cloudDeleting = false;
@@ -652,7 +746,491 @@
         refreshCloudUI();
       });
   }
+
+  // ---- v7.0 leaderboard UI + cloud-run conflict ------------------------
+  // Trial: no leaderboard submission and no cloud run (cloudEnabled()
+  // is false); the leaderboard entry is hidden. Guests may view the
+  // board (public read) but never submit. Name/photo are published
+  // only after explicit opt-in; the email is never published.
+  // Quota (Spark free tier): opening/switching a board tab costs at
+  // most 50 row reads + 1 own-doc read + 1 count aggregation (cached
+  // 60s per tab); submits happen only on improvement, >=60s apart,
+  // 1 read + 1 write each. Cloud-run sync below is throttled to one
+  // transactional write per 60s of play (plus pause/hide/finish), so
+  // a full hour of play is at most ~60 writes + ~60 reads per device,
+  // far inside Spark's 20k writes / 50k reads per day.
+  var lbTab = "overall";
+  var lbState = "idle"; // idle|loading|ready|empty|offline|unavailable
+  var lbRows = [], lbOwn = null, lbOwnRank = null, lbCache = {};
+  var lbSubmitTimer = null;
+  var runConflictPending = null; // {cloudRun} awaiting the player's choice
+  function escHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;",
+               '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function lbOptIn() {
+    if (stats.lbOptIn === true || stats.lbOptIn === false) {
+      return stats.lbOptIn;
+    }
+    if (cloudUser) {
+      var stored = safeStoredJSON("hagora-lb-optin", null);
+      if (stored && stored.uid === cloudUser.uid &&
+          (stored.v === true || stored.v === false)) return stored.v;
+    }
+    return null;
+  }
+  function lbLastSubmitted() {
+    var stored = safeStoredJSON("hagora-lb-submitted", null);
+    if (!stored || !cloudUser || stored.uid !== cloudUser.uid) return null;
+    var payload = sanitizeLeaderboardEntry(stored.payload);
+    return payload ? { payload: payload,
+      at: clampInt(stored.at, 0, 4102444800000, 0) } : null;
+  }
+  function lbBuildPayload() {
+    var stageBest = {};
+    LB_STAGE_KEYS.forEach(function (key) {
+      var entry = stats.stageStats[key];
+      if (entry && entry.best > 0) stageBest[key] = entry.best;
+    });
+    var maxLevel = 0;
+    STAGE_IDS.forEach(function (id) {
+      maxLevel = Math.max(maxLevel, stats.stageMax[id] || 0);
+    });
+    return hagoraLeaderboardPayload({
+      name: (cloudUser && cloudUser.displayName) || t("lbPlayer"),
+      photo: (cloudUser && cloudUser.photoURL) || "",
+      best: Math.max(clampInt(best, 0, LB_SCORE_CAP, 0),
+                     stats.bestScoreRun || 0),
+      stageBest: stageBest, maxLevel: maxLevel, updatedAt: Date.now()
+    });
+  }
+  function lbDocRef() {
+    return cloudDb.collection("leaderboard").doc(cloudUser.uid);
+  }
+  // Submit only on improvement, throttled; failure (offline, rules not
+  // yet published, ...) never blocks play and is retried on the next
+  // run finish / board open / reconnect.
+  function maybeSubmitLeaderboard() {
+    if (!cloudEnabled() || !cloudUser || lbOptIn() !== true) {
+      return Promise.resolve(false);
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return Promise.resolve(false);
+    }
+    var last = lbLastSubmitted();
+    var next = lbBuildPayload();
+    var decision = hagoraLeaderboardShouldSubmit({
+      trial: TRIAL_ALL_UNLOCKED, signedIn: !!cloudUser,
+      optedIn: lbOptIn(), prev: last ? last.payload : null, next: next,
+      lastSubmitAt: last ? last.at : 0, now: Date.now()
+    });
+    if (decision === "throttled") {
+      if (!lbSubmitTimer) {
+        lbSubmitTimer = setTimeout(function () {
+          lbSubmitTimer = null; maybeSubmitLeaderboard();
+        }, LB_SUBMIT_THROTTLE_MS);
+      }
+      return Promise.resolve(false);
+    }
+    if (decision !== "submit") return Promise.resolve(false);
+    var uid = cloudUser.uid;
+    return cloudEnsureFirebase().then(function () {
+      if (!cloudUser || cloudUser.uid !== uid || lbOptIn() !== true) {
+        return false;
+      }
+      return lbDocRef().get().then(function (snap) {
+        var existing = snap && snap.exists
+          ? sanitizeLeaderboardEntry(snap.data()) : null;
+        if (existing && !hagoraLeaderboardImproved(existing, next)) {
+          storeSet("hagora-lb-submitted", JSON.stringify(
+            { uid: uid, payload: existing, at: Date.now() }));
+          return false;
+        }
+        var merged = hagoraLeaderboardMerge(existing, next);
+        merged.updatedAt = Date.now();
+        return lbDocRef().set(merged).then(function () {
+          storeSet("hagora-lb-submitted", JSON.stringify(
+            { uid: uid, payload: merged, at: Date.now() }));
+          lbCache = {};
+          if (!document.getElementById("leaderboard-screen")
+                .classList.contains("hidden")) fetchLeaderboard();
+          return true;
+        });
+      });
+    }).catch(function (err) {
+      cloudWarn("leaderboard-submit", err);
+      return false;
+    });
+  }
+  function lbDeleteEntry() {
+    if (!cloudUser) return Promise.resolve(false);
+    var uid = cloudUser.uid;
+    storeRemove("hagora-lb-submitted");
+    lbCache = {};
+    return cloudEnsureFirebase().then(function () {
+      return cloudDb.collection("leaderboard").doc(uid).delete();
+    }).then(function () {
+      if (storeGet("hagora-lb-pending-delete") === uid) {
+        storeRemove("hagora-lb-pending-delete");
+      }
+      if (!document.getElementById("leaderboard-screen")
+            .classList.contains("hidden")) fetchLeaderboard();
+      return true;
+    }).catch(function (err) {
+      cloudWarn("leaderboard-delete", err);
+      storeSet("hagora-lb-pending-delete", uid); // retried later
+      return false;
+    });
+  }
+  function lbRetryPendingDelete() {
+    if (cloudUser && lbOptIn() === false &&
+        storeGet("hagora-lb-pending-delete") === cloudUser.uid) {
+      lbDeleteEntry();
+    }
+  }
+  function setLeaderboardOptIn(value) {
+    stats.lbOptIn = value;
+    stats.lbOptInAt = Date.now();
+    saveStats();
+    if (cloudUser) {
+      storeSet("hagora-lb-optin",
+               JSON.stringify({ uid: cloudUser.uid, v: value }));
+    }
+    cloudScheduleSync(); // opt-in choice syncs inside stats
+    refreshLeaderboardUI();
+    if (value) maybeSubmitLeaderboard();
+    else lbDeleteEntry();
+  }
+  function lbFieldForTab(tab) {
+    return tab === "overall" ? "best" : "stageBest." + tab;
+  }
+  function fetchLeaderboard() {
+    if (!cloudEnabled()) { lbState = "unavailable"; renderLeaderboard(); return; }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      lbState = "offline"; renderLeaderboard(); return;
+    }
+    var cached = lbCache[lbTab];
+    if (cached && Date.now() - cached.at < 60000) {
+      lbRows = cached.rows; lbOwn = cached.own;
+      lbOwnRank = cached.ownRank; lbState = cached.state;
+      renderLeaderboard(); return;
+    }
+    lbState = "loading"; renderLeaderboard();
+    var tab = lbTab, field = lbFieldForTab(tab);
+    var timeout = new Promise(function (_, reject) {
+      setTimeout(function () { reject(new Error("lb-timeout")); }, 12000);
+    });
+    var work = cloudEnsureFirebase().then(function () {
+      var col = cloudDb.collection("leaderboard");
+      var topP = col.orderBy(field, "desc").limit(50).get();
+      var ownP = cloudUser ? lbDocRef().get()
+        : Promise.resolve(null);
+      return Promise.all([topP, ownP]).then(function (res) {
+        var rows = [];
+        res[0].forEach(function (doc) {
+          var e = sanitizeLeaderboardEntry(doc.data());
+          if (e) { e.uid = doc.id; rows.push(e); }
+        });
+        var own = null;
+        if (res[1] && res[1].exists) {
+          own = sanitizeLeaderboardEntry(res[1].data());
+          if (own) own.uid = cloudUser.uid;
+        }
+        var view = hagoraLeaderboardView(rows,
+          cloudUser ? cloudUser.uid : "", tab);
+        var ownScore = own ? leaderboardScoreOf(own, tab) : 0;
+        if (!own || ownScore <= 0) {
+          return { rows: rows, own: own, ownRank: null };
+        }
+        if (view.ownInTop) {
+          return { rows: rows, own: own, ownRank: view.own.rank };
+        }
+        // Own rank outside the top 50: one count aggregation over the
+        // score field (fallback: a bounded >score query) instead of
+        // reading the whole board.
+        var countP;
+        try {
+          countP = col.where(field, ">", ownScore).count().get()
+            .then(function (snap) { return snap.data().count; });
+        } catch (e) { countP = Promise.reject(e); }
+        return countP.catch(function () {
+          return col.where(field, ">", ownScore).limit(501).get()
+            .then(function (snap) {
+              return snap.size > 500 ? null : snap.size;
+            });
+        }).then(function (above) {
+          return { rows: rows, own: own,
+                   ownRank: above === null ? null : above + 1 };
+        });
+      });
+    });
+    Promise.race([work, timeout]).then(function (res) {
+      if (tab !== lbTab) return;
+      lbRows = res.rows; lbOwn = res.own; lbOwnRank = res.ownRank;
+      lbState = res.rows.length ? "ready" : "empty";
+      lbCache[tab] = { at: Date.now(), rows: lbRows, own: lbOwn,
+                       ownRank: lbOwnRank, state: lbState };
+      renderLeaderboard();
+    }).catch(function (err) {
+      cloudWarn("leaderboard-fetch", err);
+      if (tab !== lbTab) return;
+      lbState = (typeof navigator !== "undefined" &&
+                 navigator.onLine === false) ? "offline" : "unavailable";
+      renderLeaderboard();
+    });
+  }
+  function lbRowHtml(entry, stageKey) {
+    var own = cloudUser && entry.uid === cloudUser.uid;
+    var medal = entry.rank === 1 ? "🥇" : entry.rank === 2 ? "🥈"
+      : entry.rank === 3 ? "🥉"
+      : (typeof entry.rank === "number" ? fmtNum(entry.rank) : "—");
+    var initial = escHtml((entry.name || "?").charAt(0));
+    var avatar = '<span class="lb-avatar">' + initial +
+      (entry.photo ? '<img src="' + escHtml(entry.photo) +
+        '" alt="" referrerpolicy="no-referrer" ' +
+        'onerror="this.style.display=\'none\'">' : "") + "</span>";
+    var meta = stageKey === "overall"
+      ? (FRUIT_EMOJI[entry.maxLevel] || "") + " " +
+        t("lbBiggestLevel")(entry.maxLevel)
+      : STAGE_ICONS[stageKey === "garden" ? "" : stageKey] + " " +
+        stageName(stageKey === "garden" ? "" : stageKey);
+    return '<div class="lb-row' + (own ? " own" : "") + '">' +
+      '<span class="lb-rank">' + medal + "</span>" + avatar +
+      '<span class="lb-info"><span class="lb-name">' +
+      escHtml(entry.name) + (own ? " (" + t("lbYou") + ")" : "") +
+      '</span><br><span class="lb-meta">' + escHtml(meta) +
+      '</span></span><span class="lb-score">' +
+      fmtNum(entry.score) + "</span></div>";
+  }
+  function renderLeaderboard() {
+    var screen = document.getElementById("leaderboard-screen");
+    if (!screen) return;
+    setText("lb-title", t("lbTitle"));
+    setText("lb-sub", t("lbSub"));
+    setText("close-leaderboard", t("done"));
+    var tabs = [{ key: "overall", label: t("lbOverall") }]
+      .concat(STAGE_IDS.map(function (id) {
+        return { key: stageStatsKey(id),
+                 label: STAGE_ICONS[id] + " " + stageName(id) };
+      }));
+    document.getElementById("lb-tabs").innerHTML = tabs.map(function (tab) {
+      return '<button type="button" role="tab" class="lb-tab' +
+        (lbTab === tab.key ? " active" : "") + '" data-lb-tab="' +
+        tab.key + '">' + escHtml(tab.label) + "</button>";
+    }).join("");
+    document.querySelectorAll("[data-lb-tab]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        lbTab = btn.getAttribute("data-lb-tab");
+        fetchLeaderboard();
+      });
+    });
+    // Join/leave card: explicit opt-in before any name/photo is sent.
+    var actions = document.getElementById("lb-actions");
+    var optIn = lbOptIn();
+    if (!cloudEnabled()) {
+      actions.innerHTML = "";
+    } else if (!cloudUser) {
+      actions.innerHTML = '<div class="lb-state">' +
+        escHtml(t("lbGuestNote")) + "</div>";
+    } else if (optIn === null) {
+      actions.innerHTML = '<div class="lb-card">' +
+        '<div class="lb-card-title">' + escHtml(t("lbJoinTitle")) +
+        '</div><div class="lb-card-text">' + escHtml(t("lbJoinText")) +
+        '</div><div class="lb-card-actions">' +
+        '<button type="button" class="lb-join-btn" id="lb-join-yes">' +
+        escHtml(t("lbJoin")) + '</button>' +
+        '<button type="button" class="lb-plain-btn" id="lb-join-no">' +
+        escHtml(t("lbNotNow")) + "</button></div></div>";
+    } else if (optIn === true) {
+      actions.innerHTML = '<div class="lb-card-actions" style="margin-top:0">' +
+        '<span class="lb-own-note" style="flex:1;align-self:center">' +
+        escHtml(t("lbJoinedNote")) + "</span>" +
+        '<button type="button" class="lb-leave-btn" id="lb-leave" ' +
+        'style="flex:none;padding:0 18px">' + escHtml(t("lbLeave")) +
+        "</button></div>";
+    } else {
+      actions.innerHTML = '<div class="lb-card-actions" style="margin-top:0">' +
+        '<button type="button" class="lb-join-btn" id="lb-join-yes">' +
+        escHtml(t("lbJoinTitle")) + " — " + escHtml(t("lbJoin")) +
+        "</button></div>";
+    }
+    var joinYes = document.getElementById("lb-join-yes");
+    if (joinYes) joinYes.addEventListener("click", function () {
+      setLeaderboardOptIn(true);
+      setTimeout(fetchLeaderboard, 800);
+    });
+    var joinNo = document.getElementById("lb-join-no");
+    if (joinNo) joinNo.addEventListener("click", function () {
+      setLeaderboardOptIn(false);
+    });
+    var leave = document.getElementById("lb-leave");
+    if (leave) leave.addEventListener("click", function () {
+      setLeaderboardOptIn(false);
+      setTimeout(fetchLeaderboard, 800);
+    });
+    var list = document.getElementById("lb-list");
+    if (lbState === "loading") {
+      list.innerHTML = '<div class="lb-state">' +
+        escHtml(t("lbLoading")) + "</div>";
+    } else if (lbState === "offline") {
+      list.innerHTML = '<div class="lb-state">' +
+        escHtml(t("lbOffline")) + "</div>";
+    } else if (lbState === "unavailable") {
+      list.innerHTML = '<div class="lb-state">' +
+        escHtml(t("lbUnavailable")) + "</div>";
+    } else if (lbState === "empty") {
+      list.innerHTML = '<div class="lb-state">' +
+        escHtml(t("lbEmpty")) + "</div>";
+    } else if (lbState === "ready") {
+      var view = hagoraLeaderboardView(lbRows,
+        cloudUser ? cloudUser.uid : "", lbTab);
+      var html = view.top.map(function (e) {
+        return lbRowHtml(e, lbTab);
+      }).join("");
+      if (cloudUser && lbOwn && !view.ownInTop &&
+          leaderboardScoreOf(lbOwn, lbTab) > 0) {
+        var ownRow = sanitizeLeaderboardEntry(lbOwn);
+        ownRow.uid = lbOwn.uid;
+        ownRow.score = leaderboardScoreOf(lbOwn, lbTab);
+        ownRow.rank = lbOwnRank || "—";
+        html += lbRowHtml(ownRow, lbTab);
+      }
+      list.innerHTML = html;
+    } else {
+      list.innerHTML = "";
+    }
+    setText("lb-own-note", cloudUser && lbOwnRank
+      ? t("lbYourRank")(lbOwnRank) : "");
+    // Opt-in modal + conflict screen text follow the language too.
+    setText("lb-optin-title", t("lbTitle"));
+    setText("lb-optin-card-title", t("lbJoinTitle"));
+    setText("lb-optin-text", t("lbJoinText"));
+    setText("lb-optin-yes", t("lbJoin"));
+    setText("lb-optin-no", t("lbNotNow"));
+    setText("run-conflict-title", t("runConflictTitle"));
+    setText("run-conflict-text", t("runConflictText"));
+    setText("run-conflict-use-cloud", t("runConflictUseCloud"));
+    setText("run-conflict-keep-local", t("runConflictKeepLocal"));
+    refreshLeaderboardSetting();
+  }
+  function refreshLeaderboardSetting() {
+    var row = document.getElementById("lb-setting-row");
+    if (!row) return;
+    row.hidden = !cloudEnabled() || !cloudUser;
+    setText("lb-setting-label", t("lbSetting"));
+    setText("lb-setting-btn",
+            lbOptIn() === true ? t("lbLeave") : t("lbJoin"));
+  }
+  function refreshLeaderboardUI() { renderLeaderboard(); }
+  function openLeaderboard() {
+    if (!cloudEnabled()) return; // trial: hidden/disabled cleanly
+    document.getElementById("leaderboard-screen")
+      .classList.remove("hidden");
+    renderLeaderboard();
+    lbRetryPendingDelete();
+    maybeSubmitLeaderboard();
+    fetchLeaderboard();
+  }
+  // ---- cloud-run conflict prompt ---------------------------------------
+  function runConflictDismissedAt() {
+    return clampInt(+(storeGet("hagora-run-conflict-dismissed") || 0),
+                    0, 4102444800000, 0);
+  }
+  function maybeShowRunConflict() {
+    if (!runConflictPending) return;
+    if (playing && !over) return; // never interrupt a live run
+    if (overlay.classList.contains("show")) return; // after game over
+    var cloudRun = runConflictPending.cloudRun;
+    var localRun = sanitizeRunData(safeStoredJSON("suika-run", null),
+                                   { toolCap: 10 });
+    if (!localRun || localRun.deleted) { runConflictPending = null; return; }
+    renderLeaderboard(); // refreshes conflict strings for the language
+    document.getElementById("run-conflict-cloud").innerHTML =
+      t("runConflictCloud")(cloudRun.score, stageName(cloudRun.theme));
+    document.getElementById("run-conflict-local").innerHTML =
+      t("runConflictLocal")(localRun.score, stageName(localRun.theme));
+    document.getElementById("run-conflict-screen")
+      .classList.remove("hidden");
+  }
+  function resolveRunConflict(useCloud) {
+    if (!runConflictPending) return;
+    var cloudRun = runConflictPending.cloudRun;
+    runConflictPending = null;
+    document.getElementById("run-conflict-screen")
+      .classList.add("hidden");
+    if (useCloud) {
+      storeSet("suika-run", JSON.stringify(cloudRun));
+    } else {
+      // Keep local: remember this cloud savedAt (never re-prompt for
+      // it) and push the local run with a newer savedAt so it wins.
+      storeSet("hagora-run-conflict-dismissed", String(cloudRun.savedAt));
+      var localRun = sanitizeRunData(safeStoredJSON("suika-run", null),
+                                     { toolCap: 10 });
+      if (localRun && !localRun.deleted) {
+        localRun.savedAt = Math.max(Date.now(), cloudRun.savedAt + 1);
+        localRun.deviceId = cloudDeviceId();
+        localRun.v = 2;
+        storeSet("suika-run", JSON.stringify(localRun));
+      }
+      cloudWrite(false);
+    }
+    refreshStartScreen();
+  }
+  function initLeaderboard() {
+    var btn = document.getElementById("leaderboard-btn");
+    if (btn) {
+      btn.hidden = !cloudEnabled(); // trial: no leaderboard entry
+      btn.addEventListener("click", openLeaderboard);
+    }
+    var close = document.getElementById("close-leaderboard");
+    if (close) close.addEventListener("click", function () {
+      document.getElementById("leaderboard-screen")
+        .classList.add("hidden");
+    });
+    var yes = document.getElementById("lb-optin-yes");
+    if (yes) yes.addEventListener("click", function () {
+      document.getElementById("lb-optin-screen").classList.add("hidden");
+      setLeaderboardOptIn(true);
+    });
+    var no = document.getElementById("lb-optin-no");
+    if (no) no.addEventListener("click", function () {
+      document.getElementById("lb-optin-screen").classList.add("hidden");
+      setLeaderboardOptIn(false);
+    });
+    var useCloud = document.getElementById("run-conflict-use-cloud");
+    if (useCloud) useCloud.addEventListener("click", function () {
+      resolveRunConflict(true);
+    });
+    var keepLocal = document.getElementById("run-conflict-keep-local");
+    if (keepLocal) keepLocal.addEventListener("click", function () {
+      resolveRunConflict(false);
+    });
+    var settingBtn = document.getElementById("lb-setting-btn");
+    if (settingBtn) settingBtn.addEventListener("click", function () {
+      setLeaderboardOptIn(lbOptIn() !== true);
+    });
+    renderLeaderboard();
+  }
+  window.__hagoraOpenLeaderboard = openLeaderboard;
+  window.__hagoraMaybeShowRunConflict = maybeShowRunConflict;
+  window.__hagoraCloudSyncNow = function () { cloudWrite(false); };
+  window.__hagoraOnRunFinished = function () {
+    cloudWrite(false); // push the finished run's tombstone + progress
+    if (!cloudEnabled() || !cloudUser) return;
+    if (lbOptIn() === null) {
+      // First finished run while signed in: ask before publishing.
+      renderLeaderboard();
+      document.getElementById("lb-optin-screen")
+        .classList.remove("hidden");
+    } else {
+      maybeSubmitLeaderboard();
+    }
+  };
+
   function initCloudSave() {
+    initLeaderboard();
     refreshCloudUI();
     if (!cloudEnabled()) return; // trial build: no account UI, no sync
     ["start", "settings"].forEach(function (where) {
@@ -669,18 +1247,23 @@
     window.addEventListener("beforeunload", function () {
       // An async transaction cannot finish during unload; just mark
       // dirty so the next launch/reconnect syncs (transactionally).
-      if (cloudUser && cloudHash(cloudCollect()) !== cloudLastHash) cloudMarkDirty(true);
+      if (cloudUser && cloudLocalDirty(cloudCollect())) cloudMarkDirty(true);
     });
     window.addEventListener("online", function () {
-      if (cloudUser) cloudWrite(false); // transactional merge, never a force-overwrite
+      if (cloudUser) { cloudWrite(false); lbRetryPendingDelete();
+        maybeSubmitLeaderboard(); } // transactional merge, never a force-overwrite
       else if (storeGet("hagora-cloud-signed-in") === "1" && cloudConfigured()) {
         cloudEnsureFirebase().catch(function (err) { cloudWarn("online-init", err); });
       }
     });
+    // Periodic cloud save: at most one transactional write per
+    // 60s while playing (only when something changed), plus
+    // pause/hide/finish/exit syncs. ~60 writes/hour of play max,
+    // far inside the Spark free quota (see leaderboard note).
     setInterval(function () {
       if (!cloudUser || cloudSyncSuppressed()) return;
-      if (cloudHash(cloudCollect()) !== cloudLastHash) cloudScheduleSync();
-    }, 45000);
+      if (cloudLocalDirty(cloudCollect())) cloudScheduleSync();
+    }, 60000);
     if (cloudConfigured() &&
         (storeGet("hagora-cloud-signed-in") === "1" ||
          storeGet("hagora-cloud-pending-signin") === "1")) {
@@ -766,6 +1349,8 @@
     shopMessage = ""; shopMessageGood = false; pendingPurchase = null;
     renderShop();
     renderStatsPage();
+    renderLeaderboard();
+    maybeShowRunConflict();
     refreshDailyScreen();
     renderEvolution();
     lastBarKey = ""; updateBar();

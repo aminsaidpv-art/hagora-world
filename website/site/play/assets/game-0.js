@@ -291,6 +291,30 @@ function isDanger(balls) {
       shareBiggestLabel: "أكبر شكل وصلت إليه", shareStageLabel: "المرحلة",
       shareComboLabel: "أكبر مجموعة متتالية", sharePlayAt: "العب مجانًا على",
       timesShort: function (n) { return fmtNum(n) + " مرة"; },
+      lbTile: "🏆 لوحة الصدارة", feedbackTileShort: "💬 ملاحظاتك",
+      lbTitle: "🏆 لوحة الصدارة",
+      lbSub: "أفضل النتائج من لاعبي عالم هجورة. الظهور في اللوحة اختياري تمامًا، ويمكنك المغادرة في أي وقت.",
+      lbOverall: "🏆 الأفضل عمومًا",
+      lbLoading: "جارٍ تحميل لوحة الصدارة… ⏳",
+      lbEmpty: "لا يوجد لاعبون هنا بعد. كن أول من يظهر في اللوحة! 🌟",
+      lbOffline: "لا يوجد اتصال بالإنترنت الآن، فلا يمكن تحميل لوحة الصدارة. تقدمك محفوظ ويمكنك اللعب كالمعتاد.",
+      lbUnavailable: "لوحة الصدارة غير متاحة الآن، حاول مرة أخرى لاحقًا. يمكنك اللعب كالمعتاد.",
+      lbYou: "أنت", lbPlayer: "لاعب",
+      lbYourRank: function (n) { return "ترتيبك: " + fmtNum(n) + " 🏆"; },
+      lbBiggestLevel: function (n) { return "أكبر شكل: مستوى " + fmtNum(n); },
+      lbJoinTitle: "هل تظهر في لوحة الصدارة؟",
+      lbJoinText: "سيظهر اسمك وصورتك من حساب Google وأفضل نتيجتك للاعبين الآخرين. لن يظهر بريدك الإلكتروني أبدًا، ويمكنك المغادرة وحذف اسمك في أي وقت من الإعدادات أو من هذه الصفحة.",
+      lbJoin: "نعم، أظهرني ✓", lbNotNow: "ليس الآن",
+      lbLeave: "مغادرة اللوحة", lbJoinedNote: "أنت ظاهر في لوحة الصدارة ✓",
+      lbGuestNote: "يمكنك مشاهدة اللوحة كضيف. سجّل الدخول من شاشة البداية أو الإعدادات إذا أردت الظهور فيها.",
+      lbSetting: "🏆 الظهور في لوحة الصدارة",
+      runConflictTitle: "☁️ جولة من جهاز آخر",
+      runConflictText: "وجدنا جولة محفوظة أحدث من جهاز آخر، وعندك أيضًا جولة على هذا الجهاز. اختر الجولة التي تريد متابعتها؛ لن تُحذف الأخرى حتى تختار.",
+      runConflictCloud: function (score, stage) { return "☁️ جولة الجهاز الآخر<br>النقاط: " + fmtNum(score) + " · مرحلة " + stage; },
+      runConflictLocal: function (score, stage) { return "📱 جولة هذا الجهاز<br>النقاط: " + fmtNum(score) + " · مرحلة " + stage; },
+      runConflictUseCloud: "تابع جولة الجهاز الآخر",
+      runConflictKeepLocal: "احتفظ بجولة هذا الجهاز",
+
       missionTitles: ["🔥 حقّق مجموعة متتالية ×5", "⭐ صِل إلى شكل المستوى الثامن 3 مرات",
         "🏆 اصنع أكبر شكل في أي مرحلة", "⭐ تجاوز 1000 نقطة في جولة واحدة",
         "🎮 العب 10 جولات كاملة", "📅 أكمل تحديًا يوميًا"]
@@ -434,6 +458,30 @@ function isDanger(balls) {
       shareBiggestLabel: "Biggest shape reached", shareStageLabel: "Stage",
       shareComboLabel: "Best combo", sharePlayAt: "Play free at",
       timesShort: function (n) { return fmtNum(n) + (n === 1 ? " time" : " times"); },
+      lbTile: "🏆 Leaderboard", feedbackTileShort: "💬 Feedback",
+      lbTitle: "🏆 Leaderboard",
+      lbSub: "The best scores from Hagora World players. Appearing on the board is completely optional, and you can leave at any time.",
+      lbOverall: "🏆 Best overall",
+      lbLoading: "Loading the leaderboard… ⏳",
+      lbEmpty: "No players here yet. Be the first on the board! 🌟",
+      lbOffline: "No internet connection right now, so the leaderboard cannot load. Your progress is saved and you can keep playing as usual.",
+      lbUnavailable: "The leaderboard is unavailable right now; please try again later. You can keep playing as usual.",
+      lbYou: "You", lbPlayer: "Player",
+      lbYourRank: function (n) { return "Your rank: " + fmtNum(n) + " 🏆"; },
+      lbBiggestLevel: function (n) { return "Biggest shape: level " + fmtNum(n); },
+      lbJoinTitle: "Appear on the leaderboard?",
+      lbJoinText: "Your Google name and photo and your best score will be shown to other players. Your email address is never shown, and you can leave and delete your entry at any time from Settings or this page.",
+      lbJoin: "Yes, show me ✓", lbNotNow: "Not now",
+      lbLeave: "Leave the board", lbJoinedNote: "You are on the leaderboard ✓",
+      lbGuestNote: "You can view the board as a guest. Sign in from the start screen or Settings if you want to appear on it.",
+      lbSetting: "🏆 Appear on the leaderboard",
+      runConflictTitle: "☁️ A run from another device",
+      runConflictText: "We found a newer saved run from another device, and you also have a run on this device. Choose which run to continue; neither is deleted until you choose.",
+      runConflictCloud: function (score, stage) { return "☁️ Run from the other device<br>Score: " + fmtNum(score) + " · " + stage + " stage"; },
+      runConflictLocal: function (score, stage) { return "📱 Run on this device<br>Score: " + fmtNum(score) + " · " + stage + " stage"; },
+      runConflictUseCloud: "Continue the other device's run",
+      runConflictKeepLocal: "Keep this device's run",
+
       missionTitles: ["🔥 Reach a ×5 combo", "⭐ Reach the level-8 shape 3 times",
         "🏆 Make the biggest shape in any stage", "⭐ Score over 1,000 points in one run",
         "🎮 Play 10 full games", "📅 Complete a daily challenge"]
@@ -857,7 +905,9 @@ function randomDropLevel() {
       unlockedStages: [],
       album: sanitizeAlbumData(v.album),
       wallet: sanitizeWalletData(v.wallet),
-      stageStats: sanitizeStageStatsData(v.stageStats)
+      stageStats: sanitizeStageStatsData(v.stageStats),
+      lbOptIn: v.lbOptIn === true ? true : (v.lbOptIn === false ? false : null),
+      lbOptInAt: clampInt(v.lbOptInAt, 0, 4102444800000, 0)
     };
     if (isPlainObj(v.missionsClaimed)) {
       MISSION_IDS.forEach(function (id) { if (v.missionsClaimed[id]) out.missionsClaimed[id] = true; });
@@ -906,7 +956,8 @@ function randomDropLevel() {
     if (!isPlainObj(v)) return null;
     opts = opts || {};
     var savedAt = clampTs(v.savedAt, opts.nowMs);
-    if (v.deleted) return { deleted: true, balls: [], savedAt: savedAt };
+    if (v.deleted) return { deleted: true, balls: [], savedAt: savedAt,
+      v: 2, deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : "" };
     if (!Array.isArray(v.balls)) return null;
     var balls = v.balls.filter(isPlainObj).slice(0, 160).map(function (sb) {
       var level = clampInt(sb.level, 0, MAX_LEVEL, 0);
@@ -934,6 +985,8 @@ function randomDropLevel() {
       dangerTimer: clampNum(v.dangerTimer, 0, 1.5, 0),
       aimX: clampNum(v.aimX, 0, W, W / 2),
       savedAt: savedAt,
+      v: 2,
+      deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : "",
       dailyMode: dailyModeRun,
       dailySeed: clampInt(v.dailySeed, 0, 4294967295, 0),
       dailyIndex: clampInt(v.dailyIndex, 0, 10000, 0),
@@ -948,122 +1001,4 @@ function randomDropLevel() {
       earnedTools: sanitizeToolsData(v.earnedTools, 10),
       balls: balls
     };
-  }
-  function cloudClone(v) {
-    if (v === undefined || v === null) return null;
-    try { return JSON.parse(JSON.stringify(v)); } catch (e) { return null; }
-  }
-  function cloudNum(v) { return isFinite(v) && v > 0 ? +v : 0; }
-  function cloudWarn(where, err) {
-    try {
-      console.warn("[hagora cloud] " + where,
-        err && err.code ? err.code : "",
-        err && err.message ? err.message : String(err || ""));
-    } catch (e) {}
-  }
-  // Firestore rejects empty-string field names anywhere in a document.
-  // Locally the garden stage id is "" (stats.stageMax[""]); before a
-  // Firestore write it is encoded as "garden" and restored on read.
-  // Any other empty key anywhere is encoded generically and restored.
-  var CLOUD_EMPTY_KEY = "hagora-empty-key";
-  function cloudEncodeEmptyKeys(v) {
-    if (Array.isArray(v)) return v.map(cloudEncodeEmptyKeys);
-    if (!isPlainObj(v)) return v;
-    var out = {};
-    Object.keys(v).forEach(function (k) {
-      var key = k === "" ? CLOUD_EMPTY_KEY : k;
-      var val = cloudEncodeEmptyKeys(v[k]);
-      if (out[key] === undefined) out[key] = val;
-      else if (isFinite(out[key]) && isFinite(val)) out[key] = Math.max(out[key], val);
-    });
-    return out;
-  }
-  function cloudDecodeEmptyKeys(v) {
-    if (Array.isArray(v)) return v.map(cloudDecodeEmptyKeys);
-    if (!isPlainObj(v)) return v;
-    var out = {};
-    Object.keys(v).forEach(function (k) {
-      var key = k === CLOUD_EMPTY_KEY ? "" : k;
-      var val = cloudDecodeEmptyKeys(v[k]);
-      if (out[key] === undefined) out[key] = val;
-      else if (isFinite(out[key]) && isFinite(val)) out[key] = Math.max(out[key], val);
-    });
-    return out;
-  }
-  function cloudMaxArr(a, b) {
-    a = Array.isArray(a) ? a : []; b = Array.isArray(b) ? b : [];
-    var out = [], n = Math.max(a.length, b.length);
-    for (var i = 0; i < n; i++) out.push(Math.max(cloudNum(a[i]), cloudNum(b[i])));
-    return out;
-  }
-  // Canonicalize one album ("" -> "garden"); max, not sum: this is a
-  // single source being normalized, not two devices being merged.
-  function cloudMergeAlbum(a, b) {
-    var out = {};
-    [a, b].forEach(function (src) {
-      if (!isPlainObj(src)) return;
-      Object.keys(src).forEach(function (rawTheme) {
-        var theme = rawTheme === "" ? "garden" : rawTheme;
-        if (theme !== "garden" && STAGE_IDS.indexOf(theme) < 0) return;
-        var entry = src[rawTheme];
-        if (!out[theme]) out[theme] = { drop: [], made: [] };
-        if (isPlainObj(entry)) {
-          out[theme].drop = cloudMaxArr(out[theme].drop, entry.drop).slice(0, 11);
-          out[theme].made = cloudMaxArr(out[theme].made, entry.made).slice(0, 11);
-        }
-      });
-    });
-    return out;
-  }
-  // The published Firestore rules whitelist exactly these 11 top-level
-  // keys. Sync metadata (rev/settingsUpdatedAt/themeUpdatedAt/deviceId)
-  // therefore travels packed in stats._sync on the wire and is unpacked
-  // back to top level on read, so merge/hash/rev logic is unchanged.
-  var CLOUD_WIRE_KEYS = ["settings", "stats", "best", "dailyBest",
-    "history", "theme", "toolbank", "run", "schemaVersion",
-    "updatedAt", "lastDevice"];
-  function sanitizeSyncMeta(v) {
-    if (!isPlainObj(v)) return null;
-    var out = {
-      rev: clampInt(v.rev, 0, 1000000000, 0),
-      settingsUpdatedAt: clampInt(v.settingsUpdatedAt, 0, 4102444800000, 0),
-      themeUpdatedAt: clampInt(v.themeUpdatedAt, 0, 4102444800000, 0),
-      deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : ""
-    };
-    return out;
-  }
-  function cloudSanitize(data) {
-    var out = cloudClone(data) || {};
-    if (!isPlainObj(out.stats)) out.stats = {};
-    var st = out.stats;
-    // Pack sync metadata into stats._sync; an explicit top-level value
-    // (even 0/"") wins over any stale packed copy, then strip every
-    // non-whitelisted top-level key so the wire payload always fits
-    // the published rules.
-    var packed = isPlainObj(st._sync) ? st._sync : {};
-    st._sync = sanitizeSyncMeta({
-      rev: "rev" in out ? out.rev : packed.rev,
-      settingsUpdatedAt: "settingsUpdatedAt" in out
-        ? out.settingsUpdatedAt : packed.settingsUpdatedAt,
-      themeUpdatedAt: "themeUpdatedAt" in out
-        ? out.themeUpdatedAt : packed.themeUpdatedAt,
-      deviceId: "deviceId" in out ? out.deviceId : packed.deviceId
-    });
-    Object.keys(out).forEach(function (k) {
-      if (CLOUD_WIRE_KEYS.indexOf(k) < 0) delete out[k];
-    });
-    if (isPlainObj(st)) {
-      if (isPlainObj(st.stageMax) && Object.prototype.hasOwnProperty.call(st.stageMax, "")) {
-        st.stageMax.garden = Math.max(cloudNum(st.stageMax.garden), cloudNum(st.stageMax[""]));
-        delete st.stageMax[""];
-      }
-      if (isPlainObj(st.album)) st.album = cloudMergeAlbum(st.album, {});
-      if (isPlainObj(st._contrib)) {
-        Object.keys(st._contrib).forEach(function (dev) {
-          var bucket = st._contrib[dev];
-          if (isPlainObj(bucket) && isPlainObj(bucket.album)) bucket.album = cloudMergeAlbum(bucket.album, {});
-        });
-      }
-    }
-    return cloudEncodeEmptyKeys(out);
   }

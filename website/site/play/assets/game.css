@@ -743,4 +743,96 @@
     #start-screen .menu-grid .ghost-btn { min-height: 47px; font-size: 13px; }
     html[lang="en"] #start-screen .menu-grid .ghost-btn { font-size: 12px; }
   }
+
+  /* --- v7.0: leaderboard + cloud-run conflict (same card system) --- */
+  .start-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    width: 100%; max-width: 352px; flex: none; }
+  .start-row #feedback-open { width: 100%; max-width: none; }
+  .start-row:has(#leaderboard-btn[hidden]) { grid-template-columns: 1fr; }
+  #leaderboard-btn { background: linear-gradient(180deg,#fff3bf,#ffe066);
+    color: #7a4a00; border: 1.5px dashed #e8a00c; border-radius: 18px;
+    padding: 8px 6px; font-size: 14.5px; font-weight: 900; min-height: 48px;
+    cursor: pointer; }
+  #leaderboard-btn[hidden] { display: none !important; }
+  #leaderboard-screen, #lb-optin-screen, #run-conflict-screen {
+    gap: 10px; padding: 14px 14px 12px; overflow-y: auto;
+    justify-content: flex-start; }
+  #leaderboard-screen > *, #lb-optin-screen > *,
+  #run-conflict-screen > * { flex: none; width: 100%; max-width: 352px; }
+  .lb-sub { font-size: 12.5px; line-height: 1.55; color: #6e4e28;
+    text-align: center; margin: 0; }
+  .lb-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px;
+    scrollbar-width: none; }
+  .lb-tabs::-webkit-scrollbar { display: none; }
+  .lb-tab { flex: none; border: 1.5px solid rgba(122,74,0,.16);
+    background: rgba(255,253,247,.92); color: #5b3a1e; border-radius: 999px;
+    padding: 7px 12px; font-size: 13px; font-weight: 900; cursor: pointer;
+    min-height: 44px; }
+  .lb-tab.active { background: linear-gradient(180deg,#ffd43b,#f08c00);
+    color: #fff; border-color: #e8590c; }
+  .lb-list { display: flex; flex-direction: column; gap: 7px; }
+  .lb-row { display: flex; align-items: center; gap: 9px; text-align: start;
+    background: rgba(255,253,247,.92); border: 1.5px solid rgba(122,74,0,.14);
+    border-radius: 18px; box-shadow: 0 4px 12px rgba(91,58,30,.08);
+    padding: 8px 11px; }
+  .lb-row.own { border: 2.5px solid #f08c00;
+    background: linear-gradient(180deg,#fff8db,#ffec99); }
+  .lb-rank { flex: none; width: 38px; text-align: center; font-size: 17px;
+    font-weight: 900; color: #7a4a00; }
+  .lb-avatar { position: relative; flex: none; width: 40px; height: 40px;
+    border-radius: 50%; background: linear-gradient(180deg,#ffe3ae,#ffc078);
+    color: #7a4a00; display: flex; align-items: center;
+    justify-content: center; font-size: 18px; font-weight: 900;
+    overflow: hidden; }
+  .lb-avatar img { position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; }
+  .lb-info { flex: 1; min-width: 0; }
+  .lb-name { display: block; font-size: 15px; font-weight: 900;
+    color: #4e3013; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  .lb-meta { display: block; font-size: 11px; font-weight: 700;
+    color: #8a6a45; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  .lb-score { flex: none; font-size: 17px; font-weight: 900; color: #1e7a34; }
+  .lb-state { background: rgba(255,253,247,.92);
+    border: 1.5px dashed rgba(122,74,0,.30); border-radius: 20px;
+    padding: 18px 14px; font-size: 14.5px; font-weight: 800; color: #6e4e28;
+    text-align: center; line-height: 1.7; }
+  .lb-card { background: linear-gradient(180deg,#fff8db,#ffec99);
+    border: 2px solid #f08c00; border-radius: 20px; padding: 13px 14px;
+    text-align: center; }
+  .lb-card-title { font-size: 16.5px; font-weight: 900; color: #4e3013;
+    margin-bottom: 5px; }
+  .lb-card-text { font-size: 13px; line-height: 1.65; color: #6e4e28;
+    font-weight: 700; }
+  .lb-card-actions { display: flex; gap: 8px; margin-top: 11px; }
+  .lb-card-actions button { flex: 1; min-height: 48px; border-radius: 999px;
+    border: 1.5px solid rgba(122,74,0,.16); font-weight: 900; font-size: 14.5px;
+    cursor: pointer; }
+  .lb-join-btn { background: linear-gradient(180deg,#51cf66,#2b8a3e);
+    color: #fff; box-shadow: 0 4px 0 #1e6b2e; }
+  .lb-leave-btn { background: rgba(224,49,49,.12); color: #c92a2a; }
+  .lb-plain-btn { background: rgba(255,255,255,.92); color: #4e3013; }
+  .lb-own-note { font-size: 13px; font-weight: 900; color: #7a4a00;
+    text-align: center; }
+  .lb-setting-row { display: flex; align-items: center; gap: 8px;
+    margin-top: 4px; }
+  .lb-setting-row[hidden] { display: none !important; }
+  .lb-setting-label { flex: 1; text-align: start; font-size: 13.5px;
+    font-weight: 900; color: #5b3a1e; }
+  #lb-setting-btn { flex: none; min-height: 44px; border-radius: 999px;
+    border: 1.5px solid rgba(122,74,0,.20); padding: 7px 14px;
+    font-weight: 900; font-size: 13.5px; cursor: pointer;
+    background: linear-gradient(180deg,#fff3bf,#ffe066); color: #7a4a00; }
+  .conflict-run { background: rgba(255,253,247,.92);
+    border: 1.5px solid rgba(122,74,0,.14); border-radius: 20px;
+    box-shadow: 0 5px 16px rgba(91,58,30,.10); padding: 12px 14px;
+    text-align: start; font-size: 14px; font-weight: 800; color: #4e3013;
+    line-height: 1.7; }
+  .conflict-run.cloud { border: 2px solid #f08c00;
+    background: linear-gradient(180deg,#fff8db,#ffec99); }
+  @media (max-height: 700px) {
+    #leaderboard-btn { min-height: 44px; font-size: 13.5px; }
+    .start-row { gap: 6px; }
+  }
   
