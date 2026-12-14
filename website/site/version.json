@@ -1,27 +1,27 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-14T10:51:28Z",
+  "generatedAt": "2026-12-14T11:48:22Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "7.3",
-      "versionCode": 64,
+      "versionName": "7.4",
+      "versionCode": 65,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.3/hagora-world-v7.3.apk",
-      "size": 29902540,
-      "sha256": "3b15ff7be675c68722103125d314192a5db56bfbbe613a7c7cfe9b29eb546c4a",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.4/hagora-world-v7.4.apk",
+      "size": 30025420,
+      "sha256": "ec52af13d7c47ca467e8ea82f23cd6852e06917d0a26669b1ccd23401d8b480e",
       "notes": {
-        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: ترتيب جديد للمراحل (الحديقة، المزرعة، البحر، الصحراء، الغابة، الثلج، الليل والنجوم، الحلويات) مع بقاء مراحلِك المفتوحة وتقدمك كما هما، وإصلاحات شاملة في التنسيق والأشكال والأصوات.",
-        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Neu: eine neue Reihenfolge der Welten (Garten, Bauernhof, Meer, Wüste, Dschungel, Schnee, Nacht & Sterne, Süßigkeiten), wobei deine freigeschalteten Welten und dein Fortschritt genau bleiben, plus komplette Korrekturen bei Layout, Formen und Klängen.",
-        "en": "Mandatory update: install this update to continue playing. New: a new stage order (Garden, Farm, Sea, Desert, Jungle, Snow, Night & Stars, Sweets) with your unlocked stages and progress kept exactly as they are, plus full layout, shape and sound fixes.",
-        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Nouveau : un nouvel ordre des niveaux (Jardin, Ferme, Mer, Désert, Jungle, Neige, Nuit et étoiles, Douceurs), tes niveaux débloqués et ta progression restant exactement comme ils sont, plus des correctifs complets de mise en page, de formes et de sons."
+        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: شاشة بداية أنظف بأيقونات مرسومة للعبة، ويمكنك فتح المراحل المقفولة بعملات اللعبة (المزرعة 2000 حتى الحلويات 8000)، مع تنظيف أيقونات المتجر وظهور المساعدات المشتراة عند متابعة جولة محفوظة.",
+        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Neu: ein saubererer Startbildschirm mit eigens gezeichneten Symbolen, gesperrte Welten lassen sich mit Spielmünzen freischalten (Bauernhof 2.000 bis Süßigkeiten 8.000), plus sauberere Shop-Symbole und gekaufte Hilfen beim Fortsetzen einer Runde.",
+        "en": "Mandatory update: install this update to continue playing. New: a cleaner start screen with icons drawn for the game, locked stages can be unlocked with game coins (Farm 2,000 up to Sweets 8,000), cleaner shop icons, and purchased tools appear when continuing a saved run.",
+        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Nouveau : un écran d'accueil plus propre avec des icônes dessinées pour le jeu, les niveaux verrouillés se débloquent avec des pièces du jeu (Ferme 2 000 jusqu'à Douceurs 8 000), icônes de boutique plus propres et aides achetées en reprenant une partie."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-7.3",
-      "versionCode": 32,
+      "versionName": "trial-7.4",
+      "versionCode": 33,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
