@@ -3,24 +3,28 @@
 (function () {
   "use strict";
   var TXT = {
-    ar: { install: "📲 ثبّت اللعبة",
-          ios: "للتثبيت على آيفون أو آيباد: اضغط زر المشاركة ⬆ ثم «إضافة إلى الشاشة الرئيسية».",
-          update: "🎉 يوجد تحديث جديد للعبة!",
+    ar: { install: "ثبّت اللعبة",
+          ios: "للتثبيت على آيفون أو آيباد: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».",
+          update: "يوجد تحديث جديد للعبة!",
           updateNow: "حدّث الآن", later: "لاحقًا" },
-    en: { install: "📲 Install the game",
-          ios: "To install on iPhone or iPad: tap the Share button ⬆, then “Add to Home Screen”.",
-          update: "🎉 A new game update is ready!",
+    en: { install: "Install the game",
+          ios: "To install on iPhone or iPad: tap the Share button, then “Add to Home Screen”.",
+          update: "A new game update is ready!",
           updateNow: "Update now", later: "Later" },
-    fr: { install: "📲 Installer le jeu",
-          ios: "Pour installer sur iPhone ou iPad : touche le bouton Partager ⬆, puis « Ajouter à l'écran d'accueil ».",
-          update: "🎉 Une nouvelle mise à jour du jeu est prête !",
+    fr: { install: "Installer le jeu",
+          ios: "Pour installer sur iPhone ou iPad : touche le bouton Partager, puis « Ajouter à l'écran d'accueil ».",
+          update: "Une nouvelle mise à jour du jeu est prête !",
           updateNow: "Mettre à jour", later: "Plus tard" },
-    de: { install: "📲 Spiel installieren",
-          ios: "Zum Installieren auf iPhone oder iPad: Tippe auf die Teilen-Schaltfläche ⬆ und dann auf „Zum Home-Bildschirm“.",
-          update: "🎉 Ein neues Spiel-Update ist bereit!",
+    tr: { install: "Oyunu kur",
+          ios: "iPhone veya iPad’e kurmak için Paylaş düğmesine, ardından «Ana Ekrana Ekle»ye dokunun.",
+          update: "Yeni bir oyun güncellemesi hazır!",
+          updateNow: "Şimdi güncelle", later: "Sonra" },
+    de: { install: "Spiel installieren",
+          ios: "Zum Installieren auf iPhone oder iPad: Tippe auf die Teilen-Schaltfläche und dann auf „Zum Home-Bildschirm“.",
+          update: "Ein neues Spiel-Update ist bereit!",
           updateNow: "Jetzt aktualisieren", later: "Später" }
   };
-  var LANGS = ["ar", "en", "fr", "de"];
+  var LANGS = ["ar", "en", "fr", "de", "tr"];
   var onPlayPage = location.pathname.indexOf("/play") === 0;
   function lang() {
     // The game page follows the in-game language; the website and
@@ -59,7 +63,9 @@
   function refresh() {
     var L = lang();
     document.querySelectorAll("[data-install-btn]").forEach(function (btn) {
-      btn.textContent = TXT[L].install;
+      var lbl = btn.querySelector("[data-i18n]") || btn.querySelector("span:last-child");
+      if (lbl && btn.querySelector(".ic")) lbl.textContent = TXT[L].install;
+      else btn.textContent = TXT[L].install;
       btn.hidden = standalone || !(deferred || isIOS);
     });
     document.querySelectorAll("[data-ios-help]").forEach(function (el) {

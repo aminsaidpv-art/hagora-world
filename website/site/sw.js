@@ -1,6 +1,6 @@
-// عالم هجورة service worker — version 4f69522399aa
+// عالم هجورة service worker — version fbda61f67f98
 "use strict";
-var VERSION = "4f69522399aa";
+var VERSION = "fbda61f67f98";
 var SHELL = "hagora-shell-" + VERSION;
 // Runtime cache is versioned too: activating a new SW deletes the old
 // runtime cache, so runtime entries expire with each release instead
@@ -9,8 +9,8 @@ var RUNTIME = "hagora-runtime-" + VERSION;
 var RUNTIME_MAX = 400;
 var PRECACHE = [
  "/",
- "/assets/site.css?v=f02a0f425f",
- "/assets/site.js?v=e1e33932ef",
+ "/assets/site.css?v=ff905f3dec",
+ "/assets/site.js?v=b71b2f92c1",
  "/favicon.png",
  "/img/apple-touch-icon.png",
  "/img/icon-192.png",
