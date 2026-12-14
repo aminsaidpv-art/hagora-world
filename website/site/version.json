@@ -1,25 +1,25 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-14T02:09:27Z",
+  "generatedAt": "2026-12-14T02:33:32Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "7.0",
-      "versionCode": 61,
+      "versionName": "7.1",
+      "versionCode": 62,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.0/hagora-world-v7.0.apk",
-      "size": 29918924,
-      "sha256": "d9647a514c2df365d379aa0b9395896b394ea2a71b6c3cf74e396f45e2db239f",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.1/hagora-world-v7.1.apk",
+      "size": 29935308,
+      "sha256": "5eb39c520ce69bb07ff3f331995743a9032f36659061c8bd39c59553c1b84686",
       "notes": {
-        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: لوحة صدارة اختيارية تظهر فيها فقط إذا وافقت، ومتابعة جولتك على جهاز آخر عند تسجيل الدخول.",
-        "en": "Mandatory update: install this update to continue playing. New: an optional leaderboard you appear on only if you agree, and continue your run on another device when signed in."
+        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: تحدي صديق برابط أو رمز قصير بالأشكال نفسها وبالترتيب نفسه، وتذكير لطيف اختياري بتحدي اليوم من الإعدادات.",
+        "en": "Mandatory update: install this update to continue playing. New: friend challenge with a link or short code using the same shapes in the same order, and an optional gentle daily-challenge reminder in Settings."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-7.0",
-      "versionCode": 29,
+      "versionName": "trial-7.1",
+      "versionCode": 30,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
