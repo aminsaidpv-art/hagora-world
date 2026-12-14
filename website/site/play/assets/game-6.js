@@ -332,6 +332,7 @@
     });
     renderLoginReward();
     initV78();
+    initV79();
   });
 
   // ---- v7.8 close icons, stage coins, gift window, coupons (UI) ----
@@ -425,11 +426,20 @@
     if (!screen) return;
     var vt = v78Text();
     var amount = pending.kind === "dodo" ? DODO_GIFT_COINS
+      : pending.kind === "referral" ? REFERRAL_COINS
+      : pending.kind === "referralReward" ? pending.amount
       : pending.coupon.amount;
+    var rt = v79Text();
     document.getElementById("gift-title").textContent =
-      pending.kind === "dodo" ? vt.giftTitle : vt.couponGiftTitle;
+      pending.kind === "dodo" ? vt.giftTitle
+      : pending.kind === "referral" ? rt.giftTitle
+      : pending.kind === "referralReward" ? rt.rewardTitle
+      : vt.couponGiftTitle;
     document.getElementById("gift-sub").textContent =
-      pending.kind === "dodo" ? vt.giftSub : vt.couponGiftSub;
+      pending.kind === "dodo" ? vt.giftSub
+      : pending.kind === "referral" ? rt.giftSub
+      : pending.kind === "referralReward" ? rt.rewardSub
+      : vt.couponGiftSub;
     var hero = document.getElementById("gift-hero");
     if (typeof UI_ICONS !== "undefined" && UI_ICONS.gift) {
       hero.src = UI_ICONS.gift;
@@ -471,6 +481,14 @@
   function claimGiftWindow() {
     if (!giftPending) return;
     var pending = giftPending;
+    if (pending.kind === "referral") { claimReferralGift(pending); return; }
+    if (pending.kind === "referralReward") {
+      document.getElementById("gift-note").textContent =
+        v78Text().claimed(fmtNum(pending.amount));
+      document.getElementById("gift-claim").disabled = true;
+      setTimeout(closeGiftWindow, 1200);
+      return;
+    }
     var result = pending.kind === "dodo"
       ? hagoraDodoGiftClaim(stats,
           typeof cloudUser !== "undefined" && cloudUser
@@ -511,6 +529,11 @@
   }
   function redeemCoupon() {
     var vt = v78Text();
+    var earlyInput = document.getElementById("coupon-input");
+    if (hagoraReferralNormalize(earlyInput ? earlyInput.value : "")) {
+      redeemReferralCode(earlyInput.value);
+      return;
+    }
     if (TRIAL_ALL_UNLOCKED) { couponStatus(vt.couponTrial, false); return; }
     var now = Date.now();
     var guard = hagoraCouponAttempt(couponGuardState(), now, true);
@@ -552,6 +575,7 @@
     if (input) input.placeholder = vt.couponPlaceholder;
     setText("coupon-redeem", vt.couponRedeem);
     renderGiftEntry();
+    renderReferralSetting();
     if (giftPending) openGiftWindow(giftPending);
   }
   function initV78() {
@@ -589,6 +613,360 @@
       if (e.key === "Enter") redeemCoupon();
     });
     refreshV78Text();
+  }
+
+  // ---- v7.9 referral codes (UI + Firestore) --------------------------
+  var V79_TEXT = {
+    ar: { label: "كود الدعوة الخاص بك",
+      hint: "ابعته لصاحبك يكتبه في خانة الكوبون، وانتوا الاتنين تاخدوا 3000 عملة.",
+      guest: "سجل دخولك بحسابك عشان يبقى عندك كود دعوة خاص بيك.",
+      copy: "انسخ", share: "ابعت لصاحبك", copied: "اتنسخ الكود!",
+      count: function (n, cap) { return "أصحاب سجلوا بكودك: " + n + " من " + cap + "."; },
+      shareText: function (code) { return "العب معايا «عالم هجورة» واكتب كود الدعوة بتاعي " + code + " في خانة الكوبون في الإعدادات، وهناخد احنا الاتنين 3000 عملة! https://hagora-world.pages.dev/"; },
+      giftTitle: "هدية دعوة",
+      giftSub: "كود صاحبك صحيح! اضغط لاستلام عملاتك، وصاحبك هياخد عملاته هو كمان.",
+      rewardTitle: "هدية دعوة",
+      rewardSub: "صاحب سجل بكود الدعوة بتاعك! اضغط لاستلام عملاتك.",
+      needSignIn: "سجل دخولك بحسابك الأول عشان تستلم هدية الدعوة.",
+      self: "ده كودك انت! ابعته لصاحبك وهو يكتبه عنده.",
+      already: "لقد استلمت هدية دعوة من قبل، مرة واحدة لكل حساب.",
+      unavailable: "هدايا الدعوة مش متاحة دلوقتي، حاول مرة أخرى بعد شوية.",
+      trial: "أكواد الدعوة لا تُستلم في النسخة التجريبية؛ استلمها في النسخة الأساسية." },
+    en: { label: "Your invite code",
+      hint: "Send it to a friend to enter in the coupon field, and you both get 3000 coins.",
+      guest: "Sign in with your account to get your own invite code.",
+      copy: "Copy", share: "Send to a friend", copied: "Code copied!",
+      count: function (n, cap) { return "Friends who joined with your code: " + n + " of " + cap + "."; },
+      shareText: function (code) { return "Play Hagora World with me and enter my invite code " + code + " in the coupon field in Settings, and we both get 3000 coins! https://hagora-world.pages.dev/"; },
+      giftTitle: "Invite gift",
+      giftSub: "Your friend's code is valid! Tap to claim your coins, and your friend gets theirs too.",
+      rewardTitle: "Invite gift",
+      rewardSub: "A friend joined with your invite code! Tap to claim your coins.",
+      needSignIn: "Sign in with your account first to claim the invite gift.",
+      self: "That is your own code! Send it to a friend to enter on their account.",
+      already: "You have already claimed an invite gift, once per account.",
+      unavailable: "Invite gifts are not available right now, please try again later.",
+      trial: "Invite codes cannot be claimed in the trial; claim yours in the main version." },
+    fr: { label: "Ton code d'invitation",
+      hint: "Envoie-le à un ami pour l'écrire dans le champ coupon, et vous recevez tous les deux 3000 pièces.",
+      guest: "Connecte-toi avec ton compte pour avoir ton propre code d'invitation.",
+      copy: "Copier", share: "Envoyer à un ami", copied: "Code copié !",
+      count: function (n, cap) { return "Amis inscrits avec ton code : " + n + " sur " + cap + "."; },
+      shareText: function (code) { return "Joue à Hagora World avec moi et écris mon code d'invitation " + code + " dans le champ coupon des réglages, et on reçoit tous les deux 3000 pièces ! https://hagora-world.pages.dev/"; },
+      giftTitle: "Cadeau d'invitation",
+      giftSub: "Le code de ton ami est valide ! Touche pour recevoir tes pièces, ton ami recevra les siennes aussi.",
+      rewardTitle: "Cadeau d'invitation",
+      rewardSub: "Un ami s'est inscrit avec ton code d'invitation ! Touche pour recevoir tes pièces.",
+      needSignIn: "Connecte-toi d'abord avec ton compte pour recevoir le cadeau d'invitation.",
+      self: "C'est ton propre code ! Envoie-le à un ami pour l'écrire sur son compte.",
+      already: "Tu as déjà reçu un cadeau d'invitation, une fois par compte.",
+      unavailable: "Les cadeaux d'invitation ne sont pas disponibles pour le moment, réessaie plus tard.",
+      trial: "Les codes d'invitation ne se reçoivent pas dans la démo ; reçois le tien dans la version principale." },
+    de: { label: "Dein Einladungscode",
+      hint: "Schick ihn einem Freund, der ihn ins Coupon-Feld einträgt, und ihr bekommt beide 3000 Münzen.",
+      guest: "Melde dich mit deinem Konto an, um deinen eigenen Einladungscode zu bekommen.",
+      copy: "Kopieren", share: "An Freund senden", copied: "Code kopiert!",
+      count: function (n, cap) { return "Freunde, die sich mit deinem Code angemeldet haben: " + n + " von " + cap + "."; },
+      shareText: function (code) { return "Spiel Hagora World mit mir und trag meinen Einladungscode " + code + " ins Coupon-Feld in den Einstellungen ein, dann bekommen wir beide 3000 Münzen! https://hagora-world.pages.dev/"; },
+      giftTitle: "Einladungs-Geschenk",
+      giftSub: "Der Code deines Freundes ist gültig! Tippe, um deine Münzen abzuholen, dein Freund bekommt seine auch.",
+      rewardTitle: "Einladungs-Geschenk",
+      rewardSub: "Ein Freund hat sich mit deinem Einladungscode angemeldet! Tippe, um deine Münzen abzuholen.",
+      needSignIn: "Melde dich zuerst mit deinem Konto an, um das Einladungs-Geschenk abzuholen.",
+      self: "Das ist dein eigener Code! Schick ihn einem Freund, der ihn bei sich einträgt.",
+      already: "Du hast schon ein Einladungs-Geschenk abgeholt, einmal pro Konto.",
+      unavailable: "Einladungs-Geschenke sind gerade nicht verfügbar, versuch es später noch einmal.",
+      trial: "Einladungscodes können in der Testversion nicht eingelöst werden; löse deinen in der Hauptversion ein." },
+    tr: { label: "Davet kodun",
+      hint: "Bir arkadaşına gönder, kupon alanına yazsın, ikiniz de 3000 para alın.",
+      guest: "Kendi davet kodunu almak için hesabınla giriş yap.",
+      copy: "Kopyala", share: "Arkadaşına gönder", copied: "Kod kopyalandı!",
+      count: function (n, cap) { return "Kodunla katılan arkadaşlar: " + n + " / " + cap + "."; },
+      shareText: function (code) { return "Benimle Hagora World oyna ve davet kodumu " + code + " Ayarlardaki kupon alanına yaz, ikimiz de 3000 para alalım! https://hagora-world.pages.dev/"; },
+      giftTitle: "Davet hediyesi",
+      giftSub: "Arkadaşının kodu geçerli! Paranı almak için dokun, arkadaşın da parasını alacak.",
+      rewardTitle: "Davet hediyesi",
+      rewardSub: "Bir arkadaşın davet kodunla katıldı! Paranı almak için dokun.",
+      needSignIn: "Davet hediyesini almak için önce hesabınla giriş yap.",
+      self: "Bu senin kendi kodun! Bir arkadaşına gönder, o kendi hesabında yazsın.",
+      already: "Davet hediyesini zaten aldın, hesap başına bir kez.",
+      unavailable: "Davet hediyeleri şu an kullanılamıyor, lütfen sonra tekrar dene.",
+      trial: "Davet kodları deneme sürümünde alınamaz; kodunu ana sürümde al." }
+  };
+  function v79Text() { return V79_TEXT[LANG] || V79_TEXT.ar; }
+  var referralEnsuredForUid = "";
+  var referralRewardCheckedForUid = "";
+  function referralOwnCode() {
+    if (stats && stats.referral && stats.referral.ownCode) {
+      return stats.referral.ownCode;
+    }
+    return typeof cloudUser !== "undefined" && cloudUser
+      ? hagoraReferralCodeForUid(cloudUser.uid, 0) : "";
+  }
+  function renderReferralSetting() {
+    var vt = v79Text();
+    setIconText("referral-label", "friend", vt.label);
+    var signedIn = typeof cloudUser !== "undefined" && !!cloudUser &&
+      !TRIAL_ALL_UNLOCKED;
+    setText("referral-hint", signedIn ? vt.hint : vt.guest);
+    var codeEl = document.getElementById("referral-own-code");
+    if (codeEl) codeEl.textContent = signedIn ? referralOwnCode() : "HAG-·····-·····";
+    ["referral-copy", "referral-share"].forEach(function (id) {
+      var btn = document.getElementById(id);
+      if (!btn) return;
+      btn.disabled = !signedIn;
+      var img = btn.querySelector("img");
+      var friendIcon = (typeof UI_ICONS !== "undefined" && UI_ICONS.friend) ||
+        (typeof START_ICONS !== "undefined" && START_ICONS.friend);
+      if (img && friendIcon) img.src = friendIcon;
+    });
+    setText("referral-copy-label", vt.copy);
+    setText("referral-share-label", vt.share);
+    var n = stats && stats.referral
+      ? referralRewardCount(stats.referral) : 0;
+    setText("referral-count", signedIn ? vt.count(fmtNum(n),
+      fmtNum(REFERRAL_CAP)) : "");
+  }
+  function referralStatus(text) {
+    setText("referral-status", text || "");
+  }
+  // Register referralCodes/{code} -> uid so friends can address the
+  // reward. Collision (another uid owns the derived code): derive the
+  // next attempt and remember it in synced stats. Rules not yet
+  // published: fail quietly, retry on next sign-in/entry.
+  function ensureReferralCode() {
+    if (TRIAL_ALL_UNLOCKED || typeof cloudUser === "undefined" ||
+        !cloudUser || typeof cloudDb === "undefined" || !cloudDb) {
+      return Promise.resolve(false);
+    }
+    var uid = cloudUser.uid;
+    if (referralEnsuredForUid === uid) return Promise.resolve(true);
+    var attempt = 0;
+    var stored = stats && stats.referral && stats.referral.ownCode;
+    function tryAttempt() {
+      var code = stored && attempt === 0 ? stored
+        : hagoraReferralCodeForUid(uid, attempt);
+      var ref = cloudDb.collection("referralCodes").doc(code);
+      return ref.get().then(function (snap) {
+        if (snap && snap.exists) {
+          var data = snap.data() || {};
+          if (data.uid === uid) {
+            referralEnsuredForUid = uid;
+            if (stats.referral.ownCode !== code) {
+              stats.referral.ownCode = code;
+              saveStats();
+              if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+            }
+            renderReferralSetting();
+            return true;
+          }
+          attempt++;
+          stored = "";
+          if (attempt > 5) return false;
+          return tryAttempt();
+        }
+        return ref.set({ uid: uid, createdAt: Date.now() })
+          .then(function () {
+            referralEnsuredForUid = uid;
+            if (stats.referral.ownCode !== code) {
+              stats.referral.ownCode = code;
+              saveStats();
+              if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+            }
+            renderReferralSetting();
+            return true;
+          });
+      });
+    }
+    return tryAttempt().catch(function () { return false; });
+  }
+  // Referrer discovery: referrals addressed to me, self-grant once
+  // per friend (cap 10), gift window for the new coins.
+  function checkReferralRewards() {
+    if (TRIAL_ALL_UNLOCKED || typeof cloudUser === "undefined" ||
+        !cloudUser || typeof cloudDb === "undefined" || !cloudDb) {
+      return Promise.resolve(false);
+    }
+    var uid = cloudUser.uid;
+    if (referralRewardCheckedForUid === uid) return Promise.resolve(false);
+    referralRewardCheckedForUid = uid;
+    return cloudDb.collection("referrals")
+      .where("referrerUid", "==", uid).limit(50).get()
+      .then(function (snap) {
+        var refereeUids = [];
+        snap.forEach(function (doc) {
+          var data = doc.data() || {};
+          if (data.refereeUid) refereeUids.push(data.refereeUid);
+        });
+        var result = hagoraReferralReward(stats, refereeUids,
+          { uid: uid, trial: TRIAL_ALL_UNLOCKED });
+        renderReferralSetting();
+        if (!result.ok) return false;
+        stats = result.stats;
+        saveStats();
+        if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+        refreshStartScreen();
+        renderReferralSetting();
+        var start = document.getElementById("start-screen");
+        if (start && !start.classList.contains("hidden") && !giftPending) {
+          openGiftWindow({ kind: "referralReward",
+            amount: result.coins });
+        }
+        return true;
+      }).catch(function () {
+        referralRewardCheckedForUid = "";
+        return false;
+      });
+  }
+  function referralOnSignedIn() {
+    renderReferralSetting();
+    ensureReferralCode().then(function () {
+      return checkReferralRewards();
+    });
+  }
+  // Referee entry from the coupon field. Returns true when the input
+  // was a referral code (handled here), false to fall through to the
+  // gift-coupon path.
+  function redeemReferralCode(raw) {
+    var code = hagoraReferralNormalize(raw);
+    if (!code) return false;
+    var vt = v79Text();
+    if (TRIAL_ALL_UNLOCKED) { couponStatus(vt.trial, false); return true; }
+    if (typeof cloudUser === "undefined" || !cloudUser) {
+      couponStatus(vt.needSignIn, false);
+      return true;
+    }
+    var now = Date.now();
+    var guard = hagoraCouponAttempt(couponGuardState(), now, true);
+    if (guard.locked) {
+      couponStatus(v78Text().couponLocked(guard.retryAfterSec), false);
+      return true;
+    }
+    if (stats.referral && stats.referral.claimed) {
+      couponStatus(vt.already, false);
+      return true;
+    }
+    if (code === referralOwnCode() ||
+        code === hagoraReferralCodeForUid(cloudUser.uid, 0)) {
+      couponStatus(vt.self, false);
+      return true;
+    }
+    if (typeof cloudDb === "undefined" || !cloudDb) {
+      couponStatus(vt.unavailable, false);
+      return true;
+    }
+    couponStatus("", true);
+    cloudDb.collection("referralCodes").doc(code).get()
+      .then(function (snap) {
+        if (!snap || !snap.exists || !(snap.data() || {}).uid) {
+          var g = hagoraCouponAttempt(couponGuardState(), Date.now(),
+            false);
+          storeSet("hagora-coupon-guard", JSON.stringify(
+            { fails: g.fails, lockedUntil: g.lockedUntil }));
+          couponStatus(g.locked
+            ? v78Text().couponLocked(g.retryAfterSec)
+            : v78Text().couponInvalid, false);
+          return;
+        }
+        var referrerUid = snap.data().uid;
+        if (referrerUid === cloudUser.uid) {
+          couponStatus(vt.self, false);
+          return;
+        }
+        storeSet("hagora-coupon-guard",
+          JSON.stringify({ fails: 0, lockedUntil: 0 }));
+        var input = document.getElementById("coupon-input");
+        if (input) input.value = "";
+        openGiftWindow({ kind: "referral", code: code,
+          referrerUid: referrerUid });
+      }).catch(function () {
+        // Rules not published yet / offline: friendly, no grant,
+        // gift coupons keep working.
+        couponStatus(vt.unavailable, false);
+      });
+    return true;
+  }
+  function claimReferralGift(pending) {
+    var vt = v79Text();
+    var uid = typeof cloudUser !== "undefined" && cloudUser
+      ? cloudUser.uid : "";
+    if (!uid || typeof cloudDb === "undefined" || !cloudDb) {
+      document.getElementById("gift-note").textContent = vt.unavailable;
+      return;
+    }
+    var ref = cloudDb.collection("referrals").doc(uid);
+    var record = { referrerUid: pending.referrerUid, refereeUid: uid,
+      code: pending.code, amount: REFERRAL_COINS,
+      createdAt: Date.now() };
+    cloudDb.runTransaction(function (tx) {
+      return tx.get(ref).then(function (snap) {
+        if (snap && snap.exists) {
+          var err = new Error("already");
+          err.code = "hagora-already";
+          throw err;
+        }
+        tx.set(ref, record);
+      });
+    }).then(function () {
+      var result = hagoraReferralClaim(stats,
+        { code: pending.code, referrerUid: pending.referrerUid,
+          uid: uid }, walletDeviceId(), { trial: TRIAL_ALL_UNLOCKED });
+      if (!result.ok) {
+        document.getElementById("gift-note").textContent =
+          result.reason === "already" ? vt.already : vt.unavailable;
+        document.getElementById("gift-claim").disabled = true;
+        return;
+      }
+      stats = result.stats;
+      saveStats();
+      if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+      document.getElementById("gift-note").textContent =
+        v78Text().claimed(fmtNum(result.coins));
+      document.getElementById("gift-claim").disabled = true;
+      refreshStartScreen();
+      renderThemes();
+      setTimeout(closeGiftWindow, 1600);
+    }).catch(function (err) {
+      document.getElementById("gift-note").textContent =
+        err && err.code === "hagora-already" ? vt.already
+          : vt.unavailable;
+      if (err && err.code === "hagora-already") {
+        document.getElementById("gift-claim").disabled = true;
+      }
+    });
+  }
+  function initV79() {
+    var copy = document.getElementById("referral-copy");
+    if (copy) copy.addEventListener("click", function () {
+      var code = referralOwnCode();
+      if (!code) return;
+      function done() { referralStatus(v79Text().copied); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(done, function () {
+          referralStatus(code);
+        });
+      } else {
+        referralStatus(code);
+      }
+    });
+    var share = document.getElementById("referral-share");
+    if (share) share.addEventListener("click", function () {
+      var code = referralOwnCode();
+      if (!code) return;
+      var text = v79Text().shareText(code);
+      if (window.Android && Android.shareText) {
+        Android.shareText(text);
+      } else if (navigator.share) {
+        navigator.share({ text: text }).catch(function () {});
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          referralStatus(v79Text().copied);
+        }, function () { referralStatus(code); });
+      } else {
+        referralStatus(code);
+      }
+    });
+    renderReferralSetting();
   }
   function escText(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;")
@@ -864,557 +1242,3 @@
       }).then(function (buf) { return audioCtx.decodeAudioData(buf); })
       .then(finish).catch(function () { finish(null); });
   }
-  function preloadStageSamples() {
-    if (!audioCtx || typeof SFX_URLS === "undefined") return;
-    Object.keys(SFX_URLS).forEach(function (key) { decodeStageSample(key); });
-  }
-  // Per-stage gains toward -24 dB active RMS (v7.3 audit; desert
-  // re-encoded -2.5dB + DC removal, so its gain restores the target
-  // instead of double-attenuating). Peak-checked: no clipping.
-  var STAGE_SAMPLE_GAIN = { garden: 1.06, sea: 1.37, desert: 1.13,
-    night: 1.50, snow: 1.03, candy: 1.70, farm: 1.04, jungle: 0.89 };
-  var lastSampleStartAt = -1;
-  function playStageSample(level, rateMul, delaySec) {
-    if (!audioCtx || !settings.sfx || settings.sfxVol <= 0) return;
-    var key = ({ "theme-sea": "sea", "theme-desert": "desert", "theme-night": "night", "theme-snow": "snow", "theme-candy": "candy", "theme-farm": "farm", "theme-jungle": "jungle" })[currentTheme] || "garden";
-    // Throttle: at most one merge sample start per 60ms (chain merges
-    // used to stack samples into clipping). Delayed big-shape motif
-    // notes are spaced 110ms and pass through.
-    var startAt = audioCtx.currentTime + (delaySec || 0);
-    if (startAt - lastSampleStartAt < 0.06) return;
-    lastSampleStartAt = startAt;
-    function start(buf) {
-      if (!settings.sfx || settings.sfxVol <= 0) return;
-      var src = audioCtx.createBufferSource();
-      src.buffer = buf;
-      src.playbackRate.value = (0.82 + level * 0.055) * (rateMul || 1);
-      var gain = audioCtx.createGain();
-      gain.gain.value = Math.min(1, settings.sfxVol) * 0.9 *
-        (STAGE_SAMPLE_GAIN[key] || 1);
-      src.connect(gain); gain.connect(masterDest());
-      src.start(startAt);
-    }
-    if (sfxBuffers[key]) { start(sfxBuffers[key]); return; }
-    decodeStageSample(key, start);
-  }
-  function mergeSound(level) { // bubble pop + xylophone note of its colour
-    var f = fruitFreq(level);
-    playStageSample(level);
-    xylo(f * 2, 0.16, 0.04);
-    if (level >= 4) giggle(f * 2.2, 0.1);
-    if (level >= 7) { xylo(f * 3, 0.14, 0.16); xylo(f * 4, 0.12, 0.24); }
-  }
-  function bigShapeSound(level) {
-    // Each big shape gets its own motif, played with the stage's real
-    // recorded sample at different pitches: bigger shape, longer motif.
-    if (level < 7) return;
-    var patterns = {
-      7: [0.72],
-      8: [0.78, 1.0],
-      9: [0.7, 0.92, 1.14],
-      10: [0.62, 0.82, 1.02, 1.28]
-    };
-    (patterns[level] || []).forEach(function (rate, i) {
-      playStageSample(level, rate, 0.08 + i * 0.11);
-    });
-  }
-  function comboSound(n) { // ascending happy notes, one per combo step
-    for (var i = 0; i < Math.min(n + 1, 8); i++) {
-      xylo(523 * Math.pow(1.122, i), 0.15, i * 0.07);
-    }
-  }
-  var lastYaayAt = 0;
-  function yaaySound() {
-    // Dedupe: one biggest-shape merge could fire yaay 2-3x in a frame.
-    var nowMs = Date.now();
-    if (nowMs - lastYaayAt < 350) return;
-    lastYaayAt = nowMs;
-    // cheerful arpeggio only; no spoken voice (removed at Amin's request)
-    [523, 659, 784, 1046].forEach(function (f, i) { xylo(f, 0.17, i * 0.08); });
-    giggle(900, 0.3);
-  }
-  function watermelonPopSound() {
-    [0, 4, 7, 10].forEach(function (lv, i) { xylo(fruitFreq(lv) * 2, 0.2, i * 0.09); });
-    yaaySound();
-  }
-  function dangerBeep() { tone(990, 0.1, "sine", 0.06, 1180); }
-  function gameOverSound() { // sad trombone, but soft and silly
-    tone(392, 0.3, "triangle", 0.12, 370);
-    tone(370, 0.3, "triangle", 0.12, 349, 0.28);
-    tone(349, 0.3, "triangle", 0.12, 330, 0.56);
-    tone(330, 0.65, "triangle", 0.13, 208, 0.84);
-  }
-  function winkSound() { bubblePop(1500, 0.07); }
-  function yawnSound() { tone(340, 0.5, "sine", 0.04, 190); }
-
-  function fitCanvas() {
-    // Truly responsive: board height adapts to the phone's screen so
-    // there is no empty space below, whatever the device.
-    var maxW = Math.min(window.innerWidth - 14, 540);
-    // reserve room for HUD + evolution only while playing; on the start
-    // screen the board (and its overlay) fills the whole phone screen
-    var availH = window.innerHeight - (playing ? 160 : 14);
-    var scale = Math.min(maxW / W, availH / 560); // fit height too (desktop/short screens)
-    var oldH = H;
-    H = Math.max(560, Math.min(1020, Math.round(availH / scale)));
-    var dpr = window.devicePixelRatio || 1;
-    canvas.style.width = (W * scale) + "px";
-    canvas.style.height = (H * scale) + "px";
-    canvas.width = W * scale * dpr;
-    canvas.height = H * scale * dpr;
-    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
-    if (balls) balls.forEach(function (b) {
-      if (oldH && H !== oldH) b.y = b.y * H / oldH;
-      if (b.y > H - b.r) b.y = H - b.r;
-      if (b.y < b.r) b.y = b.r;
-    });
-  }
-
-  function resetDailyChallenge() {
-    var ch = todaysChallenge();
-    dailyMode = true;
-    dailySeed = ch.seed;
-    dailyIndex = 0;
-    dailyDateStr = ch.date;
-    dailyGoalLevel = ch.level;
-    dailyDropsLeft = ch.drops;
-    dailyStageId = ch.stageId;
-    cancelDailyEnd();
-    applyTheme(ch.stageId, { keepTs: true });
-    updateScoreLabel();
-    return ch;
-  }
-  function start(keepSavedRun) {
-    balls = []; score = 0; over = false; dangerTimer = 0; nowSec = 0;
-    combo = 0; lastMergeAt = -10; comboBanner = null; nextMilestone = 300;
-    maxLevelReached = 0; bestAtRunStart = best;
-    lastEndState = null;
-    cancelDailyEnd();
-    frame.lastSave = 0; frame.lastBeep = -10;
-    frame.lastLand = -10; frame.lastAmbient = 0;
-    if (playing && !keepSavedRun && !friendMode) clearRun();
-    document.querySelector("#overlay .big").textContent = t("gameOver");
-    setIconText("again", "play", t("playAgain"));
-    document.getElementById("new-record").classList.add("hidden");
-    runBestCombo = 0; runCoins = 0; comboCoinMask = 0;
-    runEarnedTools = { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 };
-    tools = friendMode
-      ? { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 }
-      : { hammer: ownedTools("hammer"), bomb: ownedTools("bomb"),
-          swap: 1 + ownedTools("swap"), shake: ownedTools("shake"),
-          shrink: ownedTools("shrink") };
-    if (playing && !keepSavedRun && !friendMode) {
-      var bank = getToolBank();
-      while (bank > 0) {
-        var pool = ["hammer", "bomb", "shake", "shrink"].filter(function (n) {
-          return tools[n] < toolCap();
-        });
-        if (!pool.length) break; // leftovers stay banked, never over the cap
-        var bankedTool = pool[Math.floor(Math.random() * pool.length)];
-        tools[bankedTool]++;
-        runEarnedTools[bankedTool]++;
-        bank--;
-      }
-      setToolBank(bank);
-    }
-    toolMode = null;
-    musicTension = 0;
-    refreshTools();
-    renderEvolution();
-    particles = []; popups = [];
-    current = randomDropLevel();
-    next = randomDropLevel();
-    aimX = W / 2; cooldown = 0;
-    overlay.classList.remove("show");
-    updateBar();
-  }
-
-  var lastBarKey = "";
-  function updateBar() {
-    var barKey = score + "|" + best + "|" + next + "|" + currentTheme + "|" + LANG;
-    if (barKey === lastBarKey) return;
-    lastBarKey = barKey;
-    scoreEl.textContent = fmtNum(score);
-    bestEl.textContent = fmtNum(best);
-    if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[setItem(next).name]) nextEl.innerHTML = '<img class="next-sprite" src="' + ANIMAL_SPRITES[setItem(next).name].base + '" alt="" style="--s:' + spriteBoost(setItem(next).name) + '">';
-  else nextEl.textContent = setItem(next).emoji;
-  }
-
-  function drop() {
-    if (!playing || paused || over || cooldown > 0) return;
-    if (dailyMode && dailyDropsLeft <= 0) return;
-    if (current > maxLevelReached) { maxLevelReached = current; renderEvolution(); }
-    var r = FRUITS[current].r;
-    var x = Math.max(r, Math.min(W - r, aimX));
-    var dropped = makeBall(current, x, 58);
-    dropped.arms = true; // arms only for this first drop from the top
-    dropped.lastTouched = nowSec;
-    balls.push(dropped);
-    if (!friendMode) {
-      stats.dropCounts[current] = Math.min(1000000, (stats.dropCounts[current] || 0) + 1);
-      var ad = albumFor(currentTheme).drop; ad[current] = Math.min(1000000, (ad[current] || 0) + 1);
-      saveStats();
-    }
-    dropSound(current);
-    current = next;
-    next = randomDropLevel();
-    cooldown = 0.45;
-    updateBar();
-    if (dailyMode && !over) {
-      dailyDropsLeft--;
-      updateScoreLabel();
-      if (dailyDropsLeft <= 0) scheduleDailyEnd(false, 1600);
-    }
-  }
-
-  // ---- animated expressions -------------------------------------------
-  // fear (near the danger line) > happy (just merged big) > hearts
-  // (busy area) > bored (buried a long time) > lonely (left on a side,
-  // winks + eyebrow play) > normal with blinking.
-  function expressionRaw(b) {
-    if (b.dead) return "dead";
-    if (b.age > 1.2 && (b.y - b.r) < LINE_Y + 46) return "fear";
-    if (nowSec < (b.happyUntil || 0)) return "happy";
-    if (nowSec < (b.heartsUntil || 0)) return "hearts";
-    var speed = Math.hypot(b.vx, b.vy);
-    if (b.age > 10 && speed < 18) {
-      var buried = balls.some(function (o) {
-        return o !== b && o.y < b.y - b.r * 0.45 &&
-          Math.abs(o.x - b.x) < (o.r + b.r) * 0.72;
-      });
-      if (buried) return "bored";
-    }
-    var nearSide = b.x < 78 || b.x > W - 78;
-    if (nearSide && b.age > 12 && nowSec - (b.lastTouched || 0) > 12) return "lonely";
-    return "normal";
-  }
-
-  function expressionOf(b) {
-    var raw = expressionRaw(b);
-    if (raw === "dead" || b.isPreview) { b._expr = raw; b._exprCand = null; return raw; }
-    var cur = b._expr || "normal";
-    if (raw === cur) { b._exprCand = null; return cur; }
-    // fear enters fast, exits slow; bored/lonely need persistence;
-    // others need a short dwell so threshold flicker never shows.
-    var need = raw === "fear" ? 0.08 : (cur === "fear" ? 0.55 :
-      (raw === "bored" || raw === "lonely" ? 0.9 : 0.35));
-    if (b._exprCand !== raw) { b._exprCand = raw; b._exprSince = nowSec; return cur; }
-    if (nowSec - (b._exprSince || 0) >= need) {
-      b._expr = raw; b._exprCand = null; return raw;
-    }
-    return cur;
-  }
-
-  function drawHeart(x, y, s) {
-    ctx.beginPath();
-    ctx.moveTo(x, y + s * 0.9);
-    ctx.bezierCurveTo(x - s * 1.5, y - s * 0.2, x - s * 0.7, y - s * 1.3, x, y - s * 0.45);
-    ctx.bezierCurveTo(x + s * 0.7, y - s * 1.3, x + s * 1.5, y - s * 0.2, x, y + s * 0.9);
-    ctx.fill();
-  }
-
-  function drawFace(b) {
-    var expr = b.isPreview ? "normal" : expressionOf(b);
-    var t = nowSec + (b.id || 0) * 1.37;
-    var r = b.r;
-    var ex = r * 0.34, ey = -r * 0.08;
-    var er = Math.max(2, r * 0.075);
-    var ink = "#33241a";
-    // tremble when scared
-    if (expr === "fear") ctx.translate(Math.sin(nowSec * 40 + b.id) * 1.4, 0);
-
-    // eyebrows
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = Math.max(1.6, r * 0.055);
-    ctx.lineCap = "round";
-    var browY = ey - r * 0.24, liftL = 0, liftR = 0;
-    if (expr === "fear") { liftL = liftR = -r * 0.1; }
-    if (expr === "bored") { liftL = r * 0.05; liftR = r * 0.05; }
-    if (expr === "lonely") {
-      // eyebrow play: alternate raising each brow
-      var phase = Math.sin(nowSec * 3.2 + b.id);
-      liftL = phase > 0 ? -r * 0.13 : 0;
-      liftR = phase > 0 ? 0 : -r * 0.13;
-    }
-    if (expr === "happy" || expr === "hearts") { liftL = liftR = -r * 0.06; }
-    ctx.beginPath();
-    ctx.moveTo(-ex - r * 0.14, browY + liftL + (expr === "bored" ? r * 0.04 : 0));
-    ctx.quadraticCurveTo(-ex, browY + liftL - r * 0.07, -ex + r * 0.14, browY + liftL);
-    ctx.moveTo(ex - r * 0.14, browY + liftR);
-    ctx.quadraticCurveTo(ex, browY + liftR - r * 0.07, ex + r * 0.14, browY + liftR + (expr === "bored" ? r * 0.04 : 0));
-    ctx.stroke();
-
-    // eyes
-    ctx.fillStyle = ink;
-    var blink = (t % 3.1) < 0.12;
-    var wink = expr === "lonely" && (nowSec % 3) < 0.45;
-    function dotEye(x) {
-      if (blink) {
-        ctx.strokeStyle = ink;
-        ctx.beginPath(); ctx.moveTo(x - er * 1.4, ey); ctx.lineTo(x + er * 1.4, ey); ctx.stroke();
-      } else {
-        ctx.beginPath(); ctx.arc(x, ey, er, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-    if (expr === "dead") {
-      // X X eyes
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = Math.max(2.2, r * 0.075);
-      [-ex, ex].forEach(function (x) {
-        var s = er * 1.9;
-        ctx.beginPath();
-        ctx.moveTo(x - s, ey - s); ctx.lineTo(x + s, ey + s);
-        ctx.moveTo(x + s, ey - s); ctx.lineTo(x - s, ey + s);
-        ctx.stroke();
-      });
-    } else if (expr === "happy") {
-      ctx.strokeStyle = ink;
-      [-ex, ex].forEach(function (x) {
-        ctx.beginPath();
-        ctx.arc(x, ey + er * 0.6, er * 1.7, Math.PI * 1.08, Math.PI * 1.92);
-        ctx.stroke();
-      });
-    } else if (expr === "hearts") {
-      ctx.fillStyle = "#e0315b";
-      drawHeart(-ex, ey, er * 1.9);
-      drawHeart(ex, ey, er * 1.9);
-    } else if (expr === "fear") {
-      [-ex, ex].forEach(function (x) {
-        ctx.fillStyle = "#fff";
-        ctx.beginPath(); ctx.arc(x, ey, er * 2.1, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.2, r * 0.035); ctx.stroke();
-        ctx.fillStyle = ink;
-        ctx.beginPath(); ctx.arc(x, ey - er * 0.7, er * 0.85, 0, Math.PI * 2); ctx.fill();
-      });
-      // tears / sweat drops falling
-      ctx.fillStyle = "rgba(77,171,247,.9)";
-      [-1, 1].forEach(function (side) {
-        var fall = ((nowSec * 1.4 + b.id * 0.3 + (side > 0 ? 0.5 : 0)) % 1);
-        var tx = side * r * 0.72, ty = ey + fall * r * 0.85;
-        ctx.beginPath();
-        ctx.moveTo(tx, ty - r * 0.12);
-        ctx.quadraticCurveTo(tx + r * 0.09, ty + r * 0.05, tx, ty + r * 0.13);
-        ctx.quadraticCurveTo(tx - r * 0.09, ty + r * 0.05, tx, ty - r * 0.12);
-        ctx.fill();
-      });
-    } else if (expr === "bored") {
-      [-ex, ex].forEach(function (x) {
-        ctx.beginPath(); ctx.arc(x, ey + er * 0.4, er, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = ink;
-        ctx.beginPath();
-        ctx.moveTo(x - er * 1.7, ey - er * 0.5);
-        ctx.lineTo(x + er * 1.7, ey - er * 0.5);
-        ctx.stroke();
-      });
-      // floating Zzz
-      ctx.fillStyle = "rgba(91,58,30,.75)";
-      ctx.font = "800 " + Math.max(11, r * 0.34) + "px Tahoma, Arial";
-      ctx.textAlign = "center";
-      var bob = Math.sin(nowSec * 1.6 + b.id) * 3;
-      ctx.fillText("Z", r * 0.62, -r * 0.55 + bob);
-      ctx.font = "800 " + Math.max(8, r * 0.24) + "px Tahoma, Arial";
-      ctx.fillText("z", r * 0.85, -r * 0.82 + bob);
-    } else if (wink) {
-      dotEye(-ex);
-      ctx.strokeStyle = ink;
-      ctx.beginPath();
-      ctx.arc(ex, ey - er * 0.4, er * 1.6, Math.PI * 0.12, Math.PI * 0.88);
-      ctx.stroke();
-    } else {
-      dotEye(-ex); dotEye(ex);
-    }
-
-    // mouth
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = Math.max(1.6, r * 0.05);
-    if (expr === "dead") {
-      // mouth line + tongue hanging out, gently swaying
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.2, r * 0.2);
-      ctx.lineTo(r * 0.2, r * 0.2);
-      ctx.stroke();
-      var sway = Math.sin(nowSec * 2.2 + b.id) * r * 0.04;
-      ctx.fillStyle = "#ff8fab";
-      ctx.strokeStyle = "#d6336c";
-      ctx.lineWidth = Math.max(1.4, r * 0.04);
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.13 + sway, r * 0.2);
-      ctx.lineTo(-r * 0.13 + sway, r * 0.42);
-      ctx.quadraticCurveTo(-r * 0.13 + sway, r * 0.58, sway, r * 0.58);
-      ctx.quadraticCurveTo(r * 0.13 + sway, r * 0.58, r * 0.13 + sway, r * 0.42);
-      ctx.lineTo(r * 0.13 + sway, r * 0.2);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = "#d6336c";
-      ctx.beginPath();
-      ctx.moveTo(sway, r * 0.3);
-      ctx.lineTo(sway, r * 0.5);
-      ctx.stroke();
-    } else if (expr === "happy" || expr === "hearts") {
-      ctx.fillStyle = "#8a3b2e";
-      ctx.beginPath();
-      ctx.arc(0, r * 0.1, r * 0.22, 0.05 * Math.PI, 0.95 * Math.PI);
-      ctx.closePath(); ctx.fill();
-    } else if (expr === "fear") {
-      ctx.beginPath();
-      for (var i = 0; i <= 4; i++) {
-        var mx = -r * 0.22 + i * r * 0.11;
-        var my = r * 0.24 + (i % 2 ? -r * 0.05 : r * 0.05);
-        if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my);
-      }
-      ctx.stroke();
-    } else if (expr === "bored") {
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.16, r * 0.26);
-      ctx.lineTo(r * 0.16, r * 0.26);
-      ctx.stroke();
-    } else if (expr === "lonely") {
-      ctx.beginPath();
-      ctx.arc(r * 0.05, r * 0.1, r * 0.19, 0.1 * Math.PI, 0.75 * Math.PI);
-      ctx.stroke();
-    } else if (b.level % 3 === 2 && b.vy > 150) {
-      // puckered lips while blowing kisses on the way down
-      ctx.fillStyle = "#e0315b";
-      ctx.beginPath();
-      ctx.ellipse(r * 0.16, r * 0.22, r * 0.13, r * 0.1, 0, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.arc(0, r * 0.08, r * 0.2, 0.15 * Math.PI, 0.85 * Math.PI);
-      ctx.stroke();
-    }
-
-    // blush (stronger when happy / hearts / lonely)
-    var blush = (expr === "happy" || expr === "hearts" || expr === "lonely") ? 0.8 : 0.5;
-    if (expr !== "fear" && expr !== "bored" && expr !== "dead") {
-      ctx.fillStyle = "rgba(255,120,150," + blush + ")";
-      ctx.beginPath(); ctx.ellipse(-r * 0.55, r * 0.14, r * 0.16, r * 0.1, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(r * 0.55, r * 0.14, r * 0.16, r * 0.1, 0, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-
-  function drawArms(b, f) {
-    // little arms; pose depends on the fruit's falling style
-    var style = b.level % 3;
-    var falling = b.vy > 150 && !b.dead;
-    var t = nowSec * 11 + (b.id || 0);
-    ctx.strokeStyle = f.dark;
-    ctx.lineWidth = Math.max(3, b.r * 0.13);
-    ctx.lineCap = "round";
-    [-1, 1].forEach(function (side) {
-      var sx = side * b.r * 0.82, sy = b.r * 0.18;
-      var hx, hy;
-      if (falling && style === 0) {          // arms raised, waving "whee!"
-        hx = side * b.r * 1.25 + Math.sin(t + side) * b.r * 0.16;
-        hy = -b.r * 1.05;
-      } else if (falling && style === 1) {   // arms out while spinning
-        hx = side * b.r * 1.45; hy = -b.r * 0.1;
-      } else if (falling && style === 2 && side === 1) { // hand to mouth, blowing a kiss
-        hx = b.r * 0.34; hy = r0(b) * 0.3;
-      } else {                                // relaxed sway
-        hx = side * b.r * 1.18;
-        hy = b.r * 0.62 + Math.sin(nowSec * 2.4 + (b.id || 0) + side) * b.r * 0.07;
-      }
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.quadraticCurveTo(side * b.r * 1.12, (sy + hy) / 2, hx, hy);
-      ctx.stroke();
-      ctx.fillStyle = f.dark;
-      ctx.beginPath(); ctx.arc(hx, hy, Math.max(2.6, b.r * 0.13), 0, Math.PI * 2); ctx.fill();
-    });
-    function r0(bb) { return bb.r; }
-  }
-
-  var THEME_SETS = {
-    "theme-sea": [
-      { name: "صدفة", emoji: "", color: "#ffd6e7", dark: "#e598b8" , scale: 0.92 },
-      { name: "جمبري", animal: true, emoji: "", color: "#ffa8a8", dark: "#fa5252" , scale: 1.18 },
-      { name: "سلطعون", animal: true, emoji: "", color: "#ff8787", dark: "#e03131" , scale: 0.95 },
-      { name: "سمكة", animal: true, emoji: "", color: "#ffd43b", dark: "#f08c00" },
-      { name: "سمكة منتفخة", animal: true, emoji: "", color: "#ffe066", dark: "#fab005" },
-      { name: "أخطبوط", animal: true, emoji: "", color: "#da77f2", dark: "#9c36b5" , scale: 1.15 },
-      { name: "حبار", animal: true, emoji: "", color: "#f783ac", dark: "#d6336c" },
-      { name: "سلحفاة", animal: true, emoji: "", color: "#69db7c", dark: "#2b8a3e" },
-      { name: "قرش", animal: true, emoji: "", color: "#a5d8ff", dark: "#1971c2" , scale: 1.05 },
-      { name: "دولفين", animal: true, emoji: "", color: "#74c0fc", dark: "#1864ab" },
-      { name: "حوت", animal: true, emoji: "", color: "#4dabf7", dark: "#0b4f8a" }
-    ],
-    "theme-desert": [
-      { name: "تمرة", emoji: "", custom: "date", color: "#d8a05a", dark: "#8a5a2b" },
-      { name: "عقرب", animal: true, emoji: "", color: "#e8b04b", dark: "#b07d2b" },
-      { name: "سحلية", animal: true, emoji: "", color: "#a9e34b", dark: "#5c940d" },
-      { name: "ثعبان", animal: true, emoji: "", color: "#69db7c", dark: "#2b8a3e" },
-      { name: "صبار صغير", emoji: "", color: "#51cf66", dark: "#2f9e44" },
-      { name: "نخلة", emoji: "", color: "#8ce99a", dark: "#2b8a3e" },
-      { name: "جمل", animal: true, emoji: "", color: "#ffd8a8", dark: "#d9480f" },
-      { name: "شمس", emoji: "", color: "#ffe066", dark: "#f08c00" , scale: 0.95 },
-      { name: "خيمة", emoji: "", color: "#f0c297", dark: "#a9713f" },
-      { name: "واحة", emoji: "", color: "#99e9f2", dark: "#1098ad" , scale: 0.95 },
-      { name: "هرم", emoji: "", custom: "pyramid", color: "#ffe3b3", dark: "#e8a13a" , scale: 1.05 }
-    ],
-    "theme-night": [
-      { name: "نجمة صغيرة", emoji: "", color: "#ffe066", dark: "#f08c00" },
-      { name: "هلال", emoji: "", color: "#d0bfff", dark: "#7048e8" },
-      { name: "قمر كامل", emoji: "", color: "#fff3bf", dark: "#e8b04b" },
-      { name: "رائد فضاء", animal: true, emoji: "", color: "#e7f5ff", dark: "#1971c2" , scale: 1.05 },
-      { name: "طبق طائر", emoji: "", color: "#c3fae8", dark: "#0ca678" },
-      { name: "صاروخ", emoji: "", color: "#ffc9c9", dark: "#e03131" , scale: 1.1 },
-      { name: "كوكب صغير", emoji: "", color: "#e5dbff", dark: "#845ef7", custom: "planet" , scale: 0.95 },
-      { name: "كوكب الأرض", emoji: "", color: "#a5d8ff", dark: "#1864ab" },
-      { name: "زحل", emoji: "", color: "#ffe8cc", dark: "#d9480f" },
-      { name: "الشمس", emoji: "", color: "#ffd43b", dark: "#e8590c" },
-      { name: "مجرة", emoji: "", color: "#b197fc", dark: "#5f3dc4" , scale: 1.05 }
-    ],
-    "theme-snow": [
-      { name: "ندفة تلج", emoji: "", color: "#e7f5ff", dark: "#74c0fc" },
-      { name: "بومة", animal: true, emoji: "", color: "#d8b48f", dark: "#8a5a2b" },
-      { name: "بطريق", animal: true, emoji: "", color: "#dee2e6", dark: "#495057" },
-      { name: "فقمة", animal: true, emoji: "", color: "#ced4da", dark: "#868e96" },
-      { name: "رنة", animal: true, emoji: "", color: "#e6ccb2", dark: "#9c6644" },
-      { name: "دب قطبي", animal: true, emoji: "", color: "#ffffff", dark: "#90a4ae" },
-      { name: "رجل التلج", animal: true, emoji: "", color: "#ffffff", dark: "#74c0fc" , scale: 1.05 },
-      { name: "بيت إسكيمو", emoji: "", color: "#e7f5ff", dark: "#74c0fc" },
-      { name: "جبل تلج", emoji: "", color: "#dbe4ff", dark: "#748ffc" , scale: 1.05 },
-      { name: "بابا نويل", animal: true, emoji: "", color: "#ffe3e3", dark: "#c92a2a" },
-      { name: "زلاجة بابا نويل", emoji: "", color: "#ffc9c9", dark: "#e03131" }
-    ],
-    "theme-candy": [
-      { name: "بونبوني", emoji: "", color: "#ffc2d4", dark: "#d6336c" },
-      { name: "مصاصة", emoji: "", color: "#f783ac", dark: "#a61e4d" },
-      { name: "كوكيز", emoji: "", color: "#e6ccb2", dark: "#9c6644" },
-      { name: "آيس كريم", emoji: "", color: "#fff3bf", dark: "#f08c00" },
-      { name: "شوكولاتة", emoji: "", color: "#b08968", dark: "#5f370e" },
-      { name: "كب كيك", emoji: "", color: "#ffd6e7", dark: "#e598b8" },
-      { name: "بان كيك", emoji: "", color: "#ffe3b3", dark: "#d9480f" },
-      { name: "كيكة فراولة", emoji: "", color: "#ffd6e7", dark: "#c2255c" },
-      { name: "كريم كراميل", emoji: "", color: "#ffe8cc", dark: "#e8590c" },
-      { name: "تورتة", emoji: "", color: "#ffc9c9", dark: "#e03131" },
-      { name: "تاج الحلويات", emoji: "", color: "#ffe066", dark: "#f08c00" }
-    ],
-    "theme-farm": [
-      { name: "عباد الشمس", emoji: "", color: "#ffe066", dark: "#e8590c" },
-      { name: "بيضة", emoji: "", color: "#fff8e7", dark: "#e8b04b" },
-      { name: "كتكوت", animal: true, emoji: "", color: "#ffe066", dark: "#f08c00" },
-      { name: "بطة", animal: true, emoji: "", color: "#b2f2bb", dark: "#2b8a3e" },
-      { name: "أرنب", animal: true, emoji: "", color: "#e9ecef", dark: "#868e96" },
-      { name: "ماعز", animal: true, emoji: "", color: "#e6ccb2", dark: "#9c6644" },
-      { name: "خروف", animal: true, emoji: "", color: "#f8f9fa", dark: "#495057" },
-      { name: "حمار", animal: true, emoji: "", color: "#ffc2d4", dark: "#d6336c" },
-      { name: "بقرة", animal: true, emoji: "", color: "#f1f3f5", dark: "#343a40" },
-      { name: "حصان", animal: true, emoji: "", color: "#ffd8a8", dark: "#d9480f" },
-      { name: "جرار", emoji: "", color: "#b2f2bb", dark: "#2b8a3e" }
-    ],
-    "theme-jungle": [
-      { name: "دودة", emoji: "", color: "#b2f2bb", dark: "#2b8a3e" },
-      { name: "فراشة", emoji: "", color: "#a5d8ff", dark: "#1971c2" },
-      { name: "ضفدع", animal: true, emoji: "", color: "#8ce99a", dark: "#2f9e44" },
-      { name: "ببغاء", animal: true, emoji: "", color: "#69db7c", dark: "#087f5b" },
-      { name: "قرد", animal: true, emoji: "", color: "#e6ccb2", dark: "#9c6644" },
-      { name: "حمار وحشي", animal: true, emoji: "", color: "#f1f3f5", dark: "#343a40" },
-      { name: "زرافة", animal: true, emoji: "", color: "#ffe066", dark: "#e8590c" },
-      { name: "فرس النهر", animal: true, emoji: "", color: "#d0bfff", dark: "#7048e8" },
-      { name: "فيل", animal: true, emoji: "", color: "#ced4da", dark: "#868e96" },
-      { name: "نمر", animal: true, emoji: "", color: "#ffc078", dark: "#d9480f" },
-      { name: "أسد", animal: true, emoji: "", color: "#ffd43b", dark: "#e8590c" }
-    ]
-  };

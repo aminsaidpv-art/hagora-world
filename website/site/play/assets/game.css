@@ -2476,3 +2476,18 @@
   #coupon-status{min-height:20px;margin-top:6px;font-size:13px;font-weight:800;
     color:#c2255c;line-height:1.45}
   #coupon-status.good{color:#1e7a34}
+
+  /* v7.9 referral code in Settings */
+  .referral-code-row{display:flex;gap:8px;margin-top:8px;align-items:stretch;flex-wrap:wrap}
+  #referral-own-code{flex:1 1 100%;min-width:0;min-height:48px;white-space:nowrap;display:flex;
+    align-items:center;justify-content:center;border:2px dashed #eab543;
+    border-radius:14px;padding:8px 10px;font-size:17px;font-weight:900;
+    letter-spacing:1px;color:#7a4814;background:#fff8ea;direction:ltr}
+  .referral-btn{flex:1;min-height:48px;justify-content:center;border:0;border-radius:14px;padding:8px 14px;
+    background:linear-gradient(180deg,#79d97f,#43b34d);color:#fff;
+    font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;
+    box-shadow:0 4px 0 #2f7d38;display:inline-flex;align-items:center;gap:6px}
+  .referral-btn img{width:24px;height:24px;object-fit:contain}
+  .referral-btn:disabled{opacity:.55;cursor:default}
+  #referral-status{min-height:20px;margin-top:6px;font-size:13px;
+    font-weight:800;color:#1e7a34;line-height:1.45}

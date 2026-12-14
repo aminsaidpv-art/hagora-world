@@ -1268,60 +1268,9 @@ function randomDropLevel() {
       lockedUntil: lockedUntil,
       retryAfterSec: lockedUntil > now ? 60 : 0 };
   }
-  function sanitizeStatsData(v) {
-    v = isPlainObj(v) ? v : {};
-    var out = {
-      watermelons: clampInt(v.watermelons, 0, 1000000, 0),
-      bestCombo: clampInt(v.bestCombo, 0, 999, 0),
-      games: clampInt(v.games, 0, 1000000, 0),
-      peachCount: clampInt(v.peachCount, 0, 1000000, 0),
-      bestScoreRun: clampInt(v.bestScoreRun, 0, 10000000, 0),
-      dailyDone: clampInt(v.dailyDone, 0, 1000000, 0),
-      missionsClaimed: {},
-      fruitCounts: sanitizeCountArr(v.fruitCounts, 11),
-      dropCounts: sanitizeCountArr(v.dropCounts, 11),
-      stageMax: {},
-      unlockedStages: [],
-      album: sanitizeAlbumData(v.album),
-      wallet: sanitizeWalletData(v.wallet),
-      stageStats: sanitizeStageStatsData(v.stageStats),
-      lbOptIn: v.lbOptIn === true ? true : (v.lbOptIn === false ? false : null),
-      lbOptInAt: clampInt(v.lbOptInAt, 0, 4102444800000, 0),
-      stageOrder: clampInt(v.stageOrder, 0, 2, 0),
-      loginRewards: sanitizeLoginRewards(v.loginRewards),
-      dodoGift: sanitizeDodoGift(v.dodoGift),
-      coupons: sanitizeCoupons(v.coupons)
-    };
-    // Re-assert claimed synthetic grants: if an older build or a
-    // trimmed ledger dropped the key, the claimed flag restores
-    // exactly the granted amount (never more).
-    if (out.dodoGift.claimed) {
-      out.wallet.earned[DODO_GIFT_KEY] = Math.max(
-        out.wallet.earned[DODO_GIFT_KEY] || 0, DODO_GIFT_COINS);
-    }
-    COUPON_AMOUNTS.forEach(function (amount) {
-      if (out.coupons.claimed[couponIdForAmount(amount)]) {
-        var key = couponKeyForAmount(amount);
-        out.wallet.earned[key] = Math.max(
-          out.wallet.earned[key] || 0, amount);
-      }
-    });
-    if (isPlainObj(v.missionsClaimed)) {
-      MISSION_IDS.forEach(function (id) { if (v.missionsClaimed[id]) out.missionsClaimed[id] = true; });
-    }
-    if (isPlainObj(v.stageMax)) {
-      STAGE_IDS.forEach(function (id) {
-        var raw = v.stageMax[id];
-        if (id === "" && raw === undefined) raw = v.stageMax.garden;
-        if (raw !== undefined) out.stageMax[id] = clampInt(raw, 0, MAX_LEVEL, 0);
-      });
-    }
-    if (Array.isArray(v.unlockedStages)) {
-      out.unlockedStages = STAGE_IDS.filter(function (id) { return v.unlockedStages.indexOf(id) >= 0; });
-    }
-    var contrib = sanitizeContrib(v._contrib);
-    if (Object.keys(contrib).length) out._contrib = contrib;
-    var syncMeta = sanitizeSyncMeta(v._sync);
-    if (syncMeta) out._sync = syncMeta;
-    return migrateStageOrder(out);
-  }
+
+  // ---- v7.9 referral codes (pure) -----------------------------------
+  // Every signed-in account has a personal code HAG-XXXXX-XXXXX
+  // derived from a salted hash of its uid (8 payload chars + 2
+  // checksum chars, base32). The code itself never exposes the uid:
+  // a referralCodes/{code} Firestore doc (created by the owner on
