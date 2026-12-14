@@ -1,25 +1,27 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-14T02:33:32Z",
+  "generatedAt": "2026-12-14T03:00:08Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "7.1",
-      "versionCode": 62,
+      "versionName": "7.2",
+      "versionCode": 63,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.1/hagora-world-v7.1.apk",
-      "size": 29935308,
-      "sha256": "5eb39c520ce69bb07ff3f331995743a9032f36659061c8bd39c59553c1b84686",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.2/hagora-world-v7.2.apk",
+      "size": 29947596,
+      "sha256": "a8c8a5e5bb55c037532384cccf6316b7d5967420e84df9866c139b5b962e31f4",
       "notes": {
-        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: تحدي صديق برابط أو رمز قصير بالأشكال نفسها وبالترتيب نفسه، وتذكير لطيف اختياري بتحدي اليوم من الإعدادات.",
-        "en": "Mandatory update: install this update to continue playing. New: friend challenge with a link or short code using the same shapes in the same order, and an optional gentle daily-challenge reminder in Settings."
+        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: اللعبة الآن بالفرنسية والألمانية أيضًا، وفيديو لعب قصير في الموقع.",
+        "en": "Mandatory update: install this update to continue playing. New: the game is now also in French and German, plus a short gameplay video on the website.",
+        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Nouveau : le jeu est maintenant aussi en français et en allemand, avec une courte vidéo de gameplay sur le site.",
+        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Neu: Das Spiel gibt es jetzt auch auf Französisch und Deutsch, plus ein kurzes Gameplay-Video auf der Website."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-7.1",
-      "versionCode": 30,
+      "versionName": "trial-7.2",
+      "versionCode": 31,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
@@ -27,7 +29,9 @@
       "sha256": null,
       "notes": {
         "ar": "النسخة التجريبية غير متاحة للتنزيل العام.",
-        "en": "The trial build is not available as a public download."
+        "en": "The trial build is not available as a public download.",
+        "fr": "La version d'essai n'est pas disponible en téléchargement public.",
+        "de": "Die Testversion ist nicht als öffentlicher Download verfügbar."
       },
       "informational": true
     }
