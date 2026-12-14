@@ -56,7 +56,8 @@
       if (!spr) return;
       var step = idx;
       setInterval(function () {
-        if (document.hidden || startScreen.classList.contains("hidden") ||
+        if (document.hidden || !host.offsetParent ||
+            startScreen.classList.contains("hidden") ||
             (window.matchMedia &&
              matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
         step = (step + 1) % frames.length;
@@ -82,6 +83,7 @@
           !seen[u]) { seen[u] = 1; urls.push(u); }
     }
     add(logoSrcForLang()); add(SHARE_PLANET_SRC);
+    add(PLAY_WORD_SRC);
     [START_ICONS, HUD_ICONS, UI_ICONS].forEach(function (set) {
       Object.keys(set || {}).forEach(function (k) { add(set[k]); });
     });

@@ -723,6 +723,11 @@
     refreshStartLogo();
     var _playBtn = document.getElementById("play");
     if (_playBtn) _playBtn.setAttribute("aria-label", t("play"));
+    var _playWord = document.getElementById("play-word-img");
+    if (_playWord && _playWord.src !== PLAY_WORD_SRC)
+      _playWord.src = PLAY_WORD_SRC;
+    renderShapeGrid();
+    if (typeof renderLoginReward === "function") renderLoginReward();
     setStartLabel("album-btn", t("album"));
     refreshShopTile();
     setStartLabel("feedback-open", t("feedbackTileShort"));
@@ -733,9 +738,9 @@
     document.getElementById("start-best-row").hidden = !(best > 0);
     document.getElementById("start-stats").innerHTML =
       '<div class="mini-stats">' +
-      '<div class="mini-stat"><b>' + t("timesShort")(stats.watermelons) + '</b><span>' + t("biggestShort") + "</span></div>" +
+      '<div class="mini-stat"><b>' + fmtNum(stats.games) + '</b><span>' + t("gamesShort") + "</span></div>" +
       '<div class="mini-stat"><b>×' + fmtNum(Math.max(stats.bestCombo, 1)) + '</b><span>' + t("comboShort") + "</span></div>" +
-      '<div class="mini-stat"><b>' + fmtNum(stats.games) + '</b><span>' + t("gamesShort") + "</span></div></div>";
+      '<div class="mini-stat"><b>' + t("timesShort")(stats.watermelons) + '</b><span>' + t("biggestShort") + "</span></div></div>";
     var history = loadHistory();
     document.getElementById("start-history").innerHTML = history.length
       ? '<div class="history-chips"><span class="history-label"><img class="start-icon" src="' + START_ICONS.history + '" alt="">' + t("lastRuns").replace("<br>", "") + "</span>" + history.map(function (h) {
@@ -763,7 +768,12 @@
     var canContinue = !!(run && (run.balls.length || run.score > 0 || run.dailyMode));
     document.getElementById("continue-btn").classList.toggle("hidden", !canContinue);
     if (canContinue) {
-      setStartLabel("continue-btn", t("continueRun")(run.score));
+      var _cont = CONTINUE_TEXT[LANG] || CONTINUE_TEXT.ar;
+      setStartLabel("continue-btn", _cont.label);
+      var _contScore = document.getElementById("continue-score");
+      if (_contScore) _contScore.textContent = _cont.score(run.score);
+      document.getElementById("continue-btn")
+        .setAttribute("aria-label", t("continueRun")(run.score));
     }
   }
   refreshStartScreen();
@@ -1076,7 +1086,8 @@
   var selectedTheme = null;
   var pendingStageUnlock = null; // stage index awaiting confirmation
   var stageUnlockMessage = "";
-  var STAGE_COLORS = ["#b2f2bb", "#e9fac8", "#a5d8ff", "#ffe8cc", "#c3fae8", "#e7f5ff", "#3b3b63", "#ffd6e7"];
+  // v7.7 mockup pastels (night is light lavender now).
+  var STAGE_COLORS = ["#c9f2cf", "#e4f5d8", "#cfe9fd", "#fdeeda", "#d8f3e4", "#e3f0fa", "#ddd8f2", "#fde0ea"];
   // Subtle dashed path with arrowheads through the stage cards in
   // unlock order (garden -> farm -> sea -> desert -> jungle -> snow
   // -> night -> sweets). Card centres in the 2x4 grid; the SVG is
@@ -1149,7 +1160,7 @@
               '<span class="done-check" aria-hidden="true"></span></span>'
             : "";
       return '<button type="button" class="theme-btn' + (current === th.id ? " active" : "") + (un ? "" : " locked") +
-        '" data-theme="' + th.id + '" style="background:' + STAGE_COLORS[idx] + (th.id === "theme-night" ? ";color:#e7e7ff" : "") + '">' +
+        '" data-theme="' + th.id + '" style="background:' + STAGE_COLORS[idx] + '">' +
         state +
         (art ? '<img class="stage-art" src="' + ANIMAL_SPRITES[goal.name].base + '" alt="">' : "") +
         '<span class="stage-name">' + escText(stageName(th.id)) + "</span>" +
@@ -1159,7 +1170,7 @@
             escText(t("unlockStagePrice")(stageUnlockPrice(idx)).trim()) +
             "</span>" : "") +
         "</button>";
-    }).join("") + stagePathSvg();
+    }).join(""); // v7.7: no arrows/path between stage cards
     setIconText("start-stage", "play", t("startStageNamed")(stageName(current)));
     document.querySelectorAll(".theme-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {

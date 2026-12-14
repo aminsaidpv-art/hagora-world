@@ -1,3 +1,78 @@
+  function cloudMergeStats(a, b, localDeviceId) {
+    a = sanitizeStatsData(a);
+    b = sanitizeStatsData(b);
+    var out = {
+      watermelons: 0, games: 0, peachCount: 0, dailyDone: 0,
+      bestCombo: Math.max(a.bestCombo, b.bestCombo),
+      bestScoreRun: Math.max(a.bestScoreRun, b.bestScoreRun),
+      missionsClaimed: {}, fruitCounts: [], dropCounts: [],
+      stageMax: {}, unlockedStages: [], album: {},
+      wallet: mergeWalletData(a.wallet, b.wallet), stageStats: {},
+      lbOptIn: null, lbOptInAt: Math.max(a.lbOptInAt, b.lbOptInAt),
+      stageOrder: Math.max(a.stageOrder || 0, b.stageOrder || 0),
+      loginRewards: { day: 0, cycle: 0, lastDate: "", claims: {} }
+    };
+    out.loginRewards = mergeLoginRewards(a.loginRewards, b.loginRewards, out.wallet);
+    if (a.lbOptInAt > b.lbOptInAt) out.lbOptIn = a.lbOptIn;
+    else if (b.lbOptInAt > a.lbOptInAt) out.lbOptIn = b.lbOptIn;
+    else out.lbOptIn = (a.lbOptIn === false || b.lbOptIn === false)
+      ? false : (a.lbOptIn === true || b.lbOptIn === true ? true : null);
+    STAGE_IDS.forEach(function (id) {
+      var key = stageStatsKey(id);
+      var bestStage = Math.max((a.stageStats[key] || {}).best || 0,
+                               (b.stageStats[key] || {}).best || 0);
+      if (bestStage > 0 || a.stageStats[key] || b.stageStats[key]) {
+        out.stageStats[key] = { best: bestStage, runs: 0 };
+      }
+    });
+    MISSION_IDS.forEach(function (id) {
+      if (a.missionsClaimed[id] || b.missionsClaimed[id]) out.missionsClaimed[id] = true;
+    });
+    STAGE_IDS.forEach(function (id) {
+      var m = Math.max(a.stageMax[id] || 0, b.stageMax[id] || 0);
+      if (m > 0 || a.stageMax[id] !== undefined || b.stageMax[id] !== undefined) out.stageMax[id] = m;
+    });
+    out.unlockedStages = STAGE_IDS.filter(function (id) {
+      return a.unlockedStages.indexOf(id) >= 0 || b.unlockedStages.indexOf(id) >= 0;
+    });
+    // Additive counters via per-device contributions. A side with no
+    // contributions (legacy data) contributes only its excess over the
+    // other side's totals, so shared history is never double-counted.
+    var contrib = {};
+    var aContrib = a._contrib || null, bContrib = b._contrib || null;
+    if (aContrib) Object.keys(aContrib).forEach(function (dev) { contrib[dev] = aContrib[dev]; });
+    if (bContrib) Object.keys(bContrib).forEach(function (dev) {
+      contrib[dev] = contrib[dev] ? mergeContribBuckets(contrib[dev], bContrib[dev]) : bContrib[dev];
+    });
+    if (!aContrib) {
+      var localKey = String(localDeviceId || "local").slice(0, 64);
+      // Both sides legacy: local totals are the baseline and the cloud
+      // side adds only its excess (per-counter max). One side legacy:
+      // that side adds only its excess over the known totals.
+      var localBucket = bContrib
+        ? contribDelta(contribBucketFromTotals(a), b)
+        : contribBucketFromTotals(a);
+      contrib[localKey] = contrib[localKey]
+        ? mergeContribBuckets(contrib[localKey], localBucket) : localBucket;
+    }
+    if (!bContrib && (b.games || b.watermelons || b.peachCount || b.dailyDone ||
+        b.fruitCounts.some(function (n) { return n > 0; }))) {
+      var legacyBucket = contribDelta(contribBucketFromTotals(b), a);
+      contrib["legacy-cloud"] = contrib["legacy-cloud"]
+        ? mergeContribBuckets(contrib["legacy-cloud"], legacyBucket) : legacyBucket;
+    }
+    var totals = contribTotals(contrib);
+    ADDITIVE_COUNTERS.forEach(function (k) { out[k] = totals[k]; });
+    out.fruitCounts = totals.fruitCounts;
+    out.dropCounts = totals.dropCounts;
+    out.album = totals.album;
+    Object.keys(totals.stageRuns).forEach(function (k) {
+      if (!out.stageStats[k]) out.stageStats[k] = { best: 0, runs: 0 };
+      out.stageStats[k].runs = totals.stageRuns[k];
+    });
+    out._contrib = contrib;
+    return out;
+  }
   function cloudMergeDailyBest(a, b, nowMs) {
     a = sanitizeDailyBestData(a);
     b = sanitizeDailyBestData(b);
@@ -316,6 +391,8 @@ if (typeof module !== "undefined" && module.exports) {
     SHAPE_TR: SHAPE_TR,
     hagoraSetLangForTest: function (l) { LANG = l; },
     shapeName: shapeName, stageName: stageName,
+    hagoraHighestReached: hagoraHighestReached,
+    hagoraHighestGridState: hagoraHighestGridState,
     FRIEND_STAGE_SLUGS: FRIEND_STAGE_SLUGS,
     FRIEND_TARGET_MAX: FRIEND_TARGET_MAX
   };

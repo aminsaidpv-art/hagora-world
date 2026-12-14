@@ -139,7 +139,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "7.6";
+  var GAME_VERSION = "7.7";
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }
@@ -222,8 +222,8 @@ function isDanger(balls) {
       albumNote: "يُحسب العدد لكل مرحلة على حدة",
       stage: function (n, name, icon) { return "المرحلة " + fmtNum(n) + ": " + name; },
       lockedStatus: function (icon, name) { return " صِل إلى " + name + " في المرحلة السابقة"; },
-      completedGoal: function (icon, name) { return "أكملتها الهدف: " + name; },
-      goalStatus: function (icon, name, reachedIcon) { return "الهدف: " + name + (reachedIcon ? " — وصلت إلى " + reachedIcon : ""); },
+      completedGoal: function (icon, name) { return "أكملتها · الهدف: " + name; },
+      goalStatus: function (icon, name, reachedIcon) { return "الهدف: " + name + (reachedIcon ? " · وصلت إلى " + reachedIcon : ""); },
       selected: " مختارة", choose: "اختر",
       shareDaily: " تحدي اليوم", shareNormal: "جولة عادية",
       shareScore: function (n) { return "نتيجتي: " + fmtNum(n) + " نقطة"; },
@@ -261,7 +261,7 @@ function isDanger(balls) {
       cloudDeleted: "حُذف حسابك وبياناتك من السحابة، وتقدمك على هذا الجهاز كما هو.",
       cloudReauth: "لحمايتك، سجّل الخروج ثم سجّل الدخول مرة أخرى، وبعدها احذف الحساب مباشرة.",
       evolutionStage: function (icon, name) { return icon + " مرحلة " + name; },
-      stagesSub: "اختر مرحلة، ثم اضغط «ابدأ اللعب» — تُفتح المراحل بالترتيب أو بالعملات",
+      stagesSub: "اختر مرحلة، ثم اضغط «ابدأ اللعب»",
       unlockStagePrice: function (price) { return " افتح بـ " + fmtNum(price); },
       confirmStageUnlock: function (name, price, balance, after) {
         return "هل تفتح مرحلة " + name + " بـ " + fmtNum(price) + " عملة؟ معك " +
@@ -452,8 +452,8 @@ function isDanger(balls) {
       albumNote: "Counts are kept separately for each stage",
       stage: function (n, name, icon) { return "Stage " + fmtNum(n) + ": " + name; },
       lockedStatus: function (icon, name) { return " Reach " + name + " in the previous stage"; },
-      completedGoal: function (icon, name) { return "Completed Goal: " + name; },
-      goalStatus: function (icon, name, reachedIcon) { return "Goal: " + name + (reachedIcon ? " — reached " + reachedIcon : ""); },
+      completedGoal: function (icon, name) { return "Completed · Goal: " + name; },
+      goalStatus: function (icon, name, reachedIcon) { return "Goal: " + name + (reachedIcon ? " · reached " + reachedIcon : ""); },
       selected: " Selected", choose: "Select",
       shareDaily: " Daily challenge", shareNormal: "Normal run",
       shareScore: function (n) { return "My score: " + fmtNum(n) + " points"; },
@@ -491,7 +491,7 @@ function isDanger(balls) {
       cloudDeleted: "Your account and cloud data were deleted; progress on this device is unchanged.",
       cloudReauth: "For your safety, sign out and sign in again, then delete the account right away.",
       evolutionStage: function (icon, name) { return name + " stage"; },
-      stagesSub: "Choose a stage, then tap Start playing — stages unlock in order or with coins",
+      stagesSub: "Choose a stage, then tap Start playing",
       unlockStagePrice: function (price) { return " Unlock for " + fmtNum(price); },
       confirmStageUnlock: function (name, price, balance, after) {
         return "Unlock the " + name + " stage for " + fmtNum(price) + " coins? You have " +
@@ -688,8 +688,8 @@ function isDanger(balls) {
       albumNote: "Les compteurs sont gardés séparément pour chaque niveau",
       stage: function (n, name, icon) { return "Niveau " + fmtNum(n) + " : " + name; },
       lockedStatus: function (icon, name) { return " Atteins " + name + " dans le niveau précédent"; },
-      completedGoal: function (icon, name) { return "Terminé Objectif : " + name; },
-      goalStatus: function (icon, name, reachedIcon) { return "Objectif : " + name + (reachedIcon ? " — atteint " + reachedIcon : ""); },
+      completedGoal: function (icon, name) { return "Terminé · Objectif : " + name; },
+      goalStatus: function (icon, name, reachedIcon) { return "Objectif : " + name + (reachedIcon ? " · atteint " + reachedIcon : ""); },
       selected: " Choisi",
       choose: "Choisir",
       shareDaily: " Défi du jour",
@@ -733,7 +733,7 @@ function isDanger(balls) {
       cloudDeleted: "Ton compte et tes données du cloud ont été supprimés ; la progression sur cet appareil est inchangée.",
       cloudReauth: "Pour ta sécurité, déconnecte-toi puis reconnecte-toi, et supprime aussitôt le compte.",
       evolutionStage: function (icon, name) { return icon + " Niveau " + name; },
-      stagesSub: "Choisis un niveau, puis touche Commencer à jouer — les niveaux se débloquent dans l'ordre ou avec des pièces",
+      stagesSub: "Choisis un niveau, puis touche Commencer à jouer",
       unlockStagePrice: function (price) { return " Débloquer pour " + fmtNum(price); },
       confirmStageUnlock: function (name, price, balance, after) {
         return "Débloquer le niveau " + name + " pour " + fmtNum(price) + " pièces ? Tu en as " +
@@ -937,8 +937,8 @@ function isDanger(balls) {
       albumNote: "Die Zähler werden für jede Welt getrennt geführt",
       stage: function (n, name, icon) { return "Welt " + fmtNum(n) + ": " + name; },
       lockedStatus: function (icon, name) { return " Erreiche " + name + " in der vorherigen Welt"; },
-      completedGoal: function (icon, name) { return "Geschafft Ziel: " + name; },
-      goalStatus: function (icon, name, reachedIcon) { return "Ziel: " + name + (reachedIcon ? " — erreicht " + reachedIcon : ""); },
+      completedGoal: function (icon, name) { return "Geschafft · Ziel: " + name; },
+      goalStatus: function (icon, name, reachedIcon) { return "Ziel: " + name + (reachedIcon ? " · erreicht " + reachedIcon : ""); },
       selected: " Ausgewählt",
       choose: "Auswählen",
       shareDaily: " Tagesaufgabe",
@@ -982,7 +982,7 @@ function isDanger(balls) {
       cloudDeleted: "Dein Konto und deine Cloud-Daten wurden gelöscht; der Fortschritt auf diesem Gerät ist unverändert.",
       cloudReauth: "Zu deiner Sicherheit melde dich ab und wieder an und lösche das Konto dann sofort.",
       evolutionStage: function (icon, name) { return icon + " Welt " + name; },
-      stagesSub: "Wähle eine Welt und tippe dann auf Spiel starten — Welten schaltest du der Reihe nach oder mit Münzen frei",
+      stagesSub: "Wähle eine Welt und tippe dann auf Spiel starten",
       unlockStagePrice: function (price) { return " Für " + fmtNum(price) + " freischalten"; },
       confirmStageUnlock: function (name, price, balance, after) {
         return "Die Welt " + name + " für " + fmtNum(price) + " Münzen freischalten? Du hast " +
@@ -1211,8 +1211,8 @@ function isDanger(balls) {
       albumNote: "Sayılar her bölüm için ayrı tutulur",
       stage: function (n, name, icon) { return fmtNum(n) + ". bölüm: " + name; },
       lockedStatus: function (icon, name) { return " Önceki bölümde " + name + " şekline ulaş"; },
-      completedGoal: function (icon, name) { return "Tamamlandı Hedef: " + name; },
-      goalStatus: function (icon, name, reachedIcon) { return "Hedef: " + name + (reachedIcon ? " — " + reachedIcon + " şekline ulaşıldı" : ""); },
+      completedGoal: function (icon, name) { return "Tamamlandı · Hedef: " + name; },
+      goalStatus: function (icon, name, reachedIcon) { return "Hedef: " + name + (reachedIcon ? " · " + reachedIcon + " şekline ulaşıldı" : ""); },
       selected: " Seçildi",
       choose: "Seç",
       shareDaily: " Günün görevi",
@@ -1256,7 +1256,7 @@ function isDanger(balls) {
       cloudDeleted: "Hesabın ve bulut verilerin silindi; bu cihazdaki ilerlemen değişmedi.",
       cloudReauth: "Güvenliğin için çıkış yapıp tekrar giriş yap, sonra hesabı hemen sil.",
       evolutionStage: function (icon, name) { return name + " bölümü"; },
-      stagesSub: "Bir bölüm seç, sonra Oynamaya başla'ya dokun — bölümler sırayla ya da parayla açılır",
+      stagesSub: "Bir bölüm seç, sonra Oynamaya başla'ya dokun",
       unlockStagePrice: function (price) { return " Aç: " + fmtNum(price); },
       confirmStageUnlock: function (name, price, balance, after) { return name + " bölümü " + fmtNum(price) + " paraya açılsın mı? " + fmtNum(balance) + " paran var, " + fmtNum(after) + " paran kalacak."; },
       stageUnlockInsufficient: function (name, price, balance) { return name + " bölümünü açmak için henüz yeterli paran yok: " + fmtNum(price) + " gerekiyor, " + fmtNum(balance) + " paran var. Oyna ve daha çok para kazan! "; },
