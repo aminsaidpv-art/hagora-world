@@ -588,8 +588,9 @@
     { attributes: true, attributeFilter: ["lang"] });
   render();
 
-  // Check promptly on launch; native emits any cached pending update
-  // synchronously and throttles network checks to every 15 minutes.
+  // Check on every entry: this launch check always hits the
+  // network (native also re-checks on every foreground return);
+  // a cached pending update is emitted synchronously, even offline.
   setTimeout(function () {
     try { bridge.checkForUpdate(false); } catch (e) {}
   }, 400);
