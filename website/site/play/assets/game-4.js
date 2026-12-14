@@ -1091,6 +1091,25 @@
   document.getElementById("start-settings").addEventListener("click", function () {
     settingsReturnToPause = false; openSettings();
   });
+  // Tapping the signed-in account chip opens Settings at the account /
+  // cloud-sync section, scrolled into view and briefly highlighted.
+  var accountChipBtn = document.getElementById("account-chip");
+  if (accountChipBtn) accountChipBtn.addEventListener("click", function () {
+    settingsReturnToPause = false; openSettings();
+    var section = document.getElementById("cloud-settings");
+    if (!section) return;
+    requestAnimationFrame(function () {
+      var reduceMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      try { section.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" }); }
+      catch (e) { section.scrollIntoView(); }
+      section.classList.remove("account-highlight");
+      void section.offsetWidth; // restart the highlight animation
+      section.classList.add("account-highlight");
+      try { section.focus({ preventScroll: true }); } catch (e) {}
+      setTimeout(function () { section.classList.remove("account-highlight"); }, 2600);
+    });
+  });
   document.getElementById("close-settings").addEventListener("click", closeSettings);
 
   var setSfx = document.getElementById("set-sfx");
@@ -1279,53 +1298,3 @@
   }
   window.__hagoraMergeProgress = hagoraMergeProgress;
   window.__hagoraCloudSanitize = cloudSanitize;
-  window.__hagoraCloudRestore = cloudRestore;
-  function cloudDeviceLabel() {
-    try {
-      if (window.Android) return "android-app";
-      return (navigator.platform || "web") + " web";
-    } catch (e) { return "web"; }
-  }
-  function cloudDeviceId() {
-    var id = storeGet("hagora-device-id");
-    if (!id || typeof id !== "string" || id.length > 64) {
-      id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-      storeSet("hagora-device-id", id);
-    }
-    return id;
-  }
-  function cloudSyncSuppressed() {
-    return cloudDeleting || !!(cloudUser && storeGet("hagora-cloud-deleted-uid") === cloudUser.uid);
-  }
-  function cloudCollect() {
-    if (playing && !over) { try { saveRun(); } catch (e) {} }
-    var deviceId = cloudDeviceId();
-    var statsCopy = sanitizeStatsData(stats);
-    // This device's additive contribution = lifetime totals minus every
-    // other device's known contribution (see cloudMergeStats).
-    var contrib = statsCopy._contrib || {};
-    var others = {};
-    Object.keys(contrib).forEach(function (dev) {
-      if (dev !== deviceId) others[dev] = contrib[dev];
-    });
-    contrib[deviceId] = contribDelta(contribBucketFromTotals(statsCopy), contribTotals(others));
-    statsCopy._contrib = contrib;
-    return {
-      schemaVersion: CLOUD_SCHEMA_VERSION,
-      rev: cloudKnownRev > 0 ? cloudKnownRev : 0,
-      settings: sanitizeSettingsData(settings),
-      settingsUpdatedAt: settingsUpdatedAt,
-      stats: statsCopy,
-      best: Math.max(clampInt(best, 0, 10000000, 0),
-                     clampInt(+(storeGet("suika-best") || 0), 0, 10000000, 0)),
-      dailyBest: sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null)),
-      history: loadHistory(),
-      theme: currentTheme || "",
-      themeUpdatedAt: themeUpdatedAt,
-      toolbank: getToolBank(),
-      run: sanitizeRunData(safeStoredJSON("suika-run", null)),
-      updatedAt: Date.now(),
-      lastDevice: cloudDeviceLabel(),
-      deviceId: deviceId
-    };
-  }

@@ -37,7 +37,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=606f3053">
+<link rel="stylesheet" href="assets/game.css?v=97eae96c">
 </head>
 <body>
   <div class="bar hidden" id="hud">
@@ -74,10 +74,14 @@
       <button id="pause-exit" class="ghost-btn" type="button">🏠 الخروج إلى البداية</button>
     </div>
     <div id="start-screen" class="screen">
+      <div class="start-hero">
       <img id="start-planet" src="assets/planet.webp" alt="">
+      <div class="start-hero-text">
       <div class="screen-title" id="start-title">عالم هجورة</div>
-      <div class="evolution-card"><div class="evolution-head"><span id="evolution-label">سلسلة التطور</span><span class="stage-chip" id="start-stage-chip"></span></div><div class="chain-line" id="start-chain"></div></div>
       <p class="screen-text" id="start-sub">أسقط العناصر وادمج المتشابه منها حتى تصل إلى البطيخ 🍉، وأمِل الهاتف لدفعها دفعة بسيطة!</p>
+      </div>
+      </div>
+      <div class="evolution-card"><div class="evolution-head"><span id="evolution-label">سلسلة التطور</span><span class="stage-chip" id="start-stage-chip"></span></div><div class="chain-line" id="start-chain"></div></div>
       <button id="continue-btn" class="big-btn hidden" type="button">⏩ تابع الجولة</button>
       <button id="play" class="big-btn" type="button">▶ العب</button>
       <div class="menu-grid">
@@ -94,6 +98,11 @@
         <button id="cloud-signin-start" class="cloud-btn" type="button"><span class="cloud-g" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.6 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg></span><span id="cloud-signin-label-start"></span></button>
         <div class="cloud-status" id="cloud-status-start" role="status"></div>
       </div>
+      <button id="account-chip" class="account-chip" type="button" hidden>
+        <span class="account-avatar"><img id="account-chip-photo" alt="" hidden><span id="account-chip-initial" aria-hidden="true">👤</span></span>
+        <span class="account-chip-text"><span class="account-chip-name" id="account-chip-name"></span><span class="account-chip-sub" id="account-chip-sub"></span></span>
+        <span class="account-chip-gear" aria-hidden="true">⚙️</span>
+      </button>
       <button id="install-btn" class="ghost-btn" type="button" data-install-btn hidden
         style="background:linear-gradient(180deg,#e8590c,#c24e02);color:#fff;font-weight:900;padding:10px 22px;min-height:48px;width:100%;max-width:348px">📲 ثبّت اللعبة</button>
       <p data-ios-help hidden style="max-width:320px;font-size:13px;font-weight:700;background:#fff3bf;border:2px solid #ffd43b;border-radius:14px;padding:8px 12px"></p>
@@ -186,7 +195,7 @@
       <div class="setting">
         <label><span id="set-vibrate-label">📳 الاهتزاز</span><input type="checkbox" id="set-vibrate"></label>
       </div>
-      <div id="cloud-settings" class="setting cloud-setting" hidden>
+      <div id="cloud-settings" class="setting cloud-setting" tabindex="-1" hidden>
         <div class="cloud-title" id="cloud-title-settings"></div>
         <div class="cloud-benefit" id="cloud-benefit-settings"></div>
         <div class="cloud-user" id="cloud-user-settings" hidden><img class="cloud-photo" id="cloud-photo-settings" alt="" hidden><span class="cloud-name" id="cloud-name-settings"></span></div>
@@ -203,13 +212,16 @@
 <script>var MUSIC_CHUNKS = 21;</script>
 <!-- UPDATE-UI-BEGIN -->
 <script>
-/* Hagora World in-app update prompt (v6.5).
-   Self-contained: injected into index.html / trial-index.html by
-   patch-update-ui.py, before the main game script. Native Android owns
-   checking/downloading/verifying/installing (UpdateManager.java); this
-   file only renders the prompt, and only while the start or settings
-   screen is visible — never mid-game. On the web (no Android bridge)
-   it does nothing; the PWA update banner lives in pwa.js. */
+/* Hagora World in-app update (v6.7): main-channel updates are mandatory.
+   Native Android owns checking/downloading/verifying/installing
+   (UpdateManager.java) and reports blocking=true for any known main
+   update; this file renders a full-screen blocking overlay on every
+   pre-play screen (start/settings/themes/…) so play cannot start or
+   continue until the update is installed. An already-running game is
+   never interrupted: the overlay appears when the player returns to a
+   pre-play screen. Unknown state (offline/check failure/up-to-date)
+   and the trial informational channel never block. On the web (no
+   Android bridge) this does nothing; PWA banner lives in pwa.js. */
 (function () {
   "use strict";
   var bridge = window.Android;
@@ -218,19 +230,24 @@
   var TXT = {
     ar: {
       title: "🎉 يوجد تحديث جديد!",
+      mandatoryTitle: "⬆️ يجب تثبيت التحديث",
+      mustInstall: "يوجد تحديث جديد للعبة، ويجب تثبيته حتى تتمكن من متابعة اللعب.",
       version: function (v) { return "الإصدار " + v + " متاح الآن."; },
       current: function (v) { return "الإصدار الحالي: " + v; },
       download: "⬇ نزّل التحديث",
+      retry: "🔄 حاول مرة أخرى",
       later: "لاحقًا",
       checking: "جارٍ التحقق من التحديثات…",
       upToDate: "✅ اللعبة محدّثة إلى أحدث إصدار.",
       checkBtn: "🔄 التحقق من التحديثات",
       downloading: function (p) { return "جارٍ تنزيل التحديث… " + p + "٪"; },
       cancel: "إلغاء التنزيل",
-      cancelled: "أُلغي التنزيل. يمكنك المتابعة لاحقًا من حيث توقفت.",
+      cancelled: "أُلغي التنزيل. يجب إكمال تنزيل التحديث وتثبيته لمتابعة اللعب.",
       downloaded: "اكتمل التنزيل وتم التحقق منه. جاهز للتثبيت!",
+      verifying: "جارٍ التحقق من ملف التحديث…",
       install: "📲 ثبّت التحديث",
-      installing: "جارٍ فتح المثبّت… إذا ألغيت التثبيت يمكنك المحاولة مرة أخرى.",
+      installing: "جارٍ فتح المثبّت… أكمل التثبيت لمتابعة اللعب.",
+      installCancelled: "لم يكتمل التثبيت. يجب تثبيت التحديث لمتابعة اللعب.",
       permission: "لإتمام التثبيت، اسمح للعبة بتثبيت التطبيقات من هذا المصدر في إعدادات الهاتف، ثم عُد إلى اللعبة.",
       permissionBtn: "فتح إعدادات السماح",
       protect: "قد يحذّرك الهاتف لأن التطبيق من خارج متجر Play؛ هذا طبيعي ما دمت نزّلت التحديث من داخل اللعبة. لا تعطّل حماية Play Protect أبدًا.",
@@ -248,23 +265,28 @@
         install_failed: "تعذّر فتح المثبّت. حاول مرة أخرى.",
         no_update: "لا يوجد تحديث متاح الآن."
       },
-      errorDefault: "حدثت مشكلة أثناء التحديث. حاول مرة أخرى لاحقًا."
+      errorDefault: "حدثت مشكلة أثناء التحديث. حاول مرة أخرى."
     },
     en: {
       title: "🎉 A new update is available!",
+      mandatoryTitle: "⬆️ Update required",
+      mustInstall: "A new update is available and must be installed before you can keep playing.",
       version: function (v) { return "Version " + v + " is ready."; },
       current: function (v) { return "Current version: " + v; },
       download: "⬇ Download update",
+      retry: "🔄 Try again",
       later: "Later",
       checking: "Checking for updates…",
       upToDate: "✅ The game is up to date.",
       checkBtn: "🔄 Check for updates",
       downloading: function (p) { return "Downloading update… " + p + "%"; },
       cancel: "Cancel download",
-      cancelled: "Download cancelled. You can resume it later.",
+      cancelled: "Download cancelled. Finish downloading and installing the update to keep playing.",
       downloaded: "Download complete and verified. Ready to install!",
+      verifying: "Verifying the update file…",
       install: "📲 Install update",
-      installing: "Opening the installer… if you cancel, you can try again.",
+      installing: "Opening the installer… finish installing to keep playing.",
+      installCancelled: "Installation did not finish. Install the update to keep playing.",
       permission: "To finish installing, allow this game to install apps from this source in your phone settings, then come back to the game.",
       permissionBtn: "Open permission settings",
       protect: "Your phone may warn you because the app comes from outside the Play Store; that is normal as long as you downloaded the update inside the game. Never turn off Play Protect.",
@@ -282,7 +304,7 @@
         install_failed: "Could not open the installer. Please try again.",
         no_update: "No update is available right now."
       },
-      errorDefault: "Something went wrong with the update. Please try again later."
+      errorDefault: "Something went wrong with the update. Please try again."
     }
   };
 
@@ -295,25 +317,54 @@
   }
   function t() { return TXT[lang()]; }
 
-  var status = null;      // last native status object
+  var status = null;
   var manualCheck = false;
-  var dismissedFor = 0;    // versionCode dismissed this session
+  var dismissedFor = 0;
 
-  function snoozed(versionCode) {
+  function snoozed(vc) {
     try {
       var s = JSON.parse(localStorage.getItem("hagora-update-snooze") || "null");
-      return !!(s && s.versionCode === versionCode && s.until > Date.now());
+      return !!(s && s.versionCode === vc && s.until > Date.now());
     } catch (e) { return false; }
   }
-  function snooze(versionCode) {
+  function snooze(vc) {
     try {
       localStorage.setItem("hagora-update-snooze", JSON.stringify({
-        versionCode: versionCode, until: Date.now() + 24 * 60 * 60 * 1000
+        versionCode: vc, until: Date.now() + 24 * 60 * 60 * 1000
       }));
     } catch (e) {}
   }
+  function isBlocking() {
+    return !!(status && status.blocking && !status.trial &&
+      status.channel !== "trial");
+  }
+  window.__hagoraUpdateBlocking = isBlocking;
 
-  // ---- DOM: fixed card (no layout impact) + a settings row ----
+  // ---- DOM: mandatory full-screen overlay + dismissible card ----
+  var blocker = document.createElement("div");
+  blocker.id = "update-blocker";
+  blocker.setAttribute("role", "alertdialog");
+  blocker.setAttribute("aria-modal", "true");
+  blocker.style.cssText = "position:fixed;inset:0;z-index:10000;display:none;" +
+    "align-items:center;justify-content:center;padding:18px;box-sizing:border-box;" +
+    "background:rgba(74,50,8,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)";
+  var blockCard = document.createElement("div");
+  blockCard.id = "update-block-card";
+  blockCard.style.cssText = "width:min(92vw,400px);max-height:92vh;overflow:auto;" +
+    "background:rgba(255,253,247,.98);color:#4a3208;border:1.5px solid rgba(122,74,0,.35);" +
+    "border-radius:20px;box-shadow:0 18px 44px rgba(91,58,30,.45),inset 0 1px 0 #fff;" +
+    "padding:22px 20px;font-family:inherit;text-align:center;box-sizing:border-box";
+  blocker.appendChild(blockCard);
+  document.body.appendChild(blocker);
+  // No dismiss/back/Escape bypass while blocking.
+  blocker.addEventListener("click", function (e) { e.stopPropagation(); });
+  document.addEventListener("keydown", function (e) {
+    if (blocker.style.display !== "none" &&
+        (e.key === "Escape" || e.key === "Backspace")) {
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+
   var card = document.createElement("div");
   card.id = "update-card";
   card.setAttribute("role", "dialog");
@@ -321,7 +372,7 @@
     "bottom:14px;z-index:9999;width:min(92vw,400px);background:#fffdf4;" +
     "color:#4a3208;border:3px solid #ffd43b;border-radius:20px;" +
     "box-shadow:0 10px 30px rgba(91,58,30,.35);padding:14px 16px;" +
-    "font-family:inherit;text-align:center;display:none";
+    "font-family:inherit;text-align:center;display:none;box-sizing:border-box";
   document.body.appendChild(card);
 
   var settingsRow = null, settingsStatus = null, settingsBtn = null;
@@ -347,13 +398,17 @@
     close.parentNode.insertBefore(settingsRow, close);
   }
 
-  function screenVisible(id) {
+  function visible(id) {
     var el = document.getElementById(id);
-    return !!el && !el.classList.contains("hidden") &&
-      el.offsetParent !== null;
+    return !!el && !el.classList.contains("hidden") && el.offsetParent !== null;
+  }
+  // An active run (HUD up, game-over overlay down; pause included) is
+  // never interrupted. Every other state is pre-play and gets blocked.
+  function inActiveRun() {
+    return visible("hud") && !visible("overlay");
   }
   function promptAllowed() {
-    return screenVisible("start-screen") || screenVisible("settings-screen");
+    return visible("start-screen") || visible("settings-screen");
   }
 
   function btn(label, primary, onclick) {
@@ -371,8 +426,85 @@
   function line(text, bold) {
     var p = document.createElement("p");
     p.textContent = text;
-    p.style.cssText = "margin:4px 0;" + (bold ? "font-weight:900;font-size:1.05rem" : "font-weight:700");
+    p.style.cssText = "margin:6px 0;line-height:1.6;" +
+      (bold ? "font-weight:900;font-size:1.12rem" : "font-weight:700");
     return p;
+  }
+  function progressBar(pct) {
+    var outer = document.createElement("div");
+    outer.style.cssText = "height:14px;border-radius:999px;background:#ffe8cc;overflow:hidden;margin:10px 0";
+    var bar = document.createElement("div");
+    bar.style.cssText = "height:100%;background:#2b9e4b;width:" +
+      Math.max(0, Math.min(100, pct || 0)) + "%";
+    outer.appendChild(bar);
+    return outer;
+  }
+
+  function renderBlocker(L) {
+    var st = status.state;
+    blockCard.innerHTML = "";
+    blockCard.dir = lang() === "en" ? "ltr" : "rtl";
+    blockCard.appendChild(line(L.mandatoryTitle, true));
+    blockCard.appendChild(line(L.mustInstall));
+    if (status.versionName) blockCard.appendChild(line(L.version(status.versionName)));
+    var notes = lang() === "en" ? status.notesEn : status.notesAr;
+    if (notes && (st === "available" || st === "cancelled")) {
+      blockCard.appendChild(line(notes));
+    }
+    if (st === "downloading") {
+      blockCard.appendChild(line(L.downloading(status.progress || 0), true));
+      blockCard.appendChild(progressBar(status.progress || 0));
+      blockCard.appendChild(btn(L.cancel, false, function () {
+        bridge.cancelUpdateDownload();
+      }));
+    } else if (st === "verifying") {
+      blockCard.appendChild(line(L.verifying, true));
+      blockCard.appendChild(progressBar(100));
+    } else if (st === "downloaded" || st === "install_cancelled") {
+      blockCard.appendChild(line(
+        st === "install_cancelled" ? L.installCancelled : L.downloaded, true));
+      blockCard.appendChild(line(L.protect));
+      blockCard.appendChild(btn(L.install, true, function () {
+        bridge.installUpdate();
+      }));
+    } else if (st === "permission_needed") {
+      blockCard.appendChild(line(L.permission, true));
+      blockCard.appendChild(btn(L.permissionBtn, true, function () {
+        bridge.openInstallPermissionSettings();
+      }));
+      blockCard.appendChild(btn(L.install, false, function () {
+        bridge.installUpdate();
+      }));
+    } else if (st === "installing") {
+      blockCard.appendChild(line(L.installing, true));
+      blockCard.appendChild(btn(L.install, true, function () {
+        bridge.installUpdate();
+      }));
+    } else if (st === "error") {
+      blockCard.appendChild(line(
+        L.errors[status.error] || L.errorDefault, true));
+      if (status.downloadedReady || status.canInstall) {
+        blockCard.appendChild(btn(L.install, true, function () {
+          bridge.installUpdate();
+        }));
+      } else if (status.error === "bad_feed" || status.error === "network") {
+        blockCard.appendChild(btn(L.retry, true, function () {
+          manualCheck = true; bridge.checkForUpdate(true);
+        }));
+        blockCard.appendChild(btn(L.download, false, function () {
+          bridge.downloadUpdate();
+        }));
+      } else {
+        blockCard.appendChild(btn(L.retry, true, function () {
+          bridge.downloadUpdate();
+        }));
+      }
+    } else { // available / cancelled / checking-with-pending / other pending
+      if (st === "cancelled") blockCard.appendChild(line(L.cancelled, true));
+      blockCard.appendChild(btn(L.download, true, function () {
+        bridge.downloadUpdate();
+      }));
+    }
   }
 
   function render() {
@@ -387,73 +519,27 @@
       settingsStatus.textContent = statusText(status, true);
     }
 
+    var blocking = isBlocking() && !inActiveRun();
+    if (blocking) {
+      renderBlocker(L);
+      blocker.style.display = "flex";
+      card.style.display = "none";
+      return;
+    }
+    blocker.style.display = "none";
+
     var show = false;
     card.innerHTML = "";
     card.dir = lang() === "en" ? "ltr" : "rtl";
-    if (status && promptAllowed()) {
+    if (status && promptAllowed() && !isBlocking()) {
       var st = status.state;
       var vc = status.versionCode || 0;
-      var quiet = !status.force &&
-        (dismissedFor === vc || snoozed(vc));
-      if (st === "available" && !quiet) {
-        show = true;
-        card.appendChild(line(L.title, true));
-        card.appendChild(line(L.version(status.versionName || "")));
-        var notes = lang() === "en" ? status.notesEn : status.notesAr;
-        if (notes) card.appendChild(line(notes));
-        card.appendChild(btn(L.download, true, function () {
-          bridge.downloadUpdate();
-        }));
-        if (!status.force) {
-          card.appendChild(btn(L.later, false, function () {
-            snooze(vc); dismissedFor = vc; render();
-          }));
-        }
-      } else if (st === "informational" && !quiet) {
+      var quiet = dismissedFor === vc || snoozed(vc);
+      if (st === "informational" && !quiet) {
         show = true;
         card.appendChild(line(L.informational(status.versionName || ""), true));
         card.appendChild(btn(L.later, false, function () {
           snooze(vc); dismissedFor = vc; render();
-        }));
-      } else if (st === "downloading") {
-        show = true;
-        card.appendChild(line(L.downloading(status.progress || 0), true));
-        var barOuter = document.createElement("div");
-        barOuter.style.cssText = "height:14px;border-radius:999px;background:#ffe8cc;overflow:hidden;margin:8px 0";
-        var bar = document.createElement("div");
-        bar.style.cssText = "height:100%;background:#2b9e4b;width:" +
-          Math.max(0, Math.min(100, status.progress || 0)) + "%";
-        barOuter.appendChild(bar);
-        card.appendChild(barOuter);
-        card.appendChild(btn(L.cancel, false, function () {
-          bridge.cancelUpdateDownload();
-        }));
-      } else if (st === "downloaded") {
-        show = true;
-        card.appendChild(line(L.downloaded, true));
-        card.appendChild(line(L.protect));
-        card.appendChild(btn(L.install, true, function () {
-          bridge.installUpdate();
-        }));
-        if (!status.force) {
-          card.appendChild(btn(L.later, false, function () {
-            dismissedFor = vc; render();
-          }));
-        }
-      } else if (st === "permission_needed") {
-        show = true;
-        card.appendChild(line(L.permission, true));
-        card.appendChild(btn(L.permissionBtn, true, function () {
-          bridge.openInstallPermissionSettings();
-        }));
-        card.appendChild(btn(L.later, false, function () {
-          dismissedFor = vc; render();
-        }));
-      } else if (st === "installing" || st === "cancelled") {
-        show = true;
-        card.appendChild(line(statusText(status, false), true));
-        card.appendChild(btn(L.later, false, function () {
-          dismissedFor = vc; status = null; render();
         }));
       } else if (st === "error" && status.manual) {
         show = true;
@@ -471,15 +557,17 @@
     switch (s.state) {
       case "checking": return L.checking;
       case "up_to_date": return L.upToDate;
-      case "available": return L.version(s.versionName || "");
+      case "available": return L.mustInstall + " " + L.version(s.versionName || "");
       case "informational": return L.informational(s.versionName || "");
       case "downloading": return L.downloading(s.progress || 0);
       case "downloaded": return L.downloaded;
+      case "verifying": return L.verifying;
       case "installing": return L.installing;
+      case "install_cancelled": return L.installCancelled;
       case "cancelled": return L.cancelled;
       case "permission_needed": return L.permission;
       case "error":
-        // Silent auto-check failures: only manual checks report errors.
+        if (s.blocking) return L.errors[s.error] || L.errorDefault;
         if (!s.manual && !forSettings) return "";
         if (!s.manual && forSettings && !manualCheck) return "";
         return L.errors[s.error] || L.errorDefault;
@@ -495,28 +583,25 @@
     render();
   };
 
-  // Prompt appears/disappears with the start/settings screens and
-  // follows language switches; it never overlays gameplay.
   setInterval(render, 600);
   new MutationObserver(render).observe(document.documentElement,
     { attributes: true, attributeFilter: ["lang"] });
   render();
 
-  // Auto-check once per launch (native throttles to every 6 hours and
-  // stays silent on failure).
+  // Check promptly on launch; native emits any cached pending update
+  // synchronously and throttles network checks to every 15 minutes.
   setTimeout(function () {
     try { bridge.checkForUpdate(false); } catch (e) {}
-  }, 1500);
+  }, 400);
 })();
-
 </script>
 <!-- UPDATE-UI-END -->
-<script src="assets/game-0.js?v=fd403476"></script>
+<script src="assets/game-0.js?v=3b036b44"></script>
 <script src="assets/game-1.js?v=f7b08fec"></script>
 <script src="assets/game-2.js?v=9cc8cf58"></script>
 <script src="assets/game-3.js?v=b01622d6"></script>
-<script src="assets/game-4.js?v=5ff903ec"></script>
-<script src="assets/game-5.js?v=1c31342a"></script>
+<script src="assets/game-4.js?v=bef22d77"></script>
+<script src="assets/game-5.js?v=e3e07944"></script>
 <script src="../pwa.js" defer></script>
 
 </body>

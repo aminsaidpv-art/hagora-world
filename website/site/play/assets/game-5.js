@@ -1,3 +1,53 @@
+  window.__hagoraCloudRestore = cloudRestore;
+  function cloudDeviceLabel() {
+    try {
+      if (window.Android) return "android-app";
+      return (navigator.platform || "web") + " web";
+    } catch (e) { return "web"; }
+  }
+  function cloudDeviceId() {
+    var id = storeGet("hagora-device-id");
+    if (!id || typeof id !== "string" || id.length > 64) {
+      id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      storeSet("hagora-device-id", id);
+    }
+    return id;
+  }
+  function cloudSyncSuppressed() {
+    return cloudDeleting || !!(cloudUser && storeGet("hagora-cloud-deleted-uid") === cloudUser.uid);
+  }
+  function cloudCollect() {
+    if (playing && !over) { try { saveRun(); } catch (e) {} }
+    var deviceId = cloudDeviceId();
+    var statsCopy = sanitizeStatsData(stats);
+    // This device's additive contribution = lifetime totals minus every
+    // other device's known contribution (see cloudMergeStats).
+    var contrib = statsCopy._contrib || {};
+    var others = {};
+    Object.keys(contrib).forEach(function (dev) {
+      if (dev !== deviceId) others[dev] = contrib[dev];
+    });
+    contrib[deviceId] = contribDelta(contribBucketFromTotals(statsCopy), contribTotals(others));
+    statsCopy._contrib = contrib;
+    return {
+      schemaVersion: CLOUD_SCHEMA_VERSION,
+      rev: cloudKnownRev > 0 ? cloudKnownRev : 0,
+      settings: sanitizeSettingsData(settings),
+      settingsUpdatedAt: settingsUpdatedAt,
+      stats: statsCopy,
+      best: Math.max(clampInt(best, 0, 10000000, 0),
+                     clampInt(+(storeGet("suika-best") || 0), 0, 10000000, 0)),
+      dailyBest: sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null)),
+      history: loadHistory(),
+      theme: currentTheme || "",
+      themeUpdatedAt: themeUpdatedAt,
+      toolbank: getToolBank(),
+      run: sanitizeRunData(safeStoredJSON("suika-run", null)),
+      updatedAt: Date.now(),
+      lastDevice: cloudDeviceLabel(),
+      deviceId: deviceId
+    };
+  }
   function cloudHash(data) {
     var copy = cloudSanitize(data);
     delete copy.updatedAt; delete copy.lastDevice;
@@ -74,12 +124,31 @@
   function refreshCloudUI() {
     var card = document.getElementById("cloud-card");
     var section = document.getElementById("cloud-settings");
+    var chip = document.getElementById("account-chip");
     if (!card || !section) return;
-    if (!cloudEnabled()) { card.hidden = true; section.hidden = true; return; }
-    card.hidden = false; section.hidden = false;
+    if (!cloudEnabled()) { card.hidden = true; section.hidden = true; if (chip) chip.hidden = true; return; }
+    section.hidden = false;
     // Start screen: guests get the sign-in card; signed-in players get
-    // only a small name/photo chip (full card + status stay in Settings).
+    // only a small account chip button (full card + status stay in Settings).
+    card.hidden = !!cloudUser;
     card.classList.toggle("cloud-chip", !!cloudUser);
+    if (chip) {
+      chip.hidden = !cloudUser;
+      if (cloudUser) {
+        var chipName = cloudUser.displayName || cloudUser.email || t("cloudSignedIn");
+        setText("account-chip-name", chipName);
+        setText("account-chip-sub", "☁️ " + t("cloudAccount"));
+        chip.setAttribute("aria-label", chipName + " — " + t("cloudAccount"));
+        chip.title = t("cloudAccount");
+        var chipPhoto = document.getElementById("account-chip-photo");
+        var chipInitial = document.getElementById("account-chip-initial");
+        if (chipPhoto && chipInitial) {
+          if (cloudUser.photoURL) { chipPhoto.src = cloudUser.photoURL; chipPhoto.hidden = false; chipInitial.hidden = true; }
+          else { chipPhoto.removeAttribute("src"); chipPhoto.hidden = true;
+                 chipInitial.hidden = false; chipInitial.textContent = chipName.charAt(0) || "👤"; }
+        }
+      }
+    }
     ["cloud-title-start", "cloud-benefit-start", "cloud-status-start"]
       .forEach(function (id) {
         var el = document.getElementById(id);
