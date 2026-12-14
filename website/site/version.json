@@ -1,27 +1,27 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-14T03:00:08Z",
+  "generatedAt": "2026-12-14T10:51:28Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "7.2",
-      "versionCode": 63,
+      "versionName": "7.3",
+      "versionCode": 64,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.2/hagora-world-v7.2.apk",
-      "size": 29947596,
-      "sha256": "a8c8a5e5bb55c037532384cccf6316b7d5967420e84df9866c139b5b962e31f4",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.3/hagora-world-v7.3.apk",
+      "size": 29902540,
+      "sha256": "3b15ff7be675c68722103125d314192a5db56bfbbe613a7c7cfe9b29eb546c4a",
       "notes": {
-        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: اللعبة الآن بالفرنسية والألمانية أيضًا، وفيديو لعب قصير في الموقع.",
-        "en": "Mandatory update: install this update to continue playing. New: the game is now also in French and German, plus a short gameplay video on the website.",
-        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Nouveau : le jeu est maintenant aussi en français et en allemand, avec une courte vidéo de gameplay sur le site.",
-        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Neu: Das Spiel gibt es jetzt auch auf Französisch und Deutsch, plus ein kurzes Gameplay-Video auf der Website."
+        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: ترتيب جديد للمراحل (الحديقة، المزرعة، البحر، الصحراء، الغابة، الثلج، الليل والنجوم، الحلويات) مع بقاء مراحلِك المفتوحة وتقدمك كما هما، وإصلاحات شاملة في التنسيق والأشكال والأصوات.",
+        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Neu: eine neue Reihenfolge der Welten (Garten, Bauernhof, Meer, Wüste, Dschungel, Schnee, Nacht & Sterne, Süßigkeiten), wobei deine freigeschalteten Welten und dein Fortschritt genau bleiben, plus komplette Korrekturen bei Layout, Formen und Klängen.",
+        "en": "Mandatory update: install this update to continue playing. New: a new stage order (Garden, Farm, Sea, Desert, Jungle, Snow, Night & Stars, Sweets) with your unlocked stages and progress kept exactly as they are, plus full layout, shape and sound fixes.",
+        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Nouveau : un nouvel ordre des niveaux (Jardin, Ferme, Mer, Désert, Jungle, Neige, Nuit et étoiles, Douceurs), tes niveaux débloqués et ta progression restant exactement comme ils sont, plus des correctifs complets de mise en page, de formes et de sons."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-7.2",
-      "versionCode": 31,
+      "versionName": "trial-7.3",
+      "versionCode": 32,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
@@ -29,9 +29,9 @@
       "sha256": null,
       "notes": {
         "ar": "النسخة التجريبية غير متاحة للتنزيل العام.",
+        "de": "Die Testversion ist nicht als öffentlicher Download verfügbar.",
         "en": "The trial build is not available as a public download.",
-        "fr": "La version d'essai n'est pas disponible en téléchargement public.",
-        "de": "Die Testversion ist nicht als öffentlicher Download verfügbar."
+        "fr": "La version d'essai n'est pas disponible en téléchargement public."
       },
       "informational": true
     }
