@@ -442,6 +442,11 @@
   .stage-art { width: auto; height: min(54px, 7.5dvh); max-width: 64px; aspect-ratio: 1; }
   span.stage-art { height: auto; font-size: min(44px, 6dvh); }
   #start-stage { min-height: 48px; }
+  .stage-price{display:inline-flex;align-items:center;gap:3px;margin-top:3px;padding:2px 9px;border-radius:999px;background:linear-gradient(180deg,#fff3bf,#ffd43b);color:#5b3a1e;font-size:12px;font-weight:900;line-height:1.35;box-shadow:0 2px 0 rgba(91,58,30,.25);white-space:nowrap}
+  .theme-btn.locked .stage-art{height:min(42px,6dvh)}
+  #stage-unlock-box{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(348px,calc(100vw - 24px));z-index:60;box-shadow:0 18px 44px rgba(91,58,30,.35)}
+  #stage-unlock-yes{background:linear-gradient(180deg,#51cf66,#2b8a3e);color:#fff;box-shadow:0 4px 0 #1e6b2e}
+  #stage-unlock-no{background:rgba(255,255,255,.92);color:#4e3013}
   /* start screen: fits without scrolling at 390/desktop; compact on short phones */
   #start-screen { gap: 6px; padding: 9px 14px; overflow-y: auto; justify-content: flex-start; }
   #start-screen > * { flex: none; }
@@ -969,5 +974,97 @@
     #start-screen { gap: 5px; }
     .mini-stat { padding: 4px 2px; }
     .stats-card .screen-best { font-size: 15.5px; }
+  }
+
+  /* --- start-screen redesign (prepared, Amin review): drawn icons,
+     no title block, no evolution card --- */
+  #start-screen { justify-content: flex-start; gap: 11px;
+    padding: 16px 14px 12px; overflow-y: auto; }
+  #start-screen > * { flex: none; width: 100%; max-width: 356px; }
+  .start-icon { flex: none; object-fit: contain; pointer-events: none;
+    filter: drop-shadow(0 3px 4px rgba(91,58,30,.18)); }
+  #start-screen .big-btn { display: flex; align-items: center;
+    justify-content: center; gap: 10px; max-width: 356px; }
+  #start-screen #play { min-height: 62px; font-size: 24px; padding: 10px 18px; }
+  #play .start-icon { width: 40px; height: 40px; }
+  #start-screen #continue-btn { min-height: 54px; font-size: 19px; padding: 8px 16px; }
+  #continue-btn .start-icon { width: 38px; height: 38px; }
+  #start-screen .menu-grid { max-width: 356px; gap: 10px; }
+  #start-screen .menu-grid .ghost-btn { position: relative; display: flex;
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; min-height: 80px; padding: 8px 4px 7px; font-size: 13.5px;
+    line-height: 1.2; border-radius: 20px; }
+  .menu-grid .start-icon { width: 40px; height: 40px; }
+  .menu-grid .btn-label, .start-row .btn-label { display: block; }
+  #shop-balance-chip { position: absolute; top: 6px; inset-inline-end: 6px;
+    display: inline-flex; align-items: center; gap: 2px;
+    background: linear-gradient(180deg,#fff3bf,#ffd43b); color: #5b3a1e;
+    border: 1.5px solid rgba(122,74,0,.22); border-radius: 999px;
+    padding: 1px 7px 1px 4px; font-size: 12px; font-weight: 900; line-height: 1.3; }
+  html[dir="rtl"] #shop-balance-chip { padding: 1px 4px 1px 7px; }
+  #shop-balance-chip .start-icon { width: 17px; height: 17px; filter: none; }
+  .start-row { max-width: 356px; gap: 10px; }
+  .start-row button { display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 3px; min-height: 74px; padding: 7px 4px 6px;
+    font-size: 12.5px; line-height: 1.2; border-radius: 20px; border-style: solid; }
+  .start-row .start-icon { width: 36px; height: 36px; }
+  #friend-btn { position: relative; }
+  #leaderboard-btn, #friend-btn, #feedback-open { border-style: solid; }
+  #start-screen:has(#cloud-card:not([hidden])) #start-history,
+  #start-screen:has(#cloud-card:not([hidden])) .credit { display: none; }
+  #friend-btn.has-run::after { content: ""; position: absolute; top: 8px;
+    inset-inline-end: 8px; width: 11px; height: 11px; border-radius: 50%;
+    background: #e8590c; border: 2px solid #fff; }
+  .cloud-title-row { display: flex; align-items: center; gap: 8px; }
+  .cloud-title-row .start-icon { width: 30px; height: 30px; }
+  .account-chip { min-height: 56px; }
+  .account-avatar img.account-fallback { width: 100%; height: 100%; object-fit: cover; }
+  .account-chip-sub { display: flex; align-items: center; gap: 5px; }
+  .account-chip-sub .start-icon { width: 19px; height: 19px; filter: none; }
+  .account-chip-gear .start-icon { width: 25px; height: 25px; }
+  .stats-card { max-width: 356px; padding: 10px 13px; gap: 7px; }
+  .best-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .best-row .start-icon { width: 32px; height: 32px; }
+  .best-row[hidden] { display: none !important; }
+  .history-label { display: inline-flex; align-items: center; gap: 5px; }
+  .history-label .start-icon { width: 21px; height: 21px; filter: none; }
+  .history-chip { display: inline-flex; align-items: center; gap: 4px; }
+  .history-chip img { width: 19px; height: 19px; object-fit: contain; }
+  #start-screen .credit { margin-top: auto; }
+  #start-screen:has(#install-btn:not([hidden])) #start-history,
+  #start-screen:has(#install-btn:not([hidden])) .credit { display: none; }
+  @media (max-height: 760px) {
+    #start-screen { gap: 9px; padding: 12px 13px 10px; }
+    #start-screen #play { min-height: 56px; font-size: 22px; }
+    #play .start-icon { width: 36px; height: 36px; }
+    #start-screen #continue-btn { min-height: 50px; font-size: 18px; }
+    #start-screen .menu-grid .ghost-btn { min-height: 72px; font-size: 13px; }
+    .menu-grid .start-icon { width: 36px; height: 36px; }
+    .start-row button { min-height: 66px; }
+    .start-row .start-icon { width: 32px; height: 32px; }
+  }
+  @media (max-height: 700px) {
+    #start-screen { gap: 8px; padding: 10px 12px 9px; }
+    #start-screen #play { min-height: 52px; font-size: 21px; padding: 8px 16px; }
+    #play .start-icon { width: 34px; height: 34px; }
+    #start-screen #continue-btn { min-height: 47px; font-size: 17.5px; }
+    #continue-btn .start-icon { width: 33px; height: 33px; }
+    #start-screen .menu-grid { gap: 8px; }
+    #start-screen .menu-grid .ghost-btn { min-height: 66px; font-size: 12.5px;
+      padding: 6px 3px 5px; }
+    .menu-grid .start-icon { width: 33px; height: 33px; }
+    .start-row { gap: 8px; }
+    .start-row button { min-height: 60px; font-size: 12px; }
+    .start-row .start-icon { width: 29px; height: 29px; }
+    .account-chip { min-height: 50px; }
+    .stats-card { padding: 8px 11px; gap: 5px; }
+    .best-row .start-icon { width: 27px; height: 27px; }
+    #start-history { display: block; }
+    #start-screen .credit { display: none; }
+    #start-screen:has(#continue-btn:not(.hidden)):has(#cloud-card:not([hidden])) .cloud-benefit,
+    #start-screen:has(#continue-btn:not(.hidden)):has(#cloud-card:not([hidden])) .mini-stats,
+    #start-screen:has(#continue-btn:not(.hidden)):has(#cloud-card:not([hidden])) #start-history
+      { display: none; }
+    #start-screen:has(#install-btn:not([hidden])) .stats-card { display: none; }
   }
   

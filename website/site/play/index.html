@@ -41,7 +41,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=c315392d">
+<link rel="stylesheet" href="assets/game.css?v=3710067d">
 </head>
 <body>
   <div id="rotate-prompt" role="note">📱 أدر هاتفك للعب بشكل أفضل</div>
@@ -80,46 +80,38 @@
       <button id="pause-exit" class="ghost-btn" type="button">🏠 الخروج إلى البداية</button>
     </div>
     <div id="start-screen" class="screen">
-      <div class="start-hero">
-      <img id="start-planet" src="assets/planet.webp" alt="">
-      <div class="start-hero-text">
-      <div class="screen-title" id="start-title">عالم هجورة</div>
-      <p class="screen-text" id="start-sub">أسقط العناصر وادمج المتشابه منها حتى تصل إلى البطيخ 🍉، وأمِل الهاتف لدفعها دفعة بسيطة!</p>
-      </div>
-      </div>
-      <div class="evolution-card"><div class="evolution-head"><span id="evolution-label">سلسلة التطور</span><span class="stage-chip" id="start-stage-chip"></span></div><div class="chain-line" id="start-chain"></div></div>
-      <button id="continue-btn" class="big-btn hidden" type="button">⏩ تابع الجولة</button>
-      <button id="play" class="big-btn" type="button">▶ العب</button>
+      <button id="continue-btn" class="big-btn hidden" type="button"><img class="start-icon" data-start-icon="continue" alt="" aria-hidden="true"><span class="btn-label">تابع الجولة</span></button>
+      <button id="play" class="big-btn" type="button"><img class="start-icon" data-start-icon="play" alt="" aria-hidden="true"><span class="btn-label">العب</span></button>
       <div class="menu-grid">
-        <button id="daily-btn" class="ghost-btn" type="button">📅 تحدي اليوم</button>
-        <button id="missions-btn" class="ghost-btn" type="button">🎯 المهام</button>
-        <button id="album-btn" class="ghost-btn" type="button">📖 الألبوم</button>
-        <button id="shop-btn" class="ghost-btn" type="button">🛒 المتجر</button>
-        <button id="stats-btn" class="ghost-btn" type="button">📊 إحصائياتي</button>
-        <button id="start-settings" class="ghost-btn" type="button">⚙️ الإعدادات</button>
+        <button id="daily-btn" class="ghost-btn" type="button"><img class="start-icon" data-start-icon="daily" alt="" aria-hidden="true"><span class="btn-label">تحدي اليوم</span></button>
+        <button id="missions-btn" class="ghost-btn" type="button"><img class="start-icon" data-start-icon="missions" alt="" aria-hidden="true"><span class="btn-label">المهام</span></button>
+        <button id="album-btn" class="ghost-btn" type="button"><img class="start-icon" data-start-icon="album" alt="" aria-hidden="true"><span class="btn-label">الألبوم</span></button>
+        <button id="shop-btn" class="ghost-btn" type="button"><img class="start-icon" data-start-icon="shop" alt="" aria-hidden="true"><span class="btn-label">المتجر</span><span id="shop-balance-chip"><img class="start-icon" data-start-icon="coin" alt="" aria-hidden="true"><b id="shop-balance-num">0</b></span></button>
+        <button id="stats-btn" class="ghost-btn" type="button"><img class="start-icon" data-start-icon="stats" alt="" aria-hidden="true"><span class="btn-label">إحصائياتي</span></button>
+        <button id="start-settings" class="ghost-btn" type="button"><img class="start-icon" data-start-icon="settings" alt="" aria-hidden="true"><span class="btn-label">الإعدادات</span></button>
       </div>
       <div class="start-row">
-        <button id="leaderboard-btn" type="button">🏆 لوحة الصدارة</button>
-        <button id="friend-btn" type="button">🤝 تحدي صديق</button>
-        <button id="feedback-open" type="button">💬 ملاحظاتك</button>
+        <button id="leaderboard-btn" class="" type="button"><img class="start-icon" data-start-icon="leaderboard" alt="" aria-hidden="true"><span class="btn-label">لوحة الصدارة</span></button>
+        <button id="friend-btn" class="" type="button"><img class="start-icon" data-start-icon="friend" alt="" aria-hidden="true"><span class="btn-label">تحدي صديق</span></button>
+        <button id="feedback-open" class="" type="button"><img class="start-icon" data-start-icon="feedback" alt="" aria-hidden="true"><span class="btn-label">ملاحظاتك</span></button>
       </div>
       <div id="cloud-card" class="cloud-card" hidden>
-        <div class="cloud-title" id="cloud-title-start"></div>
+        <div class="cloud-title-row"><img class="start-icon" data-start-icon="cloud" alt="" aria-hidden="true"><div class="cloud-title" id="cloud-title-start"></div></div>
         <div class="cloud-benefit" id="cloud-benefit-start"></div>
         <div class="cloud-user" id="cloud-user-start" hidden><img class="cloud-photo" id="cloud-photo-start" alt="" hidden><span class="cloud-name" id="cloud-name-start"></span></div>
         <button id="cloud-signin-start" class="cloud-btn" type="button"><span class="cloud-g" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.6 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg></span><span id="cloud-signin-label-start"></span></button>
         <div class="cloud-status" id="cloud-status-start" role="status"></div>
       </div>
       <button id="account-chip" class="account-chip" type="button" hidden>
-        <span class="account-avatar"><img id="account-chip-photo" alt="" hidden><span id="account-chip-initial" aria-hidden="true">👤</span></span>
-        <span class="account-chip-text"><span class="account-chip-name" id="account-chip-name"></span><span class="account-chip-sub" id="account-chip-sub"></span></span>
-        <span class="account-chip-gear" aria-hidden="true">⚙️</span>
+        <span class="account-avatar"><img id="account-chip-photo" alt="" hidden><span id="account-chip-initial" aria-hidden="true"></span><img class="account-fallback" data-start-icon="watermelon" alt="" aria-hidden="true" hidden></span>
+        <span class="account-chip-text"><span class="account-chip-name" id="account-chip-name"></span><span class="account-chip-sub"><img class="start-icon" data-start-icon="cloud" alt="" aria-hidden="true"><span id="account-chip-sub-text"></span></span></span>
+        <span class="account-chip-gear" aria-hidden="true"><img class="start-icon" data-start-icon="settings" alt=""></span>
       </button>
       <button id="install-btn" class="ghost-btn" type="button" data-install-btn hidden
         style="background:linear-gradient(180deg,#e8590c,#c24e02);color:#fff;font-weight:900;padding:10px 22px;min-height:48px;width:100%;max-width:348px">📲 ثبّت اللعبة</button>
       <p data-ios-help hidden style="max-width:320px;font-size:13px;font-weight:700;background:#fff3bf;border:2px solid #ffd43b;border-radius:14px;padding:8px 12px"></p>
       <div class="stats-card">
-        <div class="screen-best" id="start-best"></div>
+        <div class="best-row" id="start-best-row" hidden><img class="start-icon" data-start-icon="trophy" alt="" aria-hidden="true"><span class="screen-best" id="start-best"></span></div>
         <div class="stats-line" id="start-stats"></div>
         <div class="stats-line" id="start-history"></div>
       </div>
@@ -139,6 +131,13 @@
       <div class="screen-title small" id="themes-title">🗺️ المراحل</div>
       <div id="themes-sub"></div>
       <div id="themes-list"></div>
+      <div class="shop-confirm" id="stage-unlock-box" hidden>
+        <div id="stage-unlock-text"></div>
+        <div class="shop-confirm-actions">
+          <button id="stage-unlock-yes" type="button"></button>
+          <button id="stage-unlock-no" type="button"></button>
+        </div>
+      </div>
       <button id="start-stage" class="big-btn" type="button">▶ ابدأ اللعب</button>
       <button id="close-themes" class="ghost-btn" type="button">رجوع</button>
     </div>
@@ -801,13 +800,14 @@
 })();
 </script>
 <!-- UPDATE-UI-END -->
-<script src="assets/game-0.js?v=26779974"></script>
-<script src="assets/game-1.js?v=5e942087"></script>
-<script src="assets/game-2.js?v=42cdf1ed"></script>
-<script src="assets/game-3.js?v=920ad94b"></script>
-<script src="assets/game-4.js?v=0dd75932"></script>
-<script src="assets/game-5.js?v=a507698b"></script>
-<script src="assets/game-6.js?v=09dc2046"></script>
+<script src="assets/game-0.js?v=d28aee30"></script>
+<script src="assets/game-1.js?v=5a37914d"></script>
+<script src="assets/game-2.js?v=639521de"></script>
+<script src="assets/game-3.js?v=922f0e5b"></script>
+<script src="assets/game-4.js?v=753f8dac"></script>
+<script src="assets/game-5.js?v=53b0eb2d"></script>
+<script src="assets/game-6.js?v=e4ab45b4"></script>
+<script src="assets/game-7.js?v=6071ee2a"></script>
 <script src="../pwa.js" defer></script>
 
 </body>

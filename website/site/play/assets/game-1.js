@@ -471,6 +471,20 @@ function randomDropLevel() {
     Object.keys(w.used).forEach(function (d) { total -= w.used[d][tool] || 0; });
     return Math.max(0, Math.min(SHOP_OWNED_CAP, total));
   }
+  // Tools available in a restored run: the saved snapshot plus any
+  // purchased stock bought after that snapshot was saved (e.g. bought
+  // on the start screen, then Continue). Earned/baseline tools are
+  // already inside the snapshot; owned stock is the wallet ledger, so
+  // a purchase can never look lost just because the run is older.
+  function hagoraRunToolsTopUp(runTools, earnedTools, wallet) {
+    var tools = sanitizeToolsData(runTools, 10);
+    var earned = sanitizeToolsData(earnedTools, 10);
+    TOOL_NAMES.forEach(function (name) {
+      tools[name] = Math.max(tools[name],
+        Math.min(10, earned[name] + walletOwned(wallet, name)));
+    });
+    return tools;
+  }
   function mergeDeviceTotals(a, b, cap) {
     var out = sanitizeDeviceTotals(a, cap);
     var bb = sanitizeDeviceTotals(b, cap);
@@ -700,6 +714,46 @@ function randomDropLevel() {
     var prev = STAGE_IDS[idx - 1];
     return stageUnlockedFor(statsData, idx - 1) &&
       (statsData.stageMax[prev] || 0) >= 10;
+  }
+  // Paid stage unlock (pure): price is stage number x 1000 coins
+  // (farm 2000 ... sweets 8000; garden is open). Coins come only
+  // from playing. The spend goes through the wallet per-device
+  // spent ledger and the stage joins unlockedStages, so the unlock
+  // persists locally, merges by union in the cloud, and a stale
+  // copy can never resurrect the spent coins. Unlocking a later
+  // stage never unlocks the stages before it.
+  var STAGE_UNLOCK_PRICES = [0, 2000, 3000, 4000, 5000, 6000, 7000, 8000];
+  function stageUnlockPrice(idx) {
+    return STAGE_UNLOCK_PRICES[idx] || 0;
+  }
+  function hagoraPaidStageUnlock(statsData, idx, deviceId, opts) {
+    var price = stageUnlockPrice(idx);
+    var out = sanitizeStatsData(statsData);
+    var balance = walletBalance(out.wallet);
+    if (opts && opts.trial) {
+      return { ok: false, reason: "trial", price: price,
+               balance: balance, stats: out };
+    }
+    if (!STAGE_IDS[idx] || idx <= 0) {
+      return { ok: false, reason: "invalid", price: price,
+               balance: balance, stats: out };
+    }
+    if (stageUnlockedFor(out, idx)) {
+      return { ok: false, reason: "unlocked", price: price,
+               balance: balance, stats: out };
+    }
+    if (balance < price) {
+      return { ok: false, reason: "insufficient", price: price,
+               balance: balance, stats: out };
+    }
+    var dev = String(deviceId || "device").slice(0, 64) || "device";
+    out.wallet.spent[dev] = (out.wallet.spent[dev] || 0) + price;
+    out.unlockedStages.push(STAGE_IDS[idx]);
+    out.unlockedStages = STAGE_IDS.filter(function (id) {
+      return out.unlockedStages.indexOf(id) >= 0;
+    });
+    return { ok: true, reason: "unlocked-now", price: price,
+             balance: walletBalance(out.wallet), stats: out };
   }
   // One-time migration: snapshot stages unlocked under the legacy
   // order into unlockedStages and mark stageOrder=2. Runs inside
@@ -1200,77 +1254,4 @@ function randomDropLevel() {
     if (!entry) return 0;
     if (!stageKey || stageKey === "overall") return entry.best || 0;
     return (entry.stageBest && entry.stageBest[stageKey]) || 0;
-  }
-  // Ranking view over already-fetched rows: score desc, earlier
-  // updatedAt wins ties, competition ranks (ties share a rank), top 50,
-  // and the own row+rank even when outside the top 50 of `rows`.
-  function hagoraLeaderboardView(rows, uid, stageKey) {
-    var clean = (Array.isArray(rows) ? rows : []).map(function (r) {
-      var e = sanitizeLeaderboardEntry(r);
-      if (!e) return null;
-      e.uid = typeof r.uid === "string" ? r.uid : "";
-      e.score = leaderboardScoreOf(e, stageKey);
-      return e.score > 0 ? e : null;
-    }).filter(Boolean);
-    clean.sort(function (a, b) {
-      if (b.score !== a.score) return b.score - a.score;
-      return (a.updatedAt || 0) - (b.updatedAt || 0);
-    });
-    clean.forEach(function (e) {
-      e.rank = 1 + clean.filter(function (o) {
-        return o.score > e.score;
-      }).length;
-    });
-    var own = null;
-    clean.forEach(function (e) { if (uid && e.uid === uid) own = e; });
-    return { top: clean.slice(0, 50), own: own,
-             ownInTop: !!(own && clean.slice(0, 50).indexOf(own) >= 0) };
-  }
-  // ---- v7.0 cloud-run conflict decision (pure, exposed for tests) -----
-  function runMeaningful(run) {
-    return !!(run && !run.deleted &&
-      (run.balls.length > 0 || run.score > 0 || run.dailyMode ||
-       run.friendMode));
-  }
-  function runSignature(run) {
-    if (!run || run.deleted) return "";
-    return [run.score, run.theme, run.dailyMode ? 1 : 0,
-      run.friendMode ? run.friendSeed + ":" + run.friendTarget : "",
-      run.balls.map(function (b) {
-        return b.level + ":" + Math.round(b.x) + ":" + Math.round(b.y);
-      }).join(",")].join("|");
-  }
-  // Decide what an incoming cloud run means for the local run:
-  //  "adopt"  apply the cloud run (fresh device, same device newer, or
-  //           a newer tombstone clearing a finished-elsewhere run)
-  //  "keep"   local run stands (it is newer, or a local tombstone is
-  //           newer than the cloud live run: never resurrect)
-  //  "prompt" newer live cloud run from another device AND a different
-  //           meaningful local live run: ask, never silently overwrite
-  //  "none"   nothing to do (no cloud run / identical run)
-  // Old payloads without v/deviceId are accepted; an unknown device is
-  // treated as another device, so they prompt instead of overwriting.
-  function hagoraRunConflict(localRun, cloudRun, deviceId) {
-    var local = sanitizeRunData(localRun, { toolCap: 10 });
-    var cloud = sanitizeRunData(cloudRun, { toolCap: 10 });
-    if (cloud && cloud.friendMode) return "none"; // local-only, ignore
-    if (local && local.friendMode) return "keep"; // never overwrite it
-    if (!cloud) return "none";
-    if (cloud.deleted) {
-      if (!local || local.deleted) return "none";
-      return cloud.savedAt > local.savedAt ? "adopt" : "keep";
-    }
-    if (!local) return "adopt";
-    if (local.deleted) {
-      return local.savedAt >= cloud.savedAt ? "keep" : "adopt";
-    }
-    if (runSignature(local) === runSignature(cloud)) {
-      return cloud.savedAt > local.savedAt ? "adopt" : "none";
-    }
-    if (cloud.deviceId && deviceId && cloud.deviceId === deviceId) {
-      return cloud.savedAt > local.savedAt ? "adopt" : "keep";
-    }
-    if (cloud.savedAt <= local.savedAt) return "keep";
-    if (!runMeaningful(local)) return "adopt";
-    return "prompt";
   }

@@ -1,3 +1,76 @@
+  // Ranking view over already-fetched rows: score desc, earlier
+  // updatedAt wins ties, competition ranks (ties share a rank), top 50,
+  // and the own row+rank even when outside the top 50 of `rows`.
+  function hagoraLeaderboardView(rows, uid, stageKey) {
+    var clean = (Array.isArray(rows) ? rows : []).map(function (r) {
+      var e = sanitizeLeaderboardEntry(r);
+      if (!e) return null;
+      e.uid = typeof r.uid === "string" ? r.uid : "";
+      e.score = leaderboardScoreOf(e, stageKey);
+      return e.score > 0 ? e : null;
+    }).filter(Boolean);
+    clean.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return (a.updatedAt || 0) - (b.updatedAt || 0);
+    });
+    clean.forEach(function (e) {
+      e.rank = 1 + clean.filter(function (o) {
+        return o.score > e.score;
+      }).length;
+    });
+    var own = null;
+    clean.forEach(function (e) { if (uid && e.uid === uid) own = e; });
+    return { top: clean.slice(0, 50), own: own,
+             ownInTop: !!(own && clean.slice(0, 50).indexOf(own) >= 0) };
+  }
+  // ---- v7.0 cloud-run conflict decision (pure, exposed for tests) -----
+  function runMeaningful(run) {
+    return !!(run && !run.deleted &&
+      (run.balls.length > 0 || run.score > 0 || run.dailyMode ||
+       run.friendMode));
+  }
+  function runSignature(run) {
+    if (!run || run.deleted) return "";
+    return [run.score, run.theme, run.dailyMode ? 1 : 0,
+      run.friendMode ? run.friendSeed + ":" + run.friendTarget : "",
+      run.balls.map(function (b) {
+        return b.level + ":" + Math.round(b.x) + ":" + Math.round(b.y);
+      }).join(",")].join("|");
+  }
+  // Decide what an incoming cloud run means for the local run:
+  //  "adopt"  apply the cloud run (fresh device, same device newer, or
+  //           a newer tombstone clearing a finished-elsewhere run)
+  //  "keep"   local run stands (it is newer, or a local tombstone is
+  //           newer than the cloud live run: never resurrect)
+  //  "prompt" newer live cloud run from another device AND a different
+  //           meaningful local live run: ask, never silently overwrite
+  //  "none"   nothing to do (no cloud run / identical run)
+  // Old payloads without v/deviceId are accepted; an unknown device is
+  // treated as another device, so they prompt instead of overwriting.
+  function hagoraRunConflict(localRun, cloudRun, deviceId) {
+    var local = sanitizeRunData(localRun, { toolCap: 10 });
+    var cloud = sanitizeRunData(cloudRun, { toolCap: 10 });
+    if (cloud && cloud.friendMode) return "none"; // local-only, ignore
+    if (local && local.friendMode) return "keep"; // never overwrite it
+    if (!cloud) return "none";
+    if (cloud.deleted) {
+      if (!local || local.deleted) return "none";
+      return cloud.savedAt > local.savedAt ? "adopt" : "keep";
+    }
+    if (!local) return "adopt";
+    if (local.deleted) {
+      return local.savedAt >= cloud.savedAt ? "keep" : "adopt";
+    }
+    if (runSignature(local) === runSignature(cloud)) {
+      return cloud.savedAt > local.savedAt ? "adopt" : "none";
+    }
+    if (cloud.deviceId && deviceId && cloud.deviceId === deviceId) {
+      return cloud.savedAt > local.savedAt ? "adopt" : "keep";
+    }
+    if (cloud.savedAt <= local.savedAt) return "keep";
+    if (!runMeaningful(local)) return "adopt";
+    return "prompt";
+  }
   // Pure merge, exposed for tests: local = this device, cloud = Firestore doc.
   function hagoraMergeProgress(local, cloud, nowMs, opts) {
     local = isPlainObj(local) ? local : {};
@@ -56,6 +129,9 @@ if (typeof module !== "undefined" && module.exports) {
     dailySeedFor: dailySeedFor, isDanger: isDanger, W: W, H: H, LINE_Y: LINE_Y,
     STAGE_IDS: STAGE_IDS, LEGACY_STAGE_IDS: LEGACY_STAGE_IDS,
     stageUnlockedFor: stageUnlockedFor,
+    STAGE_UNLOCK_PRICES: STAGE_UNLOCK_PRICES,
+    stageUnlockPrice: stageUnlockPrice,
+    hagoraPaidStageUnlock: hagoraPaidStageUnlock,
     dailyChallengeForStages: dailyChallengeForStages,
     hagoraCairoDateStr: hagoraCairoDateStr,
     TOOL_CAP: TOOL_CAP, TOOL_BANK_CAP: TOOL_BANK_CAP,
@@ -70,6 +146,7 @@ if (typeof module !== "undefined" && module.exports) {
     shopPrice: shopPrice, sanitizeWalletData: sanitizeWalletData,
     walletBalance: walletBalance, walletBalanceRaw: walletBalanceRaw,
     walletOwned: walletOwned, mergeWalletData: mergeWalletData,
+    hagoraRunToolsTopUp: hagoraRunToolsTopUp,
     sanitizeStageStatsData: sanitizeStageStatsData,
     LB_STAGE_KEYS: LB_STAGE_KEYS,
     LB_SUBMIT_THROTTLE_MS: LB_SUBMIT_THROTTLE_MS,
@@ -178,11 +255,17 @@ if (typeof module !== "undefined" && module.exports) {
     stats.stageStats[key].runs = Math.min(1000000, stats.stageStats[key].runs + 1);
     if (score > stats.stageStats[key].best) stats.stageStats[key].best = score;
   }
+  function setStartLabel(id, text) {
+    var btn = document.getElementById(id);
+    if (!btn) return;
+    var label = btn.querySelector(".btn-label");
+    if (label) label.textContent = text; else btn.textContent = text;
+  }
   function refreshShopTile() {
-    var btn = document.getElementById("shop-btn");
-    if (btn) btn.textContent = t("shopTile") + " · " + fmtNum(coinBalance()) + "🪙";
-    var st = document.getElementById("stats-btn");
-    if (st) st.textContent = t("statsTile");
+    setStartLabel("shop-btn", t("shopTile"));
+    var num = document.getElementById("shop-balance-num");
+    if (num) num.textContent = fmtNum(coinBalance());
+    setStartLabel("stats-btn", t("statsTile"));
   }
   var MISSIONS = [
     { id: "combo5", goal: 5, value: function () { return stats.bestCombo; } },
@@ -266,7 +349,7 @@ if (typeof module !== "undefined" && module.exports) {
       return '<div class="shop-item"' +
         (shopHighlightTool === name ? ' style="border-color:#e8a00c;border-width:2.5px"' : "") + '>' +
         '<div class="shop-item-main"><span class="shop-icon">' + icon + "</span>" +
-        '<span class="shop-info"><span class="shop-name">' + TOOL_EMOJI[name] + " " + t(name) +
+        '<span class="shop-info"><span class="shop-name">' + t(name) +
         '</span><br><span class="shop-desc">' + toolDesc(name) + "</span></span>" +
         '<span class="shop-owned">' + t("ownedTools")(owned) + "</span></div>" +
         '<div class="shop-actions">' +
@@ -364,6 +447,12 @@ if (typeof module !== "undefined" && module.exports) {
       saveStats();
       refreshShopTile();
     }
+  }
+  // After restoring a saved run, surface purchases made since the
+  // snapshot (start-screen shop) in that run too.
+  function topUpRunTools() {
+    if (TRIAL_ALL_UNLOCKED || friendMode) return;
+    tools = hagoraRunToolsTopUp(tools, runEarnedTools, stats.wallet);
   }
   function renderStatsPage() {
     var list = document.getElementById("stats-list");
