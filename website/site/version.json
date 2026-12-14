@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-14T17:14:16Z",
+  "generatedAt": "2026-12-14T18:43:14Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "7.8",
-      "versionCode": 69,
+      "versionName": "7.9",
+      "versionCode": 70,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.8/hagora-world-v7.8.apk",
-      "size": 30680780,
-      "sha256": "e6fc07d938c4672f6d38dd516dbf53e8d99ecd23ab2779fce9daba5086886ac5",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.9/hagora-world-v7.9.apk",
+      "size": 30684876,
+      "sha256": "62a0ddf806de70d8e57a5ebd5764dcf2f47770ff6b446756b7fd5b511303bdec",
       "notes": {
-        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: رصيد عملاتك ظاهر في شاشة المراحل قبل فتح أي مرحلة، وأيقونة إغلاق مرسومة على طراز اللعبة في كل نافذة وشاشة، وكوبونات هدية في الإعدادات تستلم بها عملاتك في نافذة هدية جميلة. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
-        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Neu: dein Münzguthaben auf dem Welten-Bildschirm, bevor du eine Welt freischaltest, ein gezeichnetes Schließen-Symbol im Spielstil in jedem Fenster und auf jedem Bildschirm und Geschenk-Coupons in den Einstellungen, die du in einem schönen Geschenkfenster abholst. Installiert sich darüber und behält Fortschritt und Einstellungen.",
-        "en": "Mandatory update: install this update to continue playing. New: your coin balance shown on the stages screen before you unlock a stage, a drawn close icon in the game style on every window and screen, and gift coupons in Settings that you claim in a pretty gift window. Installs in place and keeps your progress and settings.",
-        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Nouveau : ton solde de pièces affiché sur l'écran des mondes avant de débloquer un monde, une icône de fermeture dessinée dans le style du jeu sur chaque fenêtre et chaque écran, et des coupons cadeaux dans les réglages à recevoir dans une jolie fenêtre cadeau. S'installe par-dessus et garde ta progression et tes réglages.",
-        "tr": "Zorunlu güncelleme: oynamaya devam etmek için bu güncellemeyi kur. Yenilikler: bir bölümü açmadan önce bölümler ekranında görünen para bakiyen, her pencerede ve ekranda oyun tarzında çizilmiş bir kapatma simgesi ve Ayarlarda güzel bir hediye penceresinde alacağın hediye kuponları. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
+        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: كود دعوة خاص بكل حساب في الإعدادات؛ ابعته لصاحبك يكتبه في خانة الكوبون وانتوا الاتنين تاخدوا 3000 عملة، لحد 10 أصحاب. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
+        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Neu: ein persönlicher Einladungscode für jedes Konto in den Einstellungen; schick ihn einem Freund fürs Coupon-Feld und ihr bekommt beide 3000 Münzen, für bis zu 10 Freunde. Installiert sich darüber und behält Fortschritt und Einstellungen.",
+        "en": "Mandatory update: install this update to continue playing. New: a personal invite code for every account in Settings; send it to a friend to enter in the coupon field and you both get 3000 coins, for up to 10 friends. Installs in place and keeps your progress and settings.",
+        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Nouveau : un code d'invitation personnel pour chaque compte dans les réglages ; envoie-le à un ami pour l'écrire dans le champ coupon et vous recevez tous les deux 3000 pièces, jusqu'à 10 amis. S'installe par-dessus et garde ta progression et tes réglages.",
+        "tr": "Zorunlu güncelleme: oynamaya devam etmek için bu güncellemeyi kur. Yenilikler: Ayarlarda her hesap için kişisel davet kodu; arkadaşına gönder, kupon alanına yazsın, ikiniz de 3000 para alın, en fazla 10 arkadaş için. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-7.8",
-      "versionCode": 37,
+      "versionName": "trial-7.9",
+      "versionCode": 38,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
