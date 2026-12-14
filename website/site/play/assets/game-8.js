@@ -924,7 +924,11 @@
   });
   // Android back gesture/button: never quit mid-game by accident
   window.__onBack = function () {
-    if (!confirmScreen.classList.contains("hidden")) {
+    if (!document.getElementById("gift-screen").classList.contains("hidden")) {
+      closeGiftWindow();
+    } else if (!document.getElementById("login-screen").classList.contains("hidden")) {
+      closeLoginReward();
+    } else if (!confirmScreen.classList.contains("hidden")) {
       cancelExit();
     } else if (!settingsScreen.classList.contains("hidden")) {
       closeSettings();
@@ -1117,6 +1121,17 @@
     if (selectedTheme === null) selectedTheme = currentTheme;
     var current = selectedTheme;
     document.getElementById("themes-sub").textContent = t("stagesSub");
+    var _themesCoin = document.getElementById("themes-coin-pill");
+    if (_themesCoin) {
+      var _tcImg = _themesCoin.querySelector("img");
+      if (_tcImg && _tcImg.src !== COIN_ICON) _tcImg.src = COIN_ICON;
+      document.getElementById("themes-coin-label").textContent =
+        t("coinsShort");
+      document.getElementById("themes-coin-num").textContent =
+        fmtNum(coinBalance());
+      _themesCoin.setAttribute("aria-label",
+        String(t("coinsBalance")(coinBalance())).trim());
+    }
     var unlockBox = document.getElementById("stage-unlock-box");
     if (pendingStageUnlock !== null && !TRIAL_ALL_UNLOCKED &&
         !stageUnlocked(pendingStageUnlock)) {

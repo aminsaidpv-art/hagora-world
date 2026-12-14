@@ -1,3 +1,193 @@
+  function currentSet() {
+    return THEME_SETS[currentTheme] || null;
+  }
+  function setItem(i) {
+    var set = currentSet();
+    return set ? set[i] : { name: FRUITS[i].name, emoji: FRUITS[i].icon };
+  }
+  function decorSprite(name, x, y, size) {
+    var set = spriteImgs[name];
+    var img = set && set.base;
+    if (img && img.complete && img.naturalWidth) {
+      ctx.drawImage(img, x - size / 2, y - size / 2, size, size);
+    }
+  }
+  function drawStarPath(x, y, r) {
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var ang = -Math.PI / 2 + i * Math.PI / 5;
+      var rad = i % 2 ? r * 0.45 : r;
+      var px = x + Math.cos(ang) * rad, py = y + Math.sin(ang) * rad;
+      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  function drawSnowflake(x, y, r) {
+    ctx.save();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
+    ctx.lineCap = "round";
+    for (var i = 0; i < 6; i++) {
+      var ang = i * Math.PI / 3;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(ang) * r, y + Math.sin(ang) * r);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawSparkle(x, y, r) {
+    ctx.save();
+    ctx.fillStyle = "#ffd43b";
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.quadraticCurveTo(x, y, x, y + r);
+    ctx.quadraticCurveTo(x, y, x - r, y);
+    ctx.quadraticCurveTo(x, y, x, y - r);
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawDroplet(x, y, r) {
+    ctx.save();
+    ctx.fillStyle = "#74c0fc";
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.quadraticCurveTo(x + r * 0.85, y + r * 0.25, x + r * 0.55, y + r * 0.7);
+    ctx.quadraticCurveTo(x, y + r * 1.05, x - r * 0.55, y + r * 0.7);
+    ctx.quadraticCurveTo(x - r * 0.85, y + r * 0.25, x, y - r);
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawThemeBackground() {
+    var theme = currentTheme;
+    ctx.save();
+    if (theme === "theme-sea") {
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = "#1971c2";
+      for (var i = 0; i < 5; i++) {
+        ctx.beginPath();
+        var wy = H - 26 - i * 34 + Math.sin(nowSec * 1.3 + i * 1.4) * 5;
+        ctx.moveTo(0, wy);
+        var phase = (nowSec * 22 + i * 14) % 40;
+        for (var x = -40; x <= W; x += 20) ctx.quadraticCurveTo(x + phase + 10, wy - 12, x + phase + 20, wy);
+        ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+      }
+      ctx.globalAlpha = 0.35;
+      for (var fi = 0; fi < 3; fi++) {
+        var fx = ((nowSec * (16 + fi * 7) + fi * 170) % (W + 90)) - 45;
+        decorSprite(fi % 2 ? "سمكة" : "جمبري", fx,
+          150 + fi * 190 + Math.sin(nowSec * 2 + fi * 2) * 9, 34);
+      }
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = "#74c0fc";
+      ctx.lineWidth = 2;
+      [[40,120,9],[90,300,6],[350,180,8],[320,420,5],[60,520,7],[370,560,10]].forEach(function (bub) {
+        var rise = ((nowSec * 14 + bub[1]) % Math.max(H - 80, 120));
+        ctx.beginPath(); ctx.arc(bub[0] + Math.sin(nowSec * 2 + bub[1]) * 4, H - 50 - rise, bub[2], 0, Math.PI * 2); ctx.stroke();
+      });
+    } else if (theme === "theme-desert") {
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = "#ffd43b";
+      ctx.beginPath(); ctx.arc(W - 58, 74, 30 + Math.sin(nowSec * 1.6) * 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = "#e8a13a";
+      ctx.beginPath(); ctx.ellipse(60 + Math.sin(nowSec * 0.35) * 14, H + 30, 260, 90, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W - 40, H + 46, 300, 110, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.5;
+      decorSprite("صبار صغير", 34, H - 30, 52);
+      decorSprite("نخلة", W - 34, H - 30, 52);
+    } else if (theme === "theme-night") {
+      ctx.fillStyle = "#fff3bf";
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.arc(W - 56, 70, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#23234d";
+      ctx.beginPath(); ctx.arc(W - 44, 62, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      for (var s = 0; s < 46; s++) {
+        var sx = (s * 97) % W, sy = (s * 173) % Math.max(H - 60, 100);
+        ctx.globalAlpha = 0.3 + Math.abs(Math.sin(nowSec * 1.8 + s * 1.7)) * 0.65;
+        ctx.beginPath(); ctx.arc(sx, sy, s % 3 === 0 ? 2.2 : 1.3, 0, Math.PI * 2); ctx.fill();
+      }
+      var shootCycle = nowSec % 7;
+      if (shootCycle < 0.9) {
+        var shx = W - shootCycle * W * 0.85, shy = 60 + shootCycle * 190;
+        ctx.globalAlpha = 0.9 - shootCycle;
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(shx, shy); ctx.lineTo(shx + 52, shy - 30); ctx.stroke();
+        ctx.fillStyle = "#fff3bf";
+        drawStarPath(shx, shy, 9);
+      }
+    } else if (theme === "theme-snow") {
+      ctx.globalAlpha = 0.5; ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.ellipse(50, H + 34, 250, 88, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 106, 0, Math.PI, Math.PI * 2); ctx.fill();
+      for (var sn = 0; sn < 26; sn++) {
+        var snx = (sn * 67 + nowSec * (10 + sn % 5 * 4)) % W;
+        var sny = (sn * 131 + nowSec * (26 + sn % 4 * 9)) % Math.max(H, 200);
+        ctx.globalAlpha = 0.35 + (sn % 3) * 0.2;
+        drawSnowflake(snx, sny, 5 + (sn % 3) * 2);
+      }
+      ctx.globalAlpha = 0.55;
+      decorSprite("بيت إسكيمو", 34, H - 28, 54);
+      decorSprite("رجل التلج", W - 34, H - 28, 54);
+    } else if (theme === "theme-candy") {
+      ctx.globalAlpha = 0.16; ctx.fillStyle = "#f783ac";
+      ctx.beginPath(); ctx.ellipse(50 + Math.sin(nowSec * 0.6) * 10, H + 34, 250, 88, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 106, 0, Math.PI, Math.PI * 2); ctx.fill();
+      for (var cd = 0; cd < 5; cd++) {
+        var cdx = ((nowSec * (12 + cd * 4) + cd * 110) % (W + 60)) - 30;
+        var cdy = 100 + cd * 120 + Math.sin(nowSec * 1.7 + cd * 2) * 15;
+        ctx.globalAlpha = 0.45;
+        decorSprite(cd % 2 ? "بونبوني" : "مصاصة", cdx, cdy, 34);
+      }
+      ctx.globalAlpha = 0.55;
+      decorSprite("كب كيك", 34, H - 28, 52);
+      decorSprite("كوكيز", W - 34, H - 28, 52);
+    } else if (theme === "theme-farm") {
+      ctx.globalAlpha = 0.5; ctx.fillStyle = "#ffd43b";
+      ctx.beginPath(); ctx.arc(56, 72, 27 + Math.sin(nowSec * 1.5) * 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.18; ctx.fillStyle = "#94d82d";
+      ctx.beginPath(); ctx.ellipse(50 + Math.sin(nowSec * 0.45) * 10, H + 34, 250, 88, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 106, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.5;
+      for (var fm = 0; fm < 4; fm++) {
+        var fmx = ((nowSec * (11 + fm * 5) + fm * 140) % (W + 60)) - 30;
+        decorSprite(fm % 2 ? "عباد الشمس" : "كتكوت", fmx,
+          110 + fm * 130 + Math.sin(nowSec * 1.9 + fm * 2) * 14, 34);
+      }
+      decorSprite("عباد الشمس", 34, H - 28, 52);
+      decorSprite("بطة", W - 34, H - 28, 52);
+    } else if (theme === "theme-jungle") {
+      ctx.globalAlpha = 0.2; ctx.fillStyle = "#2b8a3e";
+      ctx.beginPath(); ctx.ellipse(40 + Math.sin(nowSec * 0.5) * 8, H + 34, 250, 92, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 108, 0, Math.PI, Math.PI * 2); ctx.fill();
+      for (var jg = 0; jg < 5; jg++) {
+        var jgx = ((nowSec * (10 + jg * 4) + jg * 105) % (W + 60)) - 30;
+        ctx.globalAlpha = 0.45;
+        decorSprite(jg % 2 ? "فراشة" : "ببغاء", jgx,
+          95 + jg * 118 + Math.sin(nowSec * 1.8 + jg * 2.1) * 15, 34);
+      }
+      ctx.globalAlpha = 0.55;
+      decorSprite("ضفدع", 34, H - 28, 52);
+      decorSprite("فراشة", W - 34, H - 28, 52);
+    } else {
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = "#51cf66";
+      ctx.beginPath(); ctx.ellipse(40 + Math.sin(nowSec * 0.5) * 10, H + 36, 240, 86, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W - 30, H + 52, 280, 104, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.45;
+      for (var lf = 0; lf < 4; lf++) {
+        var lx = ((nowSec * (13 + lf * 5) + lf * 130) % (W + 60)) - 30;
+        var ly = 90 + lf * 130 + Math.sin(nowSec * 1.8 + lf * 2.2) * 16;
+        decorSprite(lf % 2 ? "كرز" : "فراولة", lx, ly, 32);
+      }
+      ctx.globalAlpha = 0.55;
+      decorSprite("عنب", 32 + Math.sin(nowSec * 1.4) * 3, H - 26, 50);
+      decorSprite("خوخ", W - 32 + Math.cos(nowSec * 1.2) * 3,
+        H - 26 + Math.sin(nowSec * 1.7) * 2, 50);
+    }
+    ctx.restore();
+  }
   // each themed shape moves with its own personality (the drawing itself
   // is untouched; life comes from how it moves and reacts)
   function shapePersonality(f, b, seed, expr) {

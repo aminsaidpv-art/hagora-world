@@ -700,7 +700,11 @@
           }
           if (cloudMergedForUid !== user.uid) {
             cloudMergedForUid = user.uid;
-            cloudInitialSync();
+            cloudInitialSync().then(function () {
+              if (typeof maybeShowDodoGift === "function") {
+                maybeShowDodoGift();
+              }
+            });
           }
         });
         if (cloudAuth.getRedirectResult && storeGet("hagora-cloud-pending-signin") === "1") {
@@ -2059,6 +2063,7 @@
     setIconText("set-vibrate-label", "vibration", t("vibrate"));
     setIconText("lang-label", "globe", t("language"));
     setText("close-settings", t("done"));
+    if (typeof refreshV78Text === "function") refreshV78Text();
     document.querySelectorAll(".credit").forEach(function (el) { el.innerHTML = t("credit"); });
     document.getElementById("evolution").title = t("evolution");
     ["ar", "en", "fr", "de", "tr"].forEach(function (l) {

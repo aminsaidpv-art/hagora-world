@@ -120,6 +120,7 @@
       scr.classList.add("done");
       setTimeout(function () { scr.remove(); }, 520);
       setTimeout(function () { if (typeof maybeShowLoginReward === "function") maybeShowLoginReward(); }, 560);
+      setTimeout(function () { if (typeof maybeShowDodoGift === "function") maybeShowDodoGift(); }, 1500);
     }
     function tick() {
       done++;
@@ -330,7 +331,265 @@
       if (e.target === screen) closeLoginReward();
     });
     renderLoginReward();
+    initV78();
   });
+
+  // ---- v7.8 close icons, stage coins, gift window, coupons (UI) ----
+  var V78_TEXT = {
+    ar: { close: "إغلاق", giftTitle: "هدية من دودو",
+      giftSub: "عندك هدية خاصة! اضغط لاستلام عملاتك.",
+      couponGiftTitle: "هدية",
+      couponGiftSub: "أحسنت! كوبونك صحيح، اضغط لاستلام عملاتك.",
+      claim: "استلم الهدية", later: "لاحقًا", entry: "هدية",
+      claimed: function (n) { return "وصلتك الهدية! أضيفت " + n + " عملة إلى رصيدك."; },
+      couponLabel: "كوبون هدية", couponHint: "عندك كوبون هدية؟ اكتبه هنا واستلم عملاتك.",
+      couponPlaceholder: "اكتب الكوبون هنا", couponRedeem: "استلم",
+      couponInvalid: "هذا الكوبون غير صحيح، تأكد منه وحاول مرة أخرى.",
+      couponAlready: "لقد استلمت هذا الكوبون من قبل.",
+      couponTrial: "الكوبونات لا تُستلم في النسخة التجريبية؛ استلمها في النسخة الأساسية.",
+      couponLocked: function (s) { return "محاولات كثيرة غير صحيحة، انتظر " + s + " ثانية ثم حاول مرة أخرى."; } },
+    en: { close: "Close", giftTitle: "A gift from Dodo",
+      giftSub: "You have a special gift! Tap to claim your coins.",
+      couponGiftTitle: "Gift",
+      couponGiftSub: "Well done! Your coupon is valid, tap to claim your coins.",
+      claim: "Claim gift", later: "Later", entry: "Gift",
+      claimed: function (n) { return "Gift received! " + n + " coins were added to your balance."; },
+      couponLabel: "Gift coupon", couponHint: "Have a gift coupon? Enter it here to claim your coins.",
+      couponPlaceholder: "Enter your coupon", couponRedeem: "Redeem",
+      couponInvalid: "That coupon is not valid. Check it and try again.",
+      couponAlready: "You have already claimed this coupon.",
+      couponTrial: "Coupons cannot be claimed in the trial; claim yours in the main version.",
+      couponLocked: function (s) { return "Too many wrong tries. Wait " + s + " seconds and try again."; } },
+    fr: { close: "Fermer", giftTitle: "Un cadeau de Dodo",
+      giftSub: "Tu as un cadeau spécial ! Touche pour recevoir tes pièces.",
+      couponGiftTitle: "Cadeau",
+      couponGiftSub: "Bravo ! Ton coupon est valide, touche pour recevoir tes pièces.",
+      claim: "Recevoir le cadeau", later: "Plus tard", entry: "Cadeau",
+      claimed: function (n) { return "Cadeau reçu ! " + n + " pièces ont été ajoutées à ton solde."; },
+      couponLabel: "Coupon cadeau", couponHint: "Tu as un coupon cadeau ? Entre-le ici pour recevoir tes pièces.",
+      couponPlaceholder: "Entre ton coupon", couponRedeem: "Recevoir",
+      couponInvalid: "Ce coupon n'est pas valide. Vérifie-le et réessaie.",
+      couponAlready: "Tu as déjà reçu ce coupon.",
+      couponTrial: "Les coupons ne se reçoivent pas dans la démo ; reçois le tien dans la version principale.",
+      couponLocked: function (s) { return "Trop d'essais incorrects. Attends " + s + " secondes et réessaie."; } },
+    de: { close: "Schließen", giftTitle: "Ein Geschenk von Dodo",
+      giftSub: "Du hast ein besonderes Geschenk! Tippe, um deine Münzen abzuholen.",
+      couponGiftTitle: "Geschenk",
+      couponGiftSub: "Gut gemacht! Dein Coupon ist gültig, tippe, um deine Münzen abzuholen.",
+      claim: "Geschenk abholen", later: "Später", entry: "Geschenk",
+      claimed: function (n) { return "Geschenk erhalten! " + n + " Münzen wurden deinem Guthaben hinzugefügt."; },
+      couponLabel: "Geschenk-Coupon", couponHint: "Hast du einen Geschenk-Coupon? Gib ihn hier ein und hole deine Münzen ab.",
+      couponPlaceholder: "Coupon eingeben", couponRedeem: "Einlösen",
+      couponInvalid: "Dieser Coupon ist nicht gültig. Prüfe ihn und versuche es erneut.",
+      couponAlready: "Du hast diesen Coupon schon eingelöst.",
+      couponTrial: "Coupons können in der Testversion nicht eingelöst werden; löse deinen in der Hauptversion ein.",
+      couponLocked: function (s) { return "Zu viele falsche Versuche. Warte " + s + " Sekunden und versuche es erneut."; } },
+    tr: { close: "Kapat", giftTitle: "Dodo'dan bir hediye",
+      giftSub: "Özel bir hediyen var! Paranı almak için dokun.",
+      couponGiftTitle: "Hediye",
+      couponGiftSub: "Aferin! Kuponun geçerli, paranı almak için dokun.",
+      claim: "Hediyeyi al", later: "Sonra", entry: "Hediye",
+      claimed: function (n) { return "Hediye alındı! Bakiyene " + n + " para eklendi."; },
+      couponLabel: "Hediye kuponu", couponHint: "Hediye kuponun var mı? Paranı almak için buraya yaz.",
+      couponPlaceholder: "Kuponunu yaz", couponRedeem: "Kullan",
+      couponInvalid: "Bu kupon geçerli değil. Kontrol edip tekrar dene.",
+      couponAlready: "Bu kuponu zaten aldın.",
+      couponTrial: "Kuponlar deneme sürümünde alınamaz; kuponunu ana sürümde al.",
+      couponLocked: function (s) { return "Çok fazla yanlış deneme. " + s + " saniye bekleyip tekrar dene."; } }
+  };
+  function v78Text() { return V78_TEXT[LANG] || V78_TEXT.ar; }
+  var giftPending = null; // { kind: "dodo" } | { kind: "coupon", coupon }
+  var giftShownThisEntry = false;
+  function dodoGiftEligibleNow() {
+    return typeof cloudUser !== "undefined" && !!cloudUser &&
+      hagoraDodoGiftEligible(stats, cloudUser.uid, TRIAL_ALL_UNLOCKED);
+  }
+  function renderGiftEntry() {
+    var btn = document.getElementById("gift-entry-btn");
+    if (!btn) return;
+    var show = dodoGiftEligibleNow();
+    btn.hidden = !show;
+    if (show) {
+      var img = btn.querySelector("img");
+      if (img && typeof UI_ICONS !== "undefined" && UI_ICONS.gift) {
+        img.src = UI_ICONS.gift;
+      }
+      var label = document.getElementById("gift-entry-label");
+      if (label) label.textContent = v78Text().entry;
+      btn.setAttribute("aria-label", v78Text().giftTitle);
+    }
+  }
+  function openGiftWindow(pending) {
+    giftPending = pending;
+    var screen = document.getElementById("gift-screen");
+    if (!screen) return;
+    var vt = v78Text();
+    var amount = pending.kind === "dodo" ? DODO_GIFT_COINS
+      : pending.coupon.amount;
+    document.getElementById("gift-title").textContent =
+      pending.kind === "dodo" ? vt.giftTitle : vt.couponGiftTitle;
+    document.getElementById("gift-sub").textContent =
+      pending.kind === "dodo" ? vt.giftSub : vt.couponGiftSub;
+    var hero = document.getElementById("gift-hero");
+    if (typeof UI_ICONS !== "undefined" && UI_ICONS.gift) {
+      hero.src = UI_ICONS.gift;
+    }
+    var coinImg = document.getElementById("gift-coin-img");
+    if (coinImg) coinImg.src = COIN_ICON;
+    document.getElementById("gift-amount-num").textContent =
+      fmtNum(amount);
+    document.getElementById("gift-amount-label").textContent =
+      t("coinsShort");
+    var claimBtn = document.getElementById("gift-claim");
+    claimBtn.disabled = false;
+    var cimg = claimBtn.querySelector("img");
+    if (cimg && typeof UI_ICONS !== "undefined" && UI_ICONS.gift) {
+      cimg.src = UI_ICONS.gift;
+    }
+    document.getElementById("gift-claim-label").textContent = vt.claim;
+    document.getElementById("gift-later").textContent = vt.later;
+    document.getElementById("gift-note").textContent = "";
+    screen.classList.remove("hidden");
+  }
+  function closeGiftWindow() {
+    var screen = document.getElementById("gift-screen");
+    if (screen) screen.classList.add("hidden");
+    giftPending = null;
+    renderGiftEntry();
+  }
+  function maybeShowDodoGift() {
+    renderGiftEntry();
+    if (giftShownThisEntry || giftPending) return;
+    var start = document.getElementById("start-screen");
+    if (!start || start.classList.contains("hidden")) return;
+    var login = document.getElementById("login-screen");
+    if (login && !login.classList.contains("hidden")) return;
+    if (!dodoGiftEligibleNow()) return;
+    giftShownThisEntry = true;
+    openGiftWindow({ kind: "dodo" });
+  }
+  function claimGiftWindow() {
+    if (!giftPending) return;
+    var pending = giftPending;
+    var result = pending.kind === "dodo"
+      ? hagoraDodoGiftClaim(stats,
+          typeof cloudUser !== "undefined" && cloudUser
+            ? cloudUser.uid : "", walletDeviceId(),
+          { trial: TRIAL_ALL_UNLOCKED })
+      : hagoraCouponClaim(stats, pending.coupon, walletDeviceId(),
+          { trial: TRIAL_ALL_UNLOCKED });
+    var vt = v78Text();
+    if (!result.ok) {
+      document.getElementById("gift-note").textContent =
+        result.reason === "already" ? vt.couponAlready : vt.couponInvalid;
+      document.getElementById("gift-claim").disabled = true;
+      renderGiftEntry();
+      return;
+    }
+    stats = result.stats;
+    saveStats();
+    if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+    document.getElementById("gift-note").textContent =
+      vt.claimed(fmtNum(result.coins));
+    document.getElementById("gift-claim").disabled = true;
+    refreshStartScreen();
+    renderThemes();
+    renderGiftEntry();
+    setTimeout(closeGiftWindow, 1600);
+  }
+  function couponGuardState() {
+    try {
+      var v = JSON.parse(storeGet("hagora-coupon-guard") || "null");
+      return isPlainObj(v) ? v : { fails: 0, lockedUntil: 0 };
+    } catch (e) { return { fails: 0, lockedUntil: 0 }; }
+  }
+  function couponStatus(text, good) {
+    var el = document.getElementById("coupon-status");
+    if (!el) return;
+    el.textContent = text || "";
+    el.classList.toggle("good", !!good);
+  }
+  function redeemCoupon() {
+    var vt = v78Text();
+    if (TRIAL_ALL_UNLOCKED) { couponStatus(vt.couponTrial, false); return; }
+    var now = Date.now();
+    var guard = hagoraCouponAttempt(couponGuardState(), now, true);
+    if (guard.locked) {
+      couponStatus(vt.couponLocked(guard.retryAfterSec), false);
+      return;
+    }
+    var input = document.getElementById("coupon-input");
+    var coupon = hagoraCouponLookup(input ? input.value : "");
+    if (!coupon) {
+      guard = hagoraCouponAttempt(couponGuardState(), now, false);
+      storeSet("hagora-coupon-guard", JSON.stringify(
+        { fails: guard.fails, lockedUntil: guard.lockedUntil }));
+      couponStatus(guard.locked
+        ? vt.couponLocked(guard.retryAfterSec) : vt.couponInvalid, false);
+      return;
+    }
+    storeSet("hagora-coupon-guard",
+      JSON.stringify({ fails: 0, lockedUntil: 0 }));
+    if (stats.coupons && stats.coupons.claimed[coupon.id]) {
+      couponStatus(vt.couponAlready, false);
+      return;
+    }
+    couponStatus("", true);
+    if (input) input.value = "";
+    openGiftWindow({ kind: "coupon", coupon: coupon });
+  }
+  function refreshV78Text() {
+    var vt = v78Text();
+    document.querySelectorAll("[data-v78-label]").forEach(function (btn) {
+      btn.setAttribute("aria-label",
+        btn.getAttribute("data-v78-label") === "back"
+          ? String(t("back")).trim() : vt.close);
+      btn.title = btn.getAttribute("aria-label");
+    });
+    setIconText("coupon-label", "gift", vt.couponLabel);
+    setText("coupon-hint", vt.couponHint);
+    var input = document.getElementById("coupon-input");
+    if (input) input.placeholder = vt.couponPlaceholder;
+    setText("coupon-redeem", vt.couponRedeem);
+    renderGiftEntry();
+    if (giftPending) openGiftWindow(giftPending);
+  }
+  function initV78() {
+    document.querySelectorAll("img[data-v78-close-icon]")
+      .forEach(function (img) {
+        if (typeof UI_ICONS !== "undefined" && UI_ICONS.close) {
+          img.src = UI_ICONS.close;
+        }
+      });
+    document.querySelectorAll("[data-v78-close]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var target = document.getElementById(
+          btn.getAttribute("data-v78-close"));
+        if (target) target.click();
+      });
+    });
+    var giftClose = document.getElementById("gift-close");
+    if (giftClose) giftClose.addEventListener("click", closeGiftWindow);
+    var giftLater = document.getElementById("gift-later");
+    if (giftLater) giftLater.addEventListener("click", closeGiftWindow);
+    var giftClaim = document.getElementById("gift-claim");
+    if (giftClaim) giftClaim.addEventListener("click", claimGiftWindow);
+    var giftScreen = document.getElementById("gift-screen");
+    if (giftScreen) giftScreen.addEventListener("click", function (e) {
+      if (e.target === giftScreen) closeGiftWindow();
+    });
+    var giftEntry = document.getElementById("gift-entry-btn");
+    if (giftEntry) giftEntry.addEventListener("click", function () {
+      if (dodoGiftEligibleNow()) openGiftWindow({ kind: "dodo" });
+    });
+    var redeem = document.getElementById("coupon-redeem");
+    if (redeem) redeem.addEventListener("click", redeemCoupon);
+    var input = document.getElementById("coupon-input");
+    if (input) input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") redeemCoupon();
+    });
+    refreshV78Text();
+  }
   function escText(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;")
       .replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -1159,193 +1418,3 @@
       { name: "أسد", animal: true, emoji: "", color: "#ffd43b", dark: "#e8590c" }
     ]
   };
-  function currentSet() {
-    return THEME_SETS[currentTheme] || null;
-  }
-  function setItem(i) {
-    var set = currentSet();
-    return set ? set[i] : { name: FRUITS[i].name, emoji: FRUITS[i].icon };
-  }
-  function decorSprite(name, x, y, size) {
-    var set = spriteImgs[name];
-    var img = set && set.base;
-    if (img && img.complete && img.naturalWidth) {
-      ctx.drawImage(img, x - size / 2, y - size / 2, size, size);
-    }
-  }
-  function drawStarPath(x, y, r) {
-    ctx.beginPath();
-    for (var i = 0; i < 10; i++) {
-      var ang = -Math.PI / 2 + i * Math.PI / 5;
-      var rad = i % 2 ? r * 0.45 : r;
-      var px = x + Math.cos(ang) * rad, py = y + Math.sin(ang) * rad;
-      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
-    }
-    ctx.closePath(); ctx.fill();
-  }
-  function drawSnowflake(x, y, r) {
-    ctx.save();
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
-    ctx.lineCap = "round";
-    for (var i = 0; i < 6; i++) {
-      var ang = i * Math.PI / 3;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + Math.cos(ang) * r, y + Math.sin(ang) * r);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-  function drawSparkle(x, y, r) {
-    ctx.save();
-    ctx.fillStyle = "#ffd43b";
-    ctx.beginPath();
-    ctx.moveTo(x, y - r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.quadraticCurveTo(x, y, x, y + r);
-    ctx.quadraticCurveTo(x, y, x - r, y);
-    ctx.quadraticCurveTo(x, y, x, y - r);
-    ctx.fill();
-    ctx.restore();
-  }
-  function drawDroplet(x, y, r) {
-    ctx.save();
-    ctx.fillStyle = "#74c0fc";
-    ctx.beginPath();
-    ctx.moveTo(x, y - r);
-    ctx.quadraticCurveTo(x + r * 0.85, y + r * 0.25, x + r * 0.55, y + r * 0.7);
-    ctx.quadraticCurveTo(x, y + r * 1.05, x - r * 0.55, y + r * 0.7);
-    ctx.quadraticCurveTo(x - r * 0.85, y + r * 0.25, x, y - r);
-    ctx.fill();
-    ctx.restore();
-  }
-  function drawThemeBackground() {
-    var theme = currentTheme;
-    ctx.save();
-    if (theme === "theme-sea") {
-      ctx.globalAlpha = 0.16;
-      ctx.fillStyle = "#1971c2";
-      for (var i = 0; i < 5; i++) {
-        ctx.beginPath();
-        var wy = H - 26 - i * 34 + Math.sin(nowSec * 1.3 + i * 1.4) * 5;
-        ctx.moveTo(0, wy);
-        var phase = (nowSec * 22 + i * 14) % 40;
-        for (var x = -40; x <= W; x += 20) ctx.quadraticCurveTo(x + phase + 10, wy - 12, x + phase + 20, wy);
-        ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-      }
-      ctx.globalAlpha = 0.35;
-      for (var fi = 0; fi < 3; fi++) {
-        var fx = ((nowSec * (16 + fi * 7) + fi * 170) % (W + 90)) - 45;
-        decorSprite(fi % 2 ? "سمكة" : "جمبري", fx,
-          150 + fi * 190 + Math.sin(nowSec * 2 + fi * 2) * 9, 34);
-      }
-      ctx.globalAlpha = 0.35;
-      ctx.strokeStyle = "#74c0fc";
-      ctx.lineWidth = 2;
-      [[40,120,9],[90,300,6],[350,180,8],[320,420,5],[60,520,7],[370,560,10]].forEach(function (bub) {
-        var rise = ((nowSec * 14 + bub[1]) % Math.max(H - 80, 120));
-        ctx.beginPath(); ctx.arc(bub[0] + Math.sin(nowSec * 2 + bub[1]) * 4, H - 50 - rise, bub[2], 0, Math.PI * 2); ctx.stroke();
-      });
-    } else if (theme === "theme-desert") {
-      ctx.globalAlpha = 0.5;
-      ctx.fillStyle = "#ffd43b";
-      ctx.beginPath(); ctx.arc(W - 58, 74, 30 + Math.sin(nowSec * 1.6) * 2.5, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 0.22;
-      ctx.fillStyle = "#e8a13a";
-      ctx.beginPath(); ctx.ellipse(60 + Math.sin(nowSec * 0.35) * 14, H + 30, 260, 90, 0, Math.PI, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(W - 40, H + 46, 300, 110, 0, Math.PI, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 0.5;
-      decorSprite("صبار صغير", 34, H - 30, 52);
-      decorSprite("نخلة", W - 34, H - 30, 52);
-    } else if (theme === "theme-night") {
-      ctx.fillStyle = "#fff3bf";
-      ctx.globalAlpha = 0.9;
-      ctx.beginPath(); ctx.arc(W - 56, 70, 24, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#23234d";
-      ctx.beginPath(); ctx.arc(W - 44, 62, 20, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      for (var s = 0; s < 46; s++) {
-        var sx = (s * 97) % W, sy = (s * 173) % Math.max(H - 60, 100);
-        ctx.globalAlpha = 0.3 + Math.abs(Math.sin(nowSec * 1.8 + s * 1.7)) * 0.65;
-        ctx.beginPath(); ctx.arc(sx, sy, s % 3 === 0 ? 2.2 : 1.3, 0, Math.PI * 2); ctx.fill();
-      }
-      var shootCycle = nowSec % 7;
-      if (shootCycle < 0.9) {
-        var shx = W - shootCycle * W * 0.85, shy = 60 + shootCycle * 190;
-        ctx.globalAlpha = 0.9 - shootCycle;
-        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(shx, shy); ctx.lineTo(shx + 52, shy - 30); ctx.stroke();
-        ctx.fillStyle = "#fff3bf";
-        drawStarPath(shx, shy, 9);
-      }
-    } else if (theme === "theme-snow") {
-      ctx.globalAlpha = 0.5; ctx.fillStyle = "#ffffff";
-      ctx.beginPath(); ctx.ellipse(50, H + 34, 250, 88, 0, Math.PI, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 106, 0, Math.PI, Math.PI * 2); ctx.fill();
-      for (var sn = 0; sn < 26; sn++) {
-        var snx = (sn * 67 + nowSec * (10 + sn % 5 * 4)) % W;
-        var sny = (sn * 131 + nowSec * (26 + sn % 4 * 9)) % Math.max(H, 200);
-        ctx.globalAlpha = 0.35 + (sn % 3) * 0.2;
-        drawSnowflake(snx, sny, 5 + (sn % 3) * 2);
-      }
-      ctx.globalAlpha = 0.55;
-      decorSprite("بيت إسكيمو", 34, H - 28, 54);
-      decorSprite("رجل التلج", W - 34, H - 28, 54);
-    } else if (theme === "theme-candy") {
-      ctx.globalAlpha = 0.16; ctx.fillStyle = "#f783ac";
-      ctx.beginPath(); ctx.ellipse(50 + Math.sin(nowSec * 0.6) * 10, H + 34, 250, 88, 0, Math.PI, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 106, 0, Math.PI, Math.PI * 2); ctx.fill();
-      for (var cd = 0; cd < 5; cd++) {
-        var cdx = ((nowSec * (12 + cd * 4) + cd * 110) % (W + 60)) - 30;
-        var cdy = 100 + cd * 120 + Math.sin(nowSec * 1.7 + cd * 2) * 15;
-        ctx.globalAlpha = 0.45;
-        decorSprite(cd % 2 ? "بونبوني" : "مصاصة", cdx, cdy, 34);
-      }
-      ctx.globalAlpha = 0.55;
-      decorSprite("كب كيك", 34, H - 28, 52);
-      decorSprite("كوكيز", W - 34, H - 28, 52);
-    } else if (theme === "theme-farm") {
-      ctx.globalAlpha = 0.5; ctx.fillStyle = "#ffd43b";
-      ctx.beginPath(); ctx.arc(56, 72, 27 + Math.sin(nowSec * 1.5) * 2.5, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 0.18; ctx.fillStyle = "#94d82d";
-      ctx.beginPath(); ctx.ellipse(50 + Math.sin(nowSec * 0.45) * 10, H + 34, 250, 88, 0, Math.PI, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 106, 0, Math.PI, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 0.5;
-      for (var fm = 0; fm < 4; fm++) {
-        var fmx = ((nowSec * (11 + fm * 5) + fm * 140) % (W + 60)) - 30;
-        decorSprite(fm % 2 ? "عباد الشمس" : "كتكوت", fmx,
-          110 + fm * 130 + Math.sin(nowSec * 1.9 + fm * 2) * 14, 34);
-      }
-      decorSprite("عباد الشمس", 34, H - 28, 52);
-      decorSprite("بطة", W - 34, H - 28, 52);
-    } else if (theme === "theme-jungle") {
-      ctx.globalAlpha = 0.2; ctx.fillStyle = "#2b8a3e";
-      ctx.beginPath(); ctx.ellipse(40 + Math.sin(nowSec * 0.5) * 8, H + 34, 250, 92, 0, Math.PI, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 108, 0, Math.PI, Math.PI * 2); ctx.fill();
-      for (var jg = 0; jg < 5; jg++) {
-        var jgx = ((nowSec * (10 + jg * 4) + jg * 105) % (W + 60)) - 30;
-        ctx.globalAlpha = 0.45;
-        decorSprite(jg % 2 ? "فراشة" : "ببغاء", jgx,
-          95 + jg * 118 + Math.sin(nowSec * 1.8 + jg * 2.1) * 15, 34);
-      }
-      ctx.globalAlpha = 0.55;
-      decorSprite("ضفدع", 34, H - 28, 52);
-      decorSprite("فراشة", W - 34, H - 28, 52);
-    } else {
-      ctx.globalAlpha = 0.14;
-      ctx.fillStyle = "#51cf66";
-      ctx.beginPath(); ctx.ellipse(40 + Math.sin(nowSec * 0.5) * 10, H + 36, 240, 86, 0, Math.PI, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(W - 30, H + 52, 280, 104, 0, Math.PI, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 0.45;
-      for (var lf = 0; lf < 4; lf++) {
-        var lx = ((nowSec * (13 + lf * 5) + lf * 130) % (W + 60)) - 30;
-        var ly = 90 + lf * 130 + Math.sin(nowSec * 1.8 + lf * 2.2) * 16;
-        decorSprite(lf % 2 ? "كرز" : "فراولة", lx, ly, 32);
-      }
-      ctx.globalAlpha = 0.55;
-      decorSprite("عنب", 32 + Math.sin(nowSec * 1.4) * 3, H - 26, 50);
-      decorSprite("خوخ", W - 32 + Math.cos(nowSec * 1.2) * 3,
-        H - 26 + Math.sin(nowSec * 1.7) * 2, 50);
-    }
-    ctx.restore();
-  }

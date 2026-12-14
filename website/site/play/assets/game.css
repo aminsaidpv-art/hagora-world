@@ -2381,3 +2381,98 @@
     #close-themes{margin-top:9px;padding:7px 36px;font-size:15px}
   }
 
+  /* v7.8: drawn close/back icon on every window, stage coin balance,
+     gift popup (Dodo gift + coupons), coupon field in Settings. */
+  .v78-close-btn{position:absolute;top:8px;inset-inline-end:8px;z-index:35;
+    width:48px !important;height:48px !important;
+    min-width:44px !important;min-height:44px !important;
+    max-width:48px;flex:none;border:0;padding:2px;
+    background:transparent;cursor:pointer;border-radius:50%;
+    -webkit-tap-highlight-color:transparent}
+  .v78-close-btn img{width:44px;height:44px;object-fit:contain;display:block;
+    filter:drop-shadow(0 3px 6px rgba(122,72,20,.35));pointer-events:none}
+  /* Long scrolling screens: close icon sticks to the top corner */
+  #settings-screen>.v78-close-btn,#album-screen>.v78-close-btn,
+  #missions-screen>.v78-close-btn,#shop-screen>.v78-close-btn,
+  #stats-screen>.v78-close-btn,#leaderboard-screen>.v78-close-btn,
+  #friend-screen>.v78-close-btn,#feedback-screen>.v78-close-btn{
+    position:sticky;top:8px;align-self:flex-end;margin-bottom:-56px}
+  #login-close,.gift-card .v78-close-btn{position:sticky;top:8px;
+    display:block;margin-inline-start:auto;margin-bottom:-44px;z-index:5}
+  .v78-close-btn:active{transform:scale(.92)}
+  .v78-close-btn:focus-visible{outline:3px solid #2b8a3e;outline-offset:1px}
+  .screen .screen-title{padding-inline:54px}
+  #overlay .big{padding-inline:54px}
+  .shop-confirm{position:relative}
+  #stage-unlock-box,#shop-confirm{padding-top:58px}
+  #login-close{background:transparent;box-shadow:none;padding:2px}
+  #login-close img{width:40px;height:40px;object-fit:contain;display:block;
+    filter:drop-shadow(0 3px 6px rgba(122,72,20,.35));pointer-events:none}
+  #themes-coin-pill{margin-top:10px;display:inline-flex;align-items:center;
+    gap:8px;background:linear-gradient(180deg,#fff3bf,#ffe08a);
+    border:2px solid #eab543;border-radius:999px;padding:4px 16px 4px 12px;
+    min-height:40px;box-shadow:0 3px 0 rgba(122,74,0,.22);color:#7a5200;
+    font-size:15px;font-weight:900;line-height:1.2;white-space:nowrap}
+  html[dir="rtl"] #themes-coin-pill{padding:4px 12px 4px 16px}
+  #themes-coin-pill img{width:30px;height:30px;object-fit:contain}
+  #themes-coin-num{font-size:18px;font-weight:900}
+  #themes-list{margin-top:12px}
+  @media (max-height:680px){
+    #themes-coin-pill{margin-top:7px;min-height:36px;font-size:13.5px;padding-top:2px;padding-bottom:2px}
+    #themes-coin-pill img{width:26px;height:26px}
+    #themes-coin-num{font-size:16px}
+    #themes-list{margin-top:9px}
+  }
+  #gift-screen{position:absolute;inset:0;z-index:45;display:flex;
+    align-items:center;justify-content:center;padding:14px;
+    background:rgba(74,44,18,.45);backdrop-filter:blur(3px)}
+  #gift-screen.hidden{display:none}
+  .gift-card{position:relative;width:min(356px,100%);max-height:94%;
+    overflow-y:auto;background:linear-gradient(180deg,#fff8ea,#ffeec9);
+    border:3px solid #fff;border-radius:26px;
+    box-shadow:0 18px 44px rgba(74,44,18,.35);padding:20px 14px 14px;
+    text-align:center;color:#5c3a16}
+  .gift-card h2{margin:4px 40px 2px;font-size:25px;line-height:1.25}
+  .gift-hero{width:96px;height:96px;object-fit:contain;
+    filter:drop-shadow(0 6px 8px rgba(122,72,20,.25))}
+  .gift-sub{margin:2px 8px 10px;font-size:14px;font-weight:700;
+    color:#8a6435;line-height:1.55}
+  .gift-amount{display:inline-flex;align-items:center;gap:9px;
+    background:linear-gradient(180deg,#fff3bf,#ffe08a);
+    border:2px solid #eab543;border-radius:999px;padding:6px 20px 6px 14px;
+    font-size:21px;font-weight:900;color:#7a5200;margin-bottom:13px}
+  html[dir="rtl"] .gift-amount{padding:6px 14px 6px 20px}
+  .gift-amount img{width:38px;height:38px;object-fit:contain}
+  #gift-claim{width:100%;min-height:54px;border:0;border-radius:999px;
+    background:linear-gradient(180deg,#79d97f,#43b34d);color:#fff;
+    font-family:inherit;font-size:18px;font-weight:900;cursor:pointer;
+    box-shadow:0 6px 0 #2f7d38,0 12px 22px rgba(67,179,77,.35);
+    display:flex;align-items:center;justify-content:center;gap:8px}
+  #gift-claim img{width:30px;height:30px;object-fit:contain}
+  #gift-claim:disabled{background:linear-gradient(180deg,#cfc4ae,#b3a58c);
+    box-shadow:0 6px 0 #8d8069;cursor:default}
+  #gift-later{margin-top:8px;min-height:44px;border:0;background:transparent;
+    color:#8a6435;font-family:inherit;font-size:14px;font-weight:900;
+    cursor:pointer;padding:6px 18px}
+  #gift-entry-btn{position:absolute;bottom:12px;inset-inline-end:12px;z-index:7;
+    display:flex;align-items:center;gap:6px;border:2px solid #eab543;
+    background:linear-gradient(180deg,#fff8ea,#ffeec9);border-radius:999px;
+    min-height:48px;padding:4px 14px 4px 8px;font-family:inherit;
+    font-size:14px;font-weight:900;color:#7a4814;cursor:pointer;
+    box-shadow:0 5px 16px rgba(122,72,20,.30)}
+  html[dir="rtl"] #gift-entry-btn{padding:4px 8px 4px 14px}
+  #gift-entry-btn img{width:36px;height:36px;object-fit:contain}
+  #gift-entry-btn[hidden]{display:none}
+  .coupon-row{display:flex;gap:8px;margin-top:8px}
+  #coupon-input{flex:1;min-width:0;min-height:48px;border:2px solid #ecd3a0;
+    border-radius:14px;padding:8px 12px;font-family:inherit;font-size:15px;
+    font-weight:800;color:#5c3a16;background:#fffdf7;text-align:center;
+    text-transform:uppercase;letter-spacing:.5px}
+  #coupon-redeem{min-height:48px;border:0;border-radius:14px;padding:8px 18px;
+    background:linear-gradient(180deg,#79d97f,#43b34d);color:#fff;
+    font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;
+    box-shadow:0 4px 0 #2f7d38;white-space:nowrap}
+  #coupon-redeem:disabled{opacity:.55;cursor:default}
+  #coupon-status{min-height:20px;margin-top:6px;font-size:13px;font-weight:800;
+    color:#c2255c;line-height:1.45}
+  #coupon-status.good{color:#1e7a34}

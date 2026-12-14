@@ -1048,6 +1048,226 @@ function randomDropLevel() {
     }
     return out;
   }
+
+  // ---- v7.8 targeted gift + gift coupons (pure) ---------------------
+  // One signed-in player receives a one-time gift window (drawn gift
+  // icon, claim button) granting coins through the wallet earned
+  // ledger under a synthetic key. The same gift window serves coupon
+  // redemption from Settings. Each grant uses its own synthetic
+  // earned-ledger key set to exactly the amount (max, never +=), so
+  // claiming on two devices merges by max on that key and pays once;
+  // the claimed flag/id also lives in synced stats, so the popup
+  // never re-grants after a cloud merge. No Firestore rules change:
+  // both fields nest inside stats (map, <=64 keys).
+  var DODO_GIFT_UID = "OslKmoZCTBbYHiFuNCKVz4OXKk53";
+  var DODO_GIFT_COINS = 3000;
+  var DODO_GIFT_KEY = "grant-2026-12-14-dodo";
+  var COUPON_SALT = "hagora-coupon-v78-2026";
+  var COUPON_AMOUNTS = [1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000];
+  // Only salted SHA-256 hashes of the coupon codes live in the game
+  // (the repository is public); the codes themselves never do.
+  var COUPON_HASHES = {
+    "b98fc2e986c48b1b0f84d0c87c12c0cc92ffa2f7ad7897349ce94bb6cc17775f": { id: "coupon-1000", amount: 1000 },
+    "237aab90561da2e5943cfca69ca586c6dfa22122ab70df7e308249d895988352": { id: "coupon-2000", amount: 2000 },
+    "9ef69cfdc9efdd153211366f0257a535fe1cfccd55ffafc4458663fe062bc534": { id: "coupon-3000", amount: 3000 },
+    "06fc4ee60b8e47477f581f497744ae1d35d3fc5b6d68c4d46323b85b117f152e": { id: "coupon-4000", amount: 4000 },
+    "d7eef2e2c13575d269f2d37893392926ac803517f1140ea658afefa3e33bbcfd": { id: "coupon-5000", amount: 5000 },
+    "f10fe5e70b3729c75751f6fc96fc86ee0e17314756eee6ccc0a76073daf29280": { id: "coupon-6000", amount: 6000 },
+    "21765fcdeee5e80833800b3a6eb7d835992eb2d70992eb385b2d3a71abe26f6b": { id: "coupon-7000", amount: 7000 },
+    "a8cf8c6214e6134496f805f3325f18b251736d426a789204d0320ab53e3ecc91": { id: "coupon-8000", amount: 8000 }
+  };
+  // Synchronous SHA-256 (hex), so coupon checks work identically in
+  // the app WebView, web and PWA without crypto.subtle availability
+  // or secure-context differences. Verified against known vectors
+  // in tests-v78.js.
+  function hagoraSha256Hex(input) {
+    var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,
+      0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,
+      0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,
+      0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,
+      0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,
+      0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,
+      0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,
+      0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,
+      0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,
+      0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,
+      0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,
+      0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    var bytes = [];
+    var str = unescape(encodeURIComponent(String(input)));
+    for (var i = 0; i < str.length; i++) bytes.push(str.charCodeAt(i));
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    for (var j = 7; j >= 0; j--) {
+      bytes.push(Math.floor(bitLen / Math.pow(2, j * 8)) & 0xff);
+    }
+    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    var w = new Array(64);
+    for (var b = 0; b < bytes.length; b += 64) {
+      for (var t = 0; t < 16; t++) {
+        w[t] = (bytes[b + t * 4] << 24) | (bytes[b + t * 4 + 1] << 16) |
+          (bytes[b + t * 4 + 2] << 8) | bytes[b + t * 4 + 3];
+      }
+      for (t = 16; t < 64; t++) {
+        var s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+        var s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
+      }
+      var a = H[0], bb = H[1], c = H[2], d = H[3], e = H[4], f = H[5],
+        g = H[6], h = H[7];
+      for (t = 0; t < 64; t++) {
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + K[t] + w[t]) | 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var maj = (a & bb) ^ (a & c) ^ (bb & c);
+        var t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0;
+        d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+      }
+      H = [(H[0] + a) | 0, (H[1] + bb) | 0, (H[2] + c) | 0, (H[3] + d) | 0,
+        (H[4] + e) | 0, (H[5] + f) | 0, (H[6] + g) | 0, (H[7] + h) | 0];
+    }
+    return H.map(function (x) {
+      return ("00000000" + (x >>> 0).toString(16)).slice(-8);
+    }).join("");
+  }
+  function sanitizeDodoGift(v) {
+    v = isPlainObj(v) ? v : {};
+    return { claimed: v.claimed === true,
+      dev: String(v.dev || "").slice(0, 64),
+      at: clampInt(v.at, 0, 4102444800000, 0) };
+  }
+  function hagoraDodoGiftEligible(statsData, uid, trial) {
+    if (trial || !uid || uid !== DODO_GIFT_UID) return false;
+    return !sanitizeDodoGift(isPlainObj(statsData) &&
+      statsData.dodoGift).claimed;
+  }
+  function hagoraDodoGiftClaim(statsData, uid, deviceId, opts) {
+    var out = sanitizeStatsData(statsData);
+    if (opts && opts.trial) {
+      return { ok: false, reason: "trial", coins: 0, stats: out };
+    }
+    if (!uid || uid !== DODO_GIFT_UID) {
+      return { ok: false, reason: "not-target", coins: 0, stats: out };
+    }
+    if (out.dodoGift.claimed) {
+      return { ok: false, reason: "already", coins: 0, stats: out };
+    }
+    var dev = String(deviceId || "device").slice(0, 64) || "device";
+    out.wallet.earned[DODO_GIFT_KEY] = Math.max(
+      out.wallet.earned[DODO_GIFT_KEY] || 0, DODO_GIFT_COINS);
+    out.dodoGift = { claimed: true, dev: dev,
+      at: clampInt(opts && opts.now, 0, 4102444800000, 0) || Date.now() };
+    return { ok: true, reason: "claimed", coins: DODO_GIFT_COINS,
+      balance: walletBalance(out.wallet), stats: out };
+  }
+  function mergeDodoGift(a, b, wallet) {
+    a = sanitizeDodoGift(a); b = sanitizeDodoGift(b);
+    var out = a.claimed ? a : b;
+    if (a.claimed && b.claimed) {
+      // Claimed on two devices: keep the earlier claim record; the
+      // duplicate grant is compensated by construction because both
+      // devices wrote the same synthetic earned key, which the wallet
+      // merge takes by max, paying the gift exactly once.
+      out = (a.at && b.at) ? (a.at <= b.at ? a : b)
+        : (a.dev <= b.dev ? a : b);
+    }
+    if (out.claimed && wallet) {
+      wallet.earned[DODO_GIFT_KEY] = Math.max(
+        wallet.earned[DODO_GIFT_KEY] || 0, DODO_GIFT_COINS);
+    }
+    return out;
+  }
+  function couponIdForAmount(amount) { return "coupon-" + amount; }
+  function couponKeyForAmount(amount) {
+    return "coupon-2026-12-14-" + amount;
+  }
+  function sanitizeCoupons(v) {
+    var out = { claimed: {} };
+    var claimed = isPlainObj(v) && isPlainObj(v.claimed) ? v.claimed : {};
+    COUPON_AMOUNTS.forEach(function (amount) {
+      var id = couponIdForAmount(amount);
+      if (!isPlainObj(claimed[id])) return;
+      out.claimed[id] = {
+        dev: String(claimed[id].dev || "").slice(0, 64),
+        at: clampInt(claimed[id].at, 0, 4102444800000, 0) };
+    });
+    return out;
+  }
+  function hagoraCouponNormalize(code) {
+    var s = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (s.indexOf("HAGORA") !== 0 && s.length === 12) s = "HAGORA" + s;
+    return s;
+  }
+  function hagoraCouponLookup(code) {
+    var norm = hagoraCouponNormalize(code);
+    if (norm.length !== 18 || norm.indexOf("HAGORA") !== 0) return null;
+    var hit = COUPON_HASHES[hagoraSha256Hex(COUPON_SALT + ":" + norm)];
+    return hit ? { id: hit.id, amount: hit.amount } : null;
+  }
+  function hagoraCouponClaim(statsData, coupon, deviceId, opts) {
+    var out = sanitizeStatsData(statsData);
+    var amount = coupon && COUPON_AMOUNTS.indexOf(coupon.amount) >= 0 &&
+      coupon.id === couponIdForAmount(coupon.amount) ? coupon.amount : 0;
+    if (opts && opts.trial) {
+      return { ok: false, reason: "trial", coins: 0, stats: out };
+    }
+    if (!amount) {
+      return { ok: false, reason: "invalid", coins: 0, stats: out };
+    }
+    if (out.coupons.claimed[coupon.id]) {
+      return { ok: false, reason: "already", coins: 0, stats: out };
+    }
+    var dev = String(deviceId || "device").slice(0, 64) || "device";
+    var key = couponKeyForAmount(amount);
+    out.wallet.earned[key] = Math.max(out.wallet.earned[key] || 0, amount);
+    out.coupons.claimed[coupon.id] = { dev: dev,
+      at: clampInt(opts && opts.now, 0, 4102444800000, 0) || Date.now() };
+    return { ok: true, reason: "claimed", coins: amount,
+      balance: walletBalance(out.wallet), stats: out };
+  }
+  function mergeCoupons(a, b, wallet) {
+    a = sanitizeCoupons(a); b = sanitizeCoupons(b);
+    var out = { claimed: {} };
+    COUPON_AMOUNTS.forEach(function (amount) {
+      var id = couponIdForAmount(amount);
+      var ca = a.claimed[id], cb = b.claimed[id];
+      if (!ca && !cb) return;
+      // Same coupon claimed on two devices: union the claim and let
+      // the shared synthetic earned key merge by max, so the coupon
+      // pays exactly once (duplicate compensated by construction).
+      out.claimed[id] = (ca && cb)
+        ? ((ca.at && cb.at) ? (ca.at <= cb.at ? ca : cb)
+                             : (ca.dev <= cb.dev ? ca : cb))
+        : (ca || cb);
+      if (wallet) {
+        var key = couponKeyForAmount(amount);
+        wallet.earned[key] = Math.max(wallet.earned[key] || 0, amount);
+      }
+    });
+    return out;
+  }
+  // Gentle rate limit: 5 wrong tries lock redemption for a minute.
+  function hagoraCouponAttempt(state, now, ok) {
+    var s = isPlainObj(state) ? state : {};
+    var fails = clampInt(s.fails, 0, 100, 0);
+    var lockedUntil = clampInt(s.lockedUntil, 0, 4102444800000, 0);
+    now = clampInt(now, 0, 4102444800000, 0) || Date.now();
+    if (lockedUntil > now) {
+      return { locked: true, fails: fails, lockedUntil: lockedUntil,
+        retryAfterSec: Math.ceil((lockedUntil - now) / 1000) };
+    }
+    if (ok) return { locked: false, fails: 0, lockedUntil: 0,
+      retryAfterSec: 0 };
+    fails += 1;
+    if (fails >= 5) lockedUntil = now + 60000;
+    return { locked: lockedUntil > now, fails: fails,
+      lockedUntil: lockedUntil,
+      retryAfterSec: lockedUntil > now ? 60 : 0 };
+  }
   function sanitizeStatsData(v) {
     v = isPlainObj(v) ? v : {};
     var out = {
@@ -1068,8 +1288,24 @@ function randomDropLevel() {
       lbOptIn: v.lbOptIn === true ? true : (v.lbOptIn === false ? false : null),
       lbOptInAt: clampInt(v.lbOptInAt, 0, 4102444800000, 0),
       stageOrder: clampInt(v.stageOrder, 0, 2, 0),
-      loginRewards: sanitizeLoginRewards(v.loginRewards)
+      loginRewards: sanitizeLoginRewards(v.loginRewards),
+      dodoGift: sanitizeDodoGift(v.dodoGift),
+      coupons: sanitizeCoupons(v.coupons)
     };
+    // Re-assert claimed synthetic grants: if an older build or a
+    // trimmed ledger dropped the key, the claimed flag restores
+    // exactly the granted amount (never more).
+    if (out.dodoGift.claimed) {
+      out.wallet.earned[DODO_GIFT_KEY] = Math.max(
+        out.wallet.earned[DODO_GIFT_KEY] || 0, DODO_GIFT_COINS);
+    }
+    COUPON_AMOUNTS.forEach(function (amount) {
+      if (out.coupons.claimed[couponIdForAmount(amount)]) {
+        var key = couponKeyForAmount(amount);
+        out.wallet.earned[key] = Math.max(
+          out.wallet.earned[key] || 0, amount);
+      }
+    });
     if (isPlainObj(v.missionsClaimed)) {
       MISSION_IDS.forEach(function (id) { if (v.missionsClaimed[id]) out.missionsClaimed[id] = true; });
     }
@@ -1088,228 +1324,4 @@ function randomDropLevel() {
     var syncMeta = sanitizeSyncMeta(v._sync);
     if (syncMeta) out._sync = syncMeta;
     return migrateStageOrder(out);
-  }
-  function sanitizeHistoryData(v, nowMs) {
-    if (!Array.isArray(v)) return [];
-    return v.filter(isPlainObj).map(function (e) {
-      return {
-        score: clampInt(e.score, 0, 10000000, 0),
-        maxLevel: clampInt(e.maxLevel, 0, MAX_LEVEL, 0),
-        theme: sanitizeThemeId(e.theme),
-        date: typeof e.date === "string" ? e.date.slice(0, 32) : "",
-        ts: clampTs(e.ts, nowMs)
-      };
-    }).slice(0, 5);
-  }
-  function sanitizeDailyBestData(v) {
-    if (!isPlainObj(v) || typeof v.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return null;
-    return { date: v.date, score: clampInt(v.score, 0, 10000000, 0), won: !!v.won };
-  }
-  function sanitizeToolsData(v, cap) {
-    v = isPlainObj(v) ? v : {};
-    var out = {};
-    TOOL_NAMES.forEach(function (n) { out[n] = clampInt(v[n], 0, cap || TOOL_CAP, 0); });
-    return out;
-  }
-  // A saved run, or a deletion tombstone ({deleted:true}) so a run that
-  // was finished/deleted on one device cannot resurrect from another.
-  function sanitizeRunData(v, opts) {
-    if (!isPlainObj(v)) return null;
-    opts = opts || {};
-    var savedAt = clampTs(v.savedAt, opts.nowMs);
-    if (v.deleted) return { deleted: true, balls: [], savedAt: savedAt,
-      v: 2, deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : "" };
-    if (!Array.isArray(v.balls)) return null;
-    var balls = v.balls.filter(isPlainObj).slice(0, 160).map(function (sb) {
-      var level = clampInt(sb.level, 0, MAX_LEVEL, 0);
-      var r = clampNum(sb.r, 10, FRUITS[level].r, FRUITS[level].r);
-      return {
-        level: level,
-        x: clampNum(sb.x, r, W - r, W / 2),
-        y: clampNum(sb.y, 0, 1020, 58),
-        r: r,
-        vx: clampNum(sb.vx, -1100, 1100, 0),
-        vy: clampNum(sb.vy, -900, 1300, 0),
-        age: clampNum(sb.age, 0, 3600, 3)
-      };
-    });
-    var dailyModeRun = !!v.dailyMode;
-    return {
-      score: clampInt(v.score, 0, 10000000, 0),
-      current: clampInt(v.current, 0, 4, 0),
-      next: clampInt(v.next, 0, 4, 0),
-      maxLevel: clampInt(v.maxLevel, 0, MAX_LEVEL, 0),
-      tools: sanitizeToolsData(v.tools, opts.toolCap),
-      theme: sanitizeThemeId(v.theme),
-      bestAtRunStart: clampInt(v.bestAtRunStart, 0, 10000000, 0),
-      nextMilestone: clampInt(v.nextMilestone, 300, 10000000, 300),
-      dangerTimer: clampNum(v.dangerTimer, 0, 1.5, 0),
-      aimX: clampNum(v.aimX, 0, W, W / 2),
-      savedAt: savedAt,
-      v: 2,
-      deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : "",
-      dailyMode: dailyModeRun,
-      dailySeed: clampInt(v.dailySeed, 0, 4294967295, 0),
-      dailyIndex: clampInt(v.dailyIndex, 0, 10000, 0),
-      dailyGoalLevel: clampInt(v.dailyGoalLevel, 1, MAX_LEVEL, 8),
-      dailyDropsLeft: clampInt(v.dailyDropsLeft, 0, 1000, 0),
-      dailyStageId: sanitizeThemeId(v.dailyStageId),
-      dailyDate: dailyModeRun && typeof v.dailyDate === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test(v.dailyDate) ? v.dailyDate : "",
-      friendMode: !!v.friendMode,
-      friendSeed: clampInt(v.friendSeed, 0, 4294967295, 0),
-      friendIndex: clampInt(v.friendIndex, 0, 100000, 0),
-      friendTarget: clampInt(v.friendTarget, 0, FRIEND_TARGET_MAX, 0),
-      friendStageId: sanitizeThemeId(v.friendStageId),
-      friendName: hagoraFriendSanitizeName(v.friendName),
-      friendCreator: !!v.friendCreator,
-      runBestCombo: clampInt(v.runBestCombo, 0, 999, 0),
-      runCoins: clampInt(v.runCoins, 0, 100000, 0),
-      comboCoinMask: clampInt(v.comboCoinMask, 0, 7, 0),
-      earnedTools: sanitizeToolsData(v.earnedTools, 10),
-      balls: balls
-    };
-  }
-  function cloudClone(v) {
-    if (v === undefined || v === null) return null;
-    try { return JSON.parse(JSON.stringify(v)); } catch (e) { return null; }
-  }
-  function cloudNum(v) { return isFinite(v) && v > 0 ? +v : 0; }
-  function cloudWarn(where, err) {
-    try {
-      console.warn("[hagora cloud] " + where,
-        err && err.code ? err.code : "",
-        err && err.message ? err.message : String(err || ""));
-    } catch (e) {}
-  }
-  // Firestore rejects empty-string field names anywhere in a document.
-  // Locally the garden stage id is "" (stats.stageMax[""]); before a
-  // Firestore write it is encoded as "garden" and restored on read.
-  // Any other empty key anywhere is encoded generically and restored.
-  var CLOUD_EMPTY_KEY = "hagora-empty-key";
-  function cloudEncodeEmptyKeys(v) {
-    if (Array.isArray(v)) return v.map(cloudEncodeEmptyKeys);
-    if (!isPlainObj(v)) return v;
-    var out = {};
-    Object.keys(v).forEach(function (k) {
-      var key = k === "" ? CLOUD_EMPTY_KEY : k;
-      var val = cloudEncodeEmptyKeys(v[k]);
-      if (out[key] === undefined) out[key] = val;
-      else if (isFinite(out[key]) && isFinite(val)) out[key] = Math.max(out[key], val);
-    });
-    return out;
-  }
-  function cloudDecodeEmptyKeys(v) {
-    if (Array.isArray(v)) return v.map(cloudDecodeEmptyKeys);
-    if (!isPlainObj(v)) return v;
-    var out = {};
-    Object.keys(v).forEach(function (k) {
-      var key = k === CLOUD_EMPTY_KEY ? "" : k;
-      var val = cloudDecodeEmptyKeys(v[k]);
-      if (out[key] === undefined) out[key] = val;
-      else if (isFinite(out[key]) && isFinite(val)) out[key] = Math.max(out[key], val);
-    });
-    return out;
-  }
-  function cloudMaxArr(a, b) {
-    a = Array.isArray(a) ? a : []; b = Array.isArray(b) ? b : [];
-    var out = [], n = Math.max(a.length, b.length);
-    for (var i = 0; i < n; i++) out.push(Math.max(cloudNum(a[i]), cloudNum(b[i])));
-    return out;
-  }
-  // Canonicalize one album ("" -> "garden"); max, not sum: this is a
-  // single source being normalized, not two devices being merged.
-  function cloudMergeAlbum(a, b) {
-    var out = {};
-    [a, b].forEach(function (src) {
-      if (!isPlainObj(src)) return;
-      Object.keys(src).forEach(function (rawTheme) {
-        var theme = rawTheme === "" ? "garden" : rawTheme;
-        if (theme !== "garden" && STAGE_IDS.indexOf(theme) < 0) return;
-        var entry = src[rawTheme];
-        if (!out[theme]) out[theme] = { drop: [], made: [] };
-        if (isPlainObj(entry)) {
-          out[theme].drop = cloudMaxArr(out[theme].drop, entry.drop).slice(0, 11);
-          out[theme].made = cloudMaxArr(out[theme].made, entry.made).slice(0, 11);
-        }
-      });
-    });
-    return out;
-  }
-  // The published Firestore rules whitelist exactly these 11 top-level
-  // keys. Sync metadata (rev/settingsUpdatedAt/themeUpdatedAt/deviceId)
-  // therefore travels packed in stats._sync on the wire and is unpacked
-  // back to top level on read, so merge/hash/rev logic is unchanged.
-  var CLOUD_WIRE_KEYS = ["settings", "stats", "best", "dailyBest",
-    "history", "theme", "toolbank", "run", "schemaVersion",
-    "updatedAt", "lastDevice"];
-  function sanitizeSyncMeta(v) {
-    if (!isPlainObj(v)) return null;
-    var out = {
-      rev: clampInt(v.rev, 0, 1000000000, 0),
-      settingsUpdatedAt: clampInt(v.settingsUpdatedAt, 0, 4102444800000, 0),
-      themeUpdatedAt: clampInt(v.themeUpdatedAt, 0, 4102444800000, 0),
-      deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : ""
-    };
-    return out;
-  }
-  function cloudSanitize(data) {
-    var out = cloudClone(data) || {};
-    if (!isPlainObj(out.stats)) out.stats = {};
-    var st = out.stats;
-    // Pack sync metadata into stats._sync; an explicit top-level value
-    // (even 0/"") wins over any stale packed copy, then strip every
-    // non-whitelisted top-level key so the wire payload always fits
-    // the published rules.
-    var packed = isPlainObj(st._sync) ? st._sync : {};
-    st._sync = sanitizeSyncMeta({
-      rev: "rev" in out ? out.rev : packed.rev,
-      settingsUpdatedAt: "settingsUpdatedAt" in out
-        ? out.settingsUpdatedAt : packed.settingsUpdatedAt,
-      themeUpdatedAt: "themeUpdatedAt" in out
-        ? out.themeUpdatedAt : packed.themeUpdatedAt,
-      deviceId: "deviceId" in out ? out.deviceId : packed.deviceId
-    });
-    Object.keys(out).forEach(function (k) {
-      if (CLOUD_WIRE_KEYS.indexOf(k) < 0) delete out[k];
-    });
-    if (isPlainObj(st)) {
-      if (isPlainObj(st.stageMax) && Object.prototype.hasOwnProperty.call(st.stageMax, "")) {
-        st.stageMax.garden = Math.max(cloudNum(st.stageMax.garden), cloudNum(st.stageMax[""]));
-        delete st.stageMax[""];
-      }
-      if (isPlainObj(st.album)) st.album = cloudMergeAlbum(st.album, {});
-      if (isPlainObj(st._contrib)) {
-        Object.keys(st._contrib).forEach(function (dev) {
-          var bucket = st._contrib[dev];
-          if (isPlainObj(bucket) && isPlainObj(bucket.album)) bucket.album = cloudMergeAlbum(bucket.album, {});
-        });
-      }
-    }
-    return cloudEncodeEmptyKeys(out);
-  }
-  function cloudRestore(data) {
-    var out = cloudDecodeEmptyKeys(cloudClone(data) || {});
-    var st = out.stats;
-    // Unpack stats._sync to top level. A future top-level field (once
-    // the corrected rules allowing it are published) wins over the
-    // packed copy.
-    if (isPlainObj(st) && isPlainObj(st._sync)) {
-      var meta = sanitizeSyncMeta(st._sync);
-      if (!("rev" in out)) out.rev = meta.rev;
-      if (!("settingsUpdatedAt" in out)) {
-        out.settingsUpdatedAt = meta.settingsUpdatedAt;
-      }
-      if (!("themeUpdatedAt" in out)) out.themeUpdatedAt = meta.themeUpdatedAt;
-      if (!("deviceId" in out)) out.deviceId = meta.deviceId;
-      delete st._sync;
-    }
-    if (isPlainObj(st)) {
-      if (isPlainObj(st.stageMax) && Object.prototype.hasOwnProperty.call(st.stageMax, "garden")) {
-        st.stageMax[""] = Math.max(cloudNum(st.stageMax[""]), cloudNum(st.stageMax.garden));
-        delete st.stageMax.garden;
-      }
-      if (isPlainObj(st.album)) st.album = cloudMergeAlbum(st.album, {});
-    }
-    return out;
   }
