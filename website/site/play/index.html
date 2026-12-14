@@ -37,7 +37,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=97eae96c">
+<link rel="stylesheet" href="assets/game.css?v=83503930">
 </head>
 <body>
   <div class="bar hidden" id="hud">
@@ -88,6 +88,8 @@
         <button id="daily-btn" class="ghost-btn" type="button">📅 تحدي اليوم</button>
         <button id="missions-btn" class="ghost-btn" type="button">🎯 المهام</button>
         <button id="album-btn" class="ghost-btn" type="button">📖 الألبوم</button>
+        <button id="shop-btn" class="ghost-btn" type="button">🛒 المتجر</button>
+        <button id="stats-btn" class="ghost-btn" type="button">📊 إحصائياتي</button>
         <button id="start-settings" class="ghost-btn" type="button">⚙️ الإعدادات</button>
       </div>
       <button id="feedback-open" type="button">💬 ملاحظاتك — شاركنا رأيك في اللعبة</button>
@@ -143,6 +145,30 @@
       <div class="screen-title small" id="missions-title">🎯 المهام والإنجازات</div>
       <div id="missions-list"></div>
       <button id="close-missions" class="big-btn" type="button">حسنًا ✓</button>
+    </div>
+
+    <div id="shop-screen" class="screen hidden">
+      <div class="screen-title small" id="shop-title">🛒 متجر المساعدات</div>
+      <div class="shop-balance" id="shop-balance"></div>
+      <p class="shop-sub" id="shop-sub"></p>
+      <div class="shop-message" id="shop-message" role="status"></div>
+      <div class="shop-confirm" id="shop-confirm" hidden>
+        <div id="shop-confirm-text"></div>
+        <div class="shop-confirm-actions">
+          <button id="shop-confirm-yes" type="button"></button>
+          <button id="shop-confirm-no" type="button"></button>
+        </div>
+      </div>
+      <div class="shop-list" id="shop-list"></div>
+      <div class="earn-card" id="shop-earn"></div>
+      <button id="close-shop" class="big-btn" type="button">حسنًا ✓</button>
+    </div>
+    <div id="stats-screen" class="screen hidden">
+      <div class="screen-title small" id="stats-title">📊 إحصائياتي</div>
+      <div class="stats-summary" id="stats-summary"></div>
+      <div class="stats-list" id="stats-list"></div>
+      <p class="stats-note" id="stats-note"></p>
+      <button id="close-stats" class="big-btn" type="button">حسنًا ✓</button>
     </div>
     <div id="confirm-screen" class="screen hidden">
       <div class="screen-title small" id="confirm-title">🏠 هل تخرج من الجولة؟</div>
@@ -597,12 +623,12 @@
 })();
 </script>
 <!-- UPDATE-UI-END -->
-<script src="assets/game-0.js?v=3b036b44"></script>
-<script src="assets/game-1.js?v=f7b08fec"></script>
-<script src="assets/game-2.js?v=9cc8cf58"></script>
-<script src="assets/game-3.js?v=b01622d6"></script>
-<script src="assets/game-4.js?v=bef22d77"></script>
-<script src="assets/game-5.js?v=e3e07944"></script>
+<script src="assets/game-0.js?v=2fbe4777"></script>
+<script src="assets/game-1.js?v=f68aa021"></script>
+<script src="assets/game-2.js?v=2768413c"></script>
+<script src="assets/game-3.js?v=16bab3ad"></script>
+<script src="assets/game-4.js?v=396d9000"></script>
+<script src="assets/game-5.js?v=2d105f19"></script>
 <script src="../pwa.js" defer></script>
 
 </body>

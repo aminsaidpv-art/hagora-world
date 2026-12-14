@@ -1,3 +1,42 @@
+  var spriteImgs = {};
+  function spriteImg(name, v) {
+    if (!spriteImgs[name]) spriteImgs[name] = {};
+    if (!spriteImgs[name][v]) {
+      var img = new Image();
+      img.src = ANIMAL_SPRITES[name][v];
+      spriteImgs[name][v] = img;
+      // preload other expressions only once a non-base variant is used
+      // (gameplay), not for the base-art preload of all 88 shapes
+      if (v !== "base") Object.keys(ANIMAL_SPRITES[name]).forEach(function (ov) {
+        if (!spriteImgs[name][ov]) {
+          var o = new Image(); o.src = ANIMAL_SPRITES[name][ov];
+          spriteImgs[name][ov] = o;
+        }
+      });
+    }
+    return spriteImgs[name][v];
+  }
+  // preload base art for every shape (album/evolution/start screens)
+  Object.keys(ANIMAL_SPRITES).forEach(function (name) { spriteImg(name, "base"); });
+  function animalSprite(f, b, seed, expr) {
+    var set = ANIMAL_SPRITES[f.name];
+    if (!set) return null;
+    var v = "base";
+    var blinkCycle = (nowSec + seed * 2.7) % 5.1;
+    if (expr === "dead") v = set["dead"] ? "dead" : "fear";
+    else if (expr === "happy" || expr === "hearts") v = "happy";
+    else if (expr === "bored") v = set["bored"] ? "bored" : "blink";
+    else if (blinkCycle < 0.13) v = "blink";
+    else if (expr === "fear") v = set["fear"] ? "fear" : "up";
+    else {
+      var look = Math.floor((nowSec + seed * 2.3) / 2.6) % 4;
+      v = ["base", "left", "base", "right"][look];
+      if (b.vy > 220) v = "up";
+    }
+    var img = spriteImg(f.name, v);
+    if (img && img.complete && img.naturalWidth) { b._sprVariant = v; return img; }
+    return null;
+  }
   function drawFruit(b) {
     var set = currentSet();
     var f = set ? set[b.level] : FRUITS[b.level];
@@ -241,6 +280,12 @@
           combo = (nowSec - lastMergeAt < 1.4) ? combo + 1 : 1;
           lastMergeAt = nowSec;
           if (combo > stats.bestCombo) { stats.bestCombo = combo; saveStats(); }
+          if (combo > runBestCombo) runBestCombo = combo;
+          var comboCoinAt = [3, 5, 8].indexOf(combo);
+          if (comboCoinAt >= 0 && !(comboCoinMask & (1 << comboCoinAt))) {
+            comboCoinMask |= (1 << comboCoinAt);
+            awardCoins(COIN_RATES.combo[combo], m.x, m.y - 34);
+          }
           if (combo === 6 || m.level === 9) earnTool();
           if (m.level === MAX_LEVEL && !m.popped) { stats.watermelons++; saveStats(); }
           if (dailyMode && !over && m.level >= dailyGoalLevel) scheduleDailyEnd(true, 350);
@@ -250,7 +295,14 @@
             var am = albumFor(currentTheme).made;
             am[m.level] = Math.min(1000000, (am[m.level] || 0) + 1);
           }
-          if (m.level > (stats.stageMax[currentTheme] || 0)) stats.stageMax[currentTheme] = m.level;
+          var prevStageMax = stats.stageMax[currentTheme] || 0;
+          if (m.level > prevStageMax) {
+            stats.stageMax[currentTheme] = m.level;
+            if (m.level >= 5) awardCoins(m.level * 2, m.x, m.y - 34);
+          }
+          if (m.level === MAX_LEVEL && !m.popped) {
+            awardCoins(COIN_RATES.biggestShape, m.x, m.y - 52);
+          }
           var bonus = combo > 1 ? (combo - 1) * 5 : 0;
           score += m.points + bonus;
           if (score > stats.bestScoreRun) stats.bestScoreRun = score;
@@ -327,6 +379,7 @@
         over = true;
         stats.games++;
         if (score > stats.bestScoreRun) stats.bestScoreRun = score;
+        recordStageRun(); awardRunEndCoins();
         saveStats();
         checkMissions();
         recordHistory();
@@ -341,9 +394,11 @@
         document.getElementById("again").textContent = t("playAgain");
         document.getElementById("new-record").classList.toggle(
           "hidden", !(score > bestAtRunStart && score > 0));
-        lastEndState = { type: "gameover", score: score, best: best, maxLevel: maxLevelReached };
+        lastEndState = { type: "gameover", score: score, best: best, maxLevel: maxLevelReached,
+          combo: runBestCombo, coins: runCoins, stage: currentTheme };
         document.getElementById("overlay-text").textContent =
-          t("overText")(score, best, setItem(maxLevelReached).emoji, shapeName(setItem(maxLevelReached).name));
+          t("overText")(score, best, setItem(maxLevelReached).emoji, shapeName(setItem(maxLevelReached).name)) +
+          (runCoins > 0 ? "\n" + t("coinsEarned")(runCoins) : "");
         overlay.classList.add("show");
         applyMusic();
       }
@@ -627,7 +682,8 @@
     document.getElementById("start-chain").innerHTML = chainSprites(FRUITS.map(function (f, i) { return setItem(i).name; }));
     document.getElementById("start-sub").textContent =
       t("startSub")(shapeName(setItem(10).name), icons[10]);
-    document.getElementById("album-btn").textContent = t("albumTitle");
+    document.getElementById("album-btn").textContent = t("album");
+    refreshShopTile();
     document.getElementById("feedback-open").textContent = t("feedbackTile");
     document.getElementById("start-best").textContent =
       best > 0 ? t("bestScore")(best) : "";
@@ -662,16 +718,20 @@
   }
   ["hammer", "bomb"].forEach(function (name) {
     document.getElementById("tool-" + name).addEventListener("click", function () {
-      if (!playing || paused || over || tools[name] <= 0 || !balls.length) return;
+      if (!playing || paused || over) return;
+      if (tools[name] <= 0) { openShop(name, true); return; }
+      if (!balls.length) return;
       ensureAudio();
       toolMode = toolMode === name ? null : name;
       refreshTools();
     });
   });
   document.getElementById("tool-shake").addEventListener("click", function () {
-    if (!playing || paused || over || tools.shake <= 0 || !balls.length) return;
+    if (!playing || paused || over) return;
+    if (tools.shake <= 0) { openShop("shake", true); return; }
+    if (!balls.length) return;
     ensureAudio();
-    tools.shake--;
+    consumeTool("shake");
     balls.forEach(function (b) {
       b.vx += (Math.random() - 0.5) * 520;
       b.vy -= 140 + Math.random() * 220;
@@ -682,10 +742,12 @@
     saveRun();
   });
   document.getElementById("tool-shrink").addEventListener("click", function () {
-    if (!playing || paused || over || tools.shrink <= 0 || !balls.length) return;
+    if (!playing || paused || over) return;
+    if (tools.shrink <= 0) { openShop("shrink", true); return; }
+    if (!balls.length) return;
     if (!balls.some(function (b) { return b.r > 10.01; })) return;
     ensureAudio();
-    tools.shrink--;
+    consumeTool("shrink");
     balls.forEach(function (b) { b.r = Math.max(10, b.r * 0.84); });
     tone(1200, 0.35, "sine", 0.16, 500);
     vibrate(45);
@@ -693,10 +755,12 @@
     saveRun();
   });
   document.getElementById("tool-swap").addEventListener("click", function () {
-    if (!playing || paused || over || tools.swap <= 0 || current === next) return;
+    if (!playing || paused || over) return;
+    if (tools.swap <= 0) { openShop("swap", true); return; }
+    if (current === next) return;
     ensureAudio();
     var tmp = current; current = next; next = tmp;
-    tools.swap--;
+    consumeTool("swap");
     toolMode = null;
     refreshTools();
     updateBar();
@@ -713,6 +777,8 @@
     pauseScreen.classList.add("hidden");
     settingsScreen.classList.add("hidden");
     confirmScreen.classList.add("hidden");
+    document.getElementById("shop-screen").classList.add("hidden");
+    document.getElementById("stats-screen").classList.add("hidden");
     showGameUI(false);
     refreshStartScreen();
     startScreen.classList.remove("hidden");
@@ -771,6 +837,10 @@
       closeSettings();
     } else if (!document.getElementById("feedback-screen").classList.contains("hidden")) {
       document.getElementById("feedback-screen").classList.add("hidden");
+    } else if (!document.getElementById("shop-screen").classList.contains("hidden")) {
+      closeShop();
+    } else if (!document.getElementById("stats-screen").classList.contains("hidden")) {
+      document.getElementById("stats-screen").classList.add("hidden");
     } else if (!document.getElementById("missions-screen").classList.contains("hidden")) {
       document.getElementById("missions-screen").classList.add("hidden");
     } else if (!document.getElementById("daily-screen").classList.contains("hidden")) {
@@ -826,6 +896,21 @@
   });
   document.getElementById("close-missions").addEventListener("click", function () {
     document.getElementById("missions-screen").classList.add("hidden");
+  });
+  document.getElementById("shop-btn").addEventListener("click", function () {
+    openShop(null, false);
+  });
+  document.getElementById("close-shop").addEventListener("click", closeShop);
+  document.getElementById("shop-confirm-yes").addEventListener("click", confirmPurchase);
+  document.getElementById("shop-confirm-no").addEventListener("click", function () {
+    pendingPurchase = null; renderShop();
+  });
+  document.getElementById("stats-btn").addEventListener("click", function () {
+    renderStatsPage();
+    document.getElementById("stats-screen").classList.remove("hidden");
+  });
+  document.getElementById("close-stats").addEventListener("click", function () {
+    document.getElementById("stats-screen").classList.add("hidden");
   });
   var FRUIT_EMOJI = ["🍒","🍓","🍇","🍊","🟠","🍎","🍐","🍑","🍍","🍈","🍉"];
   var albumTheme = null;
@@ -960,31 +1045,179 @@
   document.getElementById("close-themes").addEventListener("click", function () {
     document.getElementById("themes-screen").classList.add("hidden");
   });
+  // ---- v6.9 share-result image (1080x1350 portrait PNG) ---------------
+  function shareRoundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+  function loadShareImage(src) {
+    return new Promise(function (resolve) {
+      if (!src) { resolve(null); return; }
+      var img = new Image();
+      var done = false;
+      var finish = function (v) { if (!done) { done = true; resolve(v); } };
+      img.onload = function () { finish(img); };
+      img.onerror = function () { finish(null); };
+      setTimeout(function () { finish(null); }, 2500);
+      img.src = src;
+    });
+  }
+  function makeShareImage() {
+    var item = setItem(maxLevelReached);
+    var planetEl = document.getElementById("start-planet");
+    var spriteSrc = (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[item.name])
+      ? ANIMAL_SPRITES[item.name].base : null;
+    return Promise.all([
+      loadShareImage(planetEl ? planetEl.src : null),
+      loadShareImage(spriteSrc)
+    ]).then(function (imgs) {
+      var c = document.createElement("canvas");
+      c.width = 1080; c.height = 1350;
+      var g = c.getContext("2d");
+      var grad = g.createLinearGradient(0, 0, 0, 1350);
+      grad.addColorStop(0, "#fff6de"); grad.addColorStop(1, "#ffe3b3");
+      g.fillStyle = grad; g.fillRect(0, 0, 1080, 1350);
+      // soft decorative circles
+      [["#ffd8a8", 90, 120, 130], ["#b2f2bb", 990, 210, 150],
+       ["#a5d8ff", 60, 1180, 140], ["#ffd6e7", 1010, 1120, 120]].forEach(function (d) {
+        g.globalAlpha = 0.45; g.fillStyle = d[0];
+        g.beginPath(); g.arc(d[1], d[2], d[3], 0, Math.PI * 2); g.fill();
+      });
+      g.globalAlpha = 1;
+      g.direction = LANG === "en" ? "ltr" : "rtl";
+      g.textAlign = "center"; g.textBaseline = "middle";
+      var titleX = LANG === "en" ? 590 : 490;
+      if (imgs[0]) g.drawImage(imgs[0], LANG === "en" ? 70 : 820, 56, 190, 190);
+      g.fillStyle = "#4e3013";
+      g.font = "900 92px Tahoma, Arial, sans-serif";
+      g.fillText(t("title"), titleX, 132);
+      g.font = "800 40px Tahoma, Arial, sans-serif";
+      g.fillStyle = "#6e4e28";
+      g.fillText((dailyMode ? t("shareDaily") : t("shareNormal")) + " · " +
+        t("shareStageLabel") + ": " + stageName(currentTheme) + " " +
+        STAGE_ICONS[currentTheme], titleX, 208);
+      // biggest shape artwork on a soft disc
+      g.fillStyle = "rgba(255,253,247,.92)";
+      g.beginPath(); g.arc(540, 520, 238, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "rgba(122,74,0,.16)"; g.lineWidth = 4; g.stroke();
+      if (imgs[1]) {
+        g.drawImage(imgs[1], 540 - 205, 520 - 205, 410, 410);
+      } else {
+        g.font = "300px Tahoma, Arial, sans-serif";
+        g.fillText(item.emoji, 540, 528);
+      }
+      g.fillStyle = "#4e3013";
+      g.font = "900 52px Tahoma, Arial, sans-serif";
+      g.fillText(t("shareBiggestLabel") + ": " + shapeName(item.name), 540, 812);
+      // score
+      g.font = "800 40px Tahoma, Arial, sans-serif"; g.fillStyle = "#6e4e28";
+      g.fillText(t("shareScoreLabel"), 540, 884);
+      g.font = "900 118px Tahoma, Arial, sans-serif"; g.fillStyle = "#1e7a34";
+      g.fillText(fmtNum(score), 540, 972);
+      // best + combo boxes
+      [[90, t("shareBestLabel"), "🏆 " + fmtNum(Math.max(best, score))],
+       [560, t("shareComboLabel"), "🔥 ×" + fmtNum(Math.max(runBestCombo, 1))]].forEach(function (b) {
+        g.fillStyle = "rgba(255,253,247,.94)";
+        shareRoundRect(g, b[0], 1052, 430, 132, 34); g.fill();
+        g.strokeStyle = "rgba(122,74,0,.14)"; g.lineWidth = 3; g.stroke();
+        g.fillStyle = "#6e4e28"; g.font = "800 34px Tahoma, Arial, sans-serif";
+        g.fillText(b[1], b[0] + 215, 1092);
+        g.fillStyle = "#4e3013"; g.font = "900 52px Tahoma, Arial, sans-serif";
+        g.fillText(b[2], b[0] + 215, 1148);
+      });
+      g.fillStyle = "#6e4e28"; g.font = "800 36px Tahoma, Arial, sans-serif";
+      g.fillText(t("shareChallenge"), 540, 1232);
+      g.direction = "ltr";
+      g.fillStyle = "#145a8a"; g.font = "900 40px Tahoma, Arial, sans-serif";
+      g.fillText("https://hagora-world.pages.dev/", 540, 1292);
+      return c;
+    });
+  }
+  window.__hagoraMakeShareImage = function () {
+    return makeShareImage().then(function (c) { return c.toDataURL("image/png"); });
+  };
+  function shareTextOnly(text, btn) {
+    if (window.Android && Android.shareText) {
+      Android.shareText(text);
+    } else if (navigator.share) {
+      navigator.share({ text: text }).catch(function () { copyShareText(text, btn); });
+    } else {
+      copyShareText(text, btn);
+    }
+  }
+  function copyShareText(text, btn) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        flashShareBtn(btn, t("copied"));
+      }).catch(function () {});
+    }
+  }
+  function flashShareBtn(btn, label) {
+    var old = btn.textContent;
+    btn.textContent = label;
+    setTimeout(function () { btn.textContent = old; }, 1800);
+  }
   document.getElementById("share-btn").addEventListener("click", function () {
+    var btn = document.getElementById("share-btn");
     var text = "🍉 " + t("title") + "\n" +
       (dailyMode ? t("shareDaily") : t("shareNormal")) +
       "\n" + t("shareScore")(score) +
       "\n" + t("shareBiggest")(setItem(maxLevelReached).emoji, shapeName(setItem(maxLevelReached).name)) +
-      "\n" + t("shareChallenge");
-    if (window.Android && Android.shareText) {
-      Android.shareText(text);
-    } else if (navigator.share) {
-      navigator.share({ text: text }).catch(function () {
-        if (navigator.clipboard && navigator.clipboard.writeText)
-          navigator.clipboard.writeText(text).then(function () {
-            var btn = document.getElementById("share-btn");
-            var old = btn.textContent; btn.textContent = t("copied");
-            setTimeout(function () { btn.textContent = old; }, 1600);
-          }).catch(function () {});
-      });
-    } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () {
-        var btn2 = document.getElementById("share-btn");
-        var old2 = btn2.textContent; btn2.textContent = t("copied");
-        setTimeout(function () { btn2.textContent = old2; }, 1600);
-      }).catch(function () {});
-    }
+      "\n" + t("shareChallenge") +
+      "\nhttps://hagora-world.pages.dev/";
+    if (btn.disabled) return;
+    btn.disabled = true;
+    makeShareImage().then(function (canvas) {
+      btn.disabled = false;
+      var dataUrl = canvas.toDataURL("image/png");
+      // APK: native share sheet with the PNG file via FileProvider.
+      if (window.Android && Android.shareImage) {
+        try {
+          Android.shareImage(dataUrl.split(",")[1], text);
+          return;
+        } catch (e) { /* fall through to text share */ }
+      }
+      if (window.Android && Android.shareText) { shareTextOnly(text, btn); return; }
+      // Web/PWA: share the image file where supported.
+      if (navigator.share && canvas.toBlob) {
+        canvas.toBlob(function (blob) {
+          var file = null;
+          try { file = new File([blob], "hagora-result.png", { type: "image/png" }); } catch (e) {}
+          if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], text: text }).catch(function (err) {
+              if (err && err.name === "AbortError") return; // user cancelled
+              downloadShareImage(dataUrl, btn);
+            });
+          } else {
+            downloadShareImage(dataUrl, btn);
+          }
+        }, "image/png");
+        return;
+      }
+      downloadShareImage(dataUrl, btn);
+    }).catch(function () {
+      btn.disabled = false;
+      shareTextOnly(text, btn); // never break the existing share button
+    });
   });
+  function downloadShareImage(dataUrl, btn) {
+    try {
+      var a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = "hagora-result.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      flashShareBtn(btn, t("shareSaved"));
+    } catch (e) {
+      shareTextOnly("🍉 " + t("title") + "\nhttps://hagora-world.pages.dev/", btn);
+    }
+  }
   document.getElementById("continue-btn").addEventListener("click", function () {
     var run = loadRun();
     if (!run) return;
@@ -1002,7 +1235,11 @@
     dangerTimer = run.dangerTimer;
     aimX = run.aimX;
     maxLevelReached = run.maxLevel;
-    tools = sanitizeToolsData(run.tools, toolCap());
+    runBestCombo = run.runBestCombo || 0;
+    runCoins = run.runCoins || 0;
+    comboCoinMask = run.comboCoinMask || 0;
+    runEarnedTools = sanitizeToolsData(run.earnedTools, 10);
+    tools = sanitizeToolsData(run.tools, toolRunCap());
     balls = run.balls.map(function (sb) {
       var b = makeBall(sb.level, sb.x, Math.min(sb.y, H - sb.r));
       b.r = sb.r;
@@ -1110,191 +1347,3 @@
       setTimeout(function () { section.classList.remove("account-highlight"); }, 2600);
     });
   });
-  document.getElementById("close-settings").addEventListener("click", closeSettings);
-
-  var setSfx = document.getElementById("set-sfx");
-  var setSfxVol = document.getElementById("set-sfx-vol");
-  var setMusic = document.getElementById("set-music");
-  var setMusicVol = document.getElementById("set-music-vol");
-  var setTilt = document.getElementById("set-tilt");
-  var setTiltSens = document.getElementById("set-tilt-sens");
-  var setVibrate = document.getElementById("set-vibrate");
-  function refreshSettingsUI() {
-    setSfx.checked = settings.sfx;
-    setSfxVol.value = Math.round(settings.sfxVol * 100);
-    setMusic.checked = settings.music;
-    setMusicVol.value = Math.round(settings.musicVol * 100);
-    setTilt.checked = settings.tilt;
-    setTiltSens.value = Math.round(settings.tiltSens * 100);
-    setVibrate.checked = settings.vibrate;
-  }
-  function onSettingsChange() {
-    settings.sfx = setSfx.checked;
-    settings.sfxVol = setSfxVol.value / 100;
-    settings.music = setMusic.checked;
-    settings.musicVol = setMusicVol.value / 100;
-    settings.tilt = setTilt.checked;
-    settings.tiltSens = setTiltSens.value / 100;
-    settings.vibrate = setVibrate.checked;
-    soundOn = settings.sfx;
-    saveSettings();
-    if (settings.tilt && !tiltOn) enableTilt();
-    if (!settings.tilt) tiltTarget = 0;
-    ensureAudio();
-    applyMusic();
-  }
-  [setSfx, setSfxVol, setMusic, setMusicVol, setTilt, setTiltSens, setVibrate].forEach(function (el) {
-    el.addEventListener("input", onSettingsChange);
-    el.addEventListener("change", onSettingsChange);
-  });
-  refreshSettingsUI();
-
-  // ---- apply language to every static + dynamic string -----------------
-  var tiltStatusKey = null;
-  function setText(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
-  function updateScoreLabel() {
-    document.querySelector("#score-box .label").textContent =
-      dailyMode ? t("dropsLeft")(Math.max(dailyDropsLeft, 0)) : t("score");
-  }
-  function refreshDailyScreen() {
-    var todayStr = localDateStr();
-    var dailyBest = sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null));
-    document.getElementById("daily-goal-text").textContent =
-      t("dailyGoalToday")(challengeGoalText(todaysChallenge()));
-    document.getElementById("daily-best-line").textContent =
-      dailyBest && dailyBest.date === todayStr
-        ? t("dailyBestToday")(dailyBest.score) : t("dailyNotPlayed");
-  }
-
-  /* Feedback: set Amin's Web3Forms access key here when provided.
-     Empty = form is ready but sending is unavailable; text is preserved. */
-  var WEB3FORMS_ACCESS_KEY = "98a4140c-0643-43f5-a0f2-18c75d2639f5";
-  var feedbackType = "idea";
-  var feedbackSending = false;
-  function refreshFeedbackText() {
-    setText("feedback-title", t("feedbackTitle"));
-    setText("feedback-intro", t("feedbackIntro"));
-    setText("feedback-type-idea", t("feedbackIdea"));
-    setText("feedback-type-bug", t("feedbackBug"));
-    setText("feedback-type-other", t("feedbackOther"));
-    document.getElementById("feedback-message").placeholder = t("feedbackPlaceholder");
-    document.getElementById("feedback-email").placeholder = t("feedbackEmailPlaceholder");
-    setText("feedback-privacy", t("feedbackPrivacy"));
-    setText("feedback-send", t("feedbackSend"));
-    setText("close-feedback", t("back"));
-  }
-  function saveFeedbackDraft() {
-    storeSet("hagora-feedback-draft", JSON.stringify({
-      type: feedbackType,
-      message: document.getElementById("feedback-message").value.slice(0, 2000),
-      email: document.getElementById("feedback-email").value.slice(0, 160)
-    }));
-  }
-  function setFeedbackType(type) {
-    feedbackType = ["idea", "bug", "other"].indexOf(type) >= 0 ? type : "idea";
-    document.querySelectorAll(".feedback-type").forEach(function (b) {
-      b.classList.toggle("active", b.dataset.feedbackType === feedbackType);
-    });
-  }
-  // Honeypot: a field humans never see or fill; bots that fill it are
-  // silently dropped. Created in JS so no layout changes are needed.
-  var feedbackHoneypot = document.createElement("input");
-  feedbackHoneypot.type = "text";
-  feedbackHoneypot.name = "website";
-  feedbackHoneypot.tabIndex = -1;
-  feedbackHoneypot.autocomplete = "off";
-  feedbackHoneypot.setAttribute("aria-hidden", "true");
-  feedbackHoneypot.style.display = "none";
-  document.getElementById("feedback-screen").appendChild(feedbackHoneypot);
-  document.getElementById("feedback-open").addEventListener("click", function () {
-    refreshFeedbackText();
-    document.getElementById("feedback-screen").classList.remove("hidden");
-  });
-  document.getElementById("close-feedback").addEventListener("click", function () {
-    saveFeedbackDraft();
-    document.getElementById("feedback-screen").classList.add("hidden");
-  });
-  document.querySelectorAll(".feedback-type").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      setFeedbackType(btn.dataset.feedbackType);
-      saveFeedbackDraft();
-    });
-  });
-  ["feedback-message", "feedback-email"].forEach(function (id) {
-    document.getElementById(id).addEventListener("input", saveFeedbackDraft);
-  });
-  document.getElementById("feedback-send").addEventListener("click", function () {
-    if (feedbackSending) return;
-    var msgEl = document.getElementById("feedback-message");
-    var emailEl = document.getElementById("feedback-email");
-    var statusEl = document.getElementById("feedback-status");
-    var sendBtn = document.getElementById("feedback-send");
-    var message = msgEl.value.trim().slice(0, 2000);
-    var email = emailEl.value.trim().slice(0, 160);
-    if (!message) { statusEl.textContent = t("feedbackEmpty"); return; }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      statusEl.textContent = t("feedbackEmailInvalid");
-      return;
-    }
-    saveFeedbackDraft();
-    if (feedbackHoneypot.value) { statusEl.textContent = t("feedbackSent"); return; }
-    if (!WEB3FORMS_ACCESS_KEY) { statusEl.textContent = t("feedbackUnavailable"); return; }
-    feedbackSending = true;
-    sendBtn.disabled = true;
-    statusEl.textContent = t("feedbackSending");
-    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    var timeout = setTimeout(function () { if (controller) controller.abort(); }, 15000);
-    fetch("https://api.web3forms.com/submit", {
-      method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      signal: controller ? controller.signal : undefined,
-      body: JSON.stringify({ access_key: WEB3FORMS_ACCESS_KEY, subject: "Hagora World feedback (" + feedbackType + ")",
-        message: message, email: email || undefined, feedback_type: feedbackType,
-        botcheck: false, website: feedbackHoneypot.value,
-        language: LANG, stage: currentTheme, version: "6.6", platform: navigator.userAgent })
-    }).then(function (r) { return r.json(); }).then(function (data) {
-      if (data && data.success) {
-        statusEl.textContent = t("feedbackSent"); msgEl.value = ""; emailEl.value = "";
-        storeRemove("hagora-feedback-draft");
-      } else statusEl.textContent = t("feedbackError");
-    }).catch(function () { statusEl.textContent = t("feedbackError"); })
-    .then(function () {
-      clearTimeout(timeout);
-      feedbackSending = false;
-      sendBtn.disabled = false;
-    });
-  });
-  (function restoreFeedbackDraft() {
-    var draft = safeStoredJSON("hagora-feedback-draft", null);
-    if (!isPlainObj(draft)) return;
-    document.getElementById("feedback-message").value =
-      typeof draft.message === "string" ? draft.message.slice(0, 2000) : "";
-    document.getElementById("feedback-email").value =
-      typeof draft.email === "string" ? draft.email.slice(0, 160) : "";
-    setFeedbackType(draft.type);
-  })();
-  // ---- cloud save (Firebase Auth + Firestore) --------------------------
-  // REPLACE null below with the Firebase web config object from the
-  // Firebase console (Project settings > Your apps > Web app), e.g.
-  // { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." }.
-  // While it is null the game is guest-only: no SDK is loaded, no network
-  // calls are made, and the sign-in button shows a friendly message.
-  window.HAGORA_FIREBASE_CONFIG = { apiKey: "AIzaSyDLgzusX399qszaylSq15-zoTI6yruoy-0", authDomain: "hagora-world.firebaseapp.com", projectId: "hagora-world", storageBucket: "hagora-world.firebasestorage.app", messagingSenderId: "945204905543", appId: "1:945204905543:web:8b708de0953987e6c51362" };
-  // REPLACE with the OAuth 2.0 Web client ID if the native Android bridge
-  // needs it to request a Google ID token (see Android.googleSignIn()).
-  window.HAGORA_FIREBASE_WEB_CLIENT_ID = "945204905543-sfatvpcjts7spf4l114p4sdm5tiu5f2e.apps.googleusercontent.com";
-  var cloudUser = null, cloudAuth = null, cloudDb = null;
-  var cloudStatusKey = null, cloudStatusArg = null;
-  var cloudLastHash = "", cloudSyncTimer = null;
-  var cloudLastSyncAt = clampTs(+(storeGet("hagora-cloud-last-sync") || 0));
-  var cloudMergedForUid = "", cloudBusy = false, cloudSyncPromise = null;
-  var cloudKnownRev = -1, cloudUnsubscribe = null;
-  var cloudExplicitSignIn = false, cloudDeleting = false;
-  var cloudPendingTheme = null;
-  function cloudEnabled() { return !TRIAL_ALL_UNLOCKED; }
-  function cloudConfigured() {
-    return cloudEnabled() && !!window.HAGORA_FIREBASE_CONFIG &&
-      typeof window.HAGORA_FIREBASE_CONFIG === "object" &&
-      !!window.HAGORA_FIREBASE_CONFIG.apiKey && !!window.HAGORA_FIREBASE_CONFIG.projectId;
-  }
-  window.__hagoraMergeProgress = hagoraMergeProgress;
-  window.__hagoraCloudSanitize = cloudSanitize;

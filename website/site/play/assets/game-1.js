@@ -1,3 +1,317 @@
+  function cloudRestore(data) {
+    var out = cloudDecodeEmptyKeys(cloudClone(data) || {});
+    var st = out.stats;
+    // Unpack stats._sync to top level. A future top-level field (once
+    // the corrected rules allowing it are published) wins over the
+    // packed copy.
+    if (isPlainObj(st) && isPlainObj(st._sync)) {
+      var meta = sanitizeSyncMeta(st._sync);
+      if (!("rev" in out)) out.rev = meta.rev;
+      if (!("settingsUpdatedAt" in out)) {
+        out.settingsUpdatedAt = meta.settingsUpdatedAt;
+      }
+      if (!("themeUpdatedAt" in out)) out.themeUpdatedAt = meta.themeUpdatedAt;
+      if (!("deviceId" in out)) out.deviceId = meta.deviceId;
+      delete st._sync;
+    }
+    if (isPlainObj(st)) {
+      if (isPlainObj(st.stageMax) && Object.prototype.hasOwnProperty.call(st.stageMax, "garden")) {
+        st.stageMax[""] = Math.max(cloudNum(st.stageMax[""]), cloudNum(st.stageMax.garden));
+        delete st.stageMax.garden;
+      }
+      if (isPlainObj(st.album)) st.album = cloudMergeAlbum(st.album, {});
+    }
+    return out;
+  }
+  function cloudMergeStats(a, b, localDeviceId) {
+    a = sanitizeStatsData(a);
+    b = sanitizeStatsData(b);
+    var out = {
+      watermelons: 0, games: 0, peachCount: 0, dailyDone: 0,
+      bestCombo: Math.max(a.bestCombo, b.bestCombo),
+      bestScoreRun: Math.max(a.bestScoreRun, b.bestScoreRun),
+      missionsClaimed: {}, fruitCounts: [], dropCounts: [],
+      stageMax: {}, unlockedStages: [], album: {},
+      wallet: mergeWalletData(a.wallet, b.wallet), stageStats: {}
+    };
+    STAGE_IDS.forEach(function (id) {
+      var key = stageStatsKey(id);
+      var bestStage = Math.max((a.stageStats[key] || {}).best || 0,
+                               (b.stageStats[key] || {}).best || 0);
+      if (bestStage > 0 || a.stageStats[key] || b.stageStats[key]) {
+        out.stageStats[key] = { best: bestStage, runs: 0 };
+      }
+    });
+    MISSION_IDS.forEach(function (id) {
+      if (a.missionsClaimed[id] || b.missionsClaimed[id]) out.missionsClaimed[id] = true;
+    });
+    STAGE_IDS.forEach(function (id) {
+      var m = Math.max(a.stageMax[id] || 0, b.stageMax[id] || 0);
+      if (m > 0 || a.stageMax[id] !== undefined || b.stageMax[id] !== undefined) out.stageMax[id] = m;
+    });
+    out.unlockedStages = STAGE_IDS.filter(function (id) {
+      return a.unlockedStages.indexOf(id) >= 0 || b.unlockedStages.indexOf(id) >= 0;
+    });
+    // Additive counters via per-device contributions. A side with no
+    // contributions (legacy data) contributes only its excess over the
+    // other side's totals, so shared history is never double-counted.
+    var contrib = {};
+    var aContrib = a._contrib || null, bContrib = b._contrib || null;
+    if (aContrib) Object.keys(aContrib).forEach(function (dev) { contrib[dev] = aContrib[dev]; });
+    if (bContrib) Object.keys(bContrib).forEach(function (dev) {
+      contrib[dev] = contrib[dev] ? mergeContribBuckets(contrib[dev], bContrib[dev]) : bContrib[dev];
+    });
+    if (!aContrib) {
+      var localKey = String(localDeviceId || "local").slice(0, 64);
+      // Both sides legacy: local totals are the baseline and the cloud
+      // side adds only its excess (per-counter max). One side legacy:
+      // that side adds only its excess over the known totals.
+      var localBucket = bContrib
+        ? contribDelta(contribBucketFromTotals(a), b)
+        : contribBucketFromTotals(a);
+      contrib[localKey] = contrib[localKey]
+        ? mergeContribBuckets(contrib[localKey], localBucket) : localBucket;
+    }
+    if (!bContrib && (b.games || b.watermelons || b.peachCount || b.dailyDone ||
+        b.fruitCounts.some(function (n) { return n > 0; }))) {
+      var legacyBucket = contribDelta(contribBucketFromTotals(b), a);
+      contrib["legacy-cloud"] = contrib["legacy-cloud"]
+        ? mergeContribBuckets(contrib["legacy-cloud"], legacyBucket) : legacyBucket;
+    }
+    var totals = contribTotals(contrib);
+    ADDITIVE_COUNTERS.forEach(function (k) { out[k] = totals[k]; });
+    out.fruitCounts = totals.fruitCounts;
+    out.dropCounts = totals.dropCounts;
+    out.album = totals.album;
+    Object.keys(totals.stageRuns).forEach(function (k) {
+      if (!out.stageStats[k]) out.stageStats[k] = { best: 0, runs: 0 };
+      out.stageStats[k].runs = totals.stageRuns[k];
+    });
+    out._contrib = contrib;
+    return out;
+  }
+  function cloudMergeDailyBest(a, b, nowMs) {
+    a = sanitizeDailyBestData(a);
+    b = sanitizeDailyBestData(b);
+    // A daily-best dated in the future (wrong clock) must not win.
+    var limit = new Date((isFinite(nowMs) ? nowMs : Date.now()) + 36 * 3600 * 1000);
+    var limitStr = limit.getFullYear() + "-" + String(limit.getMonth() + 1).padStart(2, "0") +
+      "-" + String(limit.getDate()).padStart(2, "0");
+    if (a && a.date > limitStr) a = null;
+    if (b && b.date > limitStr) b = null;
+    if (!a) return b;
+    if (!b) return a;
+    if (a.date === b.date) {
+      return { date: a.date, score: Math.max(a.score, b.score), won: !!(a.won || b.won) };
+    }
+    return a.date > b.date ? a : b;
+  }
+  function cloudMergeHistory(a, b, nowMs) {
+    var seen = {}, out = [];
+    [sanitizeHistoryData(a, nowMs), sanitizeHistoryData(b, nowMs)].forEach(function (src) {
+      src.forEach(function (e) {
+        var key = [e.score, e.maxLevel, e.theme, e.date, e.ts].join("|");
+        if (seen[key]) return;
+        seen[key] = true;
+        out.push(e);
+      });
+    });
+    out = out.map(function (e, i) { return { e: e, i: i }; })
+      .sort(function (x, y) {
+        var d = y.e.ts - x.e.ts;
+        return d !== 0 ? d : x.i - y.i;
+      })
+      .map(function (x) { return x.e; });
+    return out.slice(0, 5);
+  }
+  function cloudMergeRun(a, b, nowMs) {
+    a = sanitizeRunData(a, { nowMs: nowMs, toolCap: 10 });
+    b = sanitizeRunData(b, { nowMs: nowMs, toolCap: 10 });
+    if (!a) return b;
+    if (!b) return a;
+    // Newer wins, including a deletion tombstone over an older live run
+    // and a live run over an older tombstone. Ties keep this device's.
+    return b.savedAt > a.savedAt ? b : a;
+  }
+  // Pure merge, exposed for tests: local = this device, cloud = Firestore doc.
+  function hagoraMergeProgress(local, cloud, nowMs) {
+    local = isPlainObj(local) ? local : {};
+    cloud = cloudRestore(isPlainObj(cloud) ? cloud : {});
+    var now = isFinite(nowMs) ? nowMs : Date.now();
+    var localSettingsTs = clampTs(local.settingsUpdatedAt, now);
+    var cloudSettingsTs = clampTs(cloud.settingsUpdatedAt, now);
+    var localGames = clampInt(isPlainObj(local.stats) ? local.stats.games : 0, 0, 1000000, 0);
+    // Legacy data has no timestamps: a fresh install (no games yet)
+    // adopts the cloud settings/theme; an established device keeps its
+    // own (including garden) until a newer timestamp says otherwise.
+    var settingsFromCloud = cloudSettingsTs > localSettingsTs ||
+      (cloudSettingsTs === localSettingsTs && localGames === 0 && isPlainObj(cloud.settings));
+    var localThemeTs = clampTs(local.themeUpdatedAt, now);
+    var cloudThemeTs = clampTs(cloud.themeUpdatedAt, now);
+    var themeFromCloud = cloudThemeTs > localThemeTs ||
+      (cloudThemeTs === localThemeTs && localGames === 0 && !!cloud.theme);
+    return {
+      schemaVersion: Math.max(CLOUD_SCHEMA_VERSION,
+        clampInt(local.schemaVersion, 0, 99, 0), clampInt(cloud.schemaVersion, 0, 99, 0)),
+      rev: Math.max(clampInt(local.rev, 0, 1000000000, 0), clampInt(cloud.rev, 0, 1000000000, 0)),
+      settings: sanitizeSettingsData(settingsFromCloud ? cloud.settings : local.settings),
+      settingsUpdatedAt: Math.max(localSettingsTs, cloudSettingsTs),
+      stats: cloudMergeStats(local.stats, cloud.stats, local.deviceId),
+      best: Math.max(clampInt(local.best, 0, 10000000, 0), clampInt(cloud.best, 0, 10000000, 0)),
+      dailyBest: cloudMergeDailyBest(local.dailyBest, cloud.dailyBest, now),
+      history: cloudMergeHistory(local.history, cloud.history, now),
+      // Garden ("") is a real choice: the newer theme wins, ties stay local.
+      theme: sanitizeThemeId(themeFromCloud ? cloud.theme : local.theme),
+      themeUpdatedAt: Math.max(localThemeTs, cloudThemeTs),
+      toolbank: clampInt(Math.max(cloudNum(local.toolbank), cloudNum(cloud.toolbank)), 0, TOOL_BANK_CAP, 0),
+      run: cloudMergeRun(local.run, cloud.run, now),
+      updatedAt: Math.max(clampTs(local.updatedAt, now), clampTs(cloud.updatedAt, now)),
+      lastDevice: String(local.lastDevice || cloud.lastDevice || "").slice(0, 64),
+      deviceId: String(local.deviceId || "").slice(0, 64)
+    };
+  }
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    FRUITS: FRUITS, makeBall: makeBall, stepPhysics: stepPhysics,
+    randomDropLevel: randomDropLevel, dropLevelForRoll: dropLevelForRoll,
+    seededDropLevel: seededDropLevel, dailyChallengeFor: dailyChallengeFor,
+    dailySeedFor: dailySeedFor, isDanger: isDanger, W: W, H: H, LINE_Y: LINE_Y,
+    STAGE_IDS: STAGE_IDS, TOOL_CAP: TOOL_CAP, TOOL_BANK_CAP: TOOL_BANK_CAP,
+    sanitizeStatsData: sanitizeStatsData, sanitizeRunData: sanitizeRunData,
+    sanitizeHistoryData: sanitizeHistoryData, sanitizeSettingsData: sanitizeSettingsData,
+    sanitizeDailyBestData: sanitizeDailyBestData, sanitizeToolsData: sanitizeToolsData,
+    hagoraMergeProgress: hagoraMergeProgress, cloudSanitize: cloudSanitize,
+    cloudRestore: cloudRestore, cloudMergeStats: cloudMergeStats,
+    cloudMergeRun: cloudMergeRun, clampTs: clampTs,
+    SHOP_PRICES: SHOP_PRICES, SHOP_BUNDLE_PRICES: SHOP_BUNDLE_PRICES,
+    SHOP_OWNED_CAP: SHOP_OWNED_CAP, COIN_RATES: COIN_RATES,
+    shopPrice: shopPrice, sanitizeWalletData: sanitizeWalletData,
+    walletBalance: walletBalance, walletBalanceRaw: walletBalanceRaw,
+    walletOwned: walletOwned, mergeWalletData: mergeWalletData,
+    sanitizeStageStatsData: sanitizeStageStatsData
+  };
+}
+
+
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var scoreEl = document.getElementById("score");
+  var bestEl = document.getElementById("best");
+  var nextEl = document.getElementById("next");
+  var overlay = document.getElementById("overlay");
+  var balls, score, best = clampInt(+(storeGet("suika-best") || 0), 0, 10000000, 0);
+  var currentTheme = sanitizeThemeId(storeGet("suika-theme") || "");
+  var settingsUpdatedAt = clampTs(+(storeGet("hagora-settings-updated-at") || 0));
+  var themeUpdatedAt = clampTs(+(storeGet("hagora-theme-updated-at") || 0));
+  var current, next, aimX, cooldown, over, dangerTimer, particles, popups, lastTime;
+  var nowSec = 0;
+  var combo = 0, lastMergeAt = -10, comboBanner = null, nextMilestone = 300;
+  var playing = false, paused = false;
+  var maxLevelReached = 0, bestAtRunStart = 0;
+  var runBestCombo = 0, runCoins = 0, comboCoinMask = 0;
+  var runEarnedTools = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
+  var dailyEndSeq = 0;        // cancels a pending daily win/lose
+  var dailyEndPending = null; // "win" | "lose" | null (win beats lose)
+  var dailyGoalReached = false;
+  var lastEndState = null;    // for re-rendering the end overlay on language switch
+  // ---- lifetime stats + saved run (continue where you left off) -------
+  var stats = sanitizeStatsData(safeStoredJSON("suika-stats", null));
+  function albumFor(theme) {
+    var key = theme || "garden";
+    if (!isPlainObj(stats.album[key])) stats.album[key] = { drop: [], made: [] };
+    ["drop", "made"].forEach(function (kind) {
+      if (!Array.isArray(stats.album[key][kind])) stats.album[key][kind] = [];
+      for (var i = 0; i < 11; i++) {
+        if (!isFinite(stats.album[key][kind][i]) || stats.album[key][kind][i] < 0) stats.album[key][kind][i] = 0;
+      }
+    });
+    return stats.album[key];
+  }
+  function saveStats() { storeSet("suika-stats", JSON.stringify(stats)); }
+  function walletDeviceId() {
+    var id = storeGet("hagora-device-id");
+    if (!id || typeof id !== "string" || id.length > 64) {
+      id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      storeSet("hagora-device-id", id);
+    }
+    return id;
+  }
+  function coinBalance() { return walletBalance(stats.wallet); }
+  function ownedTools(name) { return walletOwned(stats.wallet, name); }
+  // Starter gift once per device (main build only; trial tools are full).
+  if (!TRIAL_ALL_UNLOCKED) {
+    var _giftDev = walletDeviceId();
+    if (!stats.wallet.gift[_giftDev] && walletBalanceRaw(stats.wallet) === 0 &&
+        !Object.keys(stats.wallet.earned).length) {
+      stats.wallet.gift[_giftDev] = 1;
+      stats.wallet.earned[_giftDev] = COIN_RATES.starterGift;
+      saveStats();
+    }
+  }
+  function awardCoins(amount, x, y) {
+    amount = clampInt(amount, 0, 100000, 0);
+    if (!amount || TRIAL_ALL_UNLOCKED) return 0;
+    var dev = walletDeviceId();
+    stats.wallet.earned[dev] = (stats.wallet.earned[dev] || 0) + amount;
+    runCoins += amount;
+    saveStats();
+    if (playing && !over && typeof popups !== "undefined" && Array.isArray(popups)) {
+      popups.push({ x: x || W / 2, y: y || 150,
+        text: "+" + fmtNum(amount) + " 🪙", life: 1.3 });
+    }
+    if (typeof refreshShopTile === "function") refreshShopTile();
+    return amount;
+  }
+  function awardRunEndCoins() {
+    var amount = Math.min(COIN_RATES.scoreCap,
+      Math.floor(Math.max(0, score) / COIN_RATES.scorePerCoin));
+    return awardCoins(amount);
+  }
+  function recordStageRun() {
+    var key = stageStatsKey(currentTheme);
+    if (!isPlainObj(stats.stageStats[key])) stats.stageStats[key] = { best: 0, runs: 0 };
+    stats.stageStats[key].runs = Math.min(1000000, stats.stageStats[key].runs + 1);
+    if (score > stats.stageStats[key].best) stats.stageStats[key].best = score;
+  }
+  function refreshShopTile() {
+    var btn = document.getElementById("shop-btn");
+    if (btn) btn.textContent = t("shopTile") + " · " + fmtNum(coinBalance()) + "🪙";
+    var st = document.getElementById("stats-btn");
+    if (st) st.textContent = t("statsTile");
+  }
+  var MISSIONS = [
+    { id: "combo5", goal: 5, value: function () { return stats.bestCombo; } },
+    { id: "peach3", goal: 3, value: function () { return stats.peachCount; } },
+    { id: "watermelon1", goal: 1, value: function () { return stats.watermelons; } },
+    { id: "score1000", goal: 1000, value: function () { return stats.bestScoreRun; } },
+    { id: "games10", goal: 10, value: function () { return stats.games; } },
+    { id: "daily1", goal: 1, value: function () { return stats.dailyDone; } }
+  ];
+  function toolCap() { return TRIAL_ALL_UNLOCKED ? 99 : TOOL_CAP; }
+  function toolRunCap() { return TRIAL_ALL_UNLOCKED ? 99 : 10; }
+  function toolBankCap() { return TRIAL_ALL_UNLOCKED ? 99 : TOOL_BANK_CAP; }
+  function getToolBank() { return clampInt(parseInt(storeGet("suika-toolbank") || "0", 10), 0, toolBankCap(), 0); }
+  function setToolBank(n) { storeSet("suika-toolbank", String(clampInt(n, 0, toolBankCap(), 0))); }
+  // Banked tools are capped too: no farming an unlimited stockpile.
+  function addToolBank(n) {
+    var before = getToolBank();
+    setToolBank(before + n);
+    return getToolBank() - before;
+  }
+  function checkMissions() {
+    MISSIONS.forEach(function (m) {
+      if (!stats.missionsClaimed[m.id] && m.value() >= m.goal) {
+        stats.missionsClaimed[m.id] = true;
+        saveStats();
+        comboBanner = { text: t("missionDone"), bonus: 0, until: nowSec + 1.8, born: nowSec };
+        awardCoins(COIN_RATES.mission, W / 2, 150);
+        yaaySound();
+        if (playing && !over) earnTool();
+        else addToolBank(1);
+      }
+    });
+  }
   function renderMissions() {
     document.getElementById("missions-list").innerHTML = MISSIONS.map(function (m, mi) {
       var v = Math.min(m.value(), m.goal);
@@ -6,6 +320,187 @@
         '<div class="m-title">' + t("missionTitles")[mi] + (done ? " ✓" : "") + "</div>" +
         '<div class="m-bar"><div class="m-fill" style="width:' + Math.round(v / m.goal * 100) + '%"></div></div>' +
         '<div class="m-prog">' + t("missionProg")(v, m.goal) + (done ? t("missionReward") : "") + "</div></div>";
+    }).join("");
+  }
+  // ---- v6.9 tools shop + per-stage stats UI ---------------------------
+  var pendingPurchase = null; // {tool, qty, price} awaiting confirmation
+  var shopMessage = "", shopMessageGood = false;
+  var shopFromGame = false, shopHighlightTool = null;
+  var SHOP_ORDER = ["swap", "shake", "shrink", "hammer", "bomb"];
+  var TOOL_EMOJI = { hammer: "🔨", bomb: "💣", swap: "🔄", shake: "🫨", shrink: "🔽" };
+  function toolDesc(name) {
+    return t("toolDesc" + name.charAt(0).toUpperCase() + name.slice(1));
+  }
+  function renderShop() {
+    var list = document.getElementById("shop-list");
+    if (!list) return;
+    setText("shop-title", t("shopTitle"));
+    setText("shop-balance", t("coinsBalance")(coinBalance()));
+    setText("shop-sub", TRIAL_ALL_UNLOCKED ? t("trialShopNote") : t("shopSub"));
+    var msg = document.getElementById("shop-message");
+    msg.textContent = shopMessage;
+    msg.classList.toggle("good", shopMessageGood);
+    var confirmBox = document.getElementById("shop-confirm");
+    if (pendingPurchase) {
+      confirmBox.hidden = false;
+      setText("shop-confirm-text", t("confirmBuy")(t(pendingPurchase.tool),
+        pendingPurchase.qty, pendingPurchase.price,
+        coinBalance() - pendingPurchase.price));
+      setText("shop-confirm-yes", t("confirmYes"));
+      setText("shop-confirm-no", t("cancelBuy"));
+    } else {
+      confirmBox.hidden = true;
+    }
+    list.innerHTML = SHOP_ORDER.map(function (name) {
+      var owned = TRIAL_ALL_UNLOCKED ? 9 : ownedTools(name);
+      var icon = (typeof HUD_ICONS !== "undefined" && HUD_ICONS[name])
+        ? '<img src="' + HUD_ICONS[name] + '" alt="">' : TOOL_EMOJI[name];
+      var full = owned >= SHOP_OWNED_CAP;
+      var disOne = TRIAL_ALL_UNLOCKED || full ? " disabled" : "";
+      var disBundle = TRIAL_ALL_UNLOCKED || owned > SHOP_OWNED_CAP - 3 ? " disabled" : "";
+      return '<div class="shop-item"' +
+        (shopHighlightTool === name ? ' style="border-color:#e8a00c;border-width:2.5px"' : "") + '>' +
+        '<div class="shop-item-main"><span class="shop-icon">' + icon + "</span>" +
+        '<span class="shop-info"><span class="shop-name">' + TOOL_EMOJI[name] + " " + t(name) +
+        '</span><br><span class="shop-desc">' + toolDesc(name) + "</span></span>" +
+        '<span class="shop-owned">' + t("ownedTools")(owned) + "</span></div>" +
+        '<div class="shop-actions">' +
+        '<button type="button" class="buy-one" data-shop-tool="' + name + '" data-shop-qty="1"' + disOne + ">" +
+          t("buyOne") + " · 🪙" + fmtNum(shopPrice(name, 1)) + "</button>" +
+        '<button type="button" class="buy-bundle" data-shop-tool="' + name + '" data-shop-qty="3"' + disBundle + ">" +
+          t("buyBundle") + " · 🪙" + fmtNum(shopPrice(name, 3)) + "</button>" +
+        "</div></div>";
+    }).join("");
+    list.querySelectorAll("[data-shop-tool]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        requestPurchase(btn.dataset.shopTool, parseInt(btn.dataset.shopQty, 10));
+      });
+    });
+    document.getElementById("shop-earn").innerHTML =
+      "<b>" + t("howEarnTitle") + "</b><br>" + t("howEarn");
+    setText("close-shop", t("done"));
+    refreshShopTile();
+  }
+  function requestPurchase(tool, qty) {
+    if (TRIAL_ALL_UNLOCKED) return;
+    var price = shopPrice(tool, qty);
+    shopMessageGood = false;
+    if (ownedTools(tool) + qty > SHOP_OWNED_CAP) {
+      shopMessage = t("shopFull"); pendingPurchase = null; renderShop(); return;
+    }
+    if (coinBalance() < price) {
+      shopMessage = t("insufficient")(price, coinBalance());
+      pendingPurchase = null; renderShop(); return;
+    }
+    shopMessage = "";
+    pendingPurchase = { tool: tool, qty: qty, price: price };
+    renderShop();
+    var box = document.getElementById("shop-confirm");
+    if (box && box.scrollIntoView) {
+      try { box.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+    }
+  }
+  function confirmPurchase() {
+    if (!pendingPurchase || TRIAL_ALL_UNLOCKED) return;
+    var p = pendingPurchase;
+    pendingPurchase = null;
+    // Re-validate at confirm time: balance/owned may have changed.
+    if (coinBalance() < p.price) {
+      shopMessage = t("insufficient")(p.price, coinBalance());
+      shopMessageGood = false; renderShop(); return;
+    }
+    if (ownedTools(p.tool) + p.qty > SHOP_OWNED_CAP) {
+      shopMessage = t("shopFull"); shopMessageGood = false; renderShop(); return;
+    }
+    var dev = walletDeviceId();
+    stats.wallet.spent[dev] = (stats.wallet.spent[dev] || 0) + p.price;
+    if (!isPlainObj(stats.wallet.bought[dev])) {
+      stats.wallet.bought[dev] = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
+    }
+    stats.wallet.bought[dev][p.tool] += p.qty;
+    saveStats();
+    if (shopFromGame && playing && !over && typeof tools !== "undefined") {
+      tools[p.tool] = Math.min(toolRunCap(), tools[p.tool] + p.qty);
+      refreshTools(); saveRun();
+    }
+    shopMessage = t("bought")(t(p.tool), p.qty);
+    shopMessageGood = true;
+    renderShop();
+    refreshStartScreen();
+  }
+  function openShop(highlightTool, fromGame) {
+    shopHighlightTool = highlightTool || null;
+    shopFromGame = !!fromGame;
+    shopMessage = ""; shopMessageGood = false; pendingPurchase = null;
+    if (shopFromGame && playing && !over) { paused = true; applyMusic(); }
+    renderShop();
+    document.getElementById("shop-screen").classList.remove("hidden");
+  }
+  function closeShop() {
+    document.getElementById("shop-screen").classList.add("hidden");
+    pendingPurchase = null;
+    if (shopFromGame && playing && !over) { paused = false; applyMusic(); }
+    shopFromGame = false; shopHighlightTool = null;
+    refreshStartScreen();
+  }
+  // Consume one tool from the run: free/earned tools first (including
+  // the starting swap), then purchased inventory, so unused purchased
+  // tools are never lost when a run ends or is abandoned.
+  function consumeTool(name) {
+    tools[name]--;
+    if (TRIAL_ALL_UNLOCKED) return;
+    if (runEarnedTools[name] > 0) { runEarnedTools[name]--; return; }
+    if (ownedTools(name) > 0) {
+      var dev = walletDeviceId();
+      if (!isPlainObj(stats.wallet.used[dev])) {
+        stats.wallet.used[dev] = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
+      }
+      stats.wallet.used[dev][name]++;
+      saveStats();
+      refreshShopTile();
+    }
+  }
+  function renderStatsPage() {
+    var list = document.getElementById("stats-list");
+    if (!list) return;
+    setText("stats-title", t("statsTitle"));
+    setText("stats-note", t("statsNote"));
+    setText("close-stats", t("done"));
+    document.getElementById("stats-summary").innerHTML =
+      '<div class="mini-stat"><b>' + fmtNum(best) + "</b><span>" + t("shareBestLabel") + "</span></div>" +
+      '<div class="mini-stat"><b>' + fmtNum(stats.games) + "</b><span>" + t("gamesShort") + "</span></div>" +
+      '<div class="mini-stat"><b>🪙' + fmtNum(coinBalance()) + "</b><span>" +
+        (LANG === "en" ? "Coins" : "العملات") + "</span></div>";
+    list.innerHTML = STAGE_IDS.map(function (id, idx) {
+      var unlocked = TRIAL_ALL_UNLOCKED || stageUnlocked(idx);
+      var reached = stats.stageMax[id] || 0;
+      var album = albumFor(id);
+      var discovered = 0;
+      for (var i = 0; i < 11; i++) {
+        var c = i <= 4 ? (album.drop[i] || 0) : (album.made[i] || 0);
+        if (c > 0 || (reached > 0 && i <= reached)) discovered++;
+      }
+      var ss = stats.stageStats[stageStatsKey(id)] || { best: 0, runs: 0 };
+      var goal = stageItem(id, 10);
+      var art = spriteTag(goal.name, 52);
+      var biggest = reached > 0
+        ? t("biggestReached")(shapeName(stageItem(id, reached).name) + " " +
+            stageItem(id, reached).emoji)
+        : t("stageNotPlayed");
+      var lines = unlocked
+        ? biggest + "<br>" + t("albumProgress")(discovered) +
+          (ss.runs > 0 ? "<br>" + t("stageBest")(ss.best) + " · " + t("stageRuns")(ss.runs)
+                       : "<br>" + t("stageRuns")(0))
+        : t("stageLocked");
+      return '<div class="stage-stat' + (unlocked ? "" : " locked") + '">' +
+        '<span class="stage-stat-art">' +
+          (unlocked ? (art || goal.emoji) : "🔒") + "</span>" +
+        '<span class="stage-stat-info"><span class="stage-stat-name">' +
+          STAGE_ICONS[id] + " " + t("stage")(idx + 1, stageName(id), "") +
+          (unlocked ? ' <span style="color:#1e7a34;font-size:12px">' + t("stageUnlocked") + "</span>" : "") +
+          '</span><br><span class="stage-stat-line">' + lines + "</span>" +
+          '<span class="bar-track" style="display:block"><span class="bar-fill" style="display:block;width:' +
+          Math.round((unlocked ? discovered : 0) / 11 * 100) + '%"></span></span></span></div>';
     }).join("");
   }
   window.__hagoraSaveRun = function () { try { saveRun(); } catch (e) {} };
@@ -20,11 +515,13 @@
       dailyMode: dailyMode, dailySeed: dailySeed, dailyIndex: dailyIndex,
       dailyGoalLevel: dailyGoalLevel, dailyDropsLeft: dailyDropsLeft,
       dailyStageId: dailyStageId, dailyDate: dailyDateStr,
+      runBestCombo: runBestCombo, runCoins: runCoins,
+      comboCoinMask: comboCoinMask, earnedTools: runEarnedTools,
       balls: balls.map(function (b) {
         return { level: b.level, x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.r),
                  vx: Math.round(b.vx), vy: Math.round(b.vy), age: Math.round(b.age * 10) / 10 };
       })
-    }, { toolCap: toolCap() });
+    }, { toolCap: toolRunCap() });
     if (run) storeSet("suika-run", JSON.stringify(run));
   }
   // Deletion is a tombstone, not an absence, so cloud merge cannot
@@ -33,7 +530,7 @@
     storeSet("suika-run", JSON.stringify({ deleted: true, balls: [], savedAt: Date.now() }));
   }
   function loadRun() {
-    var run = sanitizeRunData(safeStoredJSON("suika-run", null), { toolCap: toolCap() });
+    var run = sanitizeRunData(safeStoredJSON("suika-run", null), { toolCap: toolRunCap() });
     return run && !run.deleted ? run : null;
   }
   // ---- score history (last 5 runs) -------------------------------------
@@ -50,8 +547,9 @@
     var won = lastEndState.won;
     document.querySelector("#overlay .big").textContent = won ? t("wonChallenge") : t("outOfDrops");
     document.getElementById("new-record").classList.add("hidden");
-    document.getElementById("overlay-text").textContent = won
-      ? t("wonText")(lastEndState.dropsLeft, lastEndState.score) : t("lostText")(lastEndState.score);
+    document.getElementById("overlay-text").textContent = (won
+      ? t("wonText")(lastEndState.dropsLeft, lastEndState.score) : t("lostText")(lastEndState.score)) +
+      (lastEndState.coins > 0 ? "\n" + t("coinsEarned")(lastEndState.coins) : "");
     document.getElementById("again").textContent = won ? t("playAgain") : t("tryAgain");
   }
   function endChallenge(won) {
@@ -67,7 +565,10 @@
     if (won) {
       // Reward/count only the first win of that day: replaying today's
       // challenge must not farm banked tools or daily completions.
-      if (!alreadyWonThatDay) { stats.dailyDone++; addToolBank(1); }
+      if (!alreadyWonThatDay) {
+        stats.dailyDone++; addToolBank(1);
+        awardCoins(COIN_RATES.dailyWin, W / 2, 150);
+      }
       yaaySound(); vibrate([80, 50, 80, 50, 140]);
       for (var cp = 0; cp < 70; cp++) {
         var ang = Math.random() * Math.PI * 2, sp = 110 + Math.random() * 300;
@@ -84,8 +585,11 @@
         date: challengeDate, score: bestScore, won: won || alreadyWonThatDay
       }));
     }
+    recordStageRun(); awardRunEndCoins();
     saveStats(); checkMissions(); recordHistory(); clearRun();
-    lastEndState = { type: "daily", won: won, dropsLeft: dailyDropsLeft, score: score };
+    lastEndState = { type: "daily", won: won, dropsLeft: dailyDropsLeft, score: score,
+      best: best, maxLevel: maxLevelReached, combo: runBestCombo,
+      coins: runCoins, stage: currentTheme };
     renderDailyEndOverlay();
     overlay.classList.add("show");
     applyMusic();
@@ -125,231 +629,3 @@
     bomb: "data:image/webp;base64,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",
     hammer: "data:image/webp;base64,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"
   };
-  document.querySelectorAll("img[data-icon]").forEach(function (el) {
-    el.src = HUD_ICONS[el.getAttribute("data-icon")];
-  });
-  function refreshTools() {
-    ["hammer", "bomb", "swap", "shake", "shrink"].forEach(function (name) {
-      var cnt = document.getElementById("count-" + name);
-      cnt.textContent = tools[name];
-      cnt.classList.toggle("zero", tools[name] <= 0);
-      var btn = document.getElementById("tool-" + name);
-      btn.classList.toggle("empty", tools[name] <= 0);
-      btn.classList.toggle("active", toolMode === name);
-    });
-    
-  }
-  function earnTool() {
-    var names = TOOL_NAMES.filter(function (n) { return tools[n] < toolCap(); });
-    if (!names.length) { if (!dailyMode) addToolBank(1); return false; }
-    var name = names[Math.floor(Math.random() * names.length)];
-    tools[name]++;
-    refreshTools();
-    popups.push({ x: W / 2, y: 210, text: t("newTool") + { hammer: "🔨", bomb: "💣", swap: "🔄", shake: "🫨", shrink: "🔽" }[name], life: 1.4 });
-    return true;
-  }
-  function burst(x, y, color, n) {
-    for (var i = 0; i < n; i++) {
-      var ang = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 220;
-      particles.push({ x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 80, life: 0.8, color: color });
-    }
-  }
-  function useToolAt(x, y) {
-    if (toolMode === "hammer") {
-      var target = null, bestDist = 1e9;
-      balls.forEach(function (b) {
-        if (b.level >= MAX_LEVEL) return; // never waste a hammer on the biggest shape
-        var d = Math.hypot(b.x - x, b.y - y);
-        if (d < b.r + 14 && d < bestDist) { bestDist = d; target = b; }
-      });
-      if (!target) return false;
-      balls = balls.filter(function (b) { return b !== target; });
-      burst(target.x, target.y, FRUITS[target.level].color, 22);
-      bubblePop(220, 0.3); vibrate(50);
-      tools.hammer--;
-    } else if (toolMode === "bomb") {
-      var radius = 78;
-      var destroys = balls.some(function (b) {
-        return b.level <= 8 && Math.hypot(b.x - x, b.y - y) < radius;
-      });
-      if (!destroys) return false; // nothing would be destroyed: keep the bomb
-      balls = balls.filter(function (b) {
-        var d = Math.hypot(b.x - x, b.y - y);
-        if (d < radius && b.level <= 8) { burst(b.x, b.y, FRUITS[b.level].color, 10); return false; }
-        if (d < radius + b.r) { // big fruit gets shoved, not destroyed
-          var ang = Math.atan2(b.y - y, b.x - x);
-          b.vx += Math.cos(ang) * 260; b.vy += Math.sin(ang) * 260 - 120;
-        }
-        return true;
-      });
-      burst(x, y, "#ffa94d", 34);
-      tone(140, 0.4, "triangle", 0.3, 45);
-      vibrate([70, 40, 70]);
-      tools.bomb--;
-    } else {
-      return false;
-    }
-    toolMode = null;
-    refreshTools();
-    saveRun();
-    return true;
-  }
-  function vibrate(pattern) {
-    if (settings.vibrate && navigator.vibrate) navigator.vibrate(pattern);
-  }
-  function renderEvolution() {
-    var set = (typeof currentSet === "function") ? currentSet() : null;
-    var icons = FRUITS.map(function (f, i) {
-      var nm = set ? set[i].name : f.name;
-      if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm]) return '<img class="evo-sprite" src="' + ANIMAL_SPRITES[nm].base + '" alt="" style="--s:' + spriteBoost(nm) + ';--g:' + (0.62 + i * 0.038).toFixed(3) + '">';
-      return set ? set[i].emoji : f.icon;
-    });
-    var el = document.getElementById("evolution");
-    el.innerHTML = icons.map(function (icon, i) {
-      var cls = "evo" + (i <= maxLevelReached ? " reached" : "") + (i === maxLevelReached ? " max" : "");
-      return '<span class="' + cls + '">' + icon + "</span>" +
-        (i < icons.length - 1 ? '<span class="arrow">›</span>' : "");
-    }).join("");
-    document.getElementById("pause-evolution").innerHTML = chainSprites(FRUITS.map(function (f, i) { return set ? set[i].name : f.name; }));
-  }
-
-  // ---- cartoon sounds, one pitch per fruit colour ---------------------
-  // Pentatonic ladder: bigger fruit = higher, happier note.
-  var NOTE_RATIOS = [1, 9/8, 5/4, 3/2, 5/3, 2, 9/4, 5/2, 3, 10/3, 4];
-  function fruitFreq(level) { return 262 * NOTE_RATIOS[level]; }
-  var audioCtx = null;
-  // ---- settings (persisted) -------------------------------------------
-  var settings = sanitizeSettingsData(safeStoredJSON("suika-settings", null));
-  if (!safeStoredJSON("suika-settings", null)) settings.lang = LANG;
-  var _qlang = new URLSearchParams(location.search).get("lang");
-  if (_qlang === "en" || _qlang === "ar") settings.lang = _qlang;
-  LANG = settings.lang;
-  function saveSettings() {
-    settings = sanitizeSettingsData(settings);
-    LANG = settings.lang;
-    settingsUpdatedAt = Date.now();
-    storeSet("suika-settings", JSON.stringify(settings));
-    storeSet("hagora-settings-updated-at", String(settingsUpdatedAt));
-  }
-  var soundOn = settings.sfx;
-  // ---- background music: "Monkeys Spinning Monkeys" Kevin MacLeod, CC BY 4.0
-  var music = null;
-  function ensureMusic() {
-    if (!music && typeof MUSIC_CHUNKS !== "undefined") {
-      music = new Audio();
-      music.loop = true;
-      music.preload = "auto";
-      music.preservesPitch = false; // let pitch rise with tempo when tense
-      music.webkitPreservesPitch = false;
-      var urls = [];
-      for (var i = 0; i < MUSIC_CHUNKS; i++) {
-        urls.push("assets/music/" + (i < 10 ? "0" : "") + i + ".bin");
-      }
-      Promise.all(urls.map(function (u) {
-        return fetch(u).then(function (r) {
-          if (!r.ok) throw new Error(u + " " + r.status);
-          return r.arrayBuffer();
-        });
-      })).then(function (parts) {
-        music.src = URL.createObjectURL(new Blob(parts, { type: "audio/mpeg" }));
-        applyMusic();
-      }).catch(function () { music = null; });
-      // if the blob arrives after the tap that started play, the first
-      // play() may be blocked by autoplay policy; retry on next input
-      var retry = function () { applyMusic(); };
-      document.addEventListener("pointerdown", retry);
-      document.addEventListener("keydown", retry);
-    }
-    return music;
-  }
-  function applyMusic() {
-    var m = ensureMusic();
-    if (!m) return;
-    m.volume = settings.musicVol;
-    if (settings.music && playing && !paused && !over) {
-      var p = m.play();
-      if (p && p.catch) p.catch(function () { /* needs a tap first */ });
-    } else {
-      m.pause();
-    }
-  }
-  var musicTension = 0;
-  function updateMusicTension(dt) {
-    if (!music) return;
-    var target = 0;
-    if (playing && !paused && !over && balls) {
-      var top = 1e9;
-      balls.forEach(function (b) {
-        if (b.age > 1.2) top = Math.min(top, b.y - b.r);
-      });
-      if (top < LINE_Y + 110) {
-        target = Math.max(target, Math.min(1, (LINE_Y + 110 - top) / 110) * 0.55);
-      }
-      if (dangerTimer > 0) {
-        target = Math.max(target, 0.55 + Math.min(dangerTimer / 1.5, 1) * 0.45);
-      }
-    }
-    musicTension += (target - musicTension) * Math.min(1, dt * 3);
-    music.playbackRate = 1 + musicTension * 0.38;
-    music.volume = Math.min(1, settings.musicVol * (1 + musicTension * 0.25));
-  }
-  function ensureAudio() {
-    if (!audioCtx) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) { try { audioCtx = new AC(); } catch (e) { audioCtx = null; } }
-    }
-    if (audioCtx && audioCtx.state !== "running" && audioCtx.state !== "closed") {
-      try {
-        var p = audioCtx.resume();
-        if (p && p.catch) p.catch(function () { /* next gesture retries */ });
-      } catch (e) {}
-    }
-    preloadStageSamples();
-  }
-  function tone(freq, dur, type, vol, sweepTo, delay) {
-    if (!soundOn || !audioCtx) return;
-    var t0 = audioCtx.currentTime + (delay || 0);
-    var osc = audioCtx.createOscillator();
-    var gain = audioCtx.createGain();
-    osc.type = type || "sine";
-    osc.frequency.setValueAtTime(freq, t0);
-    if (sweepTo) osc.frequency.exponentialRampToValueAtTime(Math.max(sweepTo, 1), t0 + dur);
-    gain.gain.setValueAtTime(0, t0);
-    gain.gain.linearRampToValueAtTime((vol || 0.18) * settings.sfxVol, t0 + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(t0); osc.stop(t0 + dur + 0.05);
-  }
-  // childish cheerful cartoon voices: xylophone, bubble pops, giggles
-  function xylo(freq, vol, delay) {
-    tone(freq, 0.35, "sine", vol || 0.18, null, delay);
-    tone(freq * 3, 0.12, "sine", (vol || 0.18) * 0.35, null, delay);
-  }
-  function bubblePop(freq, vol, delay) {
-    tone(freq * 0.6, 0.1, "sine", vol || 0.2, freq * 1.8, delay);
-  }
-  function giggle(base, delay) {
-    for (var i = 0; i < 4; i++) {
-      tone(base * (1 + i * 0.18), 0.09, "sine", 0.09, base * (1.25 + i * 0.18), (delay || 0) + i * 0.085);
-    }
-  }
-  function dropSound(level) { // cute slide-whistle "whee!"
-    var f = fruitFreq(level);
-    tone(f * 2.2, 0.22, "sine", 0.07, f * 1.1);
-    bubblePop(f * 1.4, 0.1, 0.05);
-  }
-  function landSound(level, strength) { // springy boing
-    var f = fruitFreq(level);
-    tone(f * 0.9, 0.14, "triangle", 0.05 + strength * 0.1, f * 0.45);
-    tone(f * 0.45, 0.16, "triangle", 0.04 + strength * 0.07, f * 0.75, 0.1);
-  }
-  // real recorded merge sounds per stage (not synthesized):
-  // garden: bubble-wrap pop (CoolGuy198, Freesound, CC0)
-  // sea: water plop (junggle, Freesound, CC BY-NC)
-  // desert: bottle plopp (Moehre1992, Wikimedia Commons)
-  // night: wind chimes (Wikimedia Commons, public domain)
-  // snow: sleigh bells hit (Selector, Freesound, CC0)
-  // candy: hard candy crunch (clif_creates, Freesound, CC0)
-  // farm: chicken clucking (MBPL, Freesound, CC0)
-  // jungle: monkey calls (Archeos, Freesound, CC0)
-  var SFX_URLS = { garden: "assets/sfx/garden.mp3", sea: "assets/sfx/sea.mp3", desert: "assets/sfx/desert.mp3", night: "assets/sfx/night.mp3", snow: "assets/sfx/snow.mp3", candy: "assets/sfx/candy.mp3", farm: "assets/sfx/farm.mp3", jungle: "assets/sfx/jungle.mp3" };

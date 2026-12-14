@@ -1,3 +1,232 @@
+  document.querySelectorAll("img[data-icon]").forEach(function (el) {
+    el.src = HUD_ICONS[el.getAttribute("data-icon")];
+  });
+  function refreshTools() {
+    ["hammer", "bomb", "swap", "shake", "shrink"].forEach(function (name) {
+      var cnt = document.getElementById("count-" + name);
+      cnt.textContent = tools[name];
+      cnt.classList.toggle("zero", tools[name] <= 0);
+      var btn = document.getElementById("tool-" + name);
+      btn.classList.toggle("empty", tools[name] <= 0);
+      btn.classList.toggle("active", toolMode === name);
+    });
+    
+  }
+  function earnTool() {
+    var names = TOOL_NAMES.filter(function (n) { return tools[n] < toolCap(); });
+    if (!names.length) { if (!dailyMode) addToolBank(1); return false; }
+    var name = names[Math.floor(Math.random() * names.length)];
+    tools[name]++;
+    runEarnedTools[name]++;
+    refreshTools();
+    popups.push({ x: W / 2, y: 210, text: t("newTool") + { hammer: "🔨", bomb: "💣", swap: "🔄", shake: "🫨", shrink: "🔽" }[name], life: 1.4 });
+    return true;
+  }
+  function burst(x, y, color, n) {
+    for (var i = 0; i < n; i++) {
+      var ang = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 220;
+      particles.push({ x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 80, life: 0.8, color: color });
+    }
+  }
+  function useToolAt(x, y) {
+    if (toolMode === "hammer") {
+      var target = null, bestDist = 1e9;
+      balls.forEach(function (b) {
+        if (b.level >= MAX_LEVEL) return; // never waste a hammer on the biggest shape
+        var d = Math.hypot(b.x - x, b.y - y);
+        if (d < b.r + 14 && d < bestDist) { bestDist = d; target = b; }
+      });
+      if (!target) return false;
+      balls = balls.filter(function (b) { return b !== target; });
+      burst(target.x, target.y, FRUITS[target.level].color, 22);
+      bubblePop(220, 0.3); vibrate(50);
+      consumeTool("hammer");
+    } else if (toolMode === "bomb") {
+      var radius = 78;
+      var destroys = balls.some(function (b) {
+        return b.level <= 8 && Math.hypot(b.x - x, b.y - y) < radius;
+      });
+      if (!destroys) return false; // nothing would be destroyed: keep the bomb
+      balls = balls.filter(function (b) {
+        var d = Math.hypot(b.x - x, b.y - y);
+        if (d < radius && b.level <= 8) { burst(b.x, b.y, FRUITS[b.level].color, 10); return false; }
+        if (d < radius + b.r) { // big fruit gets shoved, not destroyed
+          var ang = Math.atan2(b.y - y, b.x - x);
+          b.vx += Math.cos(ang) * 260; b.vy += Math.sin(ang) * 260 - 120;
+        }
+        return true;
+      });
+      burst(x, y, "#ffa94d", 34);
+      tone(140, 0.4, "triangle", 0.3, 45);
+      vibrate([70, 40, 70]);
+      consumeTool("bomb");
+    } else {
+      return false;
+    }
+    toolMode = null;
+    refreshTools();
+    saveRun();
+    return true;
+  }
+  function vibrate(pattern) {
+    if (settings.vibrate && navigator.vibrate) navigator.vibrate(pattern);
+  }
+  function renderEvolution() {
+    var set = (typeof currentSet === "function") ? currentSet() : null;
+    var icons = FRUITS.map(function (f, i) {
+      var nm = set ? set[i].name : f.name;
+      if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm]) return '<img class="evo-sprite" src="' + ANIMAL_SPRITES[nm].base + '" alt="" style="--s:' + spriteBoost(nm) + ';--g:' + (0.62 + i * 0.038).toFixed(3) + '">';
+      return set ? set[i].emoji : f.icon;
+    });
+    var el = document.getElementById("evolution");
+    el.innerHTML = icons.map(function (icon, i) {
+      var cls = "evo" + (i <= maxLevelReached ? " reached" : "") + (i === maxLevelReached ? " max" : "");
+      return '<span class="' + cls + '">' + icon + "</span>" +
+        (i < icons.length - 1 ? '<span class="arrow">›</span>' : "");
+    }).join("");
+    document.getElementById("pause-evolution").innerHTML = chainSprites(FRUITS.map(function (f, i) { return set ? set[i].name : f.name; }));
+  }
+
+  // ---- cartoon sounds, one pitch per fruit colour ---------------------
+  // Pentatonic ladder: bigger fruit = higher, happier note.
+  var NOTE_RATIOS = [1, 9/8, 5/4, 3/2, 5/3, 2, 9/4, 5/2, 3, 10/3, 4];
+  function fruitFreq(level) { return 262 * NOTE_RATIOS[level]; }
+  var audioCtx = null;
+  // ---- settings (persisted) -------------------------------------------
+  var settings = sanitizeSettingsData(safeStoredJSON("suika-settings", null));
+  if (!safeStoredJSON("suika-settings", null)) settings.lang = LANG;
+  var _qlang = new URLSearchParams(location.search).get("lang");
+  if (_qlang === "en" || _qlang === "ar") settings.lang = _qlang;
+  LANG = settings.lang;
+  function saveSettings() {
+    settings = sanitizeSettingsData(settings);
+    LANG = settings.lang;
+    settingsUpdatedAt = Date.now();
+    storeSet("suika-settings", JSON.stringify(settings));
+    storeSet("hagora-settings-updated-at", String(settingsUpdatedAt));
+  }
+  var soundOn = settings.sfx;
+  // ---- background music: "Monkeys Spinning Monkeys" Kevin MacLeod, CC BY 4.0
+  var music = null;
+  function ensureMusic() {
+    if (!music && typeof MUSIC_CHUNKS !== "undefined") {
+      music = new Audio();
+      music.loop = true;
+      music.preload = "auto";
+      music.preservesPitch = false; // let pitch rise with tempo when tense
+      music.webkitPreservesPitch = false;
+      var urls = [];
+      for (var i = 0; i < MUSIC_CHUNKS; i++) {
+        urls.push("assets/music/" + (i < 10 ? "0" : "") + i + ".bin");
+      }
+      Promise.all(urls.map(function (u) {
+        return fetch(u).then(function (r) {
+          if (!r.ok) throw new Error(u + " " + r.status);
+          return r.arrayBuffer();
+        });
+      })).then(function (parts) {
+        music.src = URL.createObjectURL(new Blob(parts, { type: "audio/mpeg" }));
+        applyMusic();
+      }).catch(function () { music = null; });
+      // if the blob arrives after the tap that started play, the first
+      // play() may be blocked by autoplay policy; retry on next input
+      var retry = function () { applyMusic(); };
+      document.addEventListener("pointerdown", retry);
+      document.addEventListener("keydown", retry);
+    }
+    return music;
+  }
+  function applyMusic() {
+    var m = ensureMusic();
+    if (!m) return;
+    m.volume = settings.musicVol;
+    if (settings.music && playing && !paused && !over) {
+      var p = m.play();
+      if (p && p.catch) p.catch(function () { /* needs a tap first */ });
+    } else {
+      m.pause();
+    }
+  }
+  var musicTension = 0;
+  function updateMusicTension(dt) {
+    if (!music) return;
+    var target = 0;
+    if (playing && !paused && !over && balls) {
+      var top = 1e9;
+      balls.forEach(function (b) {
+        if (b.age > 1.2) top = Math.min(top, b.y - b.r);
+      });
+      if (top < LINE_Y + 110) {
+        target = Math.max(target, Math.min(1, (LINE_Y + 110 - top) / 110) * 0.55);
+      }
+      if (dangerTimer > 0) {
+        target = Math.max(target, 0.55 + Math.min(dangerTimer / 1.5, 1) * 0.45);
+      }
+    }
+    musicTension += (target - musicTension) * Math.min(1, dt * 3);
+    music.playbackRate = 1 + musicTension * 0.38;
+    music.volume = Math.min(1, settings.musicVol * (1 + musicTension * 0.25));
+  }
+  function ensureAudio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { try { audioCtx = new AC(); } catch (e) { audioCtx = null; } }
+    }
+    if (audioCtx && audioCtx.state !== "running" && audioCtx.state !== "closed") {
+      try {
+        var p = audioCtx.resume();
+        if (p && p.catch) p.catch(function () { /* next gesture retries */ });
+      } catch (e) {}
+    }
+    preloadStageSamples();
+  }
+  function tone(freq, dur, type, vol, sweepTo, delay) {
+    if (!soundOn || !audioCtx) return;
+    var t0 = audioCtx.currentTime + (delay || 0);
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, t0);
+    if (sweepTo) osc.frequency.exponentialRampToValueAtTime(Math.max(sweepTo, 1), t0 + dur);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime((vol || 0.18) * settings.sfxVol, t0 + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+  }
+  // childish cheerful cartoon voices: xylophone, bubble pops, giggles
+  function xylo(freq, vol, delay) {
+    tone(freq, 0.35, "sine", vol || 0.18, null, delay);
+    tone(freq * 3, 0.12, "sine", (vol || 0.18) * 0.35, null, delay);
+  }
+  function bubblePop(freq, vol, delay) {
+    tone(freq * 0.6, 0.1, "sine", vol || 0.2, freq * 1.8, delay);
+  }
+  function giggle(base, delay) {
+    for (var i = 0; i < 4; i++) {
+      tone(base * (1 + i * 0.18), 0.09, "sine", 0.09, base * (1.25 + i * 0.18), (delay || 0) + i * 0.085);
+    }
+  }
+  function dropSound(level) { // cute slide-whistle "whee!"
+    var f = fruitFreq(level);
+    tone(f * 2.2, 0.22, "sine", 0.07, f * 1.1);
+    bubblePop(f * 1.4, 0.1, 0.05);
+  }
+  function landSound(level, strength) { // springy boing
+    var f = fruitFreq(level);
+    tone(f * 0.9, 0.14, "triangle", 0.05 + strength * 0.1, f * 0.45);
+    tone(f * 0.45, 0.16, "triangle", 0.04 + strength * 0.07, f * 0.75, 0.1);
+  }
+  // real recorded merge sounds per stage (not synthesized):
+  // garden: bubble-wrap pop (CoolGuy198, Freesound, CC0)
+  // sea: water plop (junggle, Freesound, CC BY-NC)
+  // desert: bottle plopp (Moehre1992, Wikimedia Commons)
+  // night: wind chimes (Wikimedia Commons, public domain)
+  // snow: sleigh bells hit (Selector, Freesound, CC0)
+  // candy: hard candy crunch (clif_creates, Freesound, CC0)
+  // farm: chicken clucking (MBPL, Freesound, CC0)
+  // jungle: monkey calls (Archeos, Freesound, CC0)
+  var SFX_URLS = { garden: "assets/sfx/garden.mp3", sea: "assets/sfx/sea.mp3", desert: "assets/sfx/desert.mp3", night: "assets/sfx/night.mp3", snow: "assets/sfx/snow.mp3", candy: "assets/sfx/candy.mp3", farm: "assets/sfx/farm.mp3", jungle: "assets/sfx/jungle.mp3" };
   var sfxBuffers = {}, sfxPending = {};
   function decodeStageSample(key, done) {
     if (sfxBuffers[key]) { if (done) done(sfxBuffers[key]); return; }
@@ -131,7 +360,11 @@
     document.querySelector("#overlay .big").textContent = t("gameOver");
     document.getElementById("again").textContent = t("playAgain");
     document.getElementById("new-record").classList.add("hidden");
-    tools = { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 };
+    runBestCombo = 0; runCoins = 0; comboCoinMask = 0;
+    runEarnedTools = { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 };
+    tools = { hammer: ownedTools("hammer"), bomb: ownedTools("bomb"),
+              swap: 1 + ownedTools("swap"), shake: ownedTools("shake"),
+              shrink: ownedTools("shrink") };
     if (playing && !keepSavedRun) {
       var bank = getToolBank();
       while (bank > 0) {
@@ -139,7 +372,9 @@
           return tools[n] < toolCap();
         });
         if (!pool.length) break; // leftovers stay banked, never over the cap
-        tools[pool[Math.floor(Math.random() * pool.length)]]++;
+        var bankedTool = pool[Math.floor(Math.random() * pool.length)];
+        tools[bankedTool]++;
+        runEarnedTools[bankedTool]++;
         bank--;
       }
       setToolBank(bank);
@@ -1063,105 +1298,5 @@
         ctx.fillText(f.emoji, 0, r * 0.05);
         if (!f.animal) drawFace(b);
       }
-    }
-  }
-  // each themed shape moves with its own personality (the drawing itself
-  // is untouched; life comes from how it moves and reacts)
-  function shapePersonality(f, b, seed, expr) {
-    var t = nowSec, r = b.r;
-    switch (f.name) {
-      case "سلطعون": ctx.translate(Math.sin(t * 2.2 + seed) * r * 0.22, -Math.abs(Math.sin(t * 4.4 + seed)) * r * 0.05); ctx.rotate(Math.sin(t * 2.2 + seed) * 0.06); break;
-      case "أخطبوط": case "حبار":
-        ctx.translate(0, -Math.abs(Math.sin(t * 3.2 + seed)) * r * 0.14);
-        ctx.scale(1 + Math.sin(t * 3.2 + seed) * 0.07, 1 - Math.sin(t * 3.2 + seed) * 0.07);
-        ctx.transform(1, Math.sin(t * 2.6 + seed) * 0.05, 0, 1, 0, 0); break;
-      case "سمكة": case "قرش": case "دولفين":
-        ctx.translate(Math.sin(t * 2.8 + seed) * r * 0.12, Math.sin(t * 3.6 + seed) * r * 0.05);
-        ctx.rotate(Math.sin(t * 2.8 + seed) * 0.08); break;
-      case "حوت":
-        ctx.translate(0, Math.sin(t * 1.6 + seed) * r * 0.06);
-        if ((t + seed) % 4 < 0.7) {
-          ctx.font = Math.round(r * 0.5) + "px serif"; ctx.textAlign = "center";
-          ctx.fillText("💦", 0, -r * 1.15 - ((t + seed) % 4) * r * 0.25);
-        } break;
-      case "جمبري": ctx.rotate(Math.sin(t * 5 + seed) * 0.07); break;
-      case "سمكة منتفخة": { var pu = 1 + Math.sin(t * 2.4 + seed) * 0.06; ctx.scale(pu, pu); } break;
-      case "سلحفاة": ctx.translate(Math.sin(t * 0.9 + seed) * r * 0.05, 0); break;
-      case "صدفة": ctx.rotate(Math.sin(t * 1.4 + seed) * 0.05); break;
-      case "عقرب": ctx.rotate(Math.sin(t * 3.8 + seed) * 0.09); break;
-      case "سحلية": ctx.translate(Math.sin(t * 4.4 + seed) * r * 0.07, 0); break;
-      case "ثعبان": ctx.rotate(Math.sin(t * 3 + seed) * 0.13); ctx.transform(1, 0, Math.sin(t * 3.4 + seed) * 0.08, 1, 0, 0); break;
-      case "جمل": case "خيمة":
-        ctx.translate(0, Math.abs(Math.sin(t * 2.6 + seed)) * r * 0.05);
-        ctx.rotate(Math.sin(t * 2.6 + seed) * 0.06); break;
-      case "صبار صغير": ctx.rotate(Math.sin(t * 1.8 + seed) * 0.05); break;
-      case "نخلة": ctx.rotate(Math.sin(t * 1.5 + seed) * 0.07); break;
-      case "واحة": { var rip = 1 + Math.sin(t * 2 + seed) * 0.03; ctx.scale(rip, 1); } break;
-      case "شمس": case "الشمس": { var pu2 = 1 + Math.sin(t * 2.2 + seed) * 0.05; ctx.scale(pu2, pu2); } break;
-      case "نجمة صغيرة": { var tw = 1 + Math.sin(t * 4 + seed) * 0.09; ctx.scale(tw, tw); ctx.rotate(Math.sin(t * 2 + seed) * 0.1); } break;
-      case "هلال": ctx.translate(Math.sin(t * 6 + seed) * r * 0.05, Math.cos(t * 6 + seed) * r * 0.05); break;
-      case "قمر كامل": ctx.rotate(Math.sin(t * 1.2 + seed) * 0.08); break;
-      case "كوكب صغير": case "زحل": case "كوكب الأرض": ctx.rotate(Math.sin(t * 0.8 + seed) * 0.07); break;
-      case "صاروخ": ctx.translate(Math.sin(t * 23 + seed) * r * 0.018, Math.sin(t * 7 + seed) * r * 0.04); break;
-      case "رائد فضاء":
-        ctx.translate(0, Math.sin(t * 1.7 + seed) * r * 0.1);
-        ctx.rotate(Math.sin(t * 1.1 + seed) * 0.12); break;
-      case "طبق طائر": ctx.translate(Math.sin(t * 2 + seed) * r * 0.1, Math.sin(t * 3.4 + seed) * r * 0.07); break;
-      case "مجرة": ctx.rotate(Math.sin(t * 0.6 + seed) * 0.16); break;
-      case "بطريق": ctx.rotate(Math.sin(t * 5.2 + seed) * 0.18); ctx.translate(Math.sin(t * 2.6 + seed) * r * 0.1, -Math.abs(Math.sin(t * 5.2 + seed)) * r * 0.09); break;
-      case "أرنب قطبي": case "أرنب": ctx.translate(0, -Math.abs(Math.sin(t * 3.4 + seed)) * r * 0.13); break;
-      case "فقمة": ctx.rotate(Math.sin(t * 2.2 + seed) * 0.1); ctx.translate(Math.sin(t * 2.2 + seed) * r * 0.08, 0); break;
-      case "بومة": ctx.rotate(Math.sin(t * 1.6 + seed) * 0.14); break;
-      case "ثعلب قطبي": case "نمر": ctx.translate(Math.sin(t * 3 + seed) * r * 0.09, -Math.abs(Math.sin(t * 3.8 + seed)) * r * 0.05); break;
-      case "رنة": case "حصان": case "حمار وحشي": ctx.translate(0, Math.abs(Math.sin(t * 3.2 + seed)) * r * 0.06); ctx.rotate(Math.sin(t * 3.2 + seed) * 0.05); break;
-      case "دب قطبي": case "فرس النهر": case "فيل": ctx.translate(Math.sin(t * 1.4 + seed) * r * 0.05, Math.sin(t * 1.8 + seed) * r * 0.03); break;
-      case "رجل التلج": ctx.rotate(Math.sin(t * 1.8 + seed) * 0.07); break;
-      case "زلاجة بابا نويل": ctx.translate(Math.sin(t * 2.4 + seed) * r * 0.14, Math.sin(t * 3.2 + seed) * r * 0.07); ctx.rotate(Math.sin(t * 2.4 + seed) * 0.09); break;
-      case "بابا نويل": ctx.translate(0, -Math.abs(Math.sin(t * 2.6 + seed)) * r * 0.09); ctx.rotate(Math.sin(t * 2.6 + seed) * 0.07); { var ho = 1 + Math.max(0, Math.sin(t * 2.6 + seed)) * 0.04; ctx.scale(ho, ho); } break;
-      case "ندفة تلج": ctx.rotate(t * 0.35 + seed); { var tw2 = 1 + Math.sin(t * 3.6 + seed) * 0.07; ctx.scale(tw2, tw2); } break;
-      case "جبل تلج": case "بيت إسكيمو": ctx.rotate(Math.sin(t * 0.9 + seed) * 0.03); break;
-      case "بونبوني": ctx.rotate(Math.sin(t * 3 + seed) * 0.2); ctx.translate(0, -Math.abs(Math.sin(t * 3 + seed)) * r * 0.08); break;
-      case "مصاصة": ctx.rotate(Math.sin(t * 2.2 + seed) * 0.16); { var lp = 1 + Math.sin(t * 3.4 + seed) * 0.05; ctx.scale(lp, lp); } break;
-      case "كب كيك": case "بان كيك": case "كيكة فراولة": case "تورتة": { var sq = Math.sin(t * 3 + seed) * 0.045; ctx.scale(1 + sq, 1 - sq); } break;
-      case "آيس كريم": ctx.rotate(Math.sin(t * 2 + seed) * 0.09); break;
-      case "كوكيز": case "شوكولاتة": case "كريم كراميل": ctx.rotate(Math.sin(t * 2.3 + seed) * 0.07); break;
-      case "تاج الحلويات": { var gl = 1 + Math.sin(t * 2.4 + seed) * 0.055; ctx.scale(gl, gl); ctx.rotate(Math.sin(t * 1.6 + seed) * 0.06); } break;
-      case "بيضة": ctx.rotate(Math.sin(t * 2.8 + seed) * 0.11); break;
-      case "كتكوت": ctx.translate(0, -Math.abs(Math.sin(t * 5.6 + seed)) * r * 0.14); ctx.rotate(Math.sin(t * 5.6 + seed) * 0.12); break;
-      case "بطة": ctx.rotate(Math.sin(t * 5 + seed) * 0.17); ctx.translate(Math.sin(t * 2.5 + seed) * r * 0.08, -Math.abs(Math.sin(t * 5 + seed)) * r * 0.05); break;
-      case "خروف": case "ماعز": ctx.translate(0, -Math.abs(Math.sin(t * 2.8 + seed)) * r * 0.07); break;
-      case "حمار": ctx.rotate(Math.sin(t * 3.6 + seed) * 0.09); break;
-      case "بقرة": ctx.rotate(Math.sin(t * 1.7 + seed) * 0.06); ctx.translate(0, Math.sin(t * 2.1 + seed) * r * 0.03); break;
-      case "جرار": ctx.translate(Math.sin(t * 21 + seed) * r * 0.015, Math.abs(Math.sin(t * 6 + seed)) * r * 0.03); break;
-      case "عباد الشمس": ctx.rotate(Math.sin(t * 1.6 + seed) * 0.1); break;
-      case "دودة": ctx.rotate(Math.sin(t * 2.1 + seed) * 0.18); ctx.translate(Math.sin(t * 1.7 + seed) * r * 0.07, Math.sin(t * 2.4 + seed) * r * 0.05); break;
-      case "فراشة": ctx.translate(Math.sin(t * 3.4 + seed) * r * 0.16, Math.sin(t * 5 + seed) * r * 0.14); { var fl = 1 + Math.sin(t * 11 + seed) * 0.09; ctx.scale(fl, 1); } ctx.rotate(Math.sin(t * 3.4 + seed) * 0.12); break;
-      case "ضفدع": { var hop = Math.pow(Math.abs(Math.sin(t * 2.2 + seed)), 2); ctx.translate(0, -hop * r * 0.24); ctx.scale(1 + hop * 0.05, 1 - hop * 0.05); } break;
-      case "قرد": ctx.rotate(Math.sin(t * 3.8 + seed) * 0.2); ctx.translate(Math.sin(t * 3.8 + seed) * r * 0.12, -Math.abs(Math.sin(t * 3.8 + seed)) * r * 0.12); break;
-      case "ببغاء": ctx.rotate(Math.sin(t * 3.8 + seed) * 0.11); ctx.translate(0, -Math.abs(Math.sin(t * 3.8 + seed)) * r * 0.06); break;
-      case "زرافة": ctx.rotate(Math.sin(t * 1.5 + seed) * 0.07); break;
-      case "أسد": { var roar = Math.max(0, Math.sin(t * 1.4 + seed)); ctx.translate(0, -roar * r * 0.05); var rs = 1 + roar * roar * 0.06; ctx.scale(rs, rs); ctx.rotate(Math.sin(t * 1.3 + seed) * 0.05); } break;
-    }
-    // excitement: a same-shape neighbour nearby, or falling toward one
-    var excited = false;
-    if (typeof balls !== "undefined" && balls) {
-      for (var i = 0; i < balls.length; i++) {
-        var o = balls[i];
-        if (o === b || o.level !== b.level || o.dead) continue;
-        var dx = o.x - b.x, dy = o.y - b.y;
-        var dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < (b.r + o.r) * 1.45) { excited = true; break; }
-        if (b.vy > 170 && dy > 0 && Math.abs(dx) < b.r * 1.3 && dy < 300) { excited = true; break; }
-      }
-    }
-    if (excited && expr !== "dead") {
-      ctx.translate(Math.sin(t * 9 + seed) * r * 0.03, -Math.abs(Math.sin(t * 7 + seed)) * r * 0.05);
-      ctx.rotate(Math.sin(t * 8 + seed) * 0.05);
-    }
-    // giggle hop when touched
-    if (b.giggleUntil && t < b.giggleUntil) {
-      var gp = 1 - (b.giggleUntil - t) / 0.55;
-      ctx.translate(0, -Math.sin(gp * Math.PI) * r * 0.3);
-      ctx.rotate(Math.sin(gp * Math.PI * 4) * 0.14);
     }
   }

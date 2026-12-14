@@ -249,6 +249,47 @@ function isDanger(balls) {
       stagesSub: "اختر مرحلة، ثم اضغط «ابدأ اللعب» — تُفتح المراحل بالترتيب",
       startStageNamed: function (name) { return "▶ ابدأ اللعب: " + name; },
       biggestShort: "أكبر شكل صنعته", comboShort: "أكبر مجموعة", gamesShort: "عدد الجولات",
+      shopTile: "🛒 المتجر", statsTile: "📊 إحصائياتي",
+      shopTitle: "🛒 متجر المساعدات",
+      shopSub: "اشترِ الأدوات بعملات تكسبها من اللعب فقط. لا مال حقيقي ولا إعلانات، واللعبة مجانية بالكامل.",
+      coinsBalance: function (n) { return "🪙 عملاتك: " + fmtNum(n); },
+      ownedTools: function (n) { return "عندك: " + fmtNum(n); },
+      buyOne: "اشترِ واحدة", buyBundle: "اشترِ 3",
+      confirmBuy: function (name, qty, price, after) {
+        return "هل تشتري " + fmtNum(qty) + " × " + name + "؟ ستدفع " + fmtNum(price) +
+          " عملة، وسيبقى معك " + fmtNum(after) + " عملة."; },
+      confirmYes: "نعم، اشترِ ✓", cancelBuy: "إلغاء",
+      insufficient: function (need, have) {
+        return "عملاتك لا تكفي بعد: تحتاج " + fmtNum(need) + " ومعك " + fmtNum(have) +
+          ". العب واكسب المزيد! 💪"; },
+      howEarnTitle: "كيف تكسب العملات؟ 🪙",
+      howEarn: "• أنهِ جولة: عملة عن كل 100 نقطة (حتى 30 عملة).<br>" +
+        "• صِل إلى شكل جديد كبير لأول مرة في مرحلة: من 10 إلى 20 عملة.<br>" +
+        "• مجموعة متتالية ×3 أو ×5 أو ×8: 2 أو 3 أو 5 عملات.<br>" +
+        "• اصنع أكبر شكل: 15 عملة. أكمل مهمة: 40 عملة.<br>" +
+        "• افز بتحدي اليوم: 50 عملة (مرة واحدة في اليوم).",
+      shopFull: "عندك الكثير من هذه الأداة الآن، والحد الأقصى 9.",
+      trialShopNote: "في النسخة التجريبية الأدوات كاملة دائمًا، فلا حاجة إلى الشراء.",
+      bought: function (name, qty) { return "أحسنت! حصلت على " + fmtNum(qty) + " × " + name + " 🎉"; },
+      toolDescHammer: "حطّم عنصرًا واحدًا تختاره.",
+      toolDescBomb: "أخلِ مكانًا حول النقطة التي تنقرها.",
+      toolDescSwap: "بدّل الشكل الحالي بالشكل التالي.",
+      toolDescShake: "هُزّ العناصر كلها لتصنع مكانًا.",
+      toolDescShrink: "صغّر العناصر كلها قليلًا.",
+      statsTitle: "📊 إحصائياتي",
+      stageBest: function (n) { return "🏆 أفضل نتيجة: " + fmtNum(n); },
+      stageRuns: function (n) { return "🎮 الجولات: " + fmtNum(n); },
+      albumProgress: function (n) { return "📖 الألبوم: " + fmtNum(n) + " من 11"; },
+      biggestReached: function (name) { return "أكبر شكل: " + name; },
+      stageNotPlayed: "لم تلعب هذه المرحلة بعد",
+      stageLocked: "🔒 مقفلة — أكمل المرحلة السابقة لفتحها",
+      stageUnlocked: "مفتوحة ✓",
+      statsNote: "تُحسب أفضل نتيجة وعدد الجولات لكل مرحلة من هذا الإصدار فصاعدًا، أما الألبوم وأكبر شكل فيشملان تقدمك السابق كله.",
+      coinsEarned: function (n) { return "🪙 كسبت " + fmtNum(n) + " عملة في هذه الجولة"; },
+      shareSaved: "حُفظت الصورة ✓",
+      shareScoreLabel: "النقاط", shareBestLabel: "أفضل نتيجة",
+      shareBiggestLabel: "أكبر شكل وصلت إليه", shareStageLabel: "المرحلة",
+      shareComboLabel: "أكبر مجموعة متتالية", sharePlayAt: "العب مجانًا على",
       timesShort: function (n) { return fmtNum(n) + " مرة"; },
       missionTitles: ["🔥 حقّق مجموعة متتالية ×5", "⭐ صِل إلى شكل المستوى الثامن 3 مرات",
         "🏆 اصنع أكبر شكل في أي مرحلة", "⭐ تجاوز 1000 نقطة في جولة واحدة",
@@ -351,6 +392,47 @@ function isDanger(balls) {
       stagesSub: "Choose a stage, then tap Start playing — stages unlock in order",
       startStageNamed: function (name) { return "▶ Start playing: " + name; },
       biggestShort: "Biggest shape made", comboShort: "Best combo", gamesShort: "Games played",
+      shopTile: "🛒 Tools shop", statsTile: "📊 My stats",
+      shopTitle: "🛒 Tools shop",
+      shopSub: "Buy tools with coins you earn by playing only. No real money, no ads — the game is completely free.",
+      coinsBalance: function (n) { return "🪙 Your coins: " + fmtNum(n); },
+      ownedTools: function (n) { return "You have: " + fmtNum(n); },
+      buyOne: "Buy 1", buyBundle: "Buy 3",
+      confirmBuy: function (name, qty, price, after) {
+        return "Buy " + fmtNum(qty) + " × " + name + "? You will pay " + fmtNum(price) +
+          " coins and have " + fmtNum(after) + " left."; },
+      confirmYes: "Yes, buy ✓", cancelBuy: "Cancel",
+      insufficient: function (need, have) {
+        return "Not enough coins yet: you need " + fmtNum(need) + " and have " + fmtNum(have) +
+          ". Play and earn more! 💪"; },
+      howEarnTitle: "How do you earn coins? 🪙",
+      howEarn: "• Finish a run: 1 coin per 100 points (up to 30).<br>" +
+        "• Reach a new big shape for the first time in a stage: 10–20 coins.<br>" +
+        "• Combo ×3, ×5 or ×8: 2, 3 or 5 coins.<br>" +
+        "• Make the biggest shape: 15 coins. Complete a mission: 40 coins.<br>" +
+        "• Win the daily challenge: 50 coins (once a day).",
+      shopFull: "You already have plenty of this tool (maximum 9).",
+      trialShopNote: "In the trial build tools are always full, so there is no need to buy.",
+      bought: function (name, qty) { return "Well done! You got " + fmtNum(qty) + " × " + name + " 🎉"; },
+      toolDescHammer: "Break one item you choose.",
+      toolDescBomb: "Clear the area around the spot you tap.",
+      toolDescSwap: "Swap the current shape with the next one.",
+      toolDescShake: "Shake all the items to make room.",
+      toolDescShrink: "Shrink all the items a little.",
+      statsTitle: "📊 My stats",
+      stageBest: function (n) { return "🏆 Best score: " + fmtNum(n); },
+      stageRuns: function (n) { return "🎮 Runs: " + fmtNum(n); },
+      albumProgress: function (n) { return "📖 Album: " + fmtNum(n) + " of 11"; },
+      biggestReached: function (name) { return "Biggest shape: " + name; },
+      stageNotPlayed: "You have not played this stage yet",
+      stageLocked: "🔒 Locked — finish the previous stage to open it",
+      stageUnlocked: "Unlocked ✓",
+      statsNote: "Best score and runs per stage are counted from this version onward; the album and biggest shape include all your earlier progress.",
+      coinsEarned: function (n) { return "🪙 You earned " + fmtNum(n) + " coins in this run"; },
+      shareSaved: "Image saved ✓",
+      shareScoreLabel: "Score", shareBestLabel: "Best score",
+      shareBiggestLabel: "Biggest shape reached", shareStageLabel: "Stage",
+      shareComboLabel: "Best combo", sharePlayAt: "Play free at",
       timesShort: function (n) { return fmtNum(n) + (n === 1 ? " time" : " times"); },
       missionTitles: ["🔥 Reach a ×5 combo", "⭐ Reach the level-8 shape 3 times",
         "🏆 Make the biggest shape in any stage", "⭐ Score over 1,000 points in one run",
@@ -492,6 +574,131 @@ function randomDropLevel() {
   var TOOL_CAP = 2;       // per tool, main build (trial: 99)
   var TOOL_BANK_CAP = 2;  // banked bonus tools, main build
   var MISSION_IDS = ["combo5", "peach3", "watermelon1", "score1000", "games10", "daily1"];
+  // ---- v6.9 tools shop economy (pure; in-game coins only, no real
+  // money, no ads). Prices by tool power: swap cheapest, bomb dearest.
+  // Bundle of 3 is discounted (e.g. bomb 3x100 -> 250).
+  var SHOP_PRICES = { swap: 30, shake: 45, shrink: 60, hammer: 80, bomb: 100 };
+  var SHOP_BUNDLE_PRICES = { swap: 75, shake: 110, shrink: 150, hammer: 200, bomb: 250 };
+  var SHOP_OWNED_CAP = 9;
+  var COIN_RATES = { starterGift: 50, mission: 40, dailyWin: 50,
+    biggestShape: 15, scorePerCoin: 100, scoreCap: 30,
+    combo: { 3: 2, 5: 3, 8: 5 } };
+  function shopPrice(tool, qty) {
+    if (qty === 3) return SHOP_BUNDLE_PRICES[tool] || 0;
+    return (SHOP_PRICES[tool] || 0) * clampInt(qty, 0, 99, 0);
+  }
+  // Wallet + owned tools live inside stats (already a whitelisted
+  // Firestore top-level object), so the wire payload still fits the
+  // published 11-key rules; old versions sanitize-drop the new fields
+  // and ignore them safely. Earn/spend/buy/use are per-device
+  // monotonic ledgers (like stats._contrib): merging takes the max of
+  // each device's own totals, so re-merges never double-count and a
+  // spend on one device is never resurrected by another device's older
+  // copy. If two devices spend the same balance while offline, the
+  // merged balance can go negative internally: it displays as 0 and
+  // future earnings repay the deficit first. Owned tools work the
+  // same way (bought minus used, summed over devices, clamped 0..cap
+  // for display/buying).
+  function sanitizeDeviceTotals(v, cap) {
+    var out = {};
+    if (!isPlainObj(v)) return out;
+    Object.keys(v).slice(0, 24).forEach(function (k) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") return;
+      out[String(k).slice(0, 64)] = clampInt(v[k], 0, cap || 100000000, 0);
+    });
+    return out;
+  }
+  function sanitizeDeviceTools(v) {
+    var out = {};
+    if (!isPlainObj(v)) return out;
+    Object.keys(v).slice(0, 24).forEach(function (k) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") return;
+      out[String(k).slice(0, 64)] = sanitizeToolsData(v[k], 100000);
+    });
+    return out;
+  }
+  function sanitizeWalletData(v) {
+    v = isPlainObj(v) ? v : {};
+    return {
+      earned: sanitizeDeviceTotals(v.earned),
+      spent: sanitizeDeviceTotals(v.spent),
+      gift: sanitizeDeviceTotals(v.gift, 1),
+      bought: sanitizeDeviceTools(v.bought),
+      used: sanitizeDeviceTools(v.used)
+    };
+  }
+  function walletBalanceRaw(w) {
+    w = sanitizeWalletData(w);
+    var total = 0;
+    Object.keys(w.earned).forEach(function (d) { total += w.earned[d]; });
+    Object.keys(w.spent).forEach(function (d) { total -= w.spent[d]; });
+    return total;
+  }
+  function walletBalance(w) { return Math.max(0, walletBalanceRaw(w)); }
+  function walletOwned(w, tool) {
+    w = sanitizeWalletData(w);
+    var total = 0;
+    Object.keys(w.bought).forEach(function (d) { total += w.bought[d][tool] || 0; });
+    Object.keys(w.used).forEach(function (d) { total -= w.used[d][tool] || 0; });
+    return Math.max(0, Math.min(SHOP_OWNED_CAP, total));
+  }
+  function mergeDeviceTotals(a, b, cap) {
+    var out = sanitizeDeviceTotals(a, cap);
+    var bb = sanitizeDeviceTotals(b, cap);
+    Object.keys(bb).forEach(function (d) {
+      out[d] = Math.max(out[d] || 0, bb[d]);
+    });
+    return out;
+  }
+  function mergeDeviceTools(a, b) {
+    var out = sanitizeDeviceTools(a);
+    var bb = sanitizeDeviceTools(b);
+    Object.keys(bb).forEach(function (d) {
+      if (!out[d]) out[d] = bb[d];
+      else TOOL_NAMES.forEach(function (n) {
+        out[d][n] = Math.max(out[d][n] || 0, bb[d][n] || 0);
+      });
+    });
+    return out;
+  }
+  function mergeWalletData(a, b) {
+    a = sanitizeWalletData(a); b = sanitizeWalletData(b);
+    return {
+      earned: mergeDeviceTotals(a.earned, b.earned),
+      spent: mergeDeviceTotals(a.spent, b.spent),
+      gift: mergeDeviceTotals(a.gift, b.gift, 1),
+      bought: mergeDeviceTools(a.bought, b.bought),
+      used: mergeDeviceTools(a.used, b.used)
+    };
+  }
+  // Per-stage best/runs (v6.9+). Keyed like the album ("garden" for the
+  // garden stage) so no empty key ever reaches Firestore. Runs merge
+  // additively via the _contrib stageRuns buckets; best is a max.
+  function stageStatsKey(id) { return id || "garden"; }
+  function sanitizeStageStatsData(v) {
+    var out = {};
+    if (!isPlainObj(v)) return out;
+    STAGE_IDS.forEach(function (id) {
+      var key = stageStatsKey(id);
+      var entry = isPlainObj(v[key]) ? v[key]
+        : (id === "" && isPlainObj(v[""]) ? v[""] : null);
+      if (!entry) return;
+      out[key] = { best: clampInt(entry.best, 0, 10000000, 0),
+                   runs: clampInt(entry.runs, 0, 1000000, 0) };
+    });
+    return out;
+  }
+  function sanitizeStageRuns(v) {
+    var out = {};
+    if (!isPlainObj(v)) return out;
+    STAGE_IDS.forEach(function (id) {
+      var key = stageStatsKey(id);
+      var raw = v[key];
+      if (id === "" && raw === undefined) raw = v[""];
+      if (raw !== undefined) out[key] = clampInt(raw, 0, 1000000, 0);
+    });
+    return out;
+  }
   function isPlainObj(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
   function clampInt(v, min, max, def) {
     v = Number(v);
@@ -546,7 +753,8 @@ function randomDropLevel() {
     v = isPlainObj(v) ? v : {};
     var out = { fruitCounts: sanitizeCountArr(v.fruitCounts, 11),
                 dropCounts: sanitizeCountArr(v.dropCounts, 11),
-                album: sanitizeAlbumData(v.album) };
+                album: sanitizeAlbumData(v.album),
+                stageRuns: sanitizeStageRuns(v.stageRuns) };
     ADDITIVE_COUNTERS.forEach(function (k) { out[k] = clampInt(v[k], 0, 1000000, 0); });
     return out;
   }
@@ -562,7 +770,9 @@ function randomDropLevel() {
   function contribBucketFromTotals(stats) {
     var bucket = { fruitCounts: sanitizeCountArr(stats.fruitCounts, 11),
                    dropCounts: sanitizeCountArr(stats.dropCounts, 11),
-                   album: sanitizeAlbumData(stats.album) };
+                   album: sanitizeAlbumData(stats.album), stageRuns: {} };
+    var ss = sanitizeStageStatsData(stats.stageStats);
+    Object.keys(ss).forEach(function (k) { bucket.stageRuns[k] = ss[k].runs; });
     ADDITIVE_COUNTERS.forEach(function (k) { bucket[k] = clampInt(stats[k], 0, 1000000, 0); });
     return bucket;
   }
@@ -582,16 +792,23 @@ function randomDropLevel() {
         });
       });
     });
+    var baseRuns = sanitizeStageRuns(base.stageRuns);
+    Object.keys(out.stageRuns).forEach(function (k) {
+      out.stageRuns[k] = Math.max(0, out.stageRuns[k] - (baseRuns[k] || 0));
+    });
     return out;
   }
   function contribTotals(contrib) {
-    var totals = { fruitCounts: sanitizeCountArr(null, 11), dropCounts: sanitizeCountArr(null, 11), album: {} };
+    var totals = { fruitCounts: sanitizeCountArr(null, 11), dropCounts: sanitizeCountArr(null, 11), album: {}, stageRuns: {} };
     ADDITIVE_COUNTERS.forEach(function (k) { totals[k] = 0; });
     Object.keys(contrib || {}).forEach(function (dev) {
       var b = contrib[dev];
       ADDITIVE_COUNTERS.forEach(function (k) { totals[k] = Math.min(1000000, totals[k] + b[k]); });
       ["fruitCounts", "dropCounts"].forEach(function (k) {
         for (var i = 0; i < 11; i++) totals[k][i] = Math.min(1000000, totals[k][i] + (b[k][i] || 0));
+      });
+      Object.keys(b.stageRuns || {}).forEach(function (k) {
+        totals.stageRuns[k] = Math.min(1000000, (totals.stageRuns[k] || 0) + (b.stageRuns[k] || 0));
       });
       Object.keys(b.album || {}).forEach(function (theme) {
         if (!totals.album[theme]) totals.album[theme] = { drop: sanitizeCountArr(null, 11), made: sanitizeCountArr(null, 11) };
@@ -610,6 +827,9 @@ function randomDropLevel() {
     ADDITIVE_COUNTERS.forEach(function (k) { out[k] = Math.max(out[k], b[k]); });
     ["fruitCounts", "dropCounts"].forEach(function (k) {
       out[k] = out[k].map(function (n, i) { return Math.max(n, b[k][i] || 0); });
+    });
+    Object.keys(b.stageRuns).forEach(function (k) {
+      out.stageRuns[k] = Math.max(out.stageRuns[k] || 0, b.stageRuns[k] || 0);
     });
     Object.keys(b.album).forEach(function (theme) {
       if (!out.album[theme]) out.album[theme] = { drop: sanitizeCountArr(null, 11), made: sanitizeCountArr(null, 11) };
@@ -635,7 +855,9 @@ function randomDropLevel() {
       dropCounts: sanitizeCountArr(v.dropCounts, 11),
       stageMax: {},
       unlockedStages: [],
-      album: sanitizeAlbumData(v.album)
+      album: sanitizeAlbumData(v.album),
+      wallet: sanitizeWalletData(v.wallet),
+      stageStats: sanitizeStageStatsData(v.stageStats)
     };
     if (isPlainObj(v.missionsClaimed)) {
       MISSION_IDS.forEach(function (id) { if (v.missionsClaimed[id]) out.missionsClaimed[id] = true; });
@@ -720,6 +942,10 @@ function randomDropLevel() {
       dailyStageId: sanitizeThemeId(v.dailyStageId),
       dailyDate: dailyModeRun && typeof v.dailyDate === "string" &&
         /^\d{4}-\d{2}-\d{2}$/.test(v.dailyDate) ? v.dailyDate : "",
+      runBestCombo: clampInt(v.runBestCombo, 0, 999, 0),
+      runCoins: clampInt(v.runCoins, 0, 100000, 0),
+      comboCoinMask: clampInt(v.comboCoinMask, 0, 7, 0),
+      earnedTools: sanitizeToolsData(v.earnedTools, 10),
       balls: balls
     };
   }
@@ -840,244 +1066,4 @@ function randomDropLevel() {
       }
     }
     return cloudEncodeEmptyKeys(out);
-  }
-  function cloudRestore(data) {
-    var out = cloudDecodeEmptyKeys(cloudClone(data) || {});
-    var st = out.stats;
-    // Unpack stats._sync to top level. A future top-level field (once
-    // the corrected rules allowing it are published) wins over the
-    // packed copy.
-    if (isPlainObj(st) && isPlainObj(st._sync)) {
-      var meta = sanitizeSyncMeta(st._sync);
-      if (!("rev" in out)) out.rev = meta.rev;
-      if (!("settingsUpdatedAt" in out)) {
-        out.settingsUpdatedAt = meta.settingsUpdatedAt;
-      }
-      if (!("themeUpdatedAt" in out)) out.themeUpdatedAt = meta.themeUpdatedAt;
-      if (!("deviceId" in out)) out.deviceId = meta.deviceId;
-      delete st._sync;
-    }
-    if (isPlainObj(st)) {
-      if (isPlainObj(st.stageMax) && Object.prototype.hasOwnProperty.call(st.stageMax, "garden")) {
-        st.stageMax[""] = Math.max(cloudNum(st.stageMax[""]), cloudNum(st.stageMax.garden));
-        delete st.stageMax.garden;
-      }
-      if (isPlainObj(st.album)) st.album = cloudMergeAlbum(st.album, {});
-    }
-    return out;
-  }
-  function cloudMergeStats(a, b, localDeviceId) {
-    a = sanitizeStatsData(a);
-    b = sanitizeStatsData(b);
-    var out = {
-      watermelons: 0, games: 0, peachCount: 0, dailyDone: 0,
-      bestCombo: Math.max(a.bestCombo, b.bestCombo),
-      bestScoreRun: Math.max(a.bestScoreRun, b.bestScoreRun),
-      missionsClaimed: {}, fruitCounts: [], dropCounts: [],
-      stageMax: {}, unlockedStages: [], album: {}
-    };
-    MISSION_IDS.forEach(function (id) {
-      if (a.missionsClaimed[id] || b.missionsClaimed[id]) out.missionsClaimed[id] = true;
-    });
-    STAGE_IDS.forEach(function (id) {
-      var m = Math.max(a.stageMax[id] || 0, b.stageMax[id] || 0);
-      if (m > 0 || a.stageMax[id] !== undefined || b.stageMax[id] !== undefined) out.stageMax[id] = m;
-    });
-    out.unlockedStages = STAGE_IDS.filter(function (id) {
-      return a.unlockedStages.indexOf(id) >= 0 || b.unlockedStages.indexOf(id) >= 0;
-    });
-    // Additive counters via per-device contributions. A side with no
-    // contributions (legacy data) contributes only its excess over the
-    // other side's totals, so shared history is never double-counted.
-    var contrib = {};
-    var aContrib = a._contrib || null, bContrib = b._contrib || null;
-    if (aContrib) Object.keys(aContrib).forEach(function (dev) { contrib[dev] = aContrib[dev]; });
-    if (bContrib) Object.keys(bContrib).forEach(function (dev) {
-      contrib[dev] = contrib[dev] ? mergeContribBuckets(contrib[dev], bContrib[dev]) : bContrib[dev];
-    });
-    if (!aContrib) {
-      var localKey = String(localDeviceId || "local").slice(0, 64);
-      // Both sides legacy: local totals are the baseline and the cloud
-      // side adds only its excess (per-counter max). One side legacy:
-      // that side adds only its excess over the known totals.
-      var localBucket = bContrib
-        ? contribDelta(contribBucketFromTotals(a), b)
-        : contribBucketFromTotals(a);
-      contrib[localKey] = contrib[localKey]
-        ? mergeContribBuckets(contrib[localKey], localBucket) : localBucket;
-    }
-    if (!bContrib && (b.games || b.watermelons || b.peachCount || b.dailyDone ||
-        b.fruitCounts.some(function (n) { return n > 0; }))) {
-      var legacyBucket = contribDelta(contribBucketFromTotals(b), a);
-      contrib["legacy-cloud"] = contrib["legacy-cloud"]
-        ? mergeContribBuckets(contrib["legacy-cloud"], legacyBucket) : legacyBucket;
-    }
-    var totals = contribTotals(contrib);
-    ADDITIVE_COUNTERS.forEach(function (k) { out[k] = totals[k]; });
-    out.fruitCounts = totals.fruitCounts;
-    out.dropCounts = totals.dropCounts;
-    out.album = totals.album;
-    out._contrib = contrib;
-    return out;
-  }
-  function cloudMergeDailyBest(a, b, nowMs) {
-    a = sanitizeDailyBestData(a);
-    b = sanitizeDailyBestData(b);
-    // A daily-best dated in the future (wrong clock) must not win.
-    var limit = new Date((isFinite(nowMs) ? nowMs : Date.now()) + 36 * 3600 * 1000);
-    var limitStr = limit.getFullYear() + "-" + String(limit.getMonth() + 1).padStart(2, "0") +
-      "-" + String(limit.getDate()).padStart(2, "0");
-    if (a && a.date > limitStr) a = null;
-    if (b && b.date > limitStr) b = null;
-    if (!a) return b;
-    if (!b) return a;
-    if (a.date === b.date) {
-      return { date: a.date, score: Math.max(a.score, b.score), won: !!(a.won || b.won) };
-    }
-    return a.date > b.date ? a : b;
-  }
-  function cloudMergeHistory(a, b, nowMs) {
-    var seen = {}, out = [];
-    [sanitizeHistoryData(a, nowMs), sanitizeHistoryData(b, nowMs)].forEach(function (src) {
-      src.forEach(function (e) {
-        var key = [e.score, e.maxLevel, e.theme, e.date, e.ts].join("|");
-        if (seen[key]) return;
-        seen[key] = true;
-        out.push(e);
-      });
-    });
-    out = out.map(function (e, i) { return { e: e, i: i }; })
-      .sort(function (x, y) {
-        var d = y.e.ts - x.e.ts;
-        return d !== 0 ? d : x.i - y.i;
-      })
-      .map(function (x) { return x.e; });
-    return out.slice(0, 5);
-  }
-  function cloudMergeRun(a, b, nowMs) {
-    a = sanitizeRunData(a, { nowMs: nowMs });
-    b = sanitizeRunData(b, { nowMs: nowMs });
-    if (!a) return b;
-    if (!b) return a;
-    // Newer wins, including a deletion tombstone over an older live run
-    // and a live run over an older tombstone. Ties keep this device's.
-    return b.savedAt > a.savedAt ? b : a;
-  }
-  // Pure merge, exposed for tests: local = this device, cloud = Firestore doc.
-  function hagoraMergeProgress(local, cloud, nowMs) {
-    local = isPlainObj(local) ? local : {};
-    cloud = cloudRestore(isPlainObj(cloud) ? cloud : {});
-    var now = isFinite(nowMs) ? nowMs : Date.now();
-    var localSettingsTs = clampTs(local.settingsUpdatedAt, now);
-    var cloudSettingsTs = clampTs(cloud.settingsUpdatedAt, now);
-    var localGames = clampInt(isPlainObj(local.stats) ? local.stats.games : 0, 0, 1000000, 0);
-    // Legacy data has no timestamps: a fresh install (no games yet)
-    // adopts the cloud settings/theme; an established device keeps its
-    // own (including garden) until a newer timestamp says otherwise.
-    var settingsFromCloud = cloudSettingsTs > localSettingsTs ||
-      (cloudSettingsTs === localSettingsTs && localGames === 0 && isPlainObj(cloud.settings));
-    var localThemeTs = clampTs(local.themeUpdatedAt, now);
-    var cloudThemeTs = clampTs(cloud.themeUpdatedAt, now);
-    var themeFromCloud = cloudThemeTs > localThemeTs ||
-      (cloudThemeTs === localThemeTs && localGames === 0 && !!cloud.theme);
-    return {
-      schemaVersion: Math.max(CLOUD_SCHEMA_VERSION,
-        clampInt(local.schemaVersion, 0, 99, 0), clampInt(cloud.schemaVersion, 0, 99, 0)),
-      rev: Math.max(clampInt(local.rev, 0, 1000000000, 0), clampInt(cloud.rev, 0, 1000000000, 0)),
-      settings: sanitizeSettingsData(settingsFromCloud ? cloud.settings : local.settings),
-      settingsUpdatedAt: Math.max(localSettingsTs, cloudSettingsTs),
-      stats: cloudMergeStats(local.stats, cloud.stats, local.deviceId),
-      best: Math.max(clampInt(local.best, 0, 10000000, 0), clampInt(cloud.best, 0, 10000000, 0)),
-      dailyBest: cloudMergeDailyBest(local.dailyBest, cloud.dailyBest, now),
-      history: cloudMergeHistory(local.history, cloud.history, now),
-      // Garden ("") is a real choice: the newer theme wins, ties stay local.
-      theme: sanitizeThemeId(themeFromCloud ? cloud.theme : local.theme),
-      themeUpdatedAt: Math.max(localThemeTs, cloudThemeTs),
-      toolbank: clampInt(Math.max(cloudNum(local.toolbank), cloudNum(cloud.toolbank)), 0, TOOL_BANK_CAP, 0),
-      run: cloudMergeRun(local.run, cloud.run, now),
-      updatedAt: Math.max(clampTs(local.updatedAt, now), clampTs(cloud.updatedAt, now)),
-      lastDevice: String(local.lastDevice || cloud.lastDevice || "").slice(0, 64),
-      deviceId: String(local.deviceId || "").slice(0, 64)
-    };
-  }
-
-if (typeof module !== "undefined" && module.exports) {
-  module.exports = {
-    FRUITS: FRUITS, makeBall: makeBall, stepPhysics: stepPhysics,
-    randomDropLevel: randomDropLevel, dropLevelForRoll: dropLevelForRoll,
-    seededDropLevel: seededDropLevel, dailyChallengeFor: dailyChallengeFor,
-    dailySeedFor: dailySeedFor, isDanger: isDanger, W: W, H: H, LINE_Y: LINE_Y,
-    STAGE_IDS: STAGE_IDS, TOOL_CAP: TOOL_CAP, TOOL_BANK_CAP: TOOL_BANK_CAP,
-    sanitizeStatsData: sanitizeStatsData, sanitizeRunData: sanitizeRunData,
-    sanitizeHistoryData: sanitizeHistoryData, sanitizeSettingsData: sanitizeSettingsData,
-    sanitizeDailyBestData: sanitizeDailyBestData, sanitizeToolsData: sanitizeToolsData,
-    hagoraMergeProgress: hagoraMergeProgress, cloudSanitize: cloudSanitize,
-    cloudRestore: cloudRestore, cloudMergeStats: cloudMergeStats,
-    cloudMergeRun: cloudMergeRun, clampTs: clampTs
-  };
-}
-
-
-  var canvas = document.getElementById("game");
-  var ctx = canvas.getContext("2d");
-  var scoreEl = document.getElementById("score");
-  var bestEl = document.getElementById("best");
-  var nextEl = document.getElementById("next");
-  var overlay = document.getElementById("overlay");
-  var balls, score, best = clampInt(+(storeGet("suika-best") || 0), 0, 10000000, 0);
-  var currentTheme = sanitizeThemeId(storeGet("suika-theme") || "");
-  var settingsUpdatedAt = clampTs(+(storeGet("hagora-settings-updated-at") || 0));
-  var themeUpdatedAt = clampTs(+(storeGet("hagora-theme-updated-at") || 0));
-  var current, next, aimX, cooldown, over, dangerTimer, particles, popups, lastTime;
-  var nowSec = 0;
-  var combo = 0, lastMergeAt = -10, comboBanner = null, nextMilestone = 300;
-  var playing = false, paused = false;
-  var maxLevelReached = 0, bestAtRunStart = 0;
-  var dailyEndSeq = 0;        // cancels a pending daily win/lose
-  var dailyEndPending = null; // "win" | "lose" | null (win beats lose)
-  var dailyGoalReached = false;
-  var lastEndState = null;    // for re-rendering the end overlay on language switch
-  // ---- lifetime stats + saved run (continue where you left off) -------
-  var stats = sanitizeStatsData(safeStoredJSON("suika-stats", null));
-  function albumFor(theme) {
-    var key = theme || "garden";
-    if (!isPlainObj(stats.album[key])) stats.album[key] = { drop: [], made: [] };
-    ["drop", "made"].forEach(function (kind) {
-      if (!Array.isArray(stats.album[key][kind])) stats.album[key][kind] = [];
-      for (var i = 0; i < 11; i++) {
-        if (!isFinite(stats.album[key][kind][i]) || stats.album[key][kind][i] < 0) stats.album[key][kind][i] = 0;
-      }
-    });
-    return stats.album[key];
-  }
-  function saveStats() { storeSet("suika-stats", JSON.stringify(stats)); }
-  var MISSIONS = [
-    { id: "combo5", goal: 5, value: function () { return stats.bestCombo; } },
-    { id: "peach3", goal: 3, value: function () { return stats.peachCount; } },
-    { id: "watermelon1", goal: 1, value: function () { return stats.watermelons; } },
-    { id: "score1000", goal: 1000, value: function () { return stats.bestScoreRun; } },
-    { id: "games10", goal: 10, value: function () { return stats.games; } },
-    { id: "daily1", goal: 1, value: function () { return stats.dailyDone; } }
-  ];
-  function toolCap() { return TRIAL_ALL_UNLOCKED ? 99 : TOOL_CAP; }
-  function toolBankCap() { return TRIAL_ALL_UNLOCKED ? 99 : TOOL_BANK_CAP; }
-  function getToolBank() { return clampInt(parseInt(storeGet("suika-toolbank") || "0", 10), 0, toolBankCap(), 0); }
-  function setToolBank(n) { storeSet("suika-toolbank", String(clampInt(n, 0, toolBankCap(), 0))); }
-  // Banked tools are capped too: no farming an unlimited stockpile.
-  function addToolBank(n) {
-    var before = getToolBank();
-    setToolBank(before + n);
-    return getToolBank() - before;
-  }
-  function checkMissions() {
-    MISSIONS.forEach(function (m) {
-      if (!stats.missionsClaimed[m.id] && m.value() >= m.goal) {
-        stats.missionsClaimed[m.id] = true;
-        saveStats();
-        comboBanner = { text: t("missionDone"), bonus: 0, until: nowSec + 1.8, born: nowSec };
-        yaaySound();
-        if (playing && !over) earnTool();
-        else addToolBank(1);
-      }
-    });
   }
