@@ -139,7 +139,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "7.5";
+  var GAME_VERSION = "7.6";
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }

@@ -871,6 +871,158 @@ function randomDropLevel() {
     out.stageOrder = 2;
     return out;
   }
+
+  // Daily login rewards (v7.6): a friendly 7-day cycle. One claim per
+  // Africa/Cairo calendar day, based on actual entry. Missing a day
+  // PAUSES the sequence (kids never lose progress): the next claim is
+  // simply the next day in the cycle. After day 7 the next claim
+  // starts a fresh week. State lives in stats.loginRewards so it
+  // cloud-syncs; claims are recorded per date so two devices claiming
+  // the same day merge to one grant (the duplicate is compensated in
+  // the wallet ledgers). A tool reward at the owned cap converts to
+  // coins at its shop price instead of being lost.
+  var LOGIN_REWARDS = [
+    { coins: 50, tool: "" },
+    { coins: 0, tool: "swap" },
+    { coins: 75, tool: "" },
+    { coins: 0, tool: "shake" },
+    { coins: 100, tool: "shrink" },
+    { coins: 0, tool: "hammer" },
+    { coins: 200, tool: "bomb" }
+  ];
+  function sanitizeLoginRewards(v) {
+    v = isPlainObj(v) ? v : {};
+    var out = {
+      day: clampInt(v.day, 0, 7, 0),
+      cycle: clampInt(v.cycle, 0, 100000, 0),
+      lastDate: (typeof v.lastDate === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(v.lastDate)) ? v.lastDate : "",
+      claims: {}
+    };
+    if (isPlainObj(v.claims)) {
+      Object.keys(v.claims).sort().slice(-21).forEach(function (date) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+        var c = isPlainObj(v.claims[date]) ? v.claims[date] : {};
+        out.claims[date] = {
+          d: clampInt(c.d, 1, 7, 1),
+          c: clampInt(c.c, 0, 100000, 0),
+          dev: String(c.dev || "").slice(0, 64),
+          coins: clampInt(c.coins, 0, 100000, 0),
+          tool: TOOL_NAMES.indexOf(c.tool) >= 0 ? c.tool : "",
+          comp: c.comp === true
+        };
+      });
+    }
+    return out;
+  }
+  function hagoraLoginState(statsData, dateStr) {
+    var st = sanitizeStatsData(statsData);
+    var lr = st.loginRewards;
+    var today = String(dateStr || "");
+    var claimedToday = !!lr.claims[today] || lr.lastDate === today;
+    return {
+      day: lr.day, cycle: lr.cycle, lastDate: lr.lastDate,
+      nextDay: (lr.day % 7) + 1,
+      nextCycle: lr.day >= 7 ? lr.cycle + 1 : lr.cycle,
+      claimedToday: claimedToday,
+      claimable: !claimedToday && /^\d{4}-\d{2}-\d{2}$/.test(today)
+    };
+  }
+  function hagoraLoginClaim(statsData, dateStr, deviceId, opts) {
+    var out = sanitizeStatsData(statsData);
+    var state = hagoraLoginState(out, dateStr);
+    if (opts && opts.trial) {
+      return { ok: false, reason: "trial", state: state, stats: out };
+    }
+    if (!state.claimable) {
+      return { ok: false, reason: "already", state: state, stats: out };
+    }
+    var reward = LOGIN_REWARDS[state.nextDay - 1];
+    var dev = String(deviceId || "device").slice(0, 64) || "device";
+    var coins = reward.coins, toolGranted = "", overflowCoins = 0;
+    if (reward.tool) {
+      if (walletOwned(out.wallet, reward.tool) >= SHOP_OWNED_CAP) {
+        overflowCoins = (SHOP_PRICES && SHOP_PRICES[reward.tool]) || 0;
+        coins += overflowCoins;
+      } else {
+        toolGranted = reward.tool;
+        if (!isPlainObj(out.wallet.bought[dev])) {
+          out.wallet.bought[dev] = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
+        }
+        out.wallet.bought[dev][reward.tool] =
+          (out.wallet.bought[dev][reward.tool] || 0) + 1;
+      }
+    }
+    if (coins > 0) {
+      out.wallet.earned[dev] = (out.wallet.earned[dev] || 0) + coins;
+    }
+    out.loginRewards.day = state.nextDay;
+    out.loginRewards.cycle = state.nextCycle;
+    out.loginRewards.lastDate = String(dateStr);
+    out.loginRewards.claims[String(dateStr)] = {
+      d: state.nextDay, c: state.nextCycle, dev: dev,
+      coins: coins, tool: toolGranted, comp: false
+    };
+    var dates = Object.keys(out.loginRewards.claims).sort();
+    dates.slice(0, Math.max(0, dates.length - 21)).forEach(function (d) {
+      delete out.loginRewards.claims[d];
+    });
+    return {
+      ok: true, reason: "claimed", day: state.nextDay,
+      cycle: state.nextCycle, coins: coins, tool: toolGranted,
+      overflowCoins: overflowCoins, reward: reward,
+      state: hagoraLoginState(out, dateStr), stats: out
+    };
+  }
+  // Merge two login-reward states; compensates a same-day duplicate
+  // grant in the (already merged) wallet so the day pays out once.
+  function mergeLoginRewards(a, b, wallet) {
+    a = sanitizeLoginRewards(a); b = sanitizeLoginRewards(b);
+    var claims = {};
+    [a, b].forEach(function (src) {
+      Object.keys(src.claims).forEach(function (date) {
+        var c = src.claims[date], cur = claims[date];
+        if (!cur) { claims[date] = c; return; }
+        if (cur.dev === c.dev) {
+          if (c.comp) cur.comp = true;
+          return;
+        }
+        // Same day claimed on two devices: keep the canonical grant
+        // (smaller device id) and compensate the duplicate once.
+        var keep = cur.dev < c.dev ? cur : c;
+        var dup = cur.dev < c.dev ? c : cur;
+        if (!dup.comp && !keep.comp && wallet) {
+          if (dup.coins > 0) {
+            wallet.spent[dup.dev] = (wallet.spent[dup.dev] || 0) + dup.coins;
+          }
+          if (dup.tool) {
+            if (!isPlainObj(wallet.used[dup.dev])) {
+              wallet.used[dup.dev] = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
+            }
+            wallet.used[dup.dev][dup.tool] =
+              (wallet.used[dup.dev][dup.tool] || 0) + 1;
+          }
+        }
+        keep.comp = keep.comp || dup.comp || !!wallet;
+        claims[date] = keep;
+      });
+    });
+    var dates = Object.keys(claims).sort();
+    dates.slice(0, Math.max(0, dates.length - 21)).forEach(function (d) {
+      delete claims[d];
+    });
+    var out = { day: 0, cycle: 0, lastDate: "", claims: claims };
+    var last = dates.length ? dates[dates.length - 1] : "";
+    if (last && claims[last]) {
+      out.day = claims[last].d;
+      out.cycle = claims[last].c;
+      out.lastDate = last;
+    } else {
+      var pick = (b.lastDate > a.lastDate) ? b : a;
+      out.day = pick.day; out.cycle = pick.cycle; out.lastDate = pick.lastDate;
+    }
+    return out;
+  }
   function sanitizeStatsData(v) {
     v = isPlainObj(v) ? v : {};
     var out = {
@@ -890,7 +1042,8 @@ function randomDropLevel() {
       stageStats: sanitizeStageStatsData(v.stageStats),
       lbOptIn: v.lbOptIn === true ? true : (v.lbOptIn === false ? false : null),
       lbOptInAt: clampInt(v.lbOptInAt, 0, 4102444800000, 0),
-      stageOrder: clampInt(v.stageOrder, 0, 2, 0)
+      stageOrder: clampInt(v.stageOrder, 0, 2, 0),
+      loginRewards: sanitizeLoginRewards(v.loginRewards)
     };
     if (isPlainObj(v.missionsClaimed)) {
       MISSION_IDS.forEach(function (id) { if (v.missionsClaimed[id]) out.missionsClaimed[id] = true; });
@@ -1146,8 +1299,10 @@ function randomDropLevel() {
       stageMax: {}, unlockedStages: [], album: {},
       wallet: mergeWalletData(a.wallet, b.wallet), stageStats: {},
       lbOptIn: null, lbOptInAt: Math.max(a.lbOptInAt, b.lbOptInAt),
-      stageOrder: Math.max(a.stageOrder || 0, b.stageOrder || 0)
+      stageOrder: Math.max(a.stageOrder || 0, b.stageOrder || 0),
+      loginRewards: { day: 0, cycle: 0, lastDate: "", claims: {} }
     };
+    out.loginRewards = mergeLoginRewards(a.loginRewards, b.loginRewards, out.wallet);
     if (a.lbOptInAt > b.lbOptInAt) out.lbOptIn = a.lbOptIn;
     else if (b.lbOptInAt > a.lbOptInAt) out.lbOptIn = b.lbOptIn;
     else out.lbOptIn = (a.lbOptIn === false || b.lbOptIn === false)
@@ -1207,84 +1362,4 @@ function randomDropLevel() {
     });
     out._contrib = contrib;
     return out;
-  }
-  function cloudMergeDailyBest(a, b, nowMs) {
-    a = sanitizeDailyBestData(a);
-    b = sanitizeDailyBestData(b);
-    // A daily-best dated in the future (wrong clock) must not win.
-    var limit = new Date((isFinite(nowMs) ? nowMs : Date.now()) + 36 * 3600 * 1000);
-    var limitStr = limit.getFullYear() + "-" + String(limit.getMonth() + 1).padStart(2, "0") +
-      "-" + String(limit.getDate()).padStart(2, "0");
-    if (a && a.date > limitStr) a = null;
-    if (b && b.date > limitStr) b = null;
-    if (!a) return b;
-    if (!b) return a;
-    if (a.date === b.date) {
-      return { date: a.date, score: Math.max(a.score, b.score), won: !!(a.won || b.won) };
-    }
-    return a.date > b.date ? a : b;
-  }
-  function cloudMergeHistory(a, b, nowMs) {
-    var seen = {}, out = [];
-    [sanitizeHistoryData(a, nowMs), sanitizeHistoryData(b, nowMs)].forEach(function (src) {
-      src.forEach(function (e) {
-        var key = [e.score, e.maxLevel, e.theme, e.date, e.ts].join("|");
-        if (seen[key]) return;
-        seen[key] = true;
-        out.push(e);
-      });
-    });
-    out = out.map(function (e, i) { return { e: e, i: i }; })
-      .sort(function (x, y) {
-        var d = y.e.ts - x.e.ts;
-        return d !== 0 ? d : x.i - y.i;
-      })
-      .map(function (x) { return x.e; });
-    return out.slice(0, 5);
-  }
-  function cloudMergeRun(a, b, nowMs) {
-    a = sanitizeRunData(a, { nowMs: nowMs, toolCap: 10 });
-    b = sanitizeRunData(b, { nowMs: nowMs, toolCap: 10 });
-    // Friends-challenge runs are local-only: they never enter or leave
-    // the cloud run slot, so they cannot overwrite a normal cloud run.
-    if (a && a.friendMode) a = null;
-    if (b && b.friendMode) b = null;
-    if (!a) return b;
-    if (!b) return a;
-    // Newer wins, including a deletion tombstone over an older live run
-    // and a live run over an older tombstone. Ties keep this device's.
-    return b.savedAt > a.savedAt ? b : a;
-  }
-
-  // ---- v7.0 leaderboard (pure helpers, exposed for tests) -------------
-  // One Firestore doc per opted-in player: leaderboard/{uid}. The client
-  // payload is a strict whitelist mirroring firestore.rules. Scores are
-  // client-reported, so this is friendly competition, not cheat-proof:
-  // sanity caps (best/stageBest <= 10,000,000, maxLevel <= 10) and
-  // monotonic-best rules limit abuse, nothing more is claimed.
-  var LB_STAGE_KEYS = STAGE_IDS.map(stageStatsKey);
-  var LB_SCORE_CAP = 10000000;
-  var LB_SUBMIT_THROTTLE_MS = 60000;
-  function sanitizeLeaderboardEntry(v) {
-    if (!isPlainObj(v)) return null;
-    var stageBest = {};
-    if (isPlainObj(v.stageBest)) {
-      LB_STAGE_KEYS.forEach(function (key) {
-        var raw = v.stageBest[key];
-        if (key === "garden" && raw === undefined) raw = v.stageBest[""];
-        var entryBest = isPlainObj(raw) ? raw.best : raw;
-        var n = clampInt(entryBest, 0, LB_SCORE_CAP, 0);
-        if (n > 0) stageBest[key] = n;
-      });
-    }
-    var name = typeof v.name === "string" ? v.name.trim().slice(0, 60) : "";
-    var photo = typeof v.photo === "string" && v.photo.length <= 500 &&
-      /^https:\/\//.test(v.photo) ? v.photo : "";
-    return {
-      name: name, photo: photo,
-      best: clampInt(v.best, 0, LB_SCORE_CAP, 0),
-      stageBest: stageBest,
-      maxLevel: clampInt(v.maxLevel, 0, MAX_LEVEL, 0),
-      updatedAt: clampInt(v.updatedAt, 0, 4102444800000, 0)
-    };
   }

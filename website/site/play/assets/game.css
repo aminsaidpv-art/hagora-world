@@ -1226,3 +1226,714 @@
     #settings-screen .setting { padding: 8px 12px; }
   }
   
+  /* ===== v7.6 loading screen + drawn logo + animated start ===== */
+  #loading-screen{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;
+    background:linear-gradient(180deg,#fff6dc,#ffe3ae 55%,#ffd9a0);color:#5b3a1e;
+    transition:opacity .45s ease;font-family:ui-rounded,"Segoe UI",Tahoma,Arial,sans-serif}
+  #loading-screen.done{opacity:0;pointer-events:none}
+  #loading-screen .load-planet{width:min(168px,44vw);height:auto;
+    filter:drop-shadow(0 14px 18px rgba(91,58,30,.28));animation:load-bob 2.4s ease-in-out infinite}
+  #loading-screen .load-logo{width:min(340px,86vw);height:auto;
+    filter:drop-shadow(0 5px 7px rgba(91,58,30,.22))}
+  #loading-screen .load-shapes{display:flex;gap:14px;align-items:flex-end;height:58px}
+  #loading-screen .load-shapes img{width:48px;height:48px;object-fit:contain;
+    animation:load-hop 1.15s ease-in-out infinite}
+  #loading-screen .load-shapes img:nth-child(2){animation-delay:.16s;width:58px;height:58px}
+  #loading-screen .load-shapes img:nth-child(3){animation-delay:.32s}
+  #loading-screen .load-track{width:min(300px,78vw);height:16px;border-radius:999px;
+    background:rgba(255,255,255,.72);border:2px solid rgba(160,106,53,.35);overflow:hidden;
+    box-shadow:inset 0 2px 5px rgba(91,58,30,.16)}
+  #loading-screen .load-bar{height:100%;width:4%;border-radius:999px;
+    background:linear-gradient(90deg,#51cf66,#2f9e44);transition:width .25s ease}
+  #loading-screen .load-label{font-size:16px;font-weight:900}
+  #loading-screen .load-pct{font-size:13px;font-weight:800;color:#8a6a45;font-variant-numeric:tabular-nums}
+  @keyframes load-bob{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-11px) rotate(1.2deg)}}
+  @keyframes load-hop{0%,100%{transform:translateY(0) scale(1,1)}35%{transform:translateY(-13px) scale(.96,1.05)}65%{transform:translateY(0) scale(1.05,.94)}}
+  @media (prefers-reduced-motion:reduce){
+    #loading-screen .load-planet,#loading-screen .load-shapes img{animation:none}
+  }
+  /* animated living background */
+  #start-screen{position:relative;isolation:isolate;overflow:hidden;
+    background:linear-gradient(180deg,#fff6dc,#ffe7ba 52%,#ffdca8)}
+  #start-screen::before{content:"";position:absolute;inset:-22%;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(circle at 16% 18%,rgba(116,192,252,.34),transparent 34%),
+      radial-gradient(circle at 86% 24%,rgba(255,135,135,.30),transparent 36%),
+      radial-gradient(circle at 78% 84%,rgba(105,219,124,.30),transparent 38%),
+      radial-gradient(circle at 12% 88%,rgba(255,212,59,.34),transparent 36%);
+    animation:start-drift 16s ease-in-out infinite alternate}
+  @keyframes start-drift{from{transform:translate3d(-2.5%,-1.5%,0) scale(1)}
+    to{transform:translate3d(2.5%,2%,0) scale(1.06)}}
+  #start-bg-shapes{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  #start-bg-shapes img{position:absolute;object-fit:contain;opacity:.30;
+    filter:drop-shadow(0 8px 10px rgba(91,58,30,.16));
+    animation:start-float 8s ease-in-out infinite alternate}
+  #start-bg-shapes img:nth-child(1){width:86px;top:9%;inset-inline-start:-24px;animation-duration:9s}
+  #start-bg-shapes img:nth-child(2){width:64px;top:20%;inset-inline-end:-14px;animation-duration:7.4s;animation-delay:-2s}
+  #start-bg-shapes img:nth-child(3){width:54px;top:47%;inset-inline-start:-16px;animation-duration:8.6s;animation-delay:-4s}
+  #start-bg-shapes img:nth-child(4){width:76px;bottom:16%;inset-inline-end:-22px;animation-duration:10s;animation-delay:-1s}
+  #start-bg-shapes img:nth-child(5){width:46px;bottom:7%;inset-inline-start:5%;animation-duration:7s;animation-delay:-3s}
+  #start-bg-shapes img:nth-child(6){width:42px;top:5%;inset-inline-end:17%;animation-duration:8.2s;animation-delay:-5s}
+  @keyframes start-float{from{transform:translateY(-8px) rotate(-4deg)}
+    to{transform:translateY(13px) rotate(5deg)}}
+  #start-screen.hidden::before,#start-screen.hidden #start-bg-shapes img,
+  body.doc-hidden #start-screen::before,body.doc-hidden #start-bg-shapes img,
+  body.doc-hidden #play{animation-play-state:paused !important}
+  @media (prefers-reduced-motion:reduce){
+    #start-screen::before,#start-bg-shapes img,#play{animation:none !important}
+  }
+  /* rearranged layout: logo top, Play centre, rails at the sides */
+  #start-screen{display:grid !important;justify-content:stretch !important;
+    align-content:center;gap:6px 8px;padding:10px 14px 8px;overflow:hidden;
+    grid-template-columns:minmax(66px,1fr) minmax(132px,1.45fr) minmax(66px,1fr);
+    grid-template-rows:auto minmax(62px,auto) minmax(62px,auto) minmax(54px,auto) auto auto auto;
+    grid-template-areas:
+      "logo logo logo"
+      "daily play shop"
+      "missions play stats"
+      "album continue settings"
+      "leaderboard friend feedback"
+      "account account account"
+      "statsline statsline statsline";}
+  #start-screen>*{position:relative;z-index:1;width:auto;max-width:none}
+  #start-screen .menu-grid,#start-screen .start-row{display:contents}
+  #start-screen .start-header{grid-area:logo;justify-self:center;padding:0;min-height:0}
+  #start-logo{width:min(248px,62vw);height:auto;display:block;
+    filter:drop-shadow(0 4px 6px rgba(91,58,30,.20))}
+  #start-header-name{position:absolute;width:1px;height:1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap}
+  #daily-btn{grid-area:daily}#missions-btn{grid-area:missions}#album-btn{grid-area:album}
+  #shop-btn{grid-area:shop}#stats-btn{grid-area:stats}#start-settings{grid-area:settings}
+  #leaderboard-btn{grid-area:leaderboard}#friend-btn{grid-area:friend}#feedback-open{grid-area:feedback}
+  #start-screen .menu-grid .ghost-btn,#start-screen .start-row button{
+    min-height:60px;padding:3px 2px;gap:1px;font-size:12.5px;align-self:center;justify-self:center;width:100%}
+  #start-screen .menu-grid .start-icon{width:40px;height:40px}
+  #start-screen .start-row button{min-height:56px}
+  #start-screen .start-row .start-icon{width:36px;height:36px}
+  #play{grid-area:play;justify-self:center;align-self:center;
+    width:min(154px,42vw);height:min(154px,42vw);min-height:118px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;padding:0;
+    background:radial-gradient(circle at 34% 28%,#8ce99a,#37b24d 58%,#1e7a34);
+    border:5px solid rgba(255,255,255,.92);
+    box-shadow:0 9px 0 #17602a,0 20px 34px rgba(43,138,62,.42),
+      inset 0 -12px 22px rgba(0,0,0,.16),inset 0 10px 18px rgba(255,255,255,.35);
+    animation:play-pulse 2.6s ease-in-out infinite}
+  #play .start-icon{width:47%;height:47%;margin-inline-start:7%;
+    filter:drop-shadow(0 6px 7px rgba(0,0,0,.24))}
+  #play .btn-label{position:absolute;width:1px;height:1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap}
+  #play:active{transform:translateY(6px) scale(.97);
+    box-shadow:0 3px 0 #17602a,0 12px 22px rgba(43,138,62,.40)}
+  @keyframes play-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+  #continue-btn{grid-area:continue;justify-self:center;align-self:center;
+    width:100%;max-width:190px;min-height:48px;font-size:16px;padding:7px 10px}
+  #account-chip{position:absolute;top:8px;inset-inline-end:8px;z-index:3;
+    width:auto;max-width:132px;min-height:44px;padding:3px 7px;gap:6px}
+  #account-chip .account-avatar{width:31px;height:31px}
+  #account-chip .account-chip-name{font-size:11.5px;max-width:72px}
+  #account-chip .account-chip-sub{font-size:9.5px}
+  #account-chip .account-chip-gear{display:none}
+  #cloud-card{grid-area:account;justify-self:center;width:100%;max-width:340px;
+    padding:5px 10px;gap:3px}
+  #cloud-card .cloud-benefit{display:none}
+  .stats-card{grid-area:statsline;justify-self:center;width:100%;max-width:356px;
+    padding:0 4px;gap:2px;margin:0}
+  #start-screen .credit{display:none}
+  #install-btn{grid-area:statsline;justify-self:center;z-index:2}
+  @media (max-height:720px){
+    #start-logo{width:min(196px,54vw)}
+    #play{width:min(126px,38vw);height:min(126px,38vw);min-height:104px}
+    #start-screen{grid-template-rows:auto minmax(54px,auto) minmax(54px,auto) minmax(48px,auto) auto auto auto;
+      gap:3px 6px;padding:7px 11px 6px}
+    #start-screen .menu-grid .ghost-btn{min-height:52px;font-size:11.5px}
+    #start-screen .menu-grid .start-icon{width:34px;height:34px}
+    #start-screen .start-row button{min-height:50px;font-size:11.5px}
+    #start-screen .start-row .start-icon{width:31px;height:31px}
+    #continue-btn{min-height:44px;font-size:14.5px}
+    #start-history{display:none}
+    .stats-card{font-size:12px}
+    #cloud-card .cloud-title{font-size:13px}
+  }
+  @media (min-height:800px){
+    #start-logo{width:min(272px,66vw)}
+    #play{width:168px;height:168px}
+    #start-screen{gap:10px 8px}
+    #start-screen .menu-grid .ghost-btn{min-height:70px;font-size:13.5px}
+    #start-screen .menu-grid .start-icon{width:46px;height:46px}
+  }
+
+
+  /* v7.6 layout fit fixes */
+  #start-screen{position:absolute;inset:0}
+  #start-bg-shapes{grid-area:1/1/-1/-1}
+  #play{aspect-ratio:1/1;height:auto;max-height:168px}
+  #continue-btn .start-icon{width:27px;height:27px}
+  #continue-btn{flex-direction:row}
+  @media (max-height:720px){
+    #start-logo{width:min(172px,50vw)}
+    #play{width:104px;min-height:104px}
+    #start-screen .menu-grid .ghost-btn{min-height:50px}
+    #start-screen .start-row button{min-height:46px}
+    #cloud-card{padding:3px 8px}
+    #cloud-card .cloud-title{display:none}
+    .stats-card .mini-stats,#start-history{display:none}
+    .stats-card .screen-best{font-size:15px}
+  }
+
+
+  #start-screen{overflow:hidden !important}
+  #start-bg-shapes{height:100%}
+  #continue-btn{max-width:196px;font-size:15px;gap:6px}
+  #continue-btn .start-icon{width:24px !important;height:24px !important}
+  #start-screen:has(#account-chip:not([hidden])) #start-logo{width:min(204px,52vw)}
+  #start-screen:has(#account-chip:not([hidden])) .start-header{justify-self:start}
+
+
+  #play .start-icon{width:68%;height:68%}
+  #continue-btn{height:52px;width:min(178px,100%);align-self:center}
+  #continue-btn .btn-label{white-space:nowrap;font-size:14.5px}
+  #shop-balance-chip .start-icon{width:18px !important;height:18px !important}
+  #start-bg-shapes img{opacity:.18}
+  #account-chip{max-width:154px}
+  #account-chip .account-chip-name{max-width:92px}
+  #start-screen::before{inset:0}
+
+
+  /* v7.6 daily login rewards */
+  #login-gift-btn{position:absolute;top:10px;inset-inline-start:10px;z-index:6;width:56px;height:56px;border:0;border-radius:18px;background:rgba(255,255,255,.82);box-shadow:0 4px 14px rgba(122,72,20,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;color:#7a4814;font-family:inherit;font-size:10.5px;font-weight:900;cursor:pointer}
+  #login-gift-btn .start-icon{width:30px;height:30px}
+  #login-gift-dot{position:absolute;top:5px;inset-inline-end:5px;width:13px;height:13px;border-radius:50%;background:#e5484d;border:2px solid #fff;display:none}
+  #login-gift-btn.claimable #login-gift-dot{display:block;animation:loginPulse 1.2s ease-in-out infinite}
+  @keyframes loginPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+  #login-screen{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(74,44,18,.45);backdrop-filter:blur(3px)}
+  #login-screen.hidden{display:none}
+  .login-card{position:relative;width:min(356px,100%);max-height:94%;overflow-y:auto;background:linear-gradient(180deg,#fff8ea,#ffeec9);border:3px solid #fff;border-radius:26px;box-shadow:0 18px 44px rgba(74,44,18,.35);padding:16px 14px 14px;text-align:center;color:#5c3a16}
+  .login-card h2{margin:2px 34px 2px;font-size:23px;line-height:1.25}
+  .login-sub{margin:0 8px 10px;font-size:13.5px;font-weight:700;color:#8a6435;line-height:1.5}
+  #login-close{position:absolute;top:8px;inset-inline-end:8px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#7a4814;font-size:20px;font-weight:900;cursor:pointer;box-shadow:0 3px 10px rgba(122,72,20,.18)}
+  .login-hero{width:74px;height:74px;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(122,72,20,.25))}
+  .login-week{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:8px 0 12px}
+  .login-day{background:rgba(255,255,255,.78);border:2px solid #f0d9ae;border-radius:16px;padding:6px 2px 5px;min-height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .login-day:last-child{grid-column:span 2;background:linear-gradient(180deg,#fff3cf,#ffe08a);border-color:#f2b63c}
+  .login-day .dnum{font-size:11px;font-weight:900;color:#a1743a}
+  .login-day img{width:34px;height:34px;object-fit:contain}
+  .login-day .dval{font-size:11.5px;font-weight:900;line-height:1.25}
+  .login-day.done{opacity:.62;border-color:#9ed08a;background:#eef8e6}
+  .login-day.today{border-color:#58b368;box-shadow:0 0 0 3px rgba(88,179,104,.28);transform:scale(1.04)}
+  .login-day .dcheck{font-size:11px;font-weight:900;color:#3d8b4f;min-height:14px}
+  #login-claim{width:100%;min-height:54px;border:0;border-radius:999px;background:linear-gradient(180deg,#79d97f,#43b34d);color:#fff;font-family:inherit;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #2f7d38,0 12px 22px rgba(67,179,77,.35);display:flex;align-items:center;justify-content:center;gap:8px}
+  #login-claim img{width:30px;height:30px;object-fit:contain}
+  #login-claim:disabled{background:linear-gradient(180deg,#cfc4ae,#b3a58c);box-shadow:0 6px 0 #8d8069;cursor:default}
+  #login-later{margin-top:8px;min-height:44px;border:0;background:transparent;color:#8a6435;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;padding:6px 18px}
+  .login-note{margin:8px 4px 0;font-size:12px;font-weight:700;color:#a1743a;line-height:1.5}
+  @media (prefers-reduced-motion: reduce){#login-gift-btn.claimable #login-gift-dot{animation:none}}
+
+
+  #continue-btn{width:min(172px,100%)}
+  #continue-btn .btn-label{font-size:12.5px}
+
+  /* v7.6 start sizing rebalance (Amin review): one proportional system.
+     Reserved top corners, centred logo, harmonious Play/rails, and
+     flexible middle rows so tall screens distribute space evenly. */
+  #start-screen{
+    box-sizing:border-box;height:100%;align-content:stretch;
+    padding:68px 16px 14px;gap:8px 10px;
+    grid-template-columns:76px minmax(164px,1fr) 76px;
+    grid-template-rows:auto minmax(72px,1fr) minmax(72px,1fr)
+      minmax(70px,auto) minmax(70px,auto) auto auto;
+  }
+  #start-screen .start-header,
+  #start-screen:has(#account-chip:not([hidden])) .start-header{
+    justify-self:center;align-self:center;width:100%;text-align:center;
+  }
+  #start-logo,
+  #start-screen:has(#account-chip:not([hidden])) #start-logo{
+    width:min(188px,50vw);margin:0 auto;
+  }
+  #login-gift-btn{
+    top:12px;inset-inline-start:14px;width:auto;min-width:52px;height:52px;padding:0 7px;
+    border-radius:16px;font-size:10px;line-height:1.1;
+  }
+  #login-gift-btn .start-icon{width:28px;height:28px}
+  #start-screen #account-chip{
+    top:12px;inset-inline-end:14px;width:168px;max-width:168px;
+    height:52px;min-height:52px;padding:4px 8px;gap:7px;
+  }
+  #account-chip .account-avatar{width:32px;height:32px}
+  #account-chip .account-chip-name{font-size:11.5px;max-width:104px;line-height:1.15}
+  #account-chip .account-chip-sub{font-size:9.5px;line-height:1.15}
+  #account-chip .account-chip-sub .start-icon{width:15px;height:15px}
+  #start-screen #play{
+    width:132px;height:132px;min-height:132px;max-height:132px;
+    border-width:4px;
+    box-shadow:0 7px 0 #17602a,0 16px 28px rgba(43,138,62,.36),
+      inset 0 -10px 18px rgba(0,0,0,.15),inset 0 8px 15px rgba(255,255,255,.32);
+  }
+  #play .start-icon{width:54%;height:54%;margin-inline-start:6%}
+  #start-screen .menu-grid .ghost-btn,
+  #start-screen .start-row button{
+    box-sizing:border-box;width:76px;height:72px;min-height:72px;
+    padding:4px 2px 3px;gap:2px;font-size:12.5px;line-height:1.15;
+    align-self:center;justify-self:center;
+  }
+  #start-screen .menu-grid .start-icon,
+  #start-screen .start-row .start-icon{
+    width:38px;height:38px;flex:none;object-fit:contain;
+  }
+  #start-screen .menu-grid .btn-label,
+  #start-screen .start-row .btn-label{
+    display:flex;align-items:flex-start;justify-content:center;
+    min-height:28px;text-align:center;
+  }
+  #start-screen #continue-btn{
+    width:min(180px,100%);height:46px;min-height:46px;
+    padding:6px;gap:4px;
+  }
+  #continue-btn .start-icon{width:15px !important;height:15px !important}
+  #continue-btn .btn-label{font-size:10.5px;line-height:1.15}
+  #shop-balance-chip{
+    top:-7px;left:50%;right:auto;transform:translateX(-50%);z-index:2;
+    min-width:38px;height:21px;padding:1px 5px;gap:2px;
+    font-size:11px;line-height:1;
+  }
+  #shop-balance-chip .start-icon{width:15px !important;height:15px !important}
+  #cloud-card{max-width:340px;padding:4px 10px;gap:4px}
+  .stats-card{
+    width:min(340px,100%);max-width:340px;padding:0;gap:5px;
+    align-self:end;
+  }
+  .best-row{gap:6px}
+  .best-row .start-icon{width:27px;height:27px}
+  .stats-card .screen-best{font-size:17px;line-height:1.2}
+  .mini-stats{gap:6px}
+  .mini-stat{padding:3px 2px}
+  .mini-stat b{font-size:15px;line-height:1.2}
+  .mini-stat span{font-size:10.5px;line-height:1.25}
+  .history-chips{gap:4px;font-size:11px;line-height:1.25}
+  .history-chip{padding:2px 6px;gap:3px}
+  .history-chip img{width:17px;height:17px}
+  #start-bg-shapes img{opacity:.14}
+  #start-bg-shapes img:nth-child(1){width:68px}
+  #start-bg-shapes img:nth-child(2){width:52px}
+  #start-bg-shapes img:nth-child(3){width:44px}
+  #start-bg-shapes img:nth-child(4){width:60px}
+  #start-bg-shapes img:nth-child(5){width:38px}
+  #start-bg-shapes img:nth-child(6){width:34px}
+  @media (min-height:800px){
+    #start-screen{gap:10px 10px;padding-top:70px;padding-bottom:16px}
+    #start-logo,
+    #start-screen:has(#account-chip:not([hidden])) #start-logo{width:196px}
+    #start-screen #play{width:138px;height:138px;min-height:138px;max-height:138px}
+    #start-screen .menu-grid .ghost-btn,
+    #start-screen .start-row button{height:74px;min-height:74px}
+    #start-screen .menu-grid .start-icon,
+    #start-screen .start-row .start-icon{width:40px;height:40px}
+  }
+  @media (max-height:720px){
+    #start-screen{
+      padding:58px 12px 10px;gap:5px 7px;
+      grid-template-columns:72px minmax(156px,1fr) 72px;
+      grid-template-rows:auto minmax(64px,1fr) minmax(64px,1fr)
+        minmax(64px,auto) minmax(64px,auto) auto auto;
+    }
+    #start-logo,
+    #start-screen:has(#account-chip:not([hidden])) #start-logo{
+      width:min(164px,47vw);
+    }
+    #login-gift-btn{top:8px;inset-inline-start:10px;min-width:52px;height:48px;padding:0 6px}
+    #login-gift-btn .start-icon{width:26px;height:26px}
+    #start-screen #account-chip{
+      top:8px;inset-inline-end:10px;width:164px;max-width:164px;
+      height:48px;min-height:48px;
+    }
+    #account-chip .account-avatar{width:30px;height:30px}
+    #start-screen #play{width:116px;height:116px;min-height:116px;max-height:116px}
+    #start-screen .menu-grid .ghost-btn,
+    #start-screen .start-row button{
+      width:72px;height:68px;min-height:68px;font-size:11.5px;
+    }
+    #start-screen .menu-grid .start-icon,
+    #start-screen .start-row .start-icon{width:34px;height:34px}
+    #start-screen .menu-grid .btn-label,
+    #start-screen .start-row .btn-label{min-height:26px}
+    #start-screen #continue-btn{width:min(168px,100%);height:44px;min-height:44px}
+    #continue-btn .btn-label{font-size:10px}
+    .stats-card{gap:3px}
+    .best-row .start-icon{width:24px;height:24px}
+    .stats-card .screen-best{font-size:15px}
+  }
+
+  /* v7.6 reference-inspired start layout: top bar, side rails,
+     bottom shop/missions, centred logo, lively animated characters.
+     Adapted for portrait kids' game; no copied art or text. */
+  #start-screen{
+    height:100%;min-height:100%;align-content:stretch;
+    padding:72px 14px 12px;gap:7px 8px;
+    grid-template-columns:76px minmax(164px,1fr) 76px;
+    grid-template-rows:auto minmax(68px,1fr) minmax(68px,1fr)
+      minmax(66px,auto) minmax(56px,auto) auto auto;
+    grid-template-areas:
+      "logo logo logo"
+      "daily play stats"
+      "album play friend"
+      "leaderboard continue feedback"
+      "shop bottomspace missions"
+      "account account account"
+      "statsline statsline statsline";
+  }
+  #shop-btn{grid-area:shop}
+  #missions-btn{grid-area:missions}
+  #start-screen .start-header{grid-area:logo;justify-self:center}
+  #start-logo,
+  #start-screen:has(#account-chip:not([hidden])) #start-logo{
+    width:min(192px,50vw);margin:0 auto;
+  }
+  /* top bar: gift + settings one side, coin centre, account other side */
+  #login-gift-btn{top:12px;inset-inline-start:12px;min-width:50px;width:54px;max-width:54px;height:50px;padding:2px}
+  #login-gift-label{font-size:10px;max-width:50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #start-screen #start-settings{
+    grid-area:auto;position:absolute !important;top:12px;inset-inline-start:70px;z-index:6;
+    width:50px;height:50px;min-height:50px;padding:5px;
+    border-radius:16px;background:rgba(255,255,255,.82) !important;
+    box-shadow:0 4px 14px rgba(122,72,20,.16) !important;
+  }
+  #start-settings .start-icon{width:34px;height:34px}
+  #start-settings .btn-label{
+    position:absolute;width:1px;height:1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap;
+  }
+  #start-coin-pill{
+    position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:6;
+    display:flex;align-items:center;justify-content:center;gap:5px;
+    min-width:74px;height:46px;padding:4px 8px;border:0;border-radius:999px;
+    background:linear-gradient(180deg,rgba(255,248,220,.96),rgba(255,232,163,.96));
+    box-shadow:0 4px 14px rgba(122,72,20,.18),inset 0 0 0 2px rgba(255,255,255,.75);
+    color:#6b4210;font-family:inherit;font-size:16px;font-weight:900;cursor:pointer;
+  }
+  #start-coin-pill img{width:27px;height:27px;object-fit:contain}
+  #start-screen #account-chip{
+    top:12px;inset-inline-end:12px;width:138px !important;max-width:138px !important;overflow:hidden;
+    height:50px;min-height:50px;padding:4px 7px;gap:6px;
+    border-radius:16px;background:rgba(255,255,255,.72) !important;
+    box-shadow:0 4px 14px rgba(122,72,20,.14) !important;
+  }
+  #account-chip .account-avatar{width:31px;height:31px}
+  #account-chip .account-chip-name{max-width:84px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;unicode-bidi:plaintext}
+  #account-chip .account-chip-sub{display:none !important}
+  /* side rails + bottom bar */
+  #start-screen .menu-grid .ghost-btn,
+  #start-screen .start-row button{
+    width:76px;height:70px;min-height:70px;font-size:12px;
+  }
+  #start-screen .menu-grid .start-icon,
+  #start-screen .start-row .start-icon{width:37px;height:37px}
+  #daily-btn{position:relative}
+  #daily-badge{
+    position:absolute;top:2px;inset-inline-end:8px;width:13px;height:13px;
+    border-radius:50%;background:#e5484d;border:2px solid #fff;display:none;z-index:2;
+  }
+  #daily-btn.claimable #daily-badge{display:block}
+  #start-screen #shop-btn,#start-screen #missions-btn{
+    width:76px;height:58px;min-height:58px;padding:4px 2px;
+    border-radius:18px;background:rgba(255,255,255,.58) !important;
+    box-shadow:0 4px 12px rgba(122,72,20,.13) !important;
+  }
+  #shop-btn .start-icon,#missions-btn .start-icon{width:32px;height:32px}
+  #shop-btn .btn-label,#missions-btn .btn-label{min-height:0;font-size:11.5px}
+  #shop-balance-chip{display:none !important}
+  #start-screen #play{width:122px;height:122px;min-height:122px;max-height:122px;z-index:2}
+  #start-screen #continue-btn{width:min(172px,100%);z-index:2}
+  /* lively foreground characters using movement drawings */
+  #start-characters{
+    position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+    grid-area:1/1/-1/-1;
+  }
+  #start-characters img{
+    position:absolute;object-fit:contain;opacity:.96;
+    filter:drop-shadow(0 8px 9px rgba(91,58,30,.20));
+    animation:start-character-bob 2.8s ease-in-out infinite alternate;
+  }
+  #start-characters img:nth-child(1){width:62px;top:34%;inset-inline-start:17%}
+  #start-characters img:nth-child(2){width:56px;top:31%;inset-inline-end:17%;animation-delay:-.7s}
+  #start-characters img:nth-child(3){width:54px;top:47%;inset-inline-end:22%;animation-delay:-1.3s}
+  #start-characters img:nth-child(4){width:52px;top:47%;inset-inline-start:22%;animation-delay:-1.9s}
+  @keyframes start-character-bob{
+    from{transform:translateY(0) rotate(-2deg) scale(1,1)}
+    55%{transform:translateY(-10px) rotate(2deg) scale(.98,1.03)}
+    to{transform:translateY(3px) rotate(-1deg) scale(1.03,.97)}
+  }
+  #start-screen.hidden #start-characters img,
+  body.doc-hidden #start-characters img{animation-play-state:paused !important}
+  @media (prefers-reduced-motion:reduce){
+    #start-characters img{animation:none !important}
+  }
+  @media (min-height:800px){
+    #start-screen{padding-top:74px;gap:8px}
+    #start-logo,
+    #start-screen:has(#account-chip:not([hidden])) #start-logo{width:198px}
+    #start-screen #play{width:126px;height:126px;min-height:126px;max-height:126px}
+    #start-screen .menu-grid .ghost-btn,
+    #start-screen .start-row button{height:72px;min-height:72px}
+    #start-screen .menu-grid .start-icon,
+    #start-screen .start-row .start-icon{width:39px;height:39px}
+    #start-screen #shop-btn,#start-screen #missions-btn{height:60px;min-height:60px}
+  }
+  @media (max-height:720px){
+    #start-screen{
+      padding:62px 11px 9px;gap:4px 6px;
+      grid-template-columns:72px minmax(156px,1fr) 72px;
+      grid-template-rows:auto minmax(60px,1fr) minmax(60px,1fr)
+        minmax(60px,auto) minmax(50px,auto) auto auto;
+    }
+    #start-logo,
+    #start-screen:has(#account-chip:not([hidden])) #start-logo{width:min(166px,47vw)}
+    #login-gift-btn{top:8px;inset-inline-start:9px;min-width:48px;height:48px}
+    #start-screen #start-settings{top:8px;inset-inline-start:64px;width:48px;height:48px;min-height:48px}
+    #start-settings .start-icon{width:32px;height:32px}
+    #start-coin-pill{top:10px;min-width:70px;height:44px;font-size:15px}
+    #start-coin-pill img{width:27px;height:27px}
+    #start-screen #account-chip{
+      top:8px;inset-inline-end:9px;width:132px !important;max-width:132px !important;
+      height:48px;min-height:48px;
+    }
+    #account-chip .account-avatar{width:29px;height:29px}
+    #account-chip .account-chip-name{max-width:80px}
+        #start-screen #play{width:106px;height:106px;min-height:106px;max-height:106px}
+    #start-screen .menu-grid .ghost-btn,
+    #start-screen .start-row button{
+      width:72px;height:64px;min-height:64px;font-size:11px;
+    }
+    #start-screen .menu-grid .start-icon,
+    #start-screen .start-row .start-icon{width:33px;height:33px}
+    #start-screen #shop-btn,#start-screen #missions-btn{width:72px;height:52px;min-height:52px}
+    #shop-btn .start-icon,#missions-btn .start-icon{width:29px;height:29px}
+    #start-characters img:nth-child(1){width:52px;top:35%}
+    #start-characters img:nth-child(2){width:48px;top:32%}
+    #start-characters img:nth-child(3){width:48px;top:57%}
+    #start-characters img:nth-child(4){width:46px;top:57%}
+  }
+
+
+  /* v7.6 clean organised start: tidy top bar, centred logo, one
+     character row, one glossy Play pill, aligned 4x2 menu grid. */
+  #start-screen{
+    box-sizing:border-box;height:100%;min-height:100%;
+    display:grid !important;overflow:hidden !important;
+    align-content:center;justify-content:center;
+    padding:74px 16px 14px;gap:11px 9px;
+    grid-template-columns:repeat(4,minmax(0,92px));
+    grid-template-rows:auto auto auto auto auto auto auto auto;
+    grid-template-areas:
+      "logo logo logo logo"
+      "chars chars chars chars"
+      "play play play play"
+      "continue continue continue continue"
+      "daily missions album shop"
+      "stats leaderboard friend feedback"
+      "cloud cloud cloud cloud"
+      "statsline statsline statsline statsline";
+  }
+  #start-screen>*{position:relative;z-index:1;width:auto;max-width:none}
+  #start-bg-shapes{position:absolute;inset:0;z-index:0;grid-area:1/1/-1/-1;overflow:hidden}
+  #start-bg-shapes img{opacity:.10}
+  #start-screen .menu-grid,#start-screen .start-row{display:contents}
+  /* tidy top bar */
+  #login-gift-btn{position:absolute !important;top:12px;inset-inline-start:14px;width:54px;min-width:54px;
+    max-width:54px;height:52px;padding:2px;border-radius:17px;
+    background:rgba(255,255,255,.86);box-shadow:0 4px 14px rgba(122,72,20,.16)}
+  #login-gift-btn .start-icon{width:29px;height:29px}
+  #login-gift-label{font-size:10.5px;line-height:1.1;max-width:50px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #start-screen #start-settings{position:absolute !important;top:12px;
+    inset-inline-start:76px;z-index:6;width:52px;height:52px;min-height:52px;
+    padding:6px;border-radius:17px;background:rgba(255,255,255,.86) !important;
+    box-shadow:0 4px 14px rgba(122,72,20,.16) !important}
+  #start-settings .start-icon{width:34px;height:34px}
+  #start-settings .btn-label{position:absolute;width:1px;height:1px;
+    overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  #start-coin-pill{position:absolute !important;top:14px;height:48px;min-width:78px;padding:4px 10px;
+    background:linear-gradient(180deg,rgba(255,250,224,.97),rgba(255,233,168,.97));
+    box-shadow:0 4px 14px rgba(122,72,20,.16),inset 0 0 0 2px rgba(255,255,255,.8)}
+  #start-coin-pill img{width:29px;height:29px}
+  #start-screen #account-chip{position:absolute !important;top:12px;inset-inline-end:14px;
+    width:128px !important;max-width:128px !important;height:52px;
+    min-height:52px;padding:4px 8px;border-radius:17px;
+    background:rgba(255,255,255,.84) !important;
+    box-shadow:0 4px 14px rgba(122,72,20,.15) !important}
+  #account-chip .account-avatar{width:32px;height:32px}
+  #account-chip .account-chip-name{max-width:76px;font-size:11.5px}
+  /* centred drawn logo */
+  #start-screen .start-header{grid-area:logo;justify-self:center;
+    align-self:center;width:100%;text-align:center;padding:0;min-height:0}
+  #start-logo,#start-screen:has(#account-chip:not([hidden])) #start-logo{
+    width:min(216px,56vw);margin:0 auto}
+  /* one defined animated-character row */
+  #start-characters{position:relative;inset:auto;grid-area:chars;z-index:1;
+    display:flex;align-items:flex-end;justify-content:center;gap:18px;
+    height:66px;overflow:visible;pointer-events:none}
+  #start-characters img{position:static;width:56px;height:56px;flex:none;
+    opacity:.98;filter:drop-shadow(0 7px 8px rgba(91,58,30,.18))}
+  #start-characters img:nth-child(2){width:60px;height:60px}
+  #start-characters img:nth-child(3){width:54px;height:54px}
+  #start-characters img:nth-child(4){width:56px;height:56px}
+  /* one beautiful glossy Play pill with the new drawn badge */
+  #start-screen #play{grid-area:play;justify-self:center;align-self:center;
+    width:min(308px,88vw);height:76px;min-height:76px;max-height:76px;
+    aspect-ratio:auto;border-radius:999px;border:3px solid rgba(255,255,255,.94);
+    display:flex;flex-direction:row;align-items:center;justify-content:center;
+    gap:12px;padding:7px 24px 7px 18px;color:#fff;
+    font-family:ui-rounded,"Segoe UI",Tahoma,Arial,sans-serif;
+    font-size:29px;font-weight:900;line-height:1;letter-spacing:.2px;
+    background:linear-gradient(180deg,#7ee787 0%,#43c75a 48%,#24963d 100%);
+    box-shadow:0 7px 0 #17602a,0 18px 32px rgba(43,138,62,.38),
+      inset 0 2px 3px rgba(255,255,255,.75),inset 0 -9px 16px rgba(0,0,0,.15);
+    text-shadow:0 2px 3px rgba(20,83,45,.35);
+    animation:play-glow 2.8s ease-in-out infinite}
+  html[dir="rtl"] #start-screen #play{padding:7px 18px 7px 24px}
+  #play .start-icon{width:56px;height:56px;margin:0;flex:none;
+    filter:drop-shadow(0 5px 6px rgba(20,83,45,.30))}
+  #play .btn-label{position:static;width:auto;height:auto;overflow:visible;
+    clip:auto;white-space:nowrap}
+  #start-screen #play:active{transform:translateY(5px);
+    box-shadow:0 2px 0 #17602a,0 10px 20px rgba(43,138,62,.36),
+      inset 0 2px 3px rgba(255,255,255,.7),inset 0 -7px 13px rgba(0,0,0,.15)}
+  @keyframes play-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.06)}}
+  #start-screen #continue-btn{grid-area:continue;justify-self:center;
+    align-self:center;width:min(268px,82vw);height:52px;min-height:52px;
+    max-width:268px;padding:7px 16px;gap:8px;border-radius:999px;
+    font-size:17px;line-height:1.15}
+  /* Continue is clearly secondary so a child taps Play first. */
+  #start-screen #continue-btn{background:linear-gradient(180deg,#fffaf0,#ffe9c7) !important;
+    color:#9a4a00 !important;border:2.5px solid #f0a35e !important;
+    box-shadow:0 4px 0 rgba(190,105,25,.45),0 10px 20px rgba(122,72,20,.16) !important;
+    text-shadow:none !important}
+  #continue-btn .start-icon{width:31px !important;height:31px !important}
+  #continue-btn .btn-label{font-size:16px;white-space:nowrap}
+  /* aligned uniform menu grid: 4 columns x 2 rows, no rails */
+  #daily-btn{grid-area:daily}#missions-btn{grid-area:missions}
+  #album-btn{grid-area:album}#shop-btn{grid-area:shop}
+  #stats-btn{grid-area:stats}#leaderboard-btn{grid-area:leaderboard}
+  #friend-btn{grid-area:friend}#feedback-open{grid-area:feedback}
+  #start-screen:has(#leaderboard-btn[hidden]) #stats-btn{grid-column-end:span 2}
+  #start-screen .menu-grid .ghost-btn,
+  #start-screen .start-row button{
+    box-sizing:border-box;width:100%;height:88px;min-height:88px;
+    padding:8px 3px 7px;gap:4px;align-self:stretch;justify-self:stretch;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    border-radius:21px;border:1.5px solid rgba(122,74,0,.10);
+    background:rgba(255,255,255,.62) !important;
+    box-shadow:0 5px 14px rgba(122,72,20,.10) !important;
+    color:#5b3a1e;font-size:12.5px;font-weight:900;line-height:1.15}
+  #start-screen .menu-grid .start-icon,
+  #start-screen .start-row .start-icon{
+    width:41px;height:41px;flex:none;object-fit:contain}
+  #start-screen .menu-grid .btn-label,
+  #start-screen .start-row .btn-label{
+    display:flex;align-items:flex-start;justify-content:center;
+    min-height:29px;text-align:center;overflow-wrap:break-word;hyphens:auto}
+  #start-screen #shop-btn,#start-screen #missions-btn{
+    width:100%;height:88px;min-height:88px}
+  #shop-btn .start-icon,#missions-btn .start-icon{width:41px;height:41px}
+  #shop-btn .btn-label,#missions-btn .btn-label{min-height:29px;font-size:12.5px}
+  #shop-balance-chip{display:none !important}
+  #daily-badge{top:7px;inset-inline-end:9px}
+  #start-screen .menu-grid .btn-label,
+  #start-screen .start-row .btn-label{width:100%;padding-inline:1px;
+    overflow-wrap:anywhere}
+  html[lang="tr"] #start-screen .menu-grid .btn-label,
+  html[lang="tr"] #start-screen .start-row .btn-label,
+  html[lang="de"] #start-screen .menu-grid .btn-label,
+  html[lang="de"] #start-screen .start-row .btn-label{font-size:11px;line-height:1.08}
+  html[lang="tr"] #friend-btn .btn-label{font-size:10.5px}
+  /* tidy guest sign-in + stats block */
+  #cloud-card{grid-area:cloud;justify-self:center;width:100%;max-width:368px;
+    padding:9px 14px 11px;gap:6px;border-radius:21px;
+    background:rgba(255,255,255,.66) !important;
+    border:1.5px solid rgba(122,74,0,.10) !important;
+    box-shadow:0 5px 14px rgba(122,72,20,.09) !important}
+  #cloud-card .cloud-benefit{display:none}
+  .stats-card{grid-area:statsline;justify-self:center;align-self:end;
+    width:100%;max-width:368px;padding:10px 14px 11px;gap:6px;margin:0;
+    border-radius:21px;background:rgba(255,255,255,.58) !important;
+    border:1.5px solid rgba(122,74,0,.09) !important;
+    box-shadow:0 5px 14px rgba(122,72,20,.08) !important}
+  /* Recent runs are tiny grown-up detail; stats page keeps the detail. */
+  #start-history{display:none !important}
+  .best-row{gap:7px}
+  .best-row .start-icon{width:29px;height:29px}
+  .stats-card .screen-best{font-size:18px;line-height:1.2}
+  .mini-stats{gap:8px}
+  .mini-stat{padding:3px 2px}
+  .mini-stat b{font-size:16px;line-height:1.2}
+  .mini-stat span{font-size:11px;line-height:1.25}
+  .history-chips{gap:5px;font-size:11.5px;line-height:1.25}
+  #install-btn{grid-row:9;grid-column:1/-1;justify-self:center;z-index:2;
+    width:min(308px,88vw);min-height:52px}
+  #start-screen .credit{display:none}
+  #start-screen button:focus-visible{outline:3px solid rgba(36,150,61,.55);
+    outline-offset:2px}
+  @media (min-height:800px){
+    #start-screen{gap:12px 9px;padding-top:76px;padding-bottom:16px}
+    #start-logo,#start-screen:has(#account-chip:not([hidden])) #start-logo{width:224px}
+    #start-characters{height:70px}
+    #start-characters img{width:59px;height:59px}
+    #start-characters img:nth-child(2){width:63px;height:63px}
+  }
+  @media (max-height:720px){
+    #start-screen{padding:64px 12px 10px;gap:7px 8px;
+      grid-template-columns:repeat(4,minmax(0,84px))}
+    #login-gift-btn{top:8px;inset-inline-start:10px;width:50px;min-width:50px;
+      max-width:50px;height:48px}
+    #login-gift-btn .start-icon{width:26px;height:26px}
+    #start-screen #start-settings{top:8px;inset-inline-start:68px;
+      width:48px;height:48px;min-height:48px}
+    #start-settings .start-icon{width:31px;height:31px}
+    #start-coin-pill{top:10px;min-width:72px;height:44px;font-size:15px}
+    #start-coin-pill img{width:27px;height:27px}
+    #start-screen #account-chip{top:8px;inset-inline-end:10px;
+      width:118px !important;max-width:118px !important;height:48px;min-height:48px}
+    #account-chip .account-avatar{width:29px;height:29px}
+    #account-chip .account-chip-name{max-width:68px}
+    #start-logo,#start-screen:has(#account-chip:not([hidden])) #start-logo{
+      width:min(176px,50vw)}
+    #start-characters{height:50px;gap:14px}
+    #start-characters img,#start-characters img:nth-child(2),
+    #start-characters img:nth-child(3),#start-characters img:nth-child(4){
+      width:46px;height:46px}
+    #start-screen #play{width:min(282px,88vw);height:64px;min-height:64px;
+      max-height:64px;font-size:25px;gap:10px;padding:6px 20px 6px 15px}
+    html[dir="rtl"] #start-screen #play{padding:6px 15px 6px 20px}
+    #play .start-icon{width:48px;height:48px}
+    #start-screen #continue-btn{width:min(248px,82vw);height:46px;
+      min-height:46px;font-size:15.5px}
+    #continue-btn .start-icon{width:28px !important;height:28px !important}
+    #continue-btn .btn-label{font-size:14.5px}
+    #start-screen .menu-grid .ghost-btn,
+    #start-screen .start-row button,
+    #start-screen #shop-btn,#start-screen #missions-btn{
+      height:70px;min-height:70px;padding:6px 2px 5px;gap:3px;
+      font-size:11.5px;border-radius:18px}
+    #start-screen .menu-grid .start-icon,
+    #start-screen .start-row .start-icon,
+    #shop-btn .start-icon,#missions-btn .start-icon{width:34px;height:34px}
+    #start-screen .menu-grid .btn-label,
+    #start-screen .start-row .btn-label,
+    #shop-btn .btn-label,#missions-btn .btn-label{
+      min-height:25px;font-size:11.5px}
+    .stats-card{padding:7px 11px 8px;gap:3px}
+    .best-row .start-icon{width:25px;height:25px}
+    .stats-card .screen-best{font-size:16px}
+    #start-history{display:none}
+    #cloud-card{padding:7px 11px 9px;gap:4px}
+    /* guest sign-in needs the room on short screens */
+    #start-screen:has(#cloud-card:not([hidden])) #start-logo{width:min(152px,44vw)}
+    #start-screen:has(#cloud-card:not([hidden])) #start-characters{height:42px}
+    #start-screen:has(#cloud-card:not([hidden])) #start-characters img{
+      width:40px;height:40px}
+    #start-screen:has(#cloud-card:not([hidden])) .stats-card .mini-stats{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    #start-screen #play{animation:none !important}
+  }
+

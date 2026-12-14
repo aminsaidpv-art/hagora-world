@@ -1,3 +1,83 @@
+  function cloudMergeDailyBest(a, b, nowMs) {
+    a = sanitizeDailyBestData(a);
+    b = sanitizeDailyBestData(b);
+    // A daily-best dated in the future (wrong clock) must not win.
+    var limit = new Date((isFinite(nowMs) ? nowMs : Date.now()) + 36 * 3600 * 1000);
+    var limitStr = limit.getFullYear() + "-" + String(limit.getMonth() + 1).padStart(2, "0") +
+      "-" + String(limit.getDate()).padStart(2, "0");
+    if (a && a.date > limitStr) a = null;
+    if (b && b.date > limitStr) b = null;
+    if (!a) return b;
+    if (!b) return a;
+    if (a.date === b.date) {
+      return { date: a.date, score: Math.max(a.score, b.score), won: !!(a.won || b.won) };
+    }
+    return a.date > b.date ? a : b;
+  }
+  function cloudMergeHistory(a, b, nowMs) {
+    var seen = {}, out = [];
+    [sanitizeHistoryData(a, nowMs), sanitizeHistoryData(b, nowMs)].forEach(function (src) {
+      src.forEach(function (e) {
+        var key = [e.score, e.maxLevel, e.theme, e.date, e.ts].join("|");
+        if (seen[key]) return;
+        seen[key] = true;
+        out.push(e);
+      });
+    });
+    out = out.map(function (e, i) { return { e: e, i: i }; })
+      .sort(function (x, y) {
+        var d = y.e.ts - x.e.ts;
+        return d !== 0 ? d : x.i - y.i;
+      })
+      .map(function (x) { return x.e; });
+    return out.slice(0, 5);
+  }
+  function cloudMergeRun(a, b, nowMs) {
+    a = sanitizeRunData(a, { nowMs: nowMs, toolCap: 10 });
+    b = sanitizeRunData(b, { nowMs: nowMs, toolCap: 10 });
+    // Friends-challenge runs are local-only: they never enter or leave
+    // the cloud run slot, so they cannot overwrite a normal cloud run.
+    if (a && a.friendMode) a = null;
+    if (b && b.friendMode) b = null;
+    if (!a) return b;
+    if (!b) return a;
+    // Newer wins, including a deletion tombstone over an older live run
+    // and a live run over an older tombstone. Ties keep this device's.
+    return b.savedAt > a.savedAt ? b : a;
+  }
+
+  // ---- v7.0 leaderboard (pure helpers, exposed for tests) -------------
+  // One Firestore doc per opted-in player: leaderboard/{uid}. The client
+  // payload is a strict whitelist mirroring firestore.rules. Scores are
+  // client-reported, so this is friendly competition, not cheat-proof:
+  // sanity caps (best/stageBest <= 10,000,000, maxLevel <= 10) and
+  // monotonic-best rules limit abuse, nothing more is claimed.
+  var LB_STAGE_KEYS = STAGE_IDS.map(stageStatsKey);
+  var LB_SCORE_CAP = 10000000;
+  var LB_SUBMIT_THROTTLE_MS = 60000;
+  function sanitizeLeaderboardEntry(v) {
+    if (!isPlainObj(v)) return null;
+    var stageBest = {};
+    if (isPlainObj(v.stageBest)) {
+      LB_STAGE_KEYS.forEach(function (key) {
+        var raw = v.stageBest[key];
+        if (key === "garden" && raw === undefined) raw = v.stageBest[""];
+        var entryBest = isPlainObj(raw) ? raw.best : raw;
+        var n = clampInt(entryBest, 0, LB_SCORE_CAP, 0);
+        if (n > 0) stageBest[key] = n;
+      });
+    }
+    var name = typeof v.name === "string" ? v.name.trim().slice(0, 60) : "";
+    var photo = typeof v.photo === "string" && v.photo.length <= 500 &&
+      /^https:\/\//.test(v.photo) ? v.photo : "";
+    return {
+      name: name, photo: photo,
+      best: clampInt(v.best, 0, LB_SCORE_CAP, 0),
+      stageBest: stageBest,
+      maxLevel: clampInt(v.maxLevel, 0, MAX_LEVEL, 0),
+      updatedAt: clampInt(v.updatedAt, 0, 4102444800000, 0)
+    };
+  }
   // Build the exact wire payload (whitelist only, capped, no email ever).
   function hagoraLeaderboardPayload(input) {
     input = isPlainObj(input) ? input : {};
@@ -194,6 +274,11 @@ if (typeof module !== "undefined" && module.exports) {
     STAGE_UNLOCK_PRICES: STAGE_UNLOCK_PRICES,
     stageUnlockPrice: stageUnlockPrice,
     hagoraPaidStageUnlock: hagoraPaidStageUnlock,
+    LOGIN_REWARDS: LOGIN_REWARDS,
+    sanitizeLoginRewards: sanitizeLoginRewards,
+    hagoraLoginState: hagoraLoginState,
+    hagoraLoginClaim: hagoraLoginClaim,
+    mergeLoginRewards: mergeLoginRewards,
     dailyChallengeForStages: dailyChallengeForStages,
     hagoraCairoDateStr: hagoraCairoDateStr,
     TOOL_CAP: TOOL_CAP, TOOL_BANK_CAP: TOOL_BANK_CAP,
