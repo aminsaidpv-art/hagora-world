@@ -1,25 +1,25 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-14T01:10:41Z",
+  "generatedAt": "2026-12-14T01:45:49Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "6.8",
-      "versionCode": 59,
+      "versionName": "6.9",
+      "versionCode": 60,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v6.8/hagora-world-v6.8.apk",
-      "size": 29898444,
-      "sha256": "f5f39890d2571d0eb3106fe255fd39cb4e53e77ef1a0060d05a4e06dfde807c2",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v6.9/hagora-world-v6.9.apk",
+      "size": 29906636,
+      "sha256": "f86912575399a4e7e41255161a0154fa3f4a62e1d1b2f969d709a35b3ae1746e",
       "notes": {
-        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. اللعبة تتحقق من التحديثات مع كل دخول. شاشة بداية وبطاقات مُعاد تصميمها، والضغط على شارة الحساب يفتح إعدادات الحساب.",
-        "en": "Mandatory update: install this update to continue playing. The game checks for updates on every entry. Redesigned start screen and cards, and tapping the account chip now opens account settings."
+        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: متجر المساعدات بعملات تكسبها من اللعب فقط (دون مال حقيقي)، ومشاركة نتيجتك صورة جميلة، وصفحة إحصائيات لكل مرحلة.",
+        "en": "Mandatory update: install this update to continue playing. New: a tools shop with coins earned by playing only (no real money), share your result as a pretty picture, and a stats page for every stage."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-6.8",
-      "versionCode": 27,
+      "versionName": "trial-6.9",
+      "versionCode": 28,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
