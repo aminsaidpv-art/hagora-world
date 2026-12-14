@@ -9,6 +9,8 @@
 <link rel="canonical" href="https://hagora-world.pages.dev/privacy">
 <link rel="alternate" hreflang="ar" href="https://hagora-world.pages.dev/privacy">
 <link rel="alternate" hreflang="en" href="https://hagora-world.pages.dev/privacy?lang=en">
+<link rel="alternate" hreflang="fr" href="https://hagora-world.pages.dev/privacy?lang=fr">
+<link rel="alternate" hreflang="de" href="https://hagora-world.pages.dev/privacy?lang=de">
 <link rel="alternate" hreflang="x-default" href="https://hagora-world.pages.dev/privacy">
 <meta property="og:type" content="website">
 <meta property="og:title" content="سياسة الخصوصية — عالم هجورة | Privacy Policy — Hagora World">
@@ -32,12 +34,16 @@
 <div class="lang-toggle" role="group" aria-label="Language">
 <button type="button" id="lang-ar">العربية</button>
 <button type="button" id="lang-en">English</button>
+<button type="button" id="lang-fr">Français</button>
+<button type="button" id="lang-de">Deutsch</button>
 </div>
 </div></header>
 <main class="privacy" id="content"></main>
 <noscript><div class="privacy"><h1>سياسة الخصوصية — Privacy Policy</h1>
 <p>لا يلزم حساب للعب، ولا إعلانات. التقدم يُحفظ على جهازك، والمزامنة السحابية اختيارية للأهل عبر Google/Firebase. نموذج الملاحظات يُرسل عبر Web3Forms، وتنزيل التطبيق من GitHub. فعّل JavaScript لقراءة السياسة كاملة.</p>
-<p dir="ltr" lang="en">No account is needed to play and there are no ads. Progress is saved on your device; cloud sync is optional for parents via Google/Firebase. Feedback is sent through Web3Forms and the app download comes from GitHub. Enable JavaScript to read the full policy.</p></div></noscript>
+<p dir="ltr" lang="en">No account is needed to play and there are no ads. Progress is saved on your device; cloud sync is optional for parents via Google/Firebase. Feedback is sent through Web3Forms and the app download comes from GitHub. Enable JavaScript to read the full policy.</p>
+<p dir="ltr" lang="fr">Aucun compte n'est nécessaire pour jouer et il n'y a aucune publicité. La progression est sauvegardée sur ton appareil ; la synchronisation cloud est facultative pour les parents via Google/Firebase. Les avis sont envoyés via Web3Forms et le téléchargement de l'application vient de GitHub. Active JavaScript pour lire la politique complète.</p>
+<p dir="ltr" lang="de">Zum Spielen ist kein Konto nötig und es gibt keine Werbung. Der Fortschritt wird auf deinem Gerät gespeichert; der Cloud-Abgleich ist für Eltern freiwillig über Google/Firebase. Rückmeldungen werden über Web3Forms gesendet und der App-Download kommt von GitHub. Aktiviere JavaScript, um die vollständige Erklärung zu lesen.</p></div></noscript>
 <footer><div class="wrap"><nav><a href="./" id="pf-home">الصفحة الرئيسية</a><a href="play/" id="pf-play">العب الآن</a><a href="/#feedback-sec" id="pf-feedback">الملاحظات</a></nav><p class="music-line" id="music"></p></div></footer>
 <script>
 const P = {
@@ -94,13 +100,70 @@ const P = {
   <h2>Children</h2>
   <p>The game is designed for children, and a child needs no account to play. The optional Google sign-in is intended for parents or guardians, nobody appears on the leaderboard without explicit agreement after signing in, and we do not ask children for personal data.</p>
   <h2>Changes</h2>
-  <p>If this policy changes, we will update this page and the last-updated date.</p>`}
+  <p>If this policy changes, we will update this page and the last-updated date.</p>`},
+ fr: {brand:'Hagora World', home:'Accueil', play:'Jouer maintenant', feedback:'Avis', music:'Musique : <bdi dir="ltr">« Monkeys Spinning Monkeys » — Kevin MacLeod</bdi>, sous licence CC BY 4.0 · Son de la mer : <bdi dir="ltr">« water plop » — junggle (Freesound)</bdi>, sous licence CC BY-NC',
+  html:`<h1>Politique de confidentialité</h1>
+  <p>Dernière mise à jour : 14 décembre 2026</p>
+  <h2>Jouer sans compte</h2>
+  <p>Aucun compte n'est nécessaire pour jouer à Hagora World, et le jeu n'affiche aucune publicité. Quand tu joues en invité, la progression et les réglages sont sauvegardés uniquement sur ton appareil et ne sont envoyés à aucun serveur ; supprimer le jeu ou effacer ses données supprime cette progression locale.</p>
+  <h2>Connexion facultative avec Google</h2>
+  <p>Les parents ou tuteurs peuvent, s'ils le souhaitent, se connecter avec un compte Google pour synchroniser la progression entre appareils et la retrouver en changeant d'appareil. Lors de la connexion, nous utilisons les services Firebase Authentication et Cloud Firestore de Google et conservons l'identifiant du compte, le nom, l'adresse e-mail et la photo de profil associés au compte Google, ainsi que la progression et les réglages synchronisés, y compris ta partie actuelle pour pouvoir la continuer sur un autre appareil. Ces données servent uniquement à te connecter, à afficher le compte connecté et à synchroniser et restaurer la progression et ta partie actuelle. Google les traite en tant que prestataire de services selon ses propres politiques de confidentialité.</p>
+  <h2>Classement facultatif</h2>
+  <p>Le classement est entièrement facultatif, et personne n'y apparaît sans son accord explicite dans le jeu. Si tu acceptes d'y apparaître, les autres joueurs — y compris les invités qui consultent le classement — verront ton nom et ta photo Google, ton meilleur score (général et dans chaque niveau) et la plus grande forme atteinte. Ton adresse e-mail n'est jamais montrée au classement. Tu peux le quitter à tout moment depuis les réglages du jeu ou la page du classement, et le quitter supprime ton entrée ; elle est aussi supprimée quand tu supprimes ton compte et tes données depuis les Réglages. Si tu n'acceptes pas d'y apparaître, ton nom, ta photo et ton score ne sont pas envoyés au classement. Quand tu consultes le classement en invité, les noms et scores affichés sont lus depuis le service Cloud Firestore, et aucune progression, aucun nom ni score n'est envoyé depuis ton appareil.</p>
+  <h2>Défis entre amis et notifications du défi du jour</h2>
+  <p>Un lien et un code de défi entre amis contiennent uniquement le niveau, l'ordre de chute des formes et le score à battre, et ne contiennent jamais ton adresse e-mail. Ton nom n'apparaît dans le texte du défi que si tu es connecté et acceptes explicitement de le montrer avant l'envoi, et alors seule la personne à qui tu envoies le lien le voit. Les parties de défi n'affectent pas ta progression, tes pièces ni le déblocage des niveaux, et sont sauvegardées uniquement sur ton appareil. Le rappel du défi du jour est facultatif et désactivé par défaut : dans l'application Android, la notification est programmée localement sur ton appareil à l'heure que tu choisis, elle est ignorée si tu as terminé le défi du jour, ne contient aucune donnée personnelle et n'est envoyée à aucun serveur ; la désactiver dans les Réglages annule les notifications programmées. Dans le navigateur, le rappel ne fonctionne que lorsque le jeu est ouvert, et nous n'envoyons aucune notification à un navigateur fermé.</p>
+  <h2>Ce que nous ne faisons pas</h2>
+  <p>Nous ne vendons pas de données personnelles, ne les partageons pas à des fins publicitaires ou marketing, et ne les utilisons pas pour te suivre entre sites ou applications, et le jeu n'affiche aucune publicité.</p>
+  <h2>Supprimer ton compte et tes données</h2>
+  <p>Tu peux te déconnecter à tout moment, ou supprimer le compte et la progression sauvegardée dans le cloud depuis les réglages du jeu, ce qui supprime aussi ton entrée au classement si tu y apparais ; la progression cloud supprimée ne peut pas être restaurée. La progression locale sur un appareil peut être supprimée en effaçant les données du jeu ou en supprimant le jeu de l'appareil.</p>
+  <h2>Formulaire d'avis</h2>
+  <p>Si tu envoies un avis via le formulaire du jeu ou de ce site, nous recevons ton message et son type, ton adresse e-mail uniquement si tu choisis de l'ajouter, et des informations techniques de base comme la langue, la version du jeu et le type de navigateur ou d'appareil. Nous les utilisons uniquement pour lire ton avis, répondre si nécessaire et améliorer le jeu. Le formulaire ne demande pas ton nom. Les avis sont transmis via le service Web3Forms, qui les traite en tant que prestataire selon sa propre politique de confidentialité. Avant l'envoi, un brouillon de ton avis (le message et ton e-mail si tu l'as saisi) est sauvegardé uniquement dans ton navigateur ou sur ton appareil pour ne pas être perdu, et il est supprimé une fois l'envoi réussi ; tu peux aussi le supprimer en effaçant les données du site ou du jeu.</p>
+  <h2>Télécharger et mettre à jour l'application</h2>
+  <p>Le bouton de téléchargement Android sur ce site mène à GitHub, où le fichier de l'application est hébergé ; lors du téléchargement, GitHub traite des données techniques habituelles comme ton adresse IP selon sa propre politique de confidentialité. Dans l'application, le jeu recherche une mise à jour en demandant un petit fichier de version à ce site, sans envoyer d'identifiant de compte ni de données de jeu, et ne télécharge la mise à jour depuis GitHub que lorsque tu es d'accord.</p>
+  <h2>Conservation et contact</h2>
+  <p>Nous conservons les avis uniquement le temps nécessaire pour les lire, y répondre et améliorer le jeu, puis nous les supprimons. Pour nous demander de supprimer un avis que tu as envoyé, ou pour toute question de confidentialité, contacte-nous via le formulaire d'avis du site ou du jeu et indique ton e-mail pour que nous puissions répondre.</p>
+  <h2>Ce site</h2>
+  <p>Le site sauvegarde ton choix de langue dans ton navigateur, et la progression est sauvegardée dans ton navigateur et synchronisée dans le cloud uniquement si tu utilises la connexion facultative décrite ci-dessus. Le site n'utilise aucun cookie de suivi ou publicitaire. Nous utilisons Cloudflare Web Analytics pour mesurer les visites et les pages populaires de façon globale, sans cookies et sans suivi entre sites. Le site est hébergé par Cloudflare, qui peut traiter des journaux techniques habituels comme les adresses IP pour la sécurité et le fonctionnement.</p>
+  <h2>Enfants</h2>
+  <p>Le jeu est conçu pour les enfants, et un enfant n'a besoin d'aucun compte pour jouer. La connexion facultative avec Google est destinée aux parents ou tuteurs, personne n'apparaît au classement sans accord explicite après connexion, et nous ne demandons pas de données personnelles aux enfants.</p>
+  <h2>Changements</h2>
+  <p>Si cette politique change, nous mettrons à jour cette page et la date de dernière mise à jour.</p>`},
+ de: {brand:'Hagora World', home:'Startseite', play:'Jetzt spielen', feedback:'Rückmeldung', music:'Musik: <bdi dir="ltr">„Monkeys Spinning Monkeys“ — Kevin MacLeod</bdi>, lizenziert unter CC BY 4.0 · Meeresklang: <bdi dir="ltr">„water plop“ — junggle (Freesound)</bdi>, lizenziert unter CC BY-NC',
+  html:`<h1>Datenschutzerklärung</h1>
+  <p>Zuletzt aktualisiert: 14. Dezember 2026</p>
+  <h2>Spielen ohne Konto</h2>
+  <p>Zum Spielen von Hagora World ist kein Konto erforderlich, und das Spiel zeigt keine Werbung. Wenn du als Gast spielst, werden Spielfortschritt und Einstellungen nur auf deinem Gerät gespeichert und an keinen Server gesendet; Löschen des Spiels oder seiner Daten entfernt diesen lokalen Fortschritt.</p>
+  <h2>Freiwillige Anmeldung mit Google</h2>
+  <p>Eltern oder Erziehungsberechtigte können sich freiwillig mit einem Google-Konto anmelden, um den Spielfortschritt zwischen Geräten abzugleichen und beim Gerätewechsel wiederherzustellen. Bei der Anmeldung nutzen wir Googles Dienste Firebase Authentication und Cloud Firestore und speichern die Konto-ID, den Namen, die E-Mail-Adresse und das Profilfoto des Google-Kontos sowie den abgeglichenen Spielfortschritt und die Einstellungen, einschließlich deiner aktuellen Runde, damit du sie auf einem anderen Gerät fortsetzen kannst. Diese Daten werden nur genutzt, um dich anzumelden, das angemeldete Konto zu zeigen und Fortschritt und deine aktuelle Runde abzugleichen und wiederherzustellen. Google verarbeitet sie als Dienstleister nach seinen eigenen Datenschutzbestimmungen.</p>
+  <h2>Freiwillige Bestenliste</h2>
+  <p>Die Bestenliste ist völlig freiwillig, und niemand erscheint darauf ohne ausdrückliche Zustimmung im Spiel. Wenn du zustimmst zu erscheinen, sehen andere Spieler — auch Gäste, die die Liste ansehen — deinen Google-Namen und dein Foto, deine beste Punktzahl (insgesamt und in jeder Welt) und die größte erreichte Form. Deine E-Mail-Adresse wird auf der Bestenliste niemals gezeigt. Du kannst sie jederzeit in den Spieleinstellungen oder auf der Bestenlisten-Seite verlassen, und das Verlassen löscht deinen Eintrag; er wird auch gelöscht, wenn du dein Konto und deine Daten in den Einstellungen löschst. Wenn du nicht zustimmst zu erscheinen, werden dein Name, Foto und deine Punktzahl nicht an die Bestenliste gesendet. Wenn du die Liste als Gast ansiehst, werden die gezeigten Namen und Punktzahlen aus dem Cloud-Firestore-Dienst gelesen, und kein Spielfortschritt, Name oder Punktzahl wird von deinem Gerät gesendet.</p>
+  <h2>Freunde-Herausforderungen und Tagesaufgaben-Benachrichtigungen</h2>
+  <p>Ein Freunde-Herausforderungslink und -code enthalten nur die Welt, die Fallreihenfolge der Formen und die Zielpunktzahl und niemals deine E-Mail-Adresse. Dein Name erscheint im Herausforderungstext nur, wenn du angemeldet bist und vor dem Senden ausdrücklich zustimmst, ihn zu zeigen, und dann sieht ihn nur die Person, der du den Link sendest. Herausforderungsrunden beeinflussen deinen Fortschritt, deine Münzen oder das Freischalten der Welten nicht und werden nur auf deinem Gerät gespeichert. Die Erinnerung an die Tagesaufgabe ist freiwillig und standardmäßig aus: In der Android-App wird die Benachrichtigung lokal auf deinem Gerät zu der von dir gewählten Uhrzeit geplant, sie wird übersprungen, wenn du die heutige Aufgabe geschafft hast, enthält keine persönlichen Daten und wird an keinen Server gesendet; Ausschalten in den Einstellungen löscht geplante Benachrichtigungen. Im Browser funktioniert die Erinnerung nur, solange das Spiel offen ist, und wir senden keine Benachrichtigungen an einen geschlossenen Browser.</p>
+  <h2>Was wir nicht tun</h2>
+  <p>Wir verkaufen keine persönlichen Daten, teilen sie nicht für Werbung oder Marketing und nutzen sie nicht, um dich über Websites oder Apps zu verfolgen, und das Spiel zeigt keine Werbung.</p>
+  <h2>Konto und Daten löschen</h2>
+  <p>Du kannst dich jederzeit abmelden oder das Konto und den in der Cloud gespeicherten Spielfortschritt in den Spieleinstellungen löschen, was auch deinen Bestenlisten-Eintrag löscht, falls du darauf erscheinst; gelöschter Cloud-Fortschritt kann nicht wiederhergestellt werden. Lokaler Fortschritt auf einem Gerät kann durch Löschen der Spieldaten oder Entfernen des Spiels vom Gerät gelöscht werden.</p>
+  <h2>Rückmeldeformular</h2>
+  <p>Wenn du über das Formular in Spiel oder Website eine Rückmeldung sendest, erhalten wir deine Nachricht und ihre Art, deine E-Mail-Adresse nur, wenn du sie freiwillig angibst, und einfache technische Informationen wie Sprache, Spielversion und Browser- oder Gerätetyp. Wir nutzen sie nur, um deine Rückmeldung zu lesen, bei Bedarf zu antworten und das Spiel zu verbessern. Das Formular fragt nicht nach deinem Namen. Rückmeldungen werden über den Dienst Web3Forms übermittelt, der sie als Dienstleister nach seiner eigenen Datenschutzerklärung verarbeitet. Vor dem Senden wird ein Entwurf deiner Rückmeldung (die Nachricht und deine E-Mail, falls eingegeben) nur in deinem Browser oder auf deinem Gerät gespeichert, damit er nicht verloren geht, und nach erfolgreichem Senden gelöscht; du kannst ihn auch durch Löschen der Website- oder Spieldaten entfernen.</p>
+  <h2>App herunterladen und aktualisieren</h2>
+  <p>Die Android-Download-Schaltfläche auf dieser Website führt zu GitHub, wo die App-Datei gehostet wird; beim Herunterladen verarbeitet GitHub übliche technische Daten wie deine IP-Adresse nach seiner eigenen Datenschutzerklärung. In der App sucht das Spiel nach einem Update, indem es eine kleine Versionsdatei von dieser Website anfordert, ohne Konto-Kennung oder Spieldaten zu senden, und lädt das Update nur von GitHub herunter, wenn du zustimmst.</p>
+  <h2>Aufbewahrung und Kontakt</h2>
+  <p>Wir bewahren Rückmeldungen nur so lange auf, wie nötig, um sie zu lesen, zu antworten und das Spiel zu verbessern, und löschen sie dann. Um uns zu bitten, eine von dir gesendete Rückmeldung zu löschen, oder bei Datenschutzfragen, kontaktiere uns über das Rückmeldeformular auf Website oder in Spiel und gib deine E-Mail an, damit wir antworten können.</p>
+  <h2>Diese Website</h2>
+  <p>Die Website speichert deine Sprachwahl in deinem Browser, und der Spielfortschritt wird in deinem Browser gespeichert und nur dann mit der Cloud abgeglichen, wenn du die oben beschriebene freiwillige Anmeldung nutzt. Die Website nutzt keine Tracking- oder Werbe-Cookies. Wir nutzen Cloudflare Web Analytics, um Besuche und beliebte Seiten insgesamt zu messen, ohne Cookies und ohne websiteübergreifendes Tracking. Die Website wird von Cloudflare gehostet, das übliche technische Anfrageprotokolle wie IP-Adressen für Sicherheit und Betrieb verarbeiten kann.</p>
+  <h2>Kinder</h2>
+  <p>Das Spiel ist für Kinder gemacht, und ein Kind braucht zum Spielen kein Konto. Die freiwillige Google-Anmeldung ist für Eltern oder Erziehungsberechtigte gedacht, niemand erscheint ohne ausdrückliche Zustimmung nach Anmeldung auf der Bestenliste, und wir fragen Kinder nicht nach persönlichen Daten.</p>
+  <h2>Änderungen</h2>
+  <p>Wenn sich diese Erklärung ändert, aktualisieren wir diese Seite und das Datum der letzten Aktualisierung.</p>`}
 };
-let lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en'
-  : (localStorage.getItem('hagora-lang') === 'en' ? 'en' : 'ar');
+const LANGS = ['ar','en','fr','de'];
+let lang = (() => { const q = new URLSearchParams(location.search).get('lang');
+  if (LANGS.includes(q)) return q;
+  const saved = localStorage.getItem('hagora-lang');
+  return LANGS.includes(saved) ? saved : 'ar'; })();
 function render(){
   document.documentElement.lang = lang;
-  document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.getElementById('brand').textContent = P[lang].brand;
   document.getElementById('home').textContent = P[lang].home;
   document.getElementById('music').innerHTML = P[lang].music;
@@ -108,11 +171,9 @@ function render(){
   document.getElementById('pf-play').textContent = P[lang].play;
   document.getElementById('pf-feedback').textContent = P[lang].feedback;
   document.getElementById('content').innerHTML = P[lang].html;
-  document.getElementById('lang-ar').classList.toggle('active', lang==='ar');
-  document.getElementById('lang-en').classList.toggle('active', lang==='en');
+  LANGS.forEach(l => document.getElementById('lang-'+l).classList.toggle('active', lang===l));
 }
-document.getElementById('lang-ar').addEventListener('click', ()=>{ lang='ar'; localStorage.setItem('hagora-lang','ar'); render(); });
-document.getElementById('lang-en').addEventListener('click', ()=>{ lang='en'; localStorage.setItem('hagora-lang','en'); render(); });
+LANGS.forEach(l => document.getElementById('lang-'+l).addEventListener('click', ()=>{ lang=l; localStorage.setItem('hagora-lang',l); render(); }));
 render();
 </script>
 <script src="pwa.js" defer></script>

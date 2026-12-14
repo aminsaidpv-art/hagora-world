@@ -1,3 +1,122 @@
+  // each themed shape moves with its own personality (the drawing itself
+  // is untouched; life comes from how it moves and reacts)
+  function shapePersonality(f, b, seed, expr) {
+    var t = nowSec, r = b.r;
+    switch (f.name) {
+      case "سلطعون": ctx.translate(Math.sin(t * 2.2 + seed) * r * 0.22, -Math.abs(Math.sin(t * 4.4 + seed)) * r * 0.05); ctx.rotate(Math.sin(t * 2.2 + seed) * 0.06); break;
+      case "أخطبوط": case "حبار":
+        ctx.translate(0, -Math.abs(Math.sin(t * 3.2 + seed)) * r * 0.14);
+        ctx.scale(1 + Math.sin(t * 3.2 + seed) * 0.07, 1 - Math.sin(t * 3.2 + seed) * 0.07);
+        ctx.transform(1, Math.sin(t * 2.6 + seed) * 0.05, 0, 1, 0, 0); break;
+      case "سمكة": case "قرش": case "دولفين":
+        ctx.translate(Math.sin(t * 2.8 + seed) * r * 0.12, Math.sin(t * 3.6 + seed) * r * 0.05);
+        ctx.rotate(Math.sin(t * 2.8 + seed) * 0.08); break;
+      case "حوت":
+        ctx.translate(0, Math.sin(t * 1.6 + seed) * r * 0.06);
+        if ((t + seed) % 4 < 0.7) {
+          ctx.font = Math.round(r * 0.5) + "px serif"; ctx.textAlign = "center";
+          ctx.fillText("💦", 0, -r * 1.15 - ((t + seed) % 4) * r * 0.25);
+        } break;
+      case "جمبري": ctx.rotate(Math.sin(t * 5 + seed) * 0.07); break;
+      case "سمكة منتفخة": { var pu = 1 + Math.sin(t * 2.4 + seed) * 0.06; ctx.scale(pu, pu); } break;
+      case "سلحفاة": ctx.translate(Math.sin(t * 0.9 + seed) * r * 0.05, 0); break;
+      case "صدفة": ctx.rotate(Math.sin(t * 1.4 + seed) * 0.05); break;
+      case "عقرب": ctx.rotate(Math.sin(t * 3.8 + seed) * 0.09); break;
+      case "سحلية": ctx.translate(Math.sin(t * 4.4 + seed) * r * 0.07, 0); break;
+      case "ثعبان": ctx.rotate(Math.sin(t * 3 + seed) * 0.13); ctx.transform(1, 0, Math.sin(t * 3.4 + seed) * 0.08, 1, 0, 0); break;
+      case "جمل": case "خيمة":
+        ctx.translate(0, Math.abs(Math.sin(t * 2.6 + seed)) * r * 0.05);
+        ctx.rotate(Math.sin(t * 2.6 + seed) * 0.06); break;
+      case "صبار صغير": ctx.rotate(Math.sin(t * 1.8 + seed) * 0.05); break;
+      case "نخلة": ctx.rotate(Math.sin(t * 1.5 + seed) * 0.07); break;
+      case "واحة": { var rip = 1 + Math.sin(t * 2 + seed) * 0.03; ctx.scale(rip, 1); } break;
+      case "شمس": case "الشمس": { var pu2 = 1 + Math.sin(t * 2.2 + seed) * 0.05; ctx.scale(pu2, pu2); } break;
+      case "نجمة صغيرة": { var tw = 1 + Math.sin(t * 4 + seed) * 0.09; ctx.scale(tw, tw); ctx.rotate(Math.sin(t * 2 + seed) * 0.1); } break;
+      case "هلال": ctx.translate(Math.sin(t * 6 + seed) * r * 0.05, Math.cos(t * 6 + seed) * r * 0.05); break;
+      case "قمر كامل": ctx.rotate(Math.sin(t * 1.2 + seed) * 0.08); break;
+      case "كوكب صغير": case "زحل": case "كوكب الأرض": ctx.rotate(Math.sin(t * 0.8 + seed) * 0.07); break;
+      case "صاروخ": ctx.translate(Math.sin(t * 23 + seed) * r * 0.018, Math.sin(t * 7 + seed) * r * 0.04); break;
+      case "رائد فضاء":
+        ctx.translate(0, Math.sin(t * 1.7 + seed) * r * 0.1);
+        ctx.rotate(Math.sin(t * 1.1 + seed) * 0.12); break;
+      case "طبق طائر": ctx.translate(Math.sin(t * 2 + seed) * r * 0.1, Math.sin(t * 3.4 + seed) * r * 0.07); break;
+      case "مجرة": ctx.rotate(Math.sin(t * 0.6 + seed) * 0.16); break;
+      case "بطريق": ctx.rotate(Math.sin(t * 5.2 + seed) * 0.18); ctx.translate(Math.sin(t * 2.6 + seed) * r * 0.1, -Math.abs(Math.sin(t * 5.2 + seed)) * r * 0.09); break;
+      case "أرنب قطبي": case "أرنب": ctx.translate(0, -Math.abs(Math.sin(t * 3.4 + seed)) * r * 0.13); break;
+      case "فقمة": ctx.rotate(Math.sin(t * 2.2 + seed) * 0.1); ctx.translate(Math.sin(t * 2.2 + seed) * r * 0.08, 0); break;
+      case "بومة": ctx.rotate(Math.sin(t * 1.6 + seed) * 0.14); break;
+      case "ثعلب قطبي": case "نمر": ctx.translate(Math.sin(t * 3 + seed) * r * 0.09, -Math.abs(Math.sin(t * 3.8 + seed)) * r * 0.05); break;
+      case "رنة": case "حصان": case "حمار وحشي": ctx.translate(0, Math.abs(Math.sin(t * 3.2 + seed)) * r * 0.06); ctx.rotate(Math.sin(t * 3.2 + seed) * 0.05); break;
+      case "دب قطبي": case "فرس النهر": case "فيل": ctx.translate(Math.sin(t * 1.4 + seed) * r * 0.05, Math.sin(t * 1.8 + seed) * r * 0.03); break;
+      case "رجل التلج": ctx.rotate(Math.sin(t * 1.8 + seed) * 0.07); break;
+      case "زلاجة بابا نويل": ctx.translate(Math.sin(t * 2.4 + seed) * r * 0.14, Math.sin(t * 3.2 + seed) * r * 0.07); ctx.rotate(Math.sin(t * 2.4 + seed) * 0.09); break;
+      case "بابا نويل": ctx.translate(0, -Math.abs(Math.sin(t * 2.6 + seed)) * r * 0.09); ctx.rotate(Math.sin(t * 2.6 + seed) * 0.07); { var ho = 1 + Math.max(0, Math.sin(t * 2.6 + seed)) * 0.04; ctx.scale(ho, ho); } break;
+      case "ندفة تلج": ctx.rotate(t * 0.35 + seed); { var tw2 = 1 + Math.sin(t * 3.6 + seed) * 0.07; ctx.scale(tw2, tw2); } break;
+      case "جبل تلج": case "بيت إسكيمو": ctx.rotate(Math.sin(t * 0.9 + seed) * 0.03); break;
+      case "بونبوني": ctx.rotate(Math.sin(t * 3 + seed) * 0.2); ctx.translate(0, -Math.abs(Math.sin(t * 3 + seed)) * r * 0.08); break;
+      case "مصاصة": ctx.rotate(Math.sin(t * 2.2 + seed) * 0.16); { var lp = 1 + Math.sin(t * 3.4 + seed) * 0.05; ctx.scale(lp, lp); } break;
+      case "كب كيك": case "بان كيك": case "كيكة فراولة": case "تورتة": { var sq = Math.sin(t * 3 + seed) * 0.045; ctx.scale(1 + sq, 1 - sq); } break;
+      case "آيس كريم": ctx.rotate(Math.sin(t * 2 + seed) * 0.09); break;
+      case "كوكيز": case "شوكولاتة": case "كريم كراميل": ctx.rotate(Math.sin(t * 2.3 + seed) * 0.07); break;
+      case "تاج الحلويات": { var gl = 1 + Math.sin(t * 2.4 + seed) * 0.055; ctx.scale(gl, gl); ctx.rotate(Math.sin(t * 1.6 + seed) * 0.06); } break;
+      case "بيضة": ctx.rotate(Math.sin(t * 2.8 + seed) * 0.11); break;
+      case "كتكوت": ctx.translate(0, -Math.abs(Math.sin(t * 5.6 + seed)) * r * 0.14); ctx.rotate(Math.sin(t * 5.6 + seed) * 0.12); break;
+      case "بطة": ctx.rotate(Math.sin(t * 5 + seed) * 0.17); ctx.translate(Math.sin(t * 2.5 + seed) * r * 0.08, -Math.abs(Math.sin(t * 5 + seed)) * r * 0.05); break;
+      case "خروف": case "ماعز": ctx.translate(0, -Math.abs(Math.sin(t * 2.8 + seed)) * r * 0.07); break;
+      case "حمار": ctx.rotate(Math.sin(t * 3.6 + seed) * 0.09); break;
+      case "بقرة": ctx.rotate(Math.sin(t * 1.7 + seed) * 0.06); ctx.translate(0, Math.sin(t * 2.1 + seed) * r * 0.03); break;
+      case "جرار": ctx.translate(Math.sin(t * 21 + seed) * r * 0.015, Math.abs(Math.sin(t * 6 + seed)) * r * 0.03); break;
+      case "عباد الشمس": ctx.rotate(Math.sin(t * 1.6 + seed) * 0.1); break;
+      case "دودة": ctx.rotate(Math.sin(t * 2.1 + seed) * 0.18); ctx.translate(Math.sin(t * 1.7 + seed) * r * 0.07, Math.sin(t * 2.4 + seed) * r * 0.05); break;
+      case "فراشة": ctx.translate(Math.sin(t * 3.4 + seed) * r * 0.16, Math.sin(t * 5 + seed) * r * 0.14); { var fl = 1 + Math.sin(t * 11 + seed) * 0.09; ctx.scale(fl, 1); } ctx.rotate(Math.sin(t * 3.4 + seed) * 0.12); break;
+      case "ضفدع": { var hop = Math.pow(Math.abs(Math.sin(t * 2.2 + seed)), 2); ctx.translate(0, -hop * r * 0.24); ctx.scale(1 + hop * 0.05, 1 - hop * 0.05); } break;
+      case "قرد": ctx.rotate(Math.sin(t * 3.8 + seed) * 0.2); ctx.translate(Math.sin(t * 3.8 + seed) * r * 0.12, -Math.abs(Math.sin(t * 3.8 + seed)) * r * 0.12); break;
+      case "ببغاء": ctx.rotate(Math.sin(t * 3.8 + seed) * 0.11); ctx.translate(0, -Math.abs(Math.sin(t * 3.8 + seed)) * r * 0.06); break;
+      case "زرافة": ctx.rotate(Math.sin(t * 1.5 + seed) * 0.07); break;
+      case "أسد": { var roar = Math.max(0, Math.sin(t * 1.4 + seed)); ctx.translate(0, -roar * r * 0.05); var rs = 1 + roar * roar * 0.06; ctx.scale(rs, rs); ctx.rotate(Math.sin(t * 1.3 + seed) * 0.05); } break;
+    }
+    // excitement: a same-shape neighbour nearby, or falling toward one
+    var excited = false;
+    if (typeof balls !== "undefined" && balls) {
+      for (var i = 0; i < balls.length; i++) {
+        var o = balls[i];
+        if (o === b || o.level !== b.level || o.dead) continue;
+        var dx = o.x - b.x, dy = o.y - b.y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < (b.r + o.r) * 1.45) { excited = true; break; }
+        if (b.vy > 170 && dy > 0 && Math.abs(dx) < b.r * 1.3 && dy < 300) { excited = true; break; }
+      }
+    }
+    if (excited && expr !== "dead") {
+      ctx.translate(Math.sin(t * 9 + seed) * r * 0.03, -Math.abs(Math.sin(t * 7 + seed)) * r * 0.05);
+      ctx.rotate(Math.sin(t * 8 + seed) * 0.05);
+    }
+    // giggle hop when touched
+    if (b.giggleUntil && t < b.giggleUntil) {
+      var gp = 1 - (b.giggleUntil - t) / 0.55;
+      ctx.translate(0, -Math.sin(gp * Math.PI) * r * 0.3);
+      ctx.rotate(Math.sin(gp * Math.PI * 4) * 0.14);
+    }
+  }
+  // eyelid blink on each animal's OWN eyes, positions tuned per drawing
+  var ANIMAL_EYES = {
+    "سلطعون": { lid: "#e03131", eyes: [[-0.17, -0.58, 0.1], [0.17, -0.58, 0.1]] },
+    "جمبري": { lid: "#f76707", eyes: [[-0.38, -0.28, 0.1]] },
+    "سمكة": { lid: "#fab005", eyes: [[-0.46, -0.12, 0.11]] },
+    "أخطبوط": { lid: "#e64980", eyes: [[-0.26, 0.02, 0.12], [0.26, 0.02, 0.12]] },
+    "سمكة منتفخة": { lid: "#e8a13a", eyes: [[-0.34, -0.18, 0.11], [0.34, -0.18, 0.11]] },
+    "حبار": { lid: "#c2255c", eyes: [[-0.3, 0.08, 0.12], [0.3, 0.08, 0.12]] },
+    "سلحفاة": { lid: "#2b8a3e", eyes: [[-0.56, -0.36, 0.1]] },
+    "قرش": { lid: "#1971c2", eyes: [[-0.52, -0.16, 0.1]] },
+    "دولفين": { lid: "#1864ab", eyes: [[-0.46, -0.22, 0.1]] },
+    "حوت": { lid: "#0b4f8a", eyes: [[-0.46, 0.02, 0.11]] },
+    "عقرب": { lid: "#b07d2b", eyes: [[-0.16, -0.42, 0.09], [0.16, -0.42, 0.09]] },
+    "سحلية": { lid: "#5c940d", eyes: [[-0.42, -0.32, 0.1]] },
+    "ثعبان": { lid: "#2b8a3e", eyes: [[-0.36, -0.36, 0.11]] },
+    "جمل": { lid: "#d9480f", eyes: [[-0.56, -0.46, 0.1]] },
+    "جمل بسنامين": { lid: "#d9480f", eyes: [[-0.56, -0.46, 0.1]] },
+    "رائد فضاء": { lid: "#ffe3c2", eyes: [[-0.22, -0.12, 0.1], [0.22, -0.12, 0.1]] }
+  };
   function animalBlink(f, b, seed, expr) {
     var spec = ANIMAL_EYES[f.name];
     if (!spec) return;
@@ -32,249 +151,3 @@ function chainSprites(names) {
   }).join("");
 }
 var SPRITE_NORM = {"سلطعون":{"base":[1.0,0.0,0.0],"left":[1.009,0.0,-0.0063],"right":[1.0229,0.0,-0.0031],"up":[1.0277,0.0,0.0001],"blink":[1.0229,0.0,-0.0031],"happy":[1.0,0.0,0.0],"bored":[1.0045,0.0,-0.0031],"fear":[1.0135,0.0,-0.0031],"dead":[1.009,0.0,0.0]},"جمبري":{"base":[1.0,0.0,0.0],"left":[1.0403,0.0001,0.0],"right":[1.0,0.0,0.0],"up":[0.9815,-0.0031,0.0],"blink":[0.9876,-0.0,0.0],"happy":[0.9815,-0.0031,0.0],"bored":[0.9876,-0.0,0.0],"fear":[0.9876,-0.0,0.0],"dead":[0.9815,-0.0031,0.0]},"سمكة":{"base":[1.0,0.0,0.0],"left":[1.0215,0.0,0.0],"right":[1.029,0.0,0.0],"up":[0.9965,0.0031,0.0],"blink":[0.9931,0.0,0.0],"happy":[0.9864,0.0,0.0],"bored":[0.9931,0.0,0.0],"fear":[1.0,0.0,0.0],"dead":[0.9864,0.0,0.0]},"أخطبوط":{"base":[1.0,0.0,0.0],"left":[0.8855,0.0,0.0028],"right":[0.889,0.0,0.0],"up":[0.889,0.0,0.0],"blink":[0.889,0.0,0.0],"happy":[0.8821,0.0,0.0],"bored":[0.8821,0.0,0.0],"fear":[0.889,0.0,0.0],"dead":[0.8855,0.0,-0.0028]},"سمكة منتفخة":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[0.9929,0.0,0.0],"up":[0.9929,0.0,0.0],"blink":[0.9929,0.0,0.0],"happy":[0.9929,0.0,0.0],"bored":[0.9929,0.0,0.0],"fear":[0.986,0.0,0.0],"dead":[0.9929,0.0,0.0]},"حبار":{"base":[1.0,0.0,0.0],"left":[1.0036,0.0031,0.0],"right":[1.011,0.0031,0.0],"up":[0.9929,0.0062,0.0],"blink":[1.0,0.0,0.0],"happy":[0.9964,0.0031,0.0],"bored":[0.9964,0.0031,0.0],"fear":[1.0,0.0063,0.0],"dead":[0.9964,0.0031,0.0]},"سلحفاة":{"base":[1.0,0.0,0.0],"left":[1.008,0.0,0.0],"right":[0.9922,0.0,0.0],"up":[1.008,0.0,0.0],"blink":[1.0163,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[1.008,0.0,0.0],"fear":[1.0163,0.0,0.0],"dead":[1.0121,0.0,0.0032]},"قرش":{"base":[1.0,0.0,0.0],"left":[1.0717,0.0033,0.0],"right":[1.0412,0.0033,0.0],"up":[0.9832,0.0,0.0],"blink":[1.0,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[1.0,0.0,0.0],"fear":[1.0,0.0,0.0],"dead":[0.9915,0.0,0.0]},"دولفين":{"base":[1.0,0.0,0.0],"left":[1.0612,0.0002,0.0],"right":[1.0,-0.0063,0.0],"up":[1.004,-0.0031,0.0],"blink":[1.004,-0.0031,0.0],"happy":[1.0,0.0,0.0],"bored":[1.0081,0.0,0.0],"fear":[1.0081,0.0,0.0],"dead":[1.004,-0.0031,0.0]},"حوت":{"base":[1.0,0.0,0.0],"left":[1.0555,-0.0031,0.0],"right":[1.012,-0.0031,0.0],"up":[1.004,-0.0031,0.0],"blink":[0.9961,-0.0031,0.0],"happy":[1.0,-0.0063,0.0],"bored":[0.9961,-0.0031,0.0],"fear":[0.9961,-0.0031,0.0],"dead":[0.9961,-0.0031,0.0]},"عقرب":{"base":[1.0,0.0,0.0],"left":[0.9959,-0.0031,0.0],"right":[0.9761,-0.0031,0.0],"up":[0.9965,-0.0031,0.0],"blink":[0.993,-0.0,0.0],"happy":[0.9965,-0.0031,0.0],"bored":[0.9965,-0.0031,0.0],"fear":[0.9965,-0.0031,0.0],"dead":[0.9965,-0.0031,0.0]},"سحلية":{"base":[1.0,0.0,0.0],"left":[0.9801,0.0,0.0],"right":[0.9932,0.0,0.0],"up":[0.9932,0.0,0.0],"blink":[0.9932,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[0.9899,0.0031,0.0],"fear":[0.9801,0.0,0.0],"dead":[0.9866,0.0,0.0]},"ثعبان":{"base":[1.0,0.0,0.0],"left":[1.0071,0.0,0.0],"right":[1.0107,-0.0031,0.0],"up":[0.9965,-0.0031,0.0],"blink":[0.9965,-0.0031,0.0],"happy":[0.9897,-0.0031,0.0],"bored":[0.9965,-0.0031,0.0],"fear":[0.9965,-0.0031,0.0],"dead":[0.9897,-0.0031,0.0]},"جمل":{"base":[1.0,0.0,0.0],"left":[1.0756,0.0,0.0],"right":[1.031,0.0032,0.0],"up":[0.9916,0.0,0.0],"blink":[0.9916,0.0,0.0],"happy":[0.9916,0.0,0.0],"bored":[0.9916,0.0,0.0],"fear":[0.9958,0.0031,0.0],"dead":[0.9916,0.0,0.0]},"رائد فضاء":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[1.0,0.0,0.0],"up":[1.0,0.0,0.0],"blink":[0.9905,0.0,0.0],"happy":[0.9905,0.0,0.0],"bored":[0.9952,0.0031,0.0],"fear":[1.0,0.0,0.0],"dead":[1.0,0.0,0.0]},"صدفة":{"base":[1.0,0.0,0.0],"left":[1.0202,0.0,0.0],"right":[1.0049,0.0031,0.0],"up":[1.0,0.0,0.0],"blink":[0.9951,0.0031,0.0],"happy":[1.0,0.0,0.0],"bored":[0.9903,0.0,0.0],"fear":[1.01,0.0,0.0],"dead":[1.0,0.0,0.0]},"صبار صغير":{"base":[1.0,0.0,0.0],"left":[0.9894,-0.0031,0.0],"right":[1.0561,-0.0031,0.0],"up":[1.0353,0.0001,0.0],"blink":[0.9894,-0.0031,0.0],"happy":[0.9859,-0.0,0.0],"bored":[0.9894,-0.0031,0.0],"fear":[0.9859,-0.0,0.0],"dead":[0.9723,-0.0062,0.0]},"نخلة":{"base":[1.0,0.0,0.0],"left":[0.9961,-0.0031,0.0],"right":[0.9886,-0.0031,0.0],"up":[0.9775,-0.0001,0.0],"blink":[0.9812,-0.0031,0.0],"happy":[0.9961,-0.0031,0.0],"bored":[0.9812,-0.0031,0.0],"fear":[0.9812,-0.0031,0.0],"dead":[0.9775,-0.0001,0.0]},"واحة":{"base":[1.0,0.0,0.0],"left":[1.0104,0.0,-0.0031],"right":[1.0104,0.0,-0.0031],"up":[1.0104,0.0,-0.0031],"blink":[1.0104,0.0,-0.0031],"happy":[1.0104,0.0,-0.0031],"bored":[1.0104,0.0,-0.0031],"fear":[1.0104,0.0,-0.0031],"dead":[1.0069,0.0,0.0]},"شمس":{"base":[1.0,0.0,0.0],"left":[1.0067,0.0,0.0],"right":[1.0067,0.0,0.0],"up":[1.0136,0.0,0.0],"blink":[1.0136,0.0,0.0],"happy":[1.0136,0.0,0.0],"bored":[1.0136,0.0,0.0],"fear":[1.0102,0.0,0.0032],"dead":[1.0067,0.0,0.0]},"الشمس":{"base":[1.0,0.0,0.0],"left":[0.9934,0.0,0.0],"right":[1.0067,0.0,0.0],"up":[1.0067,0.0,0.0],"blink":[1.0067,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[1.0067,0.0,0.0],"fear":[1.0034,0.0,0.0031],"dead":[1.0067,0.0,0.0]},"نجمة صغيرة":{"base":[1.0,0.0,0.0],"left":[0.9932,0.0,0.0],"right":[1.0,0.0,0.0],"up":[1.014,0.0,0.0],"blink":[1.0069,0.0,0.0],"happy":[1.014,0.0,0.0],"bored":[1.0104,0.0,0.0032],"fear":[1.0069,0.0,0.0],"dead":[1.0104,0.0,0.0032]},"صاروخ":{"base":[1.0,0.0,0.0],"left":[0.9927,0.0,0.0],"right":[0.9927,0.0,0.0],"up":[1.0,0.0,0.0],"blink":[1.0,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[1.0,0.0,0.0],"fear":[0.9963,-0.0031,0.0],"dead":[0.9963,0.0031,0.0]},"طبق طائر":{"base":[1.0,0.0,0.0],"left":[1.0157,0.0,0.0032],"right":[1.0104,0.0,0.0],"up":[1.0104,0.0,0.0],"blink":[1.0157,0.0,-0.0032],"happy":[1.0211,0.0,0.0],"bored":[1.0104,0.0,0.0],"fear":[1.0051,0.0,0.0031],"dead":[1.0157,0.0,0.0032]},"كوكب الأرض":{"base":[1.0,0.0,0.0],"left":[0.9861,0.0,-0.0],"right":[0.9827,0.0,-0.0031],"up":[0.9861,0.0,-0.0],"blink":[0.9827,0.0,-0.0031],"happy":[0.9827,0.0,-0.0031],"bored":[0.9827,0.0,-0.0031],"fear":[0.9895,0.0,-0.0031],"dead":[0.9827,0.0,-0.0031]},"زحل":{"base":[1.0,0.0,0.0],"left":[1.0106,0.0,0.0],"right":[1.0215,0.0,0.0],"up":[1.0215,0.0,0.0],"blink":[1.0106,0.0,0.0],"happy":[1.0106,0.0,0.0],"bored":[1.0106,0.0,0.0],"fear":[1.0106,0.0,0.0],"dead":[1.0106,0.0,0.0]},"مجرة":{"base":[1.0,0.0,0.0],"left":[1.0039,0.0,0.0031],"right":[0.9774,0.0,0.0],"up":[1.0039,0.0,0.0031],"blink":[1.0079,0.0,0.0],"happy":[1.0243,0.0,0.0],"bored":[1.0079,0.0,0.0],"fear":[1.0,0.0,0.0],"dead":[1.0039,0.0,0.0031]},"ندفة تلج":{"base":[1.0,0.0,0.0],"left":[0.9857,-0.0,0.0],"right":[0.9857,-0.0,0.0],"up":[0.9928,-0.0,0.0],"blink":[0.9857,-0.0,0.0],"happy":[0.9857,-0.0,0.0],"bored":[0.9892,-0.0031,0.0],"fear":[0.9857,-0.0,0.0],"dead":[0.9857,-0.0,0.0]},"بطريق":{"base":[1.0,0.0,0.0],"left":[1.0076,-0.0031,0.0031],"right":[1.0302,-0.0031,0.0],"up":[1.0042,-0.0031,0.0],"blink":[1.0042,-0.0031,0.0],"happy":[1.0042,-0.0031,0.0],"bored":[0.9273,-0.0031,0.0029],"fear":[1.0,-0.0125,0.0],"dead":[0.9167,-0.0031,0.0]},"فقمة":{"base":[1.0,0.0,0.0],"left":[1.0324,-0.0031,0.0],"right":[1.0134,0.0,0.0],"up":[1.0171,-0.0031,0.0],"blink":[0.9964,-0.0031,0.0],"happy":[1.0,0.0,0.0],"bored":[1.0037,-0.0031,0.0],"fear":[1.0037,-0.0031,0.0],"dead":[1.0,0.0,0.0]},"بومة":{"base":[1.0,0.0,0.0],"left":[0.9887,0.0031,0.0],"right":[0.9962,0.0031,0.0],"up":[0.9924,0.0,0.0],"blink":[1.0,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[1.0,0.0,0.0],"fear":[0.9962,0.0031,0.0],"dead":[1.0,0.0,0.0]},"رنة":{"base":[1.0,0.0,0.0],"left":[0.9905,0.0,0.0],"right":[1.0198,0.0,0.0],"up":[0.9952,0.0031,0.0],"blink":[0.9952,0.0031,0.0],"happy":[0.9952,-0.0031,0.0],"bored":[0.9952,0.0031,0.0],"fear":[0.9859,0.0031,0.0],"dead":[0.9859,0.0031,0.0]},"جبل تلج":{"base":[1.0,0.0,0.0],"left":[1.0405,0.0,0.0033],"right":[0.9875,0.0,-0.0031],"up":[1.031,0.0,0.0032],"blink":[0.9247,0.0,0.0],"happy":[1.0264,0.0,0.0],"bored":[0.9601,0.0,0.0],"fear":[1.0043,0.0,0.0031],"dead":[1.0086,0.0,0.0]},"رجل التلج":{"base":[1.0,0.0,0.0],"left":[0.9922,0.0,0.0],"right":[0.9258,0.0029,0.0],"up":[0.9227,0.0,0.0],"blink":[0.9922,0.0,0.0],"happy":[0.977,0.0,0.0],"bored":[0.9227,0.0,0.0],"fear":[0.9845,0.0,0.0],"dead":[0.9922,0.0,0.0]},"بونبوني":{"base":[1.0,0.0,0.0],"left":[1.023,0.0,0.0],"right":[1.0171,0.0,0.0032],"up":[1.0113,0.0,0.0],"blink":[1.0351,0.0,0.0],"happy":[1.023,0.0,0.0],"bored":[1.023,0.0,0.0],"fear":[1.0171,0.0,0.0032],"dead":[1.0171,0.0,0.0032]},"مصاصة":{"base":[1.0,0.0,0.0],"left":[0.9865,-0.0031,0.0],"right":[0.9865,-0.0031,0.0],"up":[0.991,-0.0,0.0],"blink":[0.9865,-0.0031,0.0],"happy":[0.9865,-0.0031,0.0],"bored":[0.9865,-0.0031,0.0],"fear":[0.9821,-0.0001,0.0],"dead":[0.9821,-0.0001,0.0]},"كب كيك":{"base":[1.0,0.0,0.0],"left":[0.9919,0.0,0.0],"right":[0.9879,0.0031,0.0],"up":[0.9919,0.0,0.0],"blink":[0.9879,0.0031,0.0],"happy":[0.9959,0.0031,0.0],"bored":[0.9959,-0.0031,0.0],"fear":[0.9879,-0.0031,0.0],"dead":[0.984,0.0,0.0]},"بان كيك":{"base":[1.0,0.0,0.0],"left":[1.0023,0.0,0.0],"right":[1.0357,0.0,0.0],"up":[1.0551,-0.0099,0.0],"blink":[0.9944,0.0,0.0],"happy":[0.9906,0.0,0.0031],"bored":[1.0103,0.0,0.0],"fear":[0.9944,0.0,0.0],"dead":[0.9944,0.0,0.0]},"آيس كريم":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[1.0,0.0,0.0],"up":[1.0,0.0,0.0],"blink":[1.0,0.0,0.0],"happy":[1.0051,0.0031,0.0],"bored":[1.0,0.0,0.0],"fear":[1.0,0.0,0.0],"dead":[1.0,0.0,0.0]},"كوكيز":{"base":[1.0,0.0,0.0],"left":[1.0102,0.0,-0.0031],"right":[1.0068,0.0,0.0],"up":[1.0102,0.0,-0.0031],"blink":[1.0034,0.0,-0.0031],"happy":[1.0102,0.0,-0.0031],"bored":[1.0034,0.0,-0.0031],"fear":[1.0068,0.0,0.0],"dead":[1.0102,0.0,-0.0031]},"شوكولاتة":{"base":[1.0,0.0,0.0],"left":[1.0045,0.0031,0.0],"right":[1.0,0.0,0.0],"up":[0.9956,0.0031,0.0],"blink":[0.9826,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[0.9956,0.0031,0.0],"fear":[1.0,0.0,0.0],"dead":[1.009,0.0,0.0]},"تورتة":{"base":[1.0,0.0,0.0],"left":[0.9933,0.0,0.0],"right":[1.0138,0.0,0.0],"up":[1.047,0.0,-0.0033],"blink":[1.0282,0.0,0.0],"happy":[1.0138,0.0,0.0],"bored":[1.0,0.0,0.0063],"fear":[1.0509,0.0,0.0],"dead":[1.0209,0.0,0.0]},"كريم كراميل":{"base":[1.0,0.0,0.0],"left":[1.0047,0.0,-0.0031],"right":[1.0095,0.0,0.0],"up":[1.0,0.0,0.0],"blink":[1.0378,-0.0032,-0.0031],"happy":[1.0192,0.0,0.0001],"bored":[1.0,0.0,0.0],"fear":[0.9954,0.0,-0.0031],"dead":[1.0143,0.0,-0.0031]},"كيكة فراولة":{"base":[1.0,0.0,0.0],"left":[1.0102,0.0032,0.0],"right":[1.0067,0.0,0.0],"up":[1.0067,0.0,0.0],"blink":[1.0136,0.0,0.0],"happy":[0.9934,0.0,0.0],"bored":[1.0067,0.0,0.0],"fear":[1.0102,0.0032,0.0],"dead":[0.9934,0.0,0.0]},"تاج الحلويات":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[1.0041,0.0,0.0031],"up":[0.996,0.0,0.0031],"blink":[1.0041,0.0,0.0031],"happy":[0.996,0.0,0.0031],"bored":[0.992,0.0,0.0],"fear":[1.0082,0.0,0.0],"dead":[0.996,0.0,0.0031]},"بيضة":{"base":[1.0,0.0,0.0],"left":[1.0082,0.0,0.0],"right":[1.0,0.0,0.0],"up":[1.0041,-0.0031,0.0],"blink":[1.0,0.0,0.0],"happy":[0.996,-0.0031,0.0],"bored":[1.0082,0.0,0.0],"fear":[0.996,-0.0031,0.0],"dead":[1.0,0.0,0.0]},"كتكوت":{"base":[1.0,0.0,0.0],"left":[0.9913,0.0,0.0],"right":[1.1447,0.0036,0.0],"up":[0.9913,0.0,0.0],"blink":[1.047,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[0.9627,0.003,0.0],"fear":[1.0322,0.0032,0.0],"dead":[1.037,0.0,0.0]},"بطة":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[1.0,0.0,0.0],"up":[1.0,0.0,0.0],"blink":[0.9958,0.0031,0.0],"happy":[0.9958,0.0031,0.0],"bored":[0.9916,0.0,0.0],"fear":[1.0043,0.0031,0.0],"dead":[0.9916,0.0,0.0]},"أرنب":{"base":[1.0,0.0,0.0],"left":[1.0105,0.0,0.0],"right":[1.0324,0.0001,0.0],"up":[0.888,-0.0115,0.0],"blink":[0.9306,-0.0031,0.0],"happy":[1.0052,-0.0031,0.0],"bored":[1.0268,-0.0031,0.0],"fear":[0.9898,-0.0062,0.0],"dead":[0.9898,-0.0,0.0]},"خروف":{"base":[1.0,0.0,0.0],"left":[1.0258,-0.0031,0.0],"right":[1.0108,-0.0031,0.0],"up":[0.9965,-0.0031,0.0],"blink":[1.0072,0.0,0.0],"happy":[0.9895,-0.0031,0.0],"bored":[1.0,0.0,0.0],"fear":[1.022,-0.0063,0.0],"dead":[1.0,0.0,0.0]},"ماعز":{"base":[1.0,0.0,0.0],"left":[0.93,0.0,0.0],"right":[0.981,-0.0031,0.0],"up":[0.9207,0.0,0.0029],"blink":[0.9177,0.0,0.0],"happy":[0.9596,-0.003,0.0],"bored":[0.9177,0.0,0.0],"fear":[0.9631,0.0,0.0],"dead":[0.9847,0.0,0.0]},"بقرة":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[1.0155,0.0,0.0],"up":[0.9925,0.0,0.0],"blink":[0.9852,0.0,0.0],"happy":[0.9888,-0.0031,0.0],"bored":[0.9852,0.0,0.0],"fear":[0.9925,0.0,0.0],"dead":[0.9888,0.0031,0.0]},"حصان":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[0.9948,-0.0031,0.0],"up":[1.0,0.0,0.0],"blink":[1.0,0.0,0.0],"happy":[1.039,-0.0031,0.0],"bored":[1.039,-0.0031,0.0],"fear":[0.9948,-0.0031,0.0],"dead":[1.045,0.0001,0.0]},"جرار":{"base":[1.0,0.0,0.0],"left":[0.993,0.0,0.0],"right":[0.9862,0.0,0.0],"up":[1.0,0.0,0.0],"blink":[0.9896,0.0031,0.0],"happy":[0.993,0.0,0.0],"bored":[0.993,0.0,0.0],"fear":[0.993,0.0,0.0],"dead":[1.0,0.0,0.0]},"عباد الشمس":{"base":[1.0,0.0,0.0],"left":[0.996,-0.0031,0.0],"right":[0.996,-0.0031,0.0],"up":[0.9882,-0.0031,0.0],"blink":[0.996,-0.0031,0.0],"happy":[0.9921,-0.0,0.0],"bored":[0.9921,-0.0,0.0],"fear":[0.9882,-0.0031,0.0],"dead":[0.9882,-0.0031,0.0]},"دودة":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[1.0,0.0,0.0],"up":[1.0,0.0,0.0],"blink":[1.0,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[0.9931,0.0031,0.0],"fear":[1.0,0.0,0.0],"dead":[1.0,0.0,0.0]},"فراشة":{"base":[1.0,0.0,0.0],"left":[0.985,0.0,0.0],"right":[0.985,0.0,0.0],"up":[0.985,0.0,0.0],"blink":[0.9777,0.0,0.0],"happy":[0.985,0.0,0.0],"bored":[0.985,0.0,0.0],"fear":[0.9777,0.0,0.0],"dead":[0.9777,0.0,0.0]},"ضفدع":{"base":[1.0,0.0,0.0],"left":[0.9964,-0.0031,0.0],"right":[0.9964,-0.0031,0.0],"up":[0.9892,-0.0031,0.0],"blink":[0.9964,-0.0031,0.0],"happy":[1.0037,-0.0031,0.0],"bored":[1.0,0.0,0.0],"fear":[1.0,0.0,0.0],"dead":[0.9928,-0.0,0.0]},"قرد":{"base":[1.0,0.0,0.0],"left":[0.9827,-0.0031,0.0],"right":[0.9787,-0.0001,0.0],"up":[0.9868,-0.0,0.0],"blink":[0.9868,-0.0,0.0],"happy":[0.9909,-0.0031,0.0],"bored":[0.9447,-0.0031,0.0],"fear":[0.9868,-0.0,0.0],"dead":[0.9868,-0.0,0.0]},"ببغاء":{"base":[1.0,0.0,0.0],"left":[1.0202,0.0,0.0],"right":[1.0,0.0,0.0],"up":[0.9856,0.0031,0.0],"blink":[1.0,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[1.0,0.0,0.0],"fear":[0.9856,0.0031,0.0],"dead":[0.9903,0.0,0.0]},"حمار وحشي":{"base":[1.0,0.0,0.0],"left":[0.9821,-0.0001,0.0],"right":[0.991,-0.0,0.0],"up":[1.0093,0.0,0.0],"blink":[0.8582,-0.0031,0.0],"happy":[1.0046,-0.0031,0.0],"bored":[0.991,-0.0,0.0],"fear":[0.9865,-0.0031,0.0],"dead":[0.9865,-0.0031,0.0]},"زرافة":{"base":[1.0,0.0,0.0],"left":[0.9794,0.0,0.0],"right":[1.0773,-0.0034,0.0],"up":[1.0,0.0,0.0],"blink":[1.0108,0.0,0.0],"happy":[0.9844,0.0031,0.0],"bored":[0.9121,0.0029,0.0],"fear":[0.9373,0.0029,0.0],"dead":[0.9844,0.0031,0.0]},"فرس النهر":{"base":[1.0,0.0,0.0],"left":[0.9913,0.0,0.0],"right":[0.9913,0.0,0.0],"up":[0.9913,0.0,0.0],"blink":[0.9913,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[0.9913,0.0,0.0],"fear":[0.9913,0.0,0.0],"dead":[0.9913,0.0,0.0]},"نمر":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[0.9916,0.0,0.0],"up":[0.9916,0.0,0.0],"blink":[0.9455,0.0,0.0],"happy":[0.9835,0.0,0.0],"bored":[0.9084,0.0028,0.0],"fear":[0.9875,0.0031,0.0],"dead":[0.9875,0.0031,0.0]},"فيل":{"base":[1.0,0.0,0.0],"left":[1.0075,0.0,0.0],"right":[1.0114,0.0,0.0032],"up":[1.0114,0.0,0.0032],"blink":[1.0075,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[1.0075,0.0,0.0],"fear":[1.0038,0.0,0.0031],"dead":[1.0075,0.0,0.0]},"أسد":{"base":[1.0,0.0,0.0],"left":[0.9717,0.0,0.0],"right":[0.9868,0.0,0.0],"up":[0.9868,0.0,0.0],"blink":[0.9868,0.0,0.0],"happy":[0.9868,0.0,0.0],"bored":[0.9791,0.0,0.0],"fear":[0.9791,0.0,0.0],"dead":[0.9868,0.0,0.0]},"زلاجة بابا نويل":{"base":[1.0,0.0,0.0],"left":[1.0219,0.0,0.0032],"right":[1.0174,0.0,0.0],"up":[1.0174,0.0,0.0],"blink":[1.0174,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[1.0086,0.0,0.0],"fear":[1.0086,0.0,0.0],"dead":[1.0264,0.0,0.0]},"بابا نويل":{"base":[1.0,0.0,0.0],"left":[0.9303,0.0058,0.0],"right":[0.9891,0.0,0.0],"up":[0.9583,0.0,0.0],"blink":[0.9733,0.003,0.0],"happy":[0.8624,0.0027,0.0],"bored":[0.9733,-0.003,0.0],"fear":[0.8808,0.0,0.0],"dead":[0.9891,0.0,0.0]},"بيت إسكيمو":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[0.9953,0.0,-0.0031],"up":[0.9953,0.0,-0.0031],"blink":[1.0048,0.0,-0.0031],"happy":[1.0048,0.0,-0.0031],"bored":[1.0048,0.0,-0.0031],"fear":[1.0,0.0,0.0],"dead":[1.0048,0.0,-0.0031]},"تمرة":{"base":[1.0,0.0,0.0],"left":[1.0102,0.0,0.0],"right":[1.0,0.0,0.0],"up":[1.0,0.0,0.0],"blink":[1.0,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[1.0,0.0,0.0],"fear":[0.9901,0.0,0.0],"dead":[1.0,0.0,0.0]},"هرم":{"base":[1.0,0.0,0.0],"left":[0.996,0.0,-0.0031],"right":[0.9882,0.0,-0.0031],"up":[0.9921,0.0,-0.0062],"blink":[1.0122,0.0,-0.0031],"happy":[1.0164,0.0,0.0001],"bored":[1.0081,0.0,0.0],"fear":[0.996,0.0,-0.0031],"dead":[1.004,0.0,-0.0031]},"كوكب صغير":{"base":[1.0,0.0,0.0],"left":[0.9967,-0.0031,0.0],"right":[0.9967,-0.0031,0.0],"up":[1.0,-0.0031,0.0031],"blink":[1.0236,-0.0031,0.0],"happy":[1.0236,-0.0031,0.0],"bored":[1.0236,-0.0031,0.0],"fear":[0.9967,-0.0031,0.0],"dead":[1.0,-0.0031,0.0031]},"كرز":{"base":[1.0,0.0,0.0],"left":[1.0107,0.0,0.0032],"right":[1.0107,0.0,0.0032],"up":[1.0181,0.0,0.0032],"blink":[1.0218,0.0,0.0],"happy":[1.0181,0.0,0.0032],"bored":[1.0071,0.0,0.0],"fear":[1.0035,0.0,0.0031],"dead":[1.0218,0.0,0.0]},"فراولة":{"base":[1.0,0.0,0.0],"left":[1.0123,0.0032,0.0],"right":[1.0123,0.0032,0.0],"up":[0.996,0.0031,0.0],"blink":[0.9881,0.0031,0.0],"happy":[0.996,0.0031,0.0],"bored":[0.9881,0.0031,0.0],"fear":[0.996,-0.0031,0.0],"dead":[1.0,0.0,0.0]},"عنب":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[1.0,0.0,0.0],"up":[0.9885,0.0031,0.0],"blink":[0.9774,0.0,0.0],"happy":[0.9847,0.0,0.0],"bored":[0.9847,0.0,0.0],"fear":[0.9885,0.0031,0.0],"dead":[0.9923,0.0,0.0]},"يوسفي":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[1.0066,0.0,0.0],"up":[1.0066,0.0,0.0],"blink":[1.0134,0.0,0.0],"happy":[1.01,0.0,0.0032],"bored":[1.0134,0.0,0.0],"fear":[1.0134,0.0,0.0],"dead":[1.0033,0.0,-0.0031]},"كاكا":{"base":[1.0,0.0,0.0],"left":[0.9967,-0.0031,0.0],"right":[1.0033,-0.0031,0.0],"up":[0.9967,-0.0031,0.0],"blink":[0.9967,-0.0031,0.0],"happy":[0.9967,-0.0031,0.0],"bored":[0.9967,-0.0031,0.0],"fear":[0.9967,-0.0031,0.0],"dead":[1.0033,-0.0031,0.0]},"تفاح":{"base":[1.0,0.0,0.0],"left":[1.0173,0.0032,0.0],"right":[1.0245,0.0032,0.0],"up":[1.0,0.0,0.0],"blink":[0.9868,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[1.0,0.0,0.0],"fear":[1.0068,0.0,0.0],"dead":[1.0,0.0,0.0]},"كمثرى":{"base":[1.0,0.0,0.0],"left":[1.0126,-0.0031,0.0],"right":[1.0126,-0.0031,0.0],"up":[0.9918,-0.0,0.0],"blink":[1.0,0.0,0.0],"happy":[1.0126,-0.0031,0.0],"bored":[1.0042,-0.0031,0.0],"fear":[1.0042,-0.0031,0.0],"dead":[1.0,0.0,0.0]},"خوخ":{"base":[1.0,0.0,0.0],"left":[0.9895,-0.0031,0.0],"right":[0.9794,-0.0001,0.0],"up":[0.9761,-0.0031,0.0],"blink":[0.9761,-0.0031,0.0],"happy":[0.9794,-0.0001,0.0],"bored":[0.9827,-0.0031,0.0],"fear":[0.9827,-0.0031,0.0],"dead":[0.9827,-0.0031,0.0]},"أناناس":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[1.0,0.0,0.0],"up":[0.9903,0.0,0.0],"blink":[0.9951,0.0031,0.0],"happy":[0.9951,0.0031,0.0],"bored":[1.0,0.0,0.0],"fear":[0.9903,0.0,0.0],"dead":[0.9951,0.0031,0.0]},"شمام":{"base":[1.0,0.0,0.0],"left":[0.9712,-0.0001,0.0],"right":[0.9817,-0.0031,0.0],"up":[0.9817,-0.0031,0.0],"blink":[0.9817,-0.0031,0.0],"happy":[0.9712,-0.0001,0.0],"bored":[0.9889,-0.0031,0.0],"fear":[0.9853,-0.0,0.0],"dead":[0.9817,-0.0031,0.0]},"بطيخ":{"base":[1.0,0.0,0.0],"left":[1.0328,-0.0032,0.0],"right":[1.0328,0.0032,0.0],"up":[1.029,0.0,0.0],"blink":[1.0178,-0.0032,0.0],"happy":[1.029,0.0,0.0],"bored":[1.0252,0.0032,0.0],"fear":[1.0142,0.0,0.0],"dead":[1.0352,0.0,0.0]},"هلال":{"base":[1.0,0.0,0.0],"left":[0.9927,0.0,0.0],"right":[1.0037,0.0031,0.0],"up":[1.0,0.0,0.0],"blink":[1.0,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[0.9963,0.0031,0.0],"fear":[0.9963,0.0031,0.0],"dead":[1.0,0.0,0.0]},"قمر كامل":{"base":[1.0,0.0,0.0],"left":[0.9896,0.0031,0.0],"right":[0.993,0.0,0.0],"up":[1.0,0.0,0.0],"blink":[0.9896,0.0031,0.0],"happy":[0.993,0.0,0.0],"bored":[0.993,0.0,0.0],"fear":[0.993,0.0,0.0],"dead":[0.9896,0.0031,0.0]},"حمار":{"base":[1.0,0.0,0.0],"left":[0.9916,0.0,0.0],"right":[0.9916,0.0,0.0],"up":[1.0,0.0,0.0],"blink":[1.0,0.0,0.0],"happy":[0.9916,0.0,0.0],"bored":[0.9916,0.0,0.0],"fear":[1.0,0.0,0.0],"dead":[0.9916,0.0,0.0]},"خيمة":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[1.0,0.0,0.0],"up":[1.0,0.0,0.0],"blink":[1.0,0.0,0.0],"happy":[1.0,0.0,0.0],"bored":[1.0,0.0,0.0],"fear":[1.0,0.0,0.0],"dead":[1.0,0.0,0.0]},"دب قطبي":{"base":[1.0,0.0,0.0],"left":[1.0,0.0,0.0],"right":[1.0,0.0,0.0],"up":[1.0,0.0,0.0],"blink":[1.0,0.0,0.0],"happy":[1.0046,0.0031,0.0],"bored":[1.0046,0.0031,0.0],"fear":[1.0092,0.0,0.0],"dead":[1.0,0.0,0.0]}};
-  var spriteImgs = {};
-  function spriteImg(name, v) {
-    if (!spriteImgs[name]) spriteImgs[name] = {};
-    if (!spriteImgs[name][v]) {
-      var img = new Image();
-      img.src = ANIMAL_SPRITES[name][v];
-      spriteImgs[name][v] = img;
-      // preload other expressions only once a non-base variant is used
-      // (gameplay), not for the base-art preload of all 88 shapes
-      if (v !== "base") Object.keys(ANIMAL_SPRITES[name]).forEach(function (ov) {
-        if (!spriteImgs[name][ov]) {
-          var o = new Image(); o.src = ANIMAL_SPRITES[name][ov];
-          spriteImgs[name][ov] = o;
-        }
-      });
-    }
-    return spriteImgs[name][v];
-  }
-  // preload base art for every shape (album/evolution/start screens)
-  Object.keys(ANIMAL_SPRITES).forEach(function (name) { spriteImg(name, "base"); });
-  function animalSprite(f, b, seed, expr) {
-    var set = ANIMAL_SPRITES[f.name];
-    if (!set) return null;
-    var v = "base";
-    var blinkCycle = (nowSec + seed * 2.7) % 5.1;
-    if (expr === "dead") v = set["dead"] ? "dead" : "fear";
-    else if (expr === "happy" || expr === "hearts") v = "happy";
-    else if (expr === "bored") v = set["bored"] ? "bored" : "blink";
-    else if (blinkCycle < 0.13) v = "blink";
-    else if (expr === "fear") v = set["fear"] ? "fear" : "up";
-    else {
-      var look = Math.floor((nowSec + seed * 2.3) / 2.6) % 4;
-      v = ["base", "left", "base", "right"][look];
-      if (b.vy > 220) v = "up";
-    }
-    var img = spriteImg(f.name, v);
-    if (img && img.complete && img.naturalWidth) { b._sprVariant = v; return img; }
-    return null;
-  }
-  function drawFruit(b) {
-    var set = currentSet();
-    var f = set ? set[b.level] : FRUITS[b.level];
-    var squash = 1 + (b.pop || 0) * 0.18;
-    ctx.save();
-    ctx.translate(b.x, b.y);
-    if (b.angle) ctx.rotate(b.angle);
-    ctx.scale(squash, 2 - squash > 0 ? 1 / squash : 1);
-    // arms appear only while falling, not all the time
-    if (!set && !b.isPreview && b.vy > 150 && !b.dead) drawArms(b, f);
-    if (set) {
-      // the drawing itself, round and full-size: no circle around it.
-      // Animals keep their own features and animate as a whole per mood;
-      // non-animal shapes get the animated face.
-      var expr = expressionOf(b);
-      var seed = ((b.id || 0) * 1.37) % 6.28;
-      if (expr !== "dead") shapePersonality(f, b, seed, expr);
-      if (f.animal) {
-        // lively whole-body animation so the animal's own features move:
-        // sway + bob + squash-stretch, stronger per mood
-        var sway = Math.sin(nowSec * 2.6 + seed) * 0.07;
-        var bob = Math.sin(nowSec * 3.4 + seed) * b.r * 0.045;
-        var squashA = Math.sin(nowSec * 4.2 + seed) * 0.055;
-        if (expr === "fear") {
-          ctx.translate(Math.sin(nowSec * 31 + seed) * 1.6, Math.cos(nowSec * 27 + seed) * 1.6);
-          sway *= 2.2;
-        }
-        if (expr === "happy") {
-          bob = -Math.abs(Math.sin(nowSec * 9 + seed)) * b.r * 0.22;
-          squashA = Math.sin(nowSec * 9 + seed) * 0.12;
-          sway = Math.sin(nowSec * 9 + seed) * 0.1;
-        }
-        if (expr === "hearts") { bob = Math.sin(nowSec * 5 + seed) * b.r * 0.08; sway *= 1.8; }
-        if (expr === "bored") { sway = Math.sin(nowSec * 1.2 + seed) * 0.12; bob *= 0.4; squashA *= 0.5; }
-        if (expr === "lonely") sway = Math.sin(nowSec * 4.5 + seed) * 0.16;
-        if (expr === "dead") { sway = 0; bob = 0; squashA = 0; }
-        ctx.translate(0, bob);
-        ctx.rotate(sway);
-        // periodic blink: a quick vertical squash so the face itself moves
-        ctx.scale(1 + squashA, 1 - squashA);
-      }
-      var spr = animalSprite(f, b, seed, expr);
-      var drewSprite = false;
-      if (spr) {
-        var ss = b.r * 2.08 * (f.scale || 1);
-        var nm = (typeof SPRITE_NORM !== "undefined" && SPRITE_NORM[f.name] && SPRITE_NORM[f.name][b._sprVariant]) || [1,0,0];
-        var ds = ss * nm[0];
-        ctx.drawImage(spr, -ds / 2 + ss * nm[1], -ds / 2 + ss * nm[2], ds, ds);
-        drewSprite = true;
-      } else if (f.custom === "date") {
-        // a real date: brown oval with wrinkle lines and a little stem
-        var dg = ctx.createRadialGradient(-b.r * 0.3, -b.r * 0.4, b.r * 0.15, 0, 0, b.r);
-        dg.addColorStop(0, "#c47b3a"); dg.addColorStop(0.55, "#8a4b1f"); dg.addColorStop(1, "#5e2f10");
-        ctx.beginPath(); ctx.ellipse(0, 0, b.r * 0.82, b.r * 0.98, 0, 0, Math.PI * 2);
-        ctx.fillStyle = dg; ctx.fill();
-        ctx.strokeStyle = "rgba(62,32,10,.65)"; ctx.lineWidth = Math.max(1.4, b.r * 0.06);
-        for (var wl = -2; wl <= 2; wl++) {
-          ctx.beginPath();
-          ctx.moveTo(wl * b.r * 0.3, -b.r * 0.72);
-          ctx.quadraticCurveTo(wl * b.r * 0.38, 0, wl * b.r * 0.3, b.r * 0.72);
-          ctx.stroke();
-        }
-        ctx.strokeStyle = "#7a4a21"; ctx.lineWidth = Math.max(2, b.r * 0.09);
-        ctx.beginPath(); ctx.moveTo(0, -b.r * 0.95); ctx.lineTo(b.r * 0.16, -b.r * 1.12); ctx.stroke();
-      } else if (f.custom === "pyramid") {
-        // a sandy pyramid: two shaded faces with stone courses
-        var pw = b.r * 1.02, ph = b.r * 0.95;
-        ctx.beginPath();
-        ctx.moveTo(0, -ph); ctx.lineTo(-pw, ph); ctx.lineTo(0, ph); ctx.closePath();
-        ctx.fillStyle = "#e8c07a"; ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(0, -ph); ctx.lineTo(pw, ph); ctx.lineTo(0, ph); ctx.closePath();
-        ctx.fillStyle = "#c9974f"; ctx.fill();
-        ctx.strokeStyle = "rgba(122,84,32,.55)";
-        ctx.lineWidth = Math.max(1.2, b.r * 0.045);
-        for (var row = 1; row <= 4; row++) {
-          var ry = -ph + (2 * ph) * row / 5;
-          var half = pw * row / 5;
-          ctx.beginPath(); ctx.moveTo(-half, ry); ctx.lineTo(half, ry); ctx.stroke();
-        }
-        ctx.beginPath(); ctx.moveTo(0, -ph); ctx.lineTo(0, ph); ctx.stroke();
-      } else if (f.custom === "planet") {
-        // a cute little planet: violet sphere, soft spots, thin ring
-        ctx.save();
-        ctx.rotate(-0.32);
-        ctx.beginPath(); ctx.ellipse(0, b.r * 0.18, b.r * 1.18, b.r * 0.34, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(209,196,255,.85)"; ctx.lineWidth = Math.max(3, b.r * 0.13); ctx.stroke();
-        ctx.restore();
-        var pg = ctx.createRadialGradient(-b.r * 0.35, -b.r * 0.4, b.r * 0.15, 0, 0, b.r);
-        pg.addColorStop(0, "#f3e8ff"); pg.addColorStop(0.45, "#b197fc"); pg.addColorStop(1, "#7048e8");
-        ctx.beginPath(); ctx.arc(0, 0, b.r * 0.92, 0, Math.PI * 2);
-        ctx.fillStyle = pg; ctx.fill();
-        ctx.fillStyle = "rgba(255,255,255,.35)";
-        [[-0.42, 0.32, 0.2], [0.38, -0.42, 0.16], [0.52, 0.42, 0.13]].forEach(function (p) {
-          ctx.beginPath(); ctx.ellipse(p[0] * b.r, p[1] * b.r, p[2] * b.r, p[2] * b.r * 0.7, 0.4, 0, Math.PI * 2); ctx.fill();
-        });
-        ctx.save();
-        ctx.rotate(-0.32);
-        ctx.beginPath(); ctx.ellipse(0, b.r * 0.18, b.r * 1.18, b.r * 0.34, 0, 0.15 * Math.PI, 0.85 * Math.PI);
-        ctx.strokeStyle = "#d0bfff"; ctx.lineWidth = Math.max(3, b.r * 0.13); ctx.stroke();
-        ctx.restore();
-      } else {
-        ctx.font = Math.round(b.r * 1.95) + "px serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(f.emoji, 0, b.r * 0.05);
-      }
-      // glossy highlight so the shape reads round and alive, not flat
-      // (fallback art only: over a sprite it would draw a visible disc)
-      if (!drewSprite) {
-      ctx.save();
-      var gloss = ctx.createRadialGradient(-b.r * 0.38, -b.r * 0.45, 2, -b.r * 0.38, -b.r * 0.45, b.r * 0.85);
-      gloss.addColorStop(0, "rgba(255,255,255,.5)");
-      gloss.addColorStop(0.55, "rgba(255,255,255,.12)");
-      gloss.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.beginPath();
-      ctx.arc(0, 0, b.r * 0.96, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.fillStyle = gloss;
-      ctx.fillRect(-b.r, -b.r, b.r * 2, b.r * 2);
-      var shade = ctx.createLinearGradient(0, b.r * 0.25, 0, b.r);
-      shade.addColorStop(0, "rgba(0,0,0,0)");
-      shade.addColorStop(1, "rgba(0,0,0,.16)");
-      ctx.fillStyle = shade;
-      ctx.fillRect(-b.r, -b.r, b.r * 2, b.r * 2);
-      ctx.restore();
-      }
-      if (f.animal) {
-        if (expr === "hearts") {
-          ctx.fillStyle = "#ff5d8f";
-          drawHeart(-b.r * 0.75, -b.r * 0.85 + Math.sin(nowSec * 4 + seed) * 3, b.r * 0.16);
-          drawHeart(b.r * 0.78, -b.r * 0.7 + Math.cos(nowSec * 4 + seed) * 3, b.r * 0.13);
-        }
-        if (expr === "happy") {
-          ctx.font = Math.round(b.r * 0.42) + "px serif";
-          ctx.textAlign = "center";
-          ctx.fillText("✨", -b.r * 0.8, -b.r * 0.75 + Math.sin(nowSec * 6 + seed) * 3);
-          ctx.fillText("✨", b.r * 0.82, -b.r * 0.55 + Math.cos(nowSec * 6 + seed) * 3);
-        }
-        if (expr === "fear") {
-          ctx.font = Math.round(b.r * 0.4) + "px serif";
-          ctx.textAlign = "center";
-          ctx.fillText("💦", b.r * 0.85, -b.r * 0.7 + Math.abs(Math.sin(nowSec * 7 + seed)) * 5);
-        }
-        if (expr === "bored") {
-          ctx.fillStyle = "rgba(90,90,160,.85)";
-          ctx.font = "bold " + Math.round(b.r * 0.5) + "px sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText("Z", b.r * 0.72, -b.r * 0.78 + Math.sin(nowSec * 2 + seed) * 3);
-        }
-      } else if (!f.animal && !drewSprite) {
-        drawFace(b);
-      }
-      ctx.restore();
-      return;
-    }
-    // fruit sprite 3d: same generated style, size fills the ball
-    var fspr = animalSprite(f, b, ((b.id || 0) * 1.37) % 6.28, expressionOf(b));
-    if (fspr) {
-      var fss = b.r * 2.08;
-      var fnm = (typeof SPRITE_NORM !== "undefined" && SPRITE_NORM[f.name] && SPRITE_NORM[f.name][b._sprVariant]) || [1,0,0];
-      var fds = fss * fnm[0];
-      ctx.drawImage(fspr, -fds / 2 + fss * fnm[1], -fds / 2 + fss * fnm[2], fds, fds);
-      ctx.restore();
-      return;
-    }
-    var grad = ctx.createRadialGradient(-b.r * 0.35, -b.r * 0.4, b.r * 0.15, 0, 0, b.r);
-    grad.addColorStop(0, "#ffffff");
-    grad.addColorStop(0.25, f.color);
-    grad.addColorStop(1, f.dark);
-    ctx.beginPath();
-    ctx.arc(0, 0, b.r, 0, Math.PI * 2);
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = f.dark;
-    ctx.stroke();
-    // watermelon stripes / pineapple crosshatch
-    if (b.level === MAX_LEVEL || b.level === 8) {
-      ctx.save();
-      ctx.clip();
-      ctx.strokeStyle = b.level === MAX_LEVEL ? "rgba(27,94,32,.55)" : "rgba(184,115,0,.45)";
-      ctx.lineWidth = Math.max(3, b.r * 0.09);
-      for (var s = -2; s <= 2; s++) {
-        ctx.beginPath();
-        ctx.moveTo(s * b.r * 0.42, -b.r);
-        ctx.quadraticCurveTo(s * b.r * 0.62, 0, s * b.r * 0.42, b.r);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-    // stem + leaf
-    if (b.level !== 2) {
-      ctx.strokeStyle = "#7a4a21";
-      ctx.lineWidth = Math.max(2, b.r * 0.07);
-      ctx.beginPath();
-      ctx.moveTo(0, -b.r + 2);
-      ctx.quadraticCurveTo(2, -b.r - b.r * 0.18, b.r * 0.18, -b.r - b.r * 0.24);
-      ctx.stroke();
-      ctx.fillStyle = "#37b24d";
-      ctx.beginPath();
-      ctx.ellipse(b.r * 0.3, -b.r - b.r * 0.16, b.r * 0.22, b.r * 0.11, -0.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    drawFace(b);
-    ctx.restore();
-  }

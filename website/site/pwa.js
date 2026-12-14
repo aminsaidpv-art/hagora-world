@@ -10,32 +10,42 @@
     en: { install: "📲 Install the game",
           ios: "To install on iPhone or iPad: tap the Share button ⬆, then “Add to Home Screen”.",
           update: "🎉 A new game update is ready!",
-          updateNow: "Update now", later: "Later" }
+          updateNow: "Update now", later: "Later" },
+    fr: { install: "📲 Installer le jeu",
+          ios: "Pour installer sur iPhone ou iPad : touche le bouton Partager ⬆, puis « Ajouter à l'écran d'accueil ».",
+          update: "🎉 Une nouvelle mise à jour du jeu est prête !",
+          updateNow: "Mettre à jour", later: "Plus tard" },
+    de: { install: "📲 Spiel installieren",
+          ios: "Zum Installieren auf iPhone oder iPad: Tippe auf die Teilen-Schaltfläche ⬆ und dann auf „Zum Home-Bildschirm“.",
+          update: "🎉 Ein neues Spiel-Update ist bereit!",
+          updateNow: "Jetzt aktualisieren", later: "Später" }
   };
+  var LANGS = ["ar", "en", "fr", "de"];
   var onPlayPage = location.pathname.indexOf("/play") === 0;
   function lang() {
     // The game page follows the in-game language; the website and
     // privacy pages follow the site language. (Previously the game
     // language leaked into the website install button.)
     var q = new URLSearchParams(location.search).get("lang");
-    if (q === "en" || q === "ar") return q;
+    if (LANGS.indexOf(q) >= 0) return q;
     if (onPlayPage) {
       try {
         var s = JSON.parse(localStorage.getItem("suika-settings") || "{}");
-        if (s.lang === "en" || s.lang === "ar") return s.lang;
+        if (LANGS.indexOf(s.lang) >= 0) return s.lang;
       } catch (e) {}
     }
-    if (localStorage.getItem("hagora-lang") === "en") return "en";
-    if (localStorage.getItem("hagora-lang") === "ar") return "ar";
-    return document.documentElement.lang === "en" ? "en" : "ar";
+    var saved = localStorage.getItem("hagora-lang");
+    if (LANGS.indexOf(saved) >= 0) return saved;
+    var dl = document.documentElement.lang;
+    return LANGS.indexOf(dl) >= 0 ? dl : "ar";
   }
-  // Keep canonical/og:url honest per language: English lives at
-  // ?lang=en, Arabic at the bare URL.
+  // Keep canonical/og:url honest per language: en/fr/de live at
+  // ?lang=xx, Arabic at the bare URL.
   function syncCanonical() {
     var link = document.querySelector('link[rel="canonical"]');
     if (!link) return;
     var base = location.origin + location.pathname;
-    var url = lang() === "en" ? base + "?lang=en" : base;
+    var url = lang() === "ar" ? base : base + "?lang=" + lang();
     if (link.href !== url) link.href = url;
     var og = document.querySelector('meta[property="og:url"]');
     if (og) og.setAttribute("content", url);
@@ -124,7 +134,7 @@
         "text-align:center;font-family:inherit";
       document.body.appendChild(banner);
     }
-    banner.dir = lang() === "en" ? "ltr" : "rtl";
+    banner.dir = lang() === "ar" ? "rtl" : "ltr";
     banner.innerHTML = "";
     var p = document.createElement("p");
     p.textContent = L.update;

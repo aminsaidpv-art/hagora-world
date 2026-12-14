@@ -1,6 +1,6 @@
-// عالم هجورة service worker — version ff5a01697ee9
+// عالم هجورة service worker — version 90cea976de92
 "use strict";
-var VERSION = "ff5a01697ee9";
+var VERSION = "90cea976de92";
 var SHELL = "hagora-shell-" + VERSION;
 // Runtime cache is versioned too: activating a new SW deletes the old
 // runtime cache, so runtime entries expire with each release instead
@@ -1006,6 +1006,11 @@ self.addEventListener("fetch", function (e) {
   if (url.origin !== self.location.origin) return;
 
   // The update feed and the SW itself: network only, never cached.
+  // Video: network only (range requests must not enter the cache).
+  if (url.pathname.indexOf("/video/") === 0) {
+    e.respondWith(fetch(req));
+    return;
+  }
   if (url.pathname === "/version.json" || url.pathname === "/sw.js") {
     e.respondWith(fetch(req));
     return;

@@ -1,3 +1,234 @@
+  document.getElementById("exit-btn").addEventListener("click", askExit);
+  document.getElementById("overlay-exit").addEventListener("click", exitToStart);
+  document.getElementById("pause-exit").addEventListener("click", askExit);
+  document.getElementById("pause-btn").addEventListener("click", function () {
+    if (!playing || over) return;
+    paused = true;
+    saveRun();
+    renderEvolution();
+    pauseScreen.classList.remove("hidden");
+    applyMusic();
+    if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
+  });
+  document.getElementById("resume").addEventListener("click", function () {
+    pauseScreen.classList.add("hidden");
+    paused = false;
+    applyMusic();
+  });
+  document.getElementById("pause-restart").addEventListener("click", function () {
+    pauseScreen.classList.add("hidden");
+    paused = false;
+    if (friendMode) friendIndex = 0;
+    else if (dailyMode) resetDailyChallenge();
+    start();
+    updateScoreLabel();
+    applyMusic();
+  });
+  var settingsReturnToPause = false;
+  document.getElementById("pause-settings").addEventListener("click", function () {
+    settingsReturnToPause = true;
+    pauseScreen.classList.add("hidden");
+    openSettings();
+  });
+  var settingsWasPaused = false;
+  function openSettings() {
+    settingsWasPaused = paused;
+    if (playing && !over) paused = true; // start screen keeps animating
+    settingsScreen.classList.remove("hidden");
+    applyMusic();
+  }
+  function closeSettings() {
+    settingsScreen.classList.add("hidden");
+    if (settingsReturnToPause && playing && !over) {
+      pauseScreen.classList.remove("hidden");
+      paused = true;
+    } else {
+      paused = playing && !over ? settingsWasPaused : false;
+    }
+    settingsReturnToPause = false;
+    applyMusic();
+  }
+  document.getElementById("open-settings").addEventListener("click", function () {
+    settingsReturnToPause = false; openSettings();
+  });
+  document.getElementById("start-settings").addEventListener("click", function () {
+    settingsReturnToPause = false; openSettings();
+  });
+  // Tapping the signed-in account chip opens Settings at the account /
+  // cloud-sync section, scrolled into view and briefly highlighted.
+  var accountChipBtn = document.getElementById("account-chip");
+  if (accountChipBtn) accountChipBtn.addEventListener("click", function () {
+    settingsReturnToPause = false; openSettings();
+    var section = document.getElementById("cloud-settings");
+    if (!section) return;
+    requestAnimationFrame(function () {
+      var reduceMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      try { section.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" }); }
+      catch (e) { section.scrollIntoView(); }
+      section.classList.remove("account-highlight");
+      void section.offsetWidth; // restart the highlight animation
+      section.classList.add("account-highlight");
+      try { section.focus({ preventScroll: true }); } catch (e) {}
+      setTimeout(function () { section.classList.remove("account-highlight"); }, 2600);
+    });
+  });
+  document.getElementById("close-settings").addEventListener("click", closeSettings);
+
+  var setSfx = document.getElementById("set-sfx");
+  var setSfxVol = document.getElementById("set-sfx-vol");
+  var setMusic = document.getElementById("set-music");
+  var setMusicVol = document.getElementById("set-music-vol");
+  var setTilt = document.getElementById("set-tilt");
+  var setTiltSens = document.getElementById("set-tilt-sens");
+  var setVibrate = document.getElementById("set-vibrate");
+  function refreshSettingsUI() {
+    setSfx.checked = settings.sfx;
+    setSfxVol.value = Math.round(settings.sfxVol * 100);
+    setMusic.checked = settings.music;
+    setMusicVol.value = Math.round(settings.musicVol * 100);
+    setTilt.checked = settings.tilt;
+    setTiltSens.value = Math.round(settings.tiltSens * 100);
+    setVibrate.checked = settings.vibrate;
+  }
+  function onSettingsChange() {
+    settings.sfx = setSfx.checked;
+    settings.sfxVol = setSfxVol.value / 100;
+    settings.music = setMusic.checked;
+    settings.musicVol = setMusicVol.value / 100;
+    settings.tilt = setTilt.checked;
+    settings.tiltSens = setTiltSens.value / 100;
+    settings.vibrate = setVibrate.checked;
+    soundOn = settings.sfx;
+    saveSettings();
+    if (settings.tilt && !tiltOn) enableTilt();
+    if (!settings.tilt) tiltTarget = 0;
+    ensureAudio();
+    applyMusic();
+  }
+  [setSfx, setSfxVol, setMusic, setMusicVol, setTilt, setTiltSens, setVibrate].forEach(function (el) {
+    el.addEventListener("input", onSettingsChange);
+    el.addEventListener("change", onSettingsChange);
+  });
+  refreshSettingsUI();
+
+  // ---- apply language to every static + dynamic string -----------------
+  var tiltStatusKey = null;
+  function setText(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
+  function updateScoreLabel() {
+    document.querySelector("#score-box .label").textContent =
+      friendMode
+        ? (friendCreator ? t("friendHudCreator")
+                         : t("friendHudTarget")(friendTarget))
+        : dailyMode ? t("dropsLeft")(Math.max(dailyDropsLeft, 0)) : t("score");
+  }
+  function refreshDailyScreen() {
+    var todayStr = localDateStr();
+    var dailyBest = sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null));
+    document.getElementById("daily-goal-text").textContent =
+      t("dailyGoalToday")(challengeGoalText(todaysChallenge()));
+    document.getElementById("daily-best-line").textContent =
+      dailyBest && dailyBest.date === todayStr
+        ? t("dailyBestToday")(dailyBest.score) : t("dailyNotPlayed");
+  }
+
+  /* Feedback: set Amin's Web3Forms access key here when provided.
+     Empty = form is ready but sending is unavailable; text is preserved. */
+  var WEB3FORMS_ACCESS_KEY = "98a4140c-0643-43f5-a0f2-18c75d2639f5";
+  var feedbackType = "idea";
+  var feedbackSending = false;
+  function refreshFeedbackText() {
+    setText("feedback-title", t("feedbackTitle"));
+    setText("feedback-intro", t("feedbackIntro"));
+    setText("feedback-type-idea", t("feedbackIdea"));
+    setText("feedback-type-bug", t("feedbackBug"));
+    setText("feedback-type-other", t("feedbackOther"));
+    document.getElementById("feedback-message").placeholder = t("feedbackPlaceholder");
+    document.getElementById("feedback-email").placeholder = t("feedbackEmailPlaceholder");
+    setText("feedback-privacy", t("feedbackPrivacy"));
+    setText("feedback-send", t("feedbackSend"));
+    setText("close-feedback", t("back"));
+  }
+  function saveFeedbackDraft() {
+    storeSet("hagora-feedback-draft", JSON.stringify({
+      type: feedbackType,
+      message: document.getElementById("feedback-message").value.slice(0, 2000),
+      email: document.getElementById("feedback-email").value.slice(0, 160)
+    }));
+  }
+  function setFeedbackType(type) {
+    feedbackType = ["idea", "bug", "other"].indexOf(type) >= 0 ? type : "idea";
+    document.querySelectorAll(".feedback-type").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.feedbackType === feedbackType);
+    });
+  }
+  // Honeypot: a field humans never see or fill; bots that fill it are
+  // silently dropped. Created in JS so no layout changes are needed.
+  var feedbackHoneypot = document.createElement("input");
+  feedbackHoneypot.type = "text";
+  feedbackHoneypot.name = "website";
+  feedbackHoneypot.tabIndex = -1;
+  feedbackHoneypot.autocomplete = "off";
+  feedbackHoneypot.setAttribute("aria-hidden", "true");
+  feedbackHoneypot.style.display = "none";
+  document.getElementById("feedback-screen").appendChild(feedbackHoneypot);
+  document.getElementById("feedback-open").addEventListener("click", function () {
+    refreshFeedbackText();
+    document.getElementById("feedback-screen").classList.remove("hidden");
+  });
+  document.getElementById("close-feedback").addEventListener("click", function () {
+    saveFeedbackDraft();
+    document.getElementById("feedback-screen").classList.add("hidden");
+  });
+  document.querySelectorAll(".feedback-type").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setFeedbackType(btn.dataset.feedbackType);
+      saveFeedbackDraft();
+    });
+  });
+  ["feedback-message", "feedback-email"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", saveFeedbackDraft);
+  });
+  document.getElementById("feedback-send").addEventListener("click", function () {
+    if (feedbackSending) return;
+    var msgEl = document.getElementById("feedback-message");
+    var emailEl = document.getElementById("feedback-email");
+    var statusEl = document.getElementById("feedback-status");
+    var sendBtn = document.getElementById("feedback-send");
+    var message = msgEl.value.trim().slice(0, 2000);
+    var email = emailEl.value.trim().slice(0, 160);
+    if (!message) { statusEl.textContent = t("feedbackEmpty"); return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      statusEl.textContent = t("feedbackEmailInvalid");
+      return;
+    }
+    saveFeedbackDraft();
+    if (feedbackHoneypot.value) { statusEl.textContent = t("feedbackSent"); return; }
+    if (!WEB3FORMS_ACCESS_KEY) { statusEl.textContent = t("feedbackUnavailable"); return; }
+    feedbackSending = true;
+    sendBtn.disabled = true;
+    statusEl.textContent = t("feedbackSending");
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timeout = setTimeout(function () { if (controller) controller.abort(); }, 15000);
+    fetch("https://api.web3forms.com/submit", {
+      method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      signal: controller ? controller.signal : undefined,
+      body: JSON.stringify({ access_key: WEB3FORMS_ACCESS_KEY, subject: "Hagora World feedback (" + feedbackType + ")",
+        message: message, email: email || undefined, feedback_type: feedbackType,
+        botcheck: false, website: feedbackHoneypot.value,
+        language: LANG, stage: currentTheme, version: "6.9", platform: navigator.userAgent })
+    }).then(function (r) { return r.json(); }).then(function (data) {
+      if (data && data.success) {
+        statusEl.textContent = t("feedbackSent"); msgEl.value = ""; emailEl.value = "";
+        storeRemove("hagora-feedback-draft");
+      } else statusEl.textContent = t("feedbackError");
+    }).catch(function () { statusEl.textContent = t("feedbackError"); })
+    .then(function () {
+      clearTimeout(timeout);
+      feedbackSending = false;
+      sendBtn.disabled = false;
+    });
+  });
   (function restoreFeedbackDraft() {
     var draft = safeStoredJSON("hagora-feedback-draft", null);
     if (!isPlainObj(draft)) return;
@@ -189,7 +420,7 @@
       return typeof v === "function" ? v(cloudStatusArg) : v;
     }
     if (cloudUser && cloudLastSyncAt) {
-      return t("cloudLastSync")(new Date(cloudLastSyncAt).toLocaleString(LANG === "en" ? "en-US" : "ar-EG-u-nu-latn"));
+      return t("cloudLastSync")(new Date(cloudLastSyncAt).toLocaleString(LOCALES[LANG] || "ar-EG-u-nu-latn"));
     }
     return "";
   }
@@ -353,7 +584,7 @@
       cloudLastSyncAt = Date.now();
       storeSet("hagora-cloud-last-sync", String(cloudLastSyncAt));
       cloudSetStatus("cloudSynced",
-        new Date(cloudLastSyncAt).toLocaleTimeString(LANG === "en" ? "en-US" : "ar-EG-u-nu-latn"));
+        new Date(cloudLastSyncAt).toLocaleTimeString(LOCALES[LANG] || "ar-EG-u-nu-latn"));
       // Local-only progress merged in above still needs pushing.
       if (cloudHash(merged, !!runConflictPending) !==
           cloudHash(cloudRestore(data), !!runConflictPending)) {
@@ -433,7 +664,7 @@
         var stillDirty = cloudLocalDirty(cloudCollect());
         cloudMarkDirty(stillDirty);
         cloudSetStatus("cloudSynced",
-          new Date(cloudLastSyncAt).toLocaleTimeString(LANG === "en" ? "en-US" : "ar-EG-u-nu-latn"));
+          new Date(cloudLastSyncAt).toLocaleTimeString(LOCALES[LANG] || "ar-EG-u-nu-latn"));
         if (stillDirty) cloudScheduleSync();
       }
       return true;
@@ -1473,9 +1704,7 @@
       // Fire-time check: skip when today's daily is already done.
       if (dailyDoneDate() !== localDateStr()) {
         var title = t("title");
-        var body = LANG === "en"
-          ? "Today's daily challenge is waiting for you 📅"
-          : "تحدي اليوم في انتظارك 📅";
+        var body = t("notifyBody");
         try {
           if (navigator.serviceWorker &&
               navigator.serviceWorker.getRegistration) {
@@ -1566,9 +1795,11 @@
 
   function applyLanguage() {
     document.documentElement.lang = LANG;
-    document.documentElement.dir = LANG === "en" ? "ltr" : "rtl";
-    document.title = LANG === "en" ? "Play Hagora World — Free Merge Game for Kids"
-      : "العب عالم هجورة — لعبة دمج مجانية للأطفال";
+    document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
+    document.title = { ar: "العب عالم هجورة — لعبة دمج مجانية للأطفال",
+      en: "Play Hagora World — Free Merge Game for Kids",
+      fr: "Joue à Hagora World — Jeu de fusion gratuit pour enfants",
+      de: "Hagora World spielen — Kostenloses Verbindungsspiel für Kinder" }[LANG];
     setText("score-label", t("score")); setText("best-label", t("best"));
     setText("next-label", t("next"));
     [["pause-btn", "pause"], ["open-settings", "settings"], ["exit-btn", "exitHome"]]
@@ -1608,9 +1839,9 @@
     setText("pause-exit", "🏠 " + t("exitHome"));
     setText("play", t("play"));
     var _ph = document.getElementById("play-home-link");
-    if (_ph) _ph.textContent = LANG === "en" ? "🏠 Home" : "🏠 الموقع الرئيسي";
+    if (_ph) _ph.textContent = { ar: "🏠 الموقع الرئيسي", en: "🏠 Home", fr: "🏠 Accueil", de: "🏠 Startseite" }[LANG];
     var _pf = document.getElementById("play-feedback-link");
-    if (_pf) _pf.textContent = LANG === "en" ? "💬 Feedback" : "💬 الملاحظات"; setText("daily-btn", t("daily"));
+    if (_pf) _pf.textContent = { ar: "💬 الملاحظات", en: "💬 Feedback", fr: "💬 Avis", de: "💬 Rückmeldung" }[LANG]; setText("daily-btn", t("daily"));
     setText("missions-btn", t("missions")); setText("album-btn", t("album"));
     refreshShopTile();
     setText("start-settings", "⚙️ " + t("settings"));
@@ -1630,8 +1861,9 @@
     setText("close-settings", t("done"));
     document.querySelectorAll(".credit").forEach(function (el) { el.innerHTML = t("credit"); });
     document.getElementById("evolution").title = t("evolution");
-    document.getElementById("lang-ar").classList.toggle("active", LANG === "ar");
-    document.getElementById("lang-en").classList.toggle("active", LANG === "en");
+    ["ar", "en", "fr", "de"].forEach(function (l) {
+      document.getElementById("lang-" + l).classList.toggle("active", LANG === l);
+    });
     if (tiltStatusKey) tiltStatus.textContent = t(tiltStatusKey);
     updateScoreLabel();
     refreshStartScreen();
@@ -1653,13 +1885,11 @@
     lastBarKey = ""; updateBar();
     fitCanvas();
   }
-  document.getElementById("lang-ar").addEventListener("click", function () {
-    if (LANG === "ar") return;
-    LANG = "ar"; settings.lang = "ar"; saveSettings(); applyLanguage();
-  });
-  document.getElementById("lang-en").addEventListener("click", function () {
-    if (LANG === "en") return;
-    LANG = "en"; settings.lang = "en"; saveSettings(); applyLanguage();
+  ["ar", "en", "fr", "de"].forEach(function (l) {
+    document.getElementById("lang-" + l).addEventListener("click", function () {
+      if (LANG === l) return;
+      LANG = l; settings.lang = l; saveSettings(); applyLanguage();
+    });
   });
 
   fitCanvas();

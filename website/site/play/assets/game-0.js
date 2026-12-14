@@ -145,11 +145,19 @@ function isDanger(balls) {
       return v === null ? fallback : v;
     } catch (e) { return fallback; }
   }
-  // ---- language: Fusha Arabic (default) / English ----------------------
+  // ---- language: Fusha Arabic / English / French / German --------------
+  // A saved language is never changed. New users (no saved settings)
+  // start in their device/browser language when it is ar/en/fr/de,
+  // otherwise Arabic.
   var LANG = "ar";
   try {
     var _savedLang = JSON.parse(storeGet("suika-settings") || "null");
-    if (_savedLang && _savedLang.lang === "en") LANG = "en";
+    if (_savedLang && ["ar", "en", "fr", "de"].indexOf(_savedLang.lang) >= 0) {
+      LANG = _savedLang.lang;
+    } else if (!_savedLang) {
+      var _devLang = String(navigator.language || "").slice(0, 2).toLowerCase();
+      if (["ar", "en", "fr", "de"].indexOf(_devLang) >= 0) LANG = _devLang;
+    }
   } catch (e) {}
   var STR = {
     ar: {
@@ -367,6 +375,8 @@ function isDanger(balls) {
       notifyOff: "التذكير متوقف.",
       notifyDenied: "لم يُسمح بالإشعارات، فلن يصلك تذكير. يمكنك السماح بها من إعدادات الهاتف ثم تفعيل التذكير هنا.",
       notifyUnsupported: "الإشعارات غير متاحة في هذا المتصفح، فلن يصلك تذكير عندما تكون اللعبة مغلقة.",
+      coinsShort: "العملات",
+      notifyBody: "تحدي اليوم في انتظارك 📅",
       missionTitles: ["🔥 حقّق مجموعة متتالية ×5", "⭐ صِل إلى شكل المستوى الثامن 3 مرات",
         "🏆 اصنع أكبر شكل في أي مرحلة", "⭐ تجاوز 1000 نقطة في جولة واحدة",
         "🎮 العب 10 جولات كاملة", "📅 أكمل تحديًا يوميًا"]
@@ -586,295 +596,488 @@ function isDanger(balls) {
       notifyOff: "The reminder is off.",
       notifyDenied: "Notifications are not allowed, so no reminder will arrive. You can allow them in your phone settings, then turn the reminder on here.",
       notifyUnsupported: "Notifications are not available in this browser, so no reminder will arrive while the game is closed.",
+      coinsShort: "Coins",
+      notifyBody: "Today's daily challenge is waiting for you 📅",
       missionTitles: ["🔥 Reach a ×5 combo", "⭐ Reach the level-8 shape 3 times",
         "🏆 Make the biggest shape in any stage", "⭐ Score over 1,000 points in one run",
         "🎮 Play 10 full games", "📅 Complete a daily challenge"]
+    },
+    fr: {
+      title: "Hagora World", trial: "Essai", score: "Score", best: "Record", next: "Suivant",
+      pause: "Pause", settings: "Réglages", exitHome: "Retour au début",
+      hammer: "Marteau", bomb: "Bombe", swap: "Échange",
+      shake: "Secousse", shrink: "Rétrécir",
+      gameOver: "Partie terminée !", newRecord: "🏆 Nouveau record !", playAgain: "Rejouer",
+      share: "🔗 Partager le résultat", resume: "▶ Continuer", restart: "↺ Recommencer",
+      play: "▶ Jouer", daily: "📅 Défi du jour", missions: "🎯 Missions",
+      album: "📖 Album", albumTitle: "📖 Album des collections", done: "Terminé ✓",
+      stages: "🗺️ Niveaux", startPlay: "▶ Commencer à jouer", back: "Retour",
+      dailyTitle: "📅 Défi du jour", startChallenge: "▶ Commencer le défi",
+      dailyIntro: "Gagne pour recevoir un outil en cadeau 🎁<br>Si tes lancers se terminent avant l'objectif, tu pourras réessayer.",
+      missionsTitle: "🎯 Missions et réussites",
+      confirmTitle: "🏠 Quitter cette partie ?",
+      confirmText: "Ta progression sera sauvegardée, et tu pourras continuer cette partie plus tard depuis l'écran d'accueil.",
+      keepPlaying: "Non, continuer à jouer", yesExit: "Oui, quitter",
+      sfx: "🔊 Effets sonores", music: "🎵 Musique", tilt: "📱 Mouvement par inclinaison",
+      tiltEnable: "Activer le capteur d'inclinaison dans le navigateur", vibrate: "📳 Vibration",
+      language: "🌐 Langue", evolution: "Chaîne d'évolution",
+      credit: "Musique : <bdi dir=\"ltr\">\"Monkeys Spinning Monkeys\" — Kevin MacLeod (incompetech.com)</bdi><br>Sous licence CC BY 4.0<br>Son de la mer : <bdi dir=\"ltr\">« water plop » — junggle (Freesound)</bdi>, sous licence CC BY-NC",
+      dropsLeft: function (n) { return "🎯 Plus que " + fmtNum(n) + (n === 1 ? " lancer" : " lancers"); },
+      newTool: "Nouvel outil ! ",
+      missionDone: "🎯 Mission accomplie !",
+      missionReward: " — Récompense : un outil d'aide 🛠️",
+      missionProg: function (v, g) { return "Progression : " + fmtNum(v) + " sur " + fmtNum(g); },
+      combo: function (n) { return "Combo ×" + fmtNum(n) + " !"; },
+      reachedBiggest: "Tu as atteint le plus grand ! 🎉",
+      bonus: "bonus",
+      hammerHint: "🔨 Touche un élément pour le casser",
+      bombHint: "💣 Touche l'endroit à dégager",
+      tiltOn: "Le capteur d'inclinaison est actif ✓ Touche encore pour le recalibrer selon ta prise",
+      tiltNative: "L'inclinaison fonctionne depuis l'application ✓",
+      tiltDenied: "Le navigateur a refusé l'autorisation du capteur ✕",
+      tiltBlocked: "Le navigateur bloque le capteur de mouvement ✕",
+      tiltUnavailable: "Capteur non disponible ici ✕",
+      startSub: function (name, icon) { return "Laisse tomber des éléments et fusionne ceux qui se ressemblent jusqu'à atteindre " + name + " " + icon + ", et incline ton téléphone pour les pousser doucement !"; },
+      bestScore: function (n) { return "🏆 Meilleur score : " + fmtNum(n); },
+      biggestMade: function (n) { return "🏆 Plus grande forme créée : " + fmtNum(n) + (n === 1 ? " fois" : " fois"); },
+      bestCombo: function (n) { return "🔥 Meilleur combo : ×" + fmtNum(n); },
+      gamesPlayed: function (n) { return "🎮 Parties jouées : " + fmtNum(n); },
+      lastRuns: "📜 Tes parties récentes :<br>",
+      points: function (n) { return fmtNum(n) + " pts"; },
+      continueRun: function (n) { return "⏩ Continuer la partie (" + fmtNum(n) + " pts)"; },
+      dailyGoalToday: function (s) { return "🎯 Objectif du jour : " + s; },
+      dailyBestToday: function (n) { return "Ton meilleur résultat au défi du jour : " + fmtNum(n); },
+      dailyNotPlayed: "Tu n'as pas encore joué au défi du jour — c'est ton premier essai !",
+      goalText: function (icon, name, stage, drops) { return "Atteins " + icon + " " + name + " dans le niveau " + stage + " en " + fmtNum(drops) + " lancers !"; },
+      wonChallenge: "Tu as gagné le défi ! 🏆",
+      outOfDrops: "Plus de lancers ! 😅",
+      wonText: function (left, score) { return "Bravo ! Tu as terminé le défi avec " + fmtNum(left) + (left === 1 ? " lancer" : " lancers") + " d'avance et gagné un outil en cadeau 🎁 Ton score : " + fmtNum(score); },
+      lostText: function (score) { return "Tu n'as pas atteint l'objectif cette fois. Ton score : " + fmtNum(score) + ". Réessaie — le défi est encore là aujourd'hui !"; },
+      tryAgain: "Réessayer 🔁",
+      overText: function (score, best, icon, name) { return "Ton score : " + fmtNum(score) + " · Record : " + fmtNum(best) + " — Plus grande forme atteinte : " + icon + " " + name; },
+      droppedTimes: function (n) { return "Lancée " + fmtNum(n) + (n === 1 ? " fois" : " fois"); },
+      madeTimes: function (n) { return "Créée " + fmtNum(n) + (n === 1 ? " fois" : " fois"); },
+      notReachedYet: "Pas encore atteinte",
+      reachedBefore: "Déjà atteinte",
+      albumNote: "Les compteurs sont gardés séparément pour chaque niveau",
+      stage: function (n, name, icon) { return "Niveau " + fmtNum(n) + " : " + name + " " + icon; },
+      lockedStatus: function (icon, name) { return "🔒 Atteins " + icon + " " + name + " dans le niveau précédent"; },
+      completedGoal: function (icon, name) { return "Terminé ✓ Objectif : " + icon + " " + name; },
+      goalStatus: function (icon, name, reachedIcon) { return "Objectif : " + icon + " " + name + (reachedIcon ? " — atteint " + reachedIcon : ""); },
+      selected: "✓ Choisi",
+      choose: "Choisir",
+      shareDaily: "📅 Défi du jour",
+      shareNormal: "Partie normale",
+      shareScore: function (n) { return "Mon score : " + fmtNum(n) + " points"; },
+      shareBiggest: function (icon, name) { return "Plus grande forme atteinte : " + icon + " " + name; },
+      shareChallenge: "Peux-tu me battre ? 😄",
+      copied: "Copié ✓",
+      feedbackTile: "💬 Ton avis — dis-nous ce que tu en penses",
+      feedbackTitle: "💬 Ton avis compte pour nous",
+      feedbackIntro: "Écris ton idée ou le problème que tu as trouvé — nous lisons chaque message.",
+      feedbackIdea: "💡 Idée",
+      feedbackBug: "🐞 Problème",
+      feedbackOther: "💬 Autre",
+      feedbackPlaceholder: "Écris ton avis ici…",
+      feedbackEmailPlaceholder: "Ton e-mail pour une réponse (facultatif)",
+      feedbackPrivacy: "Nous ne demandons pas ton nom. Si tu ajoutes ton e-mail, nous l'utiliserons seulement pour répondre à ton avis.",
+      feedbackSend: "Envoyer l'avis",
+      feedbackSending: "Envoi en cours…",
+      feedbackSent: "Ton avis nous est parvenu — merci ! 🎉",
+      feedbackUnavailable: "L'envoi n'est pas encore disponible, mais ton message est sauvegardé ici et ne sera pas perdu.",
+      feedbackError: "Impossible d'envoyer pour le moment. Ton message est sauvegardé ici — réessaie plus tard.",
+      feedbackEmpty: "Écris d'abord ton avis.",
+      feedbackEmailInvalid: "Cet e-mail semble incorrect — corrige-le ou laisse-le vide.",
+      cloudTitle: "☁️ Sauvegarde dans le cloud",
+      cloudBenefit: "Connecte-toi pour sauvegarder ta progression et la retrouver sur n'importe quel appareil, pour ne pas la perdre si tu changes de téléphone.",
+      cloudSignIn: "Se connecter avec Google (pour les parents)",
+      cloudSignedIn: "Connecté",
+      cloudAccount: "Compte et synchronisation",
+      cloudSignOut: "Se déconnecter",
+      cloudDelete: "Supprimer le compte et les données",
+      cloudDeleteConfirm: "Supprimer définitivement ton compte et tes données sauvegardées dans le cloud ? Ta progression sur cet appareil restera.",
+      cloudComingSoon: "La sauvegarde dans le cloud arrive bientôt — tu peux continuer à jouer en invité.",
+      cloudSyncing: "Synchronisation…",
+      cloudSynced: function (time) { return "Synchronisé ✓ " + time; },
+      cloudLastSync: function (when) { return "Dernière synchronisation : " + when; },
+      cloudOffline: "Pas de connexion Internet pour le moment ; ta progression est sauvegardée et se synchronisera quand tu seras de nouveau en ligne.",
+      cloudError: "La synchronisation n'a pas fonctionné pour le moment, mais ta progression est sauvegardée sur cet appareil et nous réessaierons.",
+      cloudSignInError: "La connexion n'a pas fonctionné pour le moment ; réessaie plus tard. Tu peux jouer en invité.",
+      cloudCancelled: "La connexion a été annulée ; tu peux jouer en invité.",
+      cloudDeleted: "Ton compte et tes données du cloud ont été supprimés ; la progression sur cet appareil est inchangée.",
+      cloudReauth: "Pour ta sécurité, déconnecte-toi puis reconnecte-toi, et supprime aussitôt le compte.",
+      evolutionStage: function (icon, name) { return icon + " Niveau " + name; },
+      stagesSub: "Choisis un niveau, puis touche Commencer à jouer — les niveaux se débloquent dans l'ordre",
+      startStageNamed: function (name) { return "▶ Commencer à jouer : " + name; },
+      biggestShort: "Plus grande forme créée",
+      comboShort: "Meilleur combo",
+      gamesShort: "Parties jouées",
+      shopTile: "🛒 Boutique d'outils",
+      statsTile: "📊 Mes statistiques",
+      shopTitle: "🛒 Boutique d'outils",
+      shopSub: "Achète des outils avec des pièces gagnées uniquement en jouant. Pas d'argent réel, pas de publicité — le jeu est entièrement gratuit.",
+      coinsBalance: function (n) { return "🪙 Tes pièces : " + fmtNum(n); },
+      ownedTools: function (n) { return "Tu en as : " + fmtNum(n); },
+      buyOne: "Acheter 1",
+      buyBundle: "Acheter 3",
+      confirmBuy: function (name, qty, price, after) {
+        return "Acheter " + fmtNum(qty) + " × " + name + " ? Tu paieras " + fmtNum(price) +
+          " pièces et il t'en restera " + fmtNum(after) + "."; },
+      confirmYes: "Oui, acheter ✓",
+      cancelBuy: "Annuler",
+      insufficient: function (need, have) {
+        return "Pas encore assez de pièces : il t'en faut " + fmtNum(need) + " et tu en as " + fmtNum(have) +
+          ". Joue et gagnes-en plus ! 💪"; },
+      howEarnTitle: "Comment gagner des pièces ? 🪙",
+      howEarn: "• Termine une partie : 1 pièce par 100 points (jusqu'à 30).<br>• Atteins une nouvelle grande forme pour la première fois dans un niveau : 10 à 20 pièces.<br>• Combo ×3, ×5 ou ×8 : 2, 3 ou 5 pièces.<br>• Crée la plus grande forme : 15 pièces. Accomplis une mission : 40 pièces.<br>• Gagne le défi du jour : 50 pièces (une fois par jour).",
+      shopFull: "Tu as déjà beaucoup de cet outil (maximum 9).",
+      trialShopNote: "Dans la version d'essai, les outils sont toujours au maximum, pas besoin d'acheter.",
+      bought: function (name, qty) { return "Bravo ! Tu as reçu " + fmtNum(qty) + " × " + name + " 🎉"; },
+      toolDescHammer: "Casse un élément que tu choisis.",
+      toolDescBomb: "Dégage la zone autour de l'endroit touché.",
+      toolDescSwap: "Échange la forme actuelle avec la suivante.",
+      toolDescShake: "Secoue tous les éléments pour faire de la place.",
+      toolDescShrink: "Rétrécis un peu tous les éléments.",
+      statsTitle: "📊 Mes statistiques",
+      stageBest: function (n) { return "🏆 Meilleur score : " + fmtNum(n); },
+      stageRuns: function (n) { return "🎮 Parties : " + fmtNum(n); },
+      albumProgress: function (n) { return "📖 Album : " + fmtNum(n) + " sur 11"; },
+      biggestReached: function (name) { return "Plus grande forme : " + name; },
+      stageNotPlayed: "Tu n'as pas encore joué à ce niveau",
+      stageLocked: "🔒 Verrouillé — termine le niveau précédent pour l'ouvrir",
+      stageUnlocked: "Débloqué ✓",
+      statsNote: "Le meilleur score et les parties par niveau sont comptés à partir de cette version ; l'album et la plus grande forme incluent toute ta progression précédente.",
+      coinsEarned: function (n) { return "🪙 Tu as gagné " + fmtNum(n) + " pièces dans cette partie"; },
+      shareSaved: "Image sauvegardée ✓",
+      shareScoreLabel: "Score",
+      shareBestLabel: "Meilleur score",
+      shareBiggestLabel: "Plus grande forme atteinte",
+      shareStageLabel: "Niveau",
+      shareComboLabel: "Meilleur combo",
+      sharePlayAt: "Joue gratuitement sur",
+      timesShort: function (n) { return fmtNum(n) + (n === 1 ? " fois" : " fois"); },
+      lbTile: "🏆 Classement",
+      feedbackTileShort: "💬 Avis",
+      lbTitle: "🏆 Classement",
+      lbSub: "Les meilleurs scores des joueurs de Hagora World. Apparaître au classement est entièrement facultatif, et tu peux le quitter à tout moment.",
+      lbOverall: "🏆 Meilleur score général",
+      lbLoading: "Chargement du classement… ⏳",
+      lbEmpty: "Aucun joueur ici pour le moment. Sois le premier au classement ! 🌟",
+      lbOffline: "Pas de connexion Internet pour le moment, le classement ne peut donc pas se charger. Ta progression est sauvegardée et tu peux continuer à jouer comme d'habitude.",
+      lbUnavailable: "Le classement est indisponible pour le moment ; réessaie plus tard. Tu peux continuer à jouer comme d'habitude.",
+      lbYou: "Toi",
+      lbPlayer: "Joueur",
+      lbYourRank: function (n) { return "Ton rang : " + fmtNum(n) + " 🏆"; },
+      lbBiggestLevel: function (n) { return "Plus grande forme : niveau " + fmtNum(n); },
+      lbJoinTitle: "Apparaître au classement ?",
+      lbJoinText: "Ton nom et ta photo Google ainsi que ton meilleur score seront montrés aux autres joueurs. Ton adresse e-mail n'est jamais montrée, et tu peux quitter le classement et supprimer ton entrée à tout moment depuis les Réglages ou cette page.",
+      lbJoin: "Oui, me montrer ✓",
+      lbNotNow: "Pas maintenant",
+      lbLeave: "Quitter le classement",
+      lbJoinedNote: "Tu es au classement ✓",
+      lbGuestNote: "Tu peux voir le classement en invité. Connecte-toi depuis l'écran d'accueil ou les Réglages si tu veux y apparaître.",
+      lbSetting: "🏆 Apparaître au classement",
+      runConflictTitle: "☁️ Une partie d'un autre appareil",
+      runConflictText: "Nous avons trouvé une partie sauvegardée plus récente depuis un autre appareil, et tu as aussi une partie sur cet appareil. Choisis la partie à continuer ; aucune n'est supprimée avant ton choix.",
+      runConflictCloud: function (score, stage) { return "☁️ Partie de l'autre appareil<br>Score : " + fmtNum(score) + " · Niveau " + stage; },
+      runConflictLocal: function (score, stage) { return "📱 Partie sur cet appareil<br>Score : " + fmtNum(score) + " · Niveau " + stage; },
+      runConflictUseCloud: "Continuer la partie de l'autre appareil",
+      runConflictKeepLocal: "Garder la partie de cet appareil",
+      friendTile: "🤝 Défi entre amis",
+      friendTitle: "🤝 Défi entre amis",
+      friendSub: "Joue une partie avec les mêmes formes dans le même ordre, puis envoie le défi à un ami pour qu'il batte ton score. Les parties de défi n'affectent jamais ta progression, tes pièces ni le déblocage des niveaux, et ta partie normale reste sauvegardée telle quelle.",
+      friendCreateTitle: "Créer un nouveau défi",
+      friendPlaySet: "▶ Jouer et fixer l'objectif avec ton score",
+      friendPresetLabel: "Ou envoie un défi tout prêt avec un objectif que tu choisis :",
+      friendShareReady: "📤 Envoyer le défi tout prêt",
+      friendPasteTitle: "Tu as un code de défi d'un ami ?",
+      friendPastePlaceholder: "Colle le code ou le lien ici",
+      friendPasteBtn: "Ouvrir",
+      friendInvalid: "Ce code ou ce lien n'est pas valide — vérifie-le et réessaie. Tu peux continuer à jouer comme d'habitude.",
+      friendFrom: function (name) { return "🤝 Un défi de " + name + " !"; },
+      friendIntroTitle: "🤝 Un défi d'ami est arrivé !",
+      friendIntroText: function (stage, target) {
+        return "Niveau " + stage + " — bats " + fmtNum(target) +
+          " points avec les mêmes formes dans le même ordre. Ta progression et le déblocage des niveaux ne sont pas affectés, et ta partie normale reste sauvegardée."; },
+      friendLockedNote: "Ce niveau est verrouillé pour toi, mais tu peux jouer ce défi dedans seulement ; le défi ne débloquera pas le niveau.",
+      friendStart: "▶ Commencer le défi",
+      friendContinueTitle: "Tu as un défi inachevé",
+      friendContinue: function (n) { return "⏩ Continuer le défi (" + fmtNum(n) + " pts)"; },
+      friendConsent: function (name) {
+        return "J'accepte de montrer mon nom (" + name + ") dans le texte du défi que j'envoie, pour que mon ami sache qui l'a envoyé."; },
+      friendNameNoteGuest: "Ton nom n'apparaîtra pas dans le défi. Si tu te connectes, tu pourras choisir de montrer ton nom seulement ; ton adresse e-mail n'est jamais montrée.",
+      friendNameNoteSigned: "Ton nom n'apparaît que si tu acceptes ci-dessus ; ton adresse e-mail n'est jamais montrée.",
+      friendShareLine: function (stage, target) {
+        return "🤝 Défi entre amis dans Hagora World ! Niveau " + stage +
+          " : bats " + fmtNum(target) + " points avec les mêmes formes dans le même ordre."; },
+      friendCodeLine: function (code) { return "Code du défi : " + code; },
+      friendFromLine: function (name) { return "Envoyé par : " + name; },
+      friendWin: "Tu as gagné le défi ! 🏆",
+      friendLose: "Tu n'as pas battu l'objectif cette fois 😅",
+      friendTie: "Égalité ! 🤝",
+      friendResultText: function (score, target) {
+        return "Ton score : " + fmtNum(score) + " · Objectif : " + fmtNum(target) + " points."; },
+      friendCreatorDone: function (score) {
+        return "Ton score : " + fmtNum(score) + " — envoie ce défi à un ami pour qu'il le batte avec les mêmes formes dans le même ordre !"; },
+      friendRetry: "Réessayer 🔁",
+      friendShareBtn: "📤 Envoyer le défi à un ami",
+      friendShareBackBtn: "📤 Partager ton résultat et défier en retour",
+      friendChallengeBtn: "🤝 Défier un ami",
+      shareFriend: "🤝 Défi entre amis",
+      friendHudTarget: function (n) { return "🎯 " + fmtNum(n); },
+      friendHudCreator: "🤝 Objectif",
+      friendQueued: "Un défi d'ami est arrivé ! Il apparaîtra quand tu reviendras à l'écran d'accueil.",
+      notifyTitle: "🔔 Rappel du défi du jour",
+      notifyHourLabel: "Heure du rappel",
+      notifyNoteNative: "Un petit rappel par jour, seulement si tu n'as pas terminé le défi du jour. Tu peux le désactiver à tout moment, et il ne contient jamais de données personnelles.",
+      notifyNoteWeb: "Dans un navigateur, aucun rappel ne peut être envoyé quand le jeu est fermé ; il ne fonctionne que lorsque le jeu est ouvert. Dans l'application Android, le rappel arrive même quand le jeu est fermé.",
+      notifyOn: function (hour) { return "Activé pour " + hour + " ✓"; },
+      notifyOff: "Le rappel est désactivé.",
+      notifyDenied: "Les notifications ne sont pas autorisées, aucun rappel n'arrivera donc. Tu peux les autoriser dans les réglages de ton téléphone, puis activer le rappel ici.",
+      notifyUnsupported: "Les notifications ne sont pas disponibles dans ce navigateur, aucun rappel n'arrivera donc quand le jeu est fermé.",
+      coinsShort: "Pièces",
+      notifyBody: "Le défi du jour t'attend 📅",
+      missionTitles: ["🔥 Atteins un combo ×5", "⭐ Atteins la forme de niveau 8 trois fois",
+        "🏆 Crée la plus grande forme dans n'importe quel niveau", "⭐ Marque plus de 1 000 points en une partie",
+        "🎮 Joue 10 parties complètes", "📅 Termine un défi du jour"]
+    },
+    de: {
+      title: "Hagora World", trial: "Testversion", score: "Punkte", best: "Rekord", next: "Nächste",
+      pause: "Pause", settings: "Einstellungen", exitHome: "Zum Start",
+      hammer: "Hammer", bomb: "Bombe", swap: "Tauschen",
+      shake: "Schütteln", shrink: "Verkleinern",
+      gameOver: "Spiel vorbei!", newRecord: "🏆 Neuer Rekord!", playAgain: "Noch einmal spielen",
+      share: "🔗 Ergebnis teilen", resume: "▶ Weiter", restart: "↺ Von vorn",
+      play: "▶ Spielen", daily: "📅 Tagesaufgabe", missions: "🎯 Aufgaben",
+      album: "📖 Album", albumTitle: "📖 Sammlungsalbum", done: "Fertig ✓",
+      stages: "🗺️ Welten", startPlay: "▶ Spiel starten", back: "Zurück",
+      dailyTitle: "📅 Tagesaufgabe", startChallenge: "▶ Aufgabe starten",
+      dailyIntro: "Gewinne und erhalte ein Werkzeug als Geschenk 🎁<br>Wenn deine Würfe vor dem Ziel enden, kannst du es noch einmal versuchen.",
+      missionsTitle: "🎯 Aufgaben und Erfolge",
+      confirmTitle: "🏠 Diese Runde verlassen?",
+      confirmText: "Dein Fortschritt wird gespeichert, und du kannst diese Runde später vom Startbildschirm aus fortsetzen.",
+      keepPlaying: "Nein, weiter spielen", yesExit: "Ja, verlassen",
+      sfx: "🔊 Soundeffekte", music: "🎵 Musik", tilt: "📱 Neigen zum Bewegen",
+      tiltEnable: "Neigungssensor im Browser aktivieren", vibrate: "📳 Vibration",
+      language: "🌐 Sprache", evolution: "Entwicklungskette",
+      credit: "Musik: <bdi dir=\"ltr\">\"Monkeys Spinning Monkeys\" — Kevin MacLeod (incompetech.com)</bdi><br>Lizenziert unter CC BY 4.0<br>Meeresklang: <bdi dir=\"ltr\">„water plop“ — junggle (Freesound)</bdi>, lizenziert unter CC BY-NC",
+      dropsLeft: function (n) { return "🎯 Noch " + fmtNum(n) + (n === 1 ? " Wurf" : " Würfe") + " übrig"; },
+      newTool: "Neues Werkzeug! ",
+      missionDone: "🎯 Aufgabe geschafft!",
+      missionReward: " — Belohnung: ein Hilfswerkzeug 🛠️",
+      missionProg: function (v, g) { return "Fortschritt: " + fmtNum(v) + " von " + fmtNum(g); },
+      combo: function (n) { return "Combo ×" + fmtNum(n) + "!"; },
+      reachedBiggest: "Du hast die größte erreicht! 🎉",
+      bonus: "Bonus",
+      hammerHint: "🔨 Tippe auf ein Teil, um es zu zerbrechen",
+      bombHint: "💣 Tippe auf die Stelle, die frei werden soll",
+      tiltOn: "Neigungssensor ist an ✓ Tippe noch einmal, um ihn auf deine Hand einzustellen",
+      tiltNative: "Neigen funktioniert direkt in der App ✓",
+      tiltDenied: "Der Browser hat die Sensor-Erlaubnis abgelehnt ✕",
+      tiltBlocked: "Der Browser blockiert den Bewegungssensor ✕",
+      tiltUnavailable: "Sensor hier nicht verfügbar ✕",
+      startSub: function (name, icon) { return "Lass Teile fallen und verbinde gleiche miteinander, bis du " + name + " " + icon + " erreichst, und neige dein Handy, um sie sanft anzustoßen!"; },
+      bestScore: function (n) { return "🏆 Beste Punktzahl: " + fmtNum(n); },
+      biggestMade: function (n) { return "🏆 Größte geschaffene Form: " + fmtNum(n) + (n === 1 ? " Mal" : " Mal"); },
+      bestCombo: function (n) { return "🔥 Beste Combo: ×" + fmtNum(n); },
+      gamesPlayed: function (n) { return "🎮 Gespielte Spiele: " + fmtNum(n); },
+      lastRuns: "📜 Deine letzten Runden:<br>",
+      points: function (n) { return fmtNum(n) + " Pkt."; },
+      continueRun: function (n) { return "⏩ Runde fortsetzen (" + fmtNum(n) + " Pkt.)"; },
+      dailyGoalToday: function (s) { return "🎯 Heutiges Ziel: " + s; },
+      dailyBestToday: function (n) { return "Dein bestes Ergebnis in der heutigen Aufgabe: " + fmtNum(n); },
+      dailyNotPlayed: "Du hast die heutige Aufgabe noch nicht gespielt — das ist dein erster Versuch!",
+      goalText: function (icon, name, stage, drops) { return "Erreiche " + icon + " " + name + " in der Welt " + stage + " mit " + fmtNum(drops) + " Würfen!"; },
+      wonChallenge: "Du hast die Aufgabe gewonnen! 🏆",
+      outOfDrops: "Keine Würfe mehr! 😅",
+      wonText: function (left, score) { return "Gut gemacht! Du hast die Aufgabe mit " + fmtNum(left) + (left === 1 ? " Wurf" : " Würfen") + " übrig geschafft und ein Werkzeug als Geschenk erhalten 🎁 Deine Punkte: " + fmtNum(score); },
+      lostText: function (score) { return "Du hast das Ziel diesmal nicht erreicht. Deine Punkte: " + fmtNum(score) + ". Versuch es noch einmal — die Aufgabe gilt noch heute!"; },
+      tryAgain: "Noch einmal 🔁",
+      overText: function (score, best, icon, name) { return "Deine Punkte: " + fmtNum(score) + " · Rekord: " + fmtNum(best) + " — Größte erreicht: " + icon + " " + name; },
+      droppedTimes: function (n) { return fmtNum(n) + (n === 1 ? " Mal" : " Mal") + " geworfen"; },
+      madeTimes: function (n) { return fmtNum(n) + (n === 1 ? " Mal" : " Mal") + " geschaffen"; },
+      notReachedYet: "Noch nicht erreicht",
+      reachedBefore: "Früher erreicht",
+      albumNote: "Die Zähler werden für jede Welt getrennt geführt",
+      stage: function (n, name, icon) { return "Welt " + fmtNum(n) + ": " + name + " " + icon; },
+      lockedStatus: function (icon, name) { return "🔒 Erreiche " + icon + " " + name + " in der vorherigen Welt"; },
+      completedGoal: function (icon, name) { return "Geschafft ✓ Ziel: " + icon + " " + name; },
+      goalStatus: function (icon, name, reachedIcon) { return "Ziel: " + icon + " " + name + (reachedIcon ? " — erreicht " + reachedIcon : ""); },
+      selected: "✓ Ausgewählt",
+      choose: "Auswählen",
+      shareDaily: "📅 Tagesaufgabe",
+      shareNormal: "Normale Runde",
+      shareScore: function (n) { return "Meine Punkte: " + fmtNum(n) + " Punkte"; },
+      shareBiggest: function (icon, name) { return "Größte erreichte Form: " + icon + " " + name; },
+      shareChallenge: "Kannst du mich schlagen? 😄",
+      copied: "Kopiert ✓",
+      feedbackTile: "💬 Deine Rückmeldung — sag uns deine Meinung",
+      feedbackTitle: "💬 Deine Rückmeldung ist uns wichtig",
+      feedbackIntro: "Schreibe deine Idee oder das Problem, das du gefunden hast — wir lesen jede Nachricht.",
+      feedbackIdea: "💡 Idee",
+      feedbackBug: "🐞 Problem",
+      feedbackOther: "💬 Anderes",
+      feedbackPlaceholder: "Schreibe deine Rückmeldung hier…",
+      feedbackEmailPlaceholder: "Deine E-Mail für eine Antwort (freiwillig)",
+      feedbackPrivacy: "Wir fragen nicht nach deinem Namen. Wenn du deine E-Mail angibst, nutzen wir sie nur, um auf deine Rückmeldung zu antworten.",
+      feedbackSend: "Rückmeldung senden",
+      feedbackSending: "Wird gesendet…",
+      feedbackSent: "Deine Rückmeldung ist angekommen — danke! 🎉",
+      feedbackUnavailable: "Senden ist noch nicht möglich, aber deine Nachricht ist hier gespeichert und geht nicht verloren.",
+      feedbackError: "Gerade konnte nichts gesendet werden. Deine Nachricht ist hier gespeichert — versuch es später noch einmal.",
+      feedbackEmpty: "Schreibe zuerst deine Rückmeldung.",
+      feedbackEmailInvalid: "Diese E-Mail sieht falsch aus — korrigiere sie oder lass sie leer.",
+      cloudTitle: "☁️ Cloud-Speicherung",
+      cloudBenefit: "Melde dich an, um deinen Fortschritt zu speichern und auf jedem Gerät wiederzufinden, damit er beim Handywechsel nicht verloren geht.",
+      cloudSignIn: "Mit Google anmelden (für Eltern)",
+      cloudSignedIn: "Angemeldet",
+      cloudAccount: "Konto & Abgleich",
+      cloudSignOut: "Abmelden",
+      cloudDelete: "Konto & Daten löschen",
+      cloudDeleteConfirm: "Dein Konto und deine in der Cloud gespeicherten Daten endgültig löschen? Dein Fortschritt auf diesem Gerät bleibt.",
+      cloudComingSoon: "Die Cloud-Speicherung kommt bald — du kannst als Gast weiter spielen.",
+      cloudSyncing: "Wird abgeglichen…",
+      cloudSynced: function (time) { return "Abgeglichen ✓ " + time; },
+      cloudLastSync: function (when) { return "Zuletzt abgeglichen: " + when; },
+      cloudOffline: "Gerade keine Internetverbindung; dein Fortschritt ist gespeichert und wird abgeglichen, sobald du wieder online bist.",
+      cloudError: "Der Abgleich hat gerade nicht geklappt, aber dein Fortschritt ist auf diesem Gerät gespeichert und wir versuchen es erneut.",
+      cloudSignInError: "Die Anmeldung hat gerade nicht geklappt; versuch es später noch einmal. Du kannst als Gast spielen.",
+      cloudCancelled: "Die Anmeldung wurde abgebrochen; du kannst als Gast spielen.",
+      cloudDeleted: "Dein Konto und deine Cloud-Daten wurden gelöscht; der Fortschritt auf diesem Gerät ist unverändert.",
+      cloudReauth: "Zu deiner Sicherheit melde dich ab und wieder an und lösche das Konto dann sofort.",
+      evolutionStage: function (icon, name) { return icon + " Welt " + name; },
+      stagesSub: "Wähle eine Welt und tippe dann auf Spiel starten — die Welten werden der Reihe nach freigeschaltet",
+      startStageNamed: function (name) { return "▶ Spiel starten: " + name; },
+      biggestShort: "Größte geschaffene Form",
+      comboShort: "Beste Combo",
+      gamesShort: "Gespielte Spiele",
+      shopTile: "🛒 Werkzeug-Shop",
+      statsTile: "📊 Meine Statistik",
+      shopTitle: "🛒 Werkzeugladen",
+      shopSub: "Kaufe Werkzeuge mit Münzen, die du nur durch Spielen verdienst. Kein echtes Geld, keine Werbung — das Spiel ist komplett kostenlos.",
+      coinsBalance: function (n) { return "🪙 Deine Münzen: " + fmtNum(n); },
+      ownedTools: function (n) { return "Du hast: " + fmtNum(n); },
+      buyOne: "1 kaufen",
+      buyBundle: "3 kaufen",
+      confirmBuy: function (name, qty, price, after) {
+        return fmtNum(qty) + " × " + name + " kaufen? Du zahlst " + fmtNum(price) +
+          " Münzen und hast danach noch " + fmtNum(after) + " übrig."; },
+      confirmYes: "Ja, kaufen ✓",
+      cancelBuy: "Abbrechen",
+      insufficient: function (need, have) {
+        return "Noch nicht genug Münzen: Du brauchst " + fmtNum(need) + " und hast " + fmtNum(have) +
+          ". Spiele und verdiene mehr! 💪"; },
+      howEarnTitle: "Wie verdienst du Münzen? 🪙",
+      howEarn: "• Runde beenden: 1 Münze pro 100 Punkte (bis zu 30).<br>• Neue große Form zum ersten Mal in einer Welt erreichen: 10–20 Münzen.<br>• Combo ×3, ×5 oder ×8: 2, 3 oder 5 Münzen.<br>• Größte Form schaffen: 15 Münzen. Aufgabe abschließen: 40 Münzen.<br>• Tagesaufgabe gewinnen: 50 Münzen (einmal am Tag).",
+      shopFull: "Du hast schon genug von diesem Werkzeug (höchstens 9).",
+      trialShopNote: "In der Testversion sind die Werkzeuge immer voll, du musst nichts kaufen.",
+      bought: function (name, qty) { return "Gut gemacht! Du hast " + fmtNum(qty) + " × " + name + " erhalten 🎉"; },
+      toolDescHammer: "Zerbricht ein Teil deiner Wahl.",
+      toolDescBomb: "Räumt den Bereich um die angetippte Stelle frei.",
+      toolDescSwap: "Tauscht die aktuelle Form mit der nächsten.",
+      toolDescShake: "Schüttelt alle Teile, um Platz zu schaffen.",
+      toolDescShrink: "Verkleinert alle Teile ein wenig.",
+      statsTitle: "📊 Meine Statistik",
+      stageBest: function (n) { return "🏆 Beste Punktzahl: " + fmtNum(n); },
+      stageRuns: function (n) { return "🎮 Runden: " + fmtNum(n); },
+      albumProgress: function (n) { return "📖 Album: " + fmtNum(n) + " von 11"; },
+      biggestReached: function (name) { return "Größte Form: " + name; },
+      stageNotPlayed: "Du hast diese Welt noch nicht gespielt",
+      stageLocked: "🔒 Gesperrt — beende die vorherige Welt, um sie zu öffnen",
+      stageUnlocked: "Freigeschaltet ✓",
+      statsNote: "Beste Punktzahl und Runden pro Welt zählen ab dieser Version; Album und größte Form enthalten deinen ganzen früheren Fortschritt.",
+      coinsEarned: function (n) { return "🪙 Du hast in dieser Runde " + fmtNum(n) + " Münzen verdient"; },
+      shareSaved: "Bild gespeichert ✓",
+      shareScoreLabel: "Punkte",
+      shareBestLabel: "Beste Punktzahl",
+      shareBiggestLabel: "Größte erreichte Form",
+      shareStageLabel: "Welt",
+      shareComboLabel: "Beste Combo",
+      sharePlayAt: "Kostenlos spielen auf",
+      timesShort: function (n) { return fmtNum(n) + (n === 1 ? " Mal" : " Mal"); },
+      lbTile: "🏆 Bestenliste",
+      feedbackTileShort: "💬 Rückmeldung",
+      lbTitle: "🏆 Bestenliste",
+      lbSub: "Die besten Punktzahlen der Hagora-World-Spieler. Auf der Liste zu erscheinen ist völlig freiwillig, und du kannst sie jederzeit verlassen.",
+      lbOverall: "🏆 Beste Punktzahl insgesamt",
+      lbLoading: "Bestenliste wird geladen… ⏳",
+      lbEmpty: "Noch keine Spieler hier. Sei der Erste auf der Liste! 🌟",
+      lbOffline: "Gerade keine Internetverbindung, deshalb kann die Bestenliste nicht geladen werden. Dein Fortschritt ist gespeichert und du kannst wie gewohnt weiter spielen.",
+      lbUnavailable: "Die Bestenliste ist gerade nicht verfügbar; versuch es später noch einmal. Du kannst wie gewohnt weiter spielen.",
+      lbYou: "Du",
+      lbPlayer: "Spieler",
+      lbYourRank: function (n) { return "Dein Rang: " + fmtNum(n) + " 🏆"; },
+      lbBiggestLevel: function (n) { return "Größte Form: Stufe " + fmtNum(n); },
+      lbJoinTitle: "Auf der Bestenliste erscheinen?",
+      lbJoinText: "Dein Google-Name und -Foto sowie deine beste Punktzahl werden anderen Spielern gezeigt. Deine E-Mail-Adresse wird niemals gezeigt, und du kannst die Liste jederzeit in den Einstellungen oder auf dieser Seite verlassen und deinen Eintrag löschen.",
+      lbJoin: "Ja, mich zeigen ✓",
+      lbNotNow: "Nicht jetzt",
+      lbLeave: "Liste verlassen",
+      lbJoinedNote: "Du bist auf der Bestenliste ✓",
+      lbGuestNote: "Du kannst die Liste als Gast ansehen. Melde dich auf dem Startbildschirm oder in den Einstellungen an, wenn du darauf erscheinen möchtest.",
+      lbSetting: "🏆 Auf der Bestenliste erscheinen",
+      runConflictTitle: "☁️ Eine Runde von einem anderen Gerät",
+      runConflictText: "Wir haben eine neuere gespeicherte Runde von einem anderen Gerät gefunden, und du hast auch eine Runde auf diesem Gerät. Wähle, welche Runde du fortsetzen möchtest; keine wird gelöscht, bevor du wählst.",
+      runConflictCloud: function (score, stage) { return "☁️ Runde vom anderen Gerät<br>Punkte: " + fmtNum(score) + " · Welt " + stage; },
+      runConflictLocal: function (score, stage) { return "📱 Runde auf diesem Gerät<br>Punkte: " + fmtNum(score) + " · Welt " + stage; },
+      runConflictUseCloud: "Runde vom anderen Gerät fortsetzen",
+      runConflictKeepLocal: "Runde dieses Geräts behalten",
+      friendTile: "🤝 Duell mit Freunden",
+      friendTitle: "🤝 Freunde-Herausforderung",
+      friendSub: "Spiele eine Runde mit denselben Formen in derselben Reihenfolge und sende die Herausforderung dann an einen Freund, der deine Punktzahl schlagen soll. Herausforderungsrunden beeinflussen niemals deinen Fortschritt, deine Münzen oder das Freischalten der Welten, und deine normale Runde bleibt gespeichert, wie sie ist.",
+      friendCreateTitle: "Neue Herausforderung erstellen",
+      friendPlaySet: "▶ Spielen und Ziel mit deiner Punktzahl setzen",
+      friendPresetLabel: "Oder sende eine fertige Herausforderung mit einem Ziel deiner Wahl:",
+      friendShareReady: "📤 Fertige Herausforderung senden",
+      friendPasteTitle: "Hast du einen Herausforderungscode von einem Freund?",
+      friendPastePlaceholder: "Code oder Link hier einfügen",
+      friendPasteBtn: "Öffnen",
+      friendInvalid: "Dieser Code oder Link ist nicht gültig — prüfe ihn und versuch es noch einmal. Du kannst wie gewohnt weiter spielen.",
+      friendFrom: function (name) { return "🤝 Eine Herausforderung von " + name + "!"; },
+      friendIntroTitle: "🤝 Eine Freunde-Herausforderung ist da!",
+      friendIntroText: function (stage, target) {
+        return "Welt " + stage + " — schlage " + fmtNum(target) +
+          " Punkte mit denselben Formen in derselben Reihenfolge. Dein Fortschritt und das Freischalten der Welten werden nicht beeinflusst, und deine normale Runde bleibt gespeichert."; },
+      friendLockedNote: "Diese Welt ist für dich gesperrt, aber du darfst diese Herausforderung nur darin spielen; die Herausforderung schaltet die Welt nicht frei.",
+      friendStart: "▶ Herausforderung starten",
+      friendContinueTitle: "Du hast eine unfertige Herausforderung",
+      friendContinue: function (n) { return "⏩ Herausforderung fortsetzen (" + fmtNum(n) + " Pkt.)"; },
+      friendConsent: function (name) {
+        return "Ich bin einverstanden, meinen Namen (" + name + ") im Herausforderungstext zu zeigen, den ich sende, damit mein Freund weiß, von wem sie kommt."; },
+      friendNameNoteGuest: "Dein Name erscheint nicht in der Herausforderung. Wenn du dich anmeldest, kannst du wählen, nur deinen Namen zu zeigen; deine E-Mail-Adresse wird niemals gezeigt.",
+      friendNameNoteSigned: "Dein Name erscheint nur, wenn du oben zustimmst; deine E-Mail-Adresse wird niemals gezeigt.",
+      friendShareLine: function (stage, target) {
+        return "🤝 Freunde-Herausforderung in Hagora World! Welt " + stage +
+          ": Schlage " + fmtNum(target) + " Punkte mit denselben Formen in derselben Reihenfolge."; },
+      friendCodeLine: function (code) { return "Herausforderungscode: " + code; },
+      friendFromLine: function (name) { return "Gesendet von: " + name; },
+      friendWin: "Du hast die Herausforderung gewonnen! 🏆",
+      friendLose: "Du hast das Ziel diesmal nicht geschlagen 😅",
+      friendTie: "Unentschieden! 🤝",
+      friendResultText: function (score, target) {
+        return "Deine Punkte: " + fmtNum(score) + " · Ziel: " + fmtNum(target) + " Punkte."; },
+      friendCreatorDone: function (score) {
+        return "Deine Punkte: " + fmtNum(score) + " — sende diese Herausforderung an einen Freund, der sie mit denselben Formen in derselben Reihenfolge schlagen soll!"; },
+      friendRetry: "Noch einmal 🔁",
+      friendShareBtn: "📤 Herausforderung an einen Freund senden",
+      friendShareBackBtn: "📤 Ergebnis teilen und zurückfordern",
+      friendChallengeBtn: "🤝 Freund herausfordern",
+      shareFriend: "🤝 Freunde-Herausforderung",
+      friendHudTarget: function (n) { return "🎯 " + fmtNum(n); },
+      friendHudCreator: "🤝 Ziel",
+      friendQueued: "Eine Freunde-Herausforderung ist da! Sie erscheint, wenn du zum Startbildschirm zurückkehrst.",
+      notifyTitle: "🔔 Erinnerung an die Tagesaufgabe",
+      notifyHourLabel: "Erinnerungszeit",
+      notifyNoteNative: "Eine sanfte Erinnerung pro Tag, nur wenn du die heutige Aufgabe noch nicht geschafft hast. Du kannst sie jederzeit ausschalten, und sie enthält niemals persönliche Daten.",
+      notifyNoteWeb: "Im Browser kann keine Erinnerung gesendet werden, wenn das Spiel geschlossen ist; sie funktioniert nur, solange das Spiel offen ist. In der Android-App kommt die Erinnerung auch bei geschlossenem Spiel an.",
+      notifyOn: function (hour) { return "An für " + hour + " ✓"; },
+      notifyOff: "Die Erinnerung ist aus.",
+      notifyDenied: "Benachrichtigungen sind nicht erlaubt, deshalb kommt keine Erinnerung an. Du kannst sie in den Handy-Einstellungen erlauben und die Erinnerung dann hier einschalten.",
+      notifyUnsupported: "Benachrichtigungen sind in diesem Browser nicht verfügbar, deshalb kommt bei geschlossenem Spiel keine Erinnerung an.",
+      coinsShort: "Münzen",
+      notifyBody: "Die Tagesaufgabe wartet auf dich 📅",
+      missionTitles: ["🔥 Erreiche eine ×5-Combo", "⭐ Erreiche die Form der Stufe 8 dreimal",
+        "🏆 Schaffe die größte Form in irgendeiner Welt", "⭐ Erziele über 1.000 Punkte in einer Runde",
+        "🎮 Spiele 10 vollständige Spiele", "📅 Schließe eine Tagesaufgabe ab"]
     }
   };
-  function t(key) { return STR[LANG][key]; }
-  function fmtNum(n) {
-    return (isFinite(n) ? Number(n) : 0).toLocaleString(LANG === "en" ? "en-US" : "ar-EG-u-nu-latn");
-  }
-  // Display names only; sprite/personality keys keep the original Arabic names.
-  var SHAPE_AR = {
-    "جمبري": "روبيان", "ندفة تلج": "ندفة ثلج", "رجل التلج": "رجل الثلج",
-    "جبل تلج": "جبل ثلج", "بيت إسكيمو": "كوخ ثلجي", "بونبوني": "حلوى",
-    "كوكيز": "بسكويت", "آيس كريم": "مثلجات", "كب كيك": "كعكة صغيرة",
-    "بان كيك": "فطائر", "تورتة": "كعكة كبيرة", "كتكوت": "صوص"
-  };
-  var SHAPE_EN = {
-    "كرز": "Cherry", "فراولة": "Strawberry", "عنب": "Grapes", "يوسفي": "Mandarin",
-    "كاكا": "Persimmon", "تفاح": "Apple", "كمثرى": "Pear", "خوخ": "Peach",
-    "أناناس": "Pineapple", "شمام": "Melon", "بطيخ": "Watermelon",
-    "صدفة": "Shell", "جمبري": "Shrimp", "سلطعون": "Crab", "سمكة": "Fish",
-    "سمكة منتفخة": "Pufferfish", "أخطبوط": "Octopus", "حبار": "Squid",
-    "سلحفاة": "Turtle", "قرش": "Shark", "دولفين": "Dolphin", "حوت": "Whale",
-    "تمرة": "Date", "عقرب": "Scorpion", "سحلية": "Lizard", "ثعبان": "Snake",
-    "صبار صغير": "Small cactus", "نخلة": "Palm tree", "جمل": "Camel",
-    "شمس": "Sun", "خيمة": "Tent", "واحة": "Oasis", "هرم": "Pyramid",
-    "نجمة صغيرة": "Small star", "هلال": "Crescent moon", "قمر كامل": "Full moon",
-    "رائد فضاء": "Astronaut", "طبق طائر": "UFO", "صاروخ": "Rocket",
-    "كوكب صغير": "Small planet", "كوكب الأرض": "Earth", "زحل": "Saturn",
-    "الشمس": "The Sun", "مجرة": "Galaxy",
-    "ندفة تلج": "Snowflake", "بومة": "Owl", "بطريق": "Penguin", "فقمة": "Seal",
-    "رنة": "Reindeer", "دب قطبي": "Polar bear", "رجل التلج": "Snowman",
-    "بيت إسكيمو": "Igloo", "جبل تلج": "Iceberg", "بابا نويل": "Santa Claus",
-    "زلاجة بابا نويل": "Santa's sleigh",
-    "بونبوني": "Candy", "مصاصة": "Lollipop", "كوكيز": "Cookie",
-    "آيس كريم": "Ice cream", "شوكولاتة": "Chocolate", "كب كيك": "Cupcake",
-    "بان كيك": "Pancakes", "كيكة فراولة": "Strawberry cake",
-    "كريم كراميل": "Crème caramel", "تورتة": "Cake", "تاج الحلويات": "Sweets crown",
-    "عباد الشمس": "Sunflower", "بيضة": "Egg", "كتكوت": "Chick", "بطة": "Duck",
-    "أرنب": "Rabbit", "ماعز": "Goat", "خروف": "Sheep", "حمار": "Donkey",
-    "بقرة": "Cow", "حصان": "Horse", "جرار": "Tractor",
-    "دودة": "Caterpillar", "فراشة": "Butterfly", "ضفدع": "Frog",
-    "ببغاء": "Parrot", "قرد": "Monkey", "حمار وحشي": "Zebra",
-    "زرافة": "Giraffe", "فرس النهر": "Hippopotamus", "فيل": "Elephant",
-    "نمر": "Tiger", "أسد": "Lion"
-  };
-  function shapeName(name) {
-    if (LANG === "en") return SHAPE_EN[name] || name;
-    return SHAPE_AR[name] || name;
-  }
-  var STAGE_NAMES = {
-    ar: { "": "الحديقة", "theme-sea": "البحر", "theme-desert": "الصحراء",
-          "theme-night": "الليل والنجوم", "theme-snow": "الثلج",
-          "theme-candy": "الحلويات", "theme-farm": "المزرعة", "theme-jungle": "الغابة" },
-    en: { "": "Garden", "theme-sea": "Sea", "theme-desert": "Desert",
-          "theme-night": "Night & Stars", "theme-snow": "Snow",
-          "theme-candy": "Sweets", "theme-farm": "Farm", "theme-jungle": "Jungle" }
-  };
-  var STAGE_ICONS = { "": "🌳", "theme-sea": "🌊", "theme-desert": "🏜️",
-    "theme-night": "🌙", "theme-snow": "❄️", "theme-candy": "🍬",
-    "theme-farm": "🚜", "theme-jungle": "🦁" };
-  function stageName(id) { return STAGE_NAMES[LANG][id] || id; }
-
-function localDateStr() {
-  var d = new Date();
-  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-}
-var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
-  var dailyGoalLevel = 8, dailyDropsLeft = 0, dailyStageId = "";
-  var STAGE_IDS = ["", "theme-sea", "theme-desert", "theme-night", "theme-snow", "theme-candy", "theme-farm", "theme-jungle"];
-  function dailySeedFor(dateStr) {
-    var seed = 0, str = String(dateStr || "");
-    for (var i = 0; i < str.length; i++) seed = (Math.imul(seed, 31) + str.charCodeAt(i)) >>> 0;
-    return seed;
-  }
-  // Pure: same date + same unlocked-stage count => same challenge for everyone.
-  function dailyChallengeFor(dateStr, unlockedCount) {
-    var seed = dailySeedFor(dateStr);
-    var count = Math.max(1, Math.min(STAGE_IDS.length, Math.floor(unlockedCount) || 1));
-    var stageId = STAGE_IDS[seed % count];
-    var level = 7 + ((seed >> 3) % 3); // 7, 8 or 9
-    return { seed: seed, stageId: stageId, level: level, drops: 40 + level * 4, date: String(dateStr || "") };
-  }
-  function todaysChallenge() {
-    var count = 1;
-    if (TRIAL_ALL_UNLOCKED) count = STAGE_IDS.length;
-    else if (typeof stats !== "undefined" && stats && stats.stageMax) {
-      for (var si = 1; si < STAGE_IDS.length; si++) {
-        if ((stats.stageMax[STAGE_IDS[si - 1]] || 0) >= 10) count++;
-        else break;
-      }
-    }
-    return dailyChallengeFor(localDateStr(), count);
-  }
-  function challengeGoalText(ch) {
-    var set = THEME_SETS[ch.stageId];
-    var item = set ? set[ch.level] : { name: FRUITS[ch.level].name, emoji: FRUITS[ch.level].icon };
-    return t("goalText")(item.emoji, shapeName(item.name),
-      stageName(ch.stageId) + " " + STAGE_ICONS[ch.stageId], ch.drops);
-  }
-var friendMode = false, friendSeed = 0, friendIndex = 0, friendTarget = 0;
-var friendStageId = "", friendName = "", friendCreator = false;
-var friendPrevTheme = null;
-function seededRoll() {
-  // mulberry32 from (seed + index): same sequence for everyone today,
-  // and the same sequence for both sides of a friends challenge.
-  var seed = friendMode ? friendSeed : dailySeed;
-  var index = friendMode ? friendIndex : dailyIndex;
-  var t = (seed + index * 0x6D2B79F5) >>> 0;
-  if (friendMode) friendIndex++; else dailyIndex++;
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
-function dropLevelForRoll(roll) {
-  // drop weights levels 1-5: 34/28/20/12/6% (high levels rarer)
-  if (!isFinite(roll)) roll = 0;
-  if (roll < 0.34) return 0;
-  if (roll < 0.62) return 1;
-  if (roll < 0.82) return 2;
-  if (roll < 0.94) return 3;
-  return 4;
-}
-function seededDropLevel(seed, index) {
-  var t = ((seed >>> 0) + Math.floor(index || 0) * 0x6D2B79F5) >>> 0;
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return dropLevelForRoll(((t ^ (t >>> 14)) >>> 0) / 4294967296);
-}
-function randomDropLevel() {
-  // Daily challenge drops are seeded: every player/retry gets the same
-  // sequence today. Normal runs stay random.
-  if (dailyMode || friendMode) return dropLevelForRoll(seededRoll());
-  return dropLevelForRoll(Math.random());
-}
-
-  // ---- v7.1 friends challenge (pure helpers, exposed for tests) -------
-  // A challenge is stage + 32-bit seed + target score. The short code
-  // packs all three plus a 2-char checksum: H1<stage><seed36x7>
-  // <target36x4><check2> (16 chars). The share link carries the code
-  // plus readable stage/target params (validated against the code)
-  // and, only with explicit consent, the challenger's display name.
-  // Email is never included. Challenge runs are progression-isolated:
-  // no album/stats/coins/tools/best/unlock/leaderboard/history and
-  // no cloud run (saved in a separate local slot only), so a locked
-  // stage can be played for the challenge without unlocking it and
-  // replaying one seed cannot farm anything.
-  var FRIEND_STAGE_SLUGS = ["garden", "sea", "desert", "night", "snow",
-                            "candy", "farm", "jungle"];
-  var FRIEND_TARGET_MAX = 1000000;
-  var FRIEND_LINK_BASE = "https://hagora-world.pages.dev/play/";
-  function friendStageSlug(id) {
-    var i = STAGE_IDS.indexOf(id);
-    return i >= 0 ? FRIEND_STAGE_SLUGS[i] : "garden";
-  }
-  function friendChecksum(body) {
-    var h = 5381;
-    for (var i = 0; i < body.length; i++) {
-      h = ((h << 5) + h + body.charCodeAt(i)) >>> 0;
-    }
-    var s = (h % 1296).toString(36).toUpperCase();
-    return s.length < 2 ? "0" + s : s;
-  }
-  function hagoraFriendEncode(ch) {
-    if (!ch || typeof ch !== "object") return null;
-    var stageIdx = STAGE_IDS.indexOf(ch.stageId);
-    var seed = Number(ch.seed), target = Number(ch.target);
-    if (stageIdx < 0 || !isFinite(seed) || seed < 0 || seed > 4294967295 ||
-        Math.floor(seed) !== seed) return null;
-    if (!isFinite(target) || Math.floor(target) !== target ||
-        target < 1 || target > FRIEND_TARGET_MAX) return null;
-    var seed36 = (seed >>> 0).toString(36).toUpperCase();
-    while (seed36.length < 7) seed36 = "0" + seed36;
-    var target36 = target.toString(36).toUpperCase();
-    while (target36.length < 4) target36 = "0" + target36;
-    var body = "H1" + stageIdx + seed36 + target36;
-    return body + friendChecksum(body);
-  }
-  function hagoraFriendDecode(code) {
-    if (typeof code !== "string") return null;
-    var c = code.toUpperCase().replace(/[\s-]/g, "");
-    if (!/^H1[0-7][0-9A-Z]{13}$/.test(c)) return null;
-    if (friendChecksum(c.slice(0, 14)) !== c.slice(14)) return null;
-    var stageIdx = Number(c.charAt(2));
-    var seed = parseInt(c.slice(3, 10), 36);
-    var target = parseInt(c.slice(10, 14), 36);
-    if (!isFinite(seed) || seed > 4294967295 ||
-        !isFinite(target) || target < 1 || target > FRIEND_TARGET_MAX) {
-      return null;
-    }
-    return { stageId: STAGE_IDS[stageIdx], seed: seed >>> 0,
-             target: target, code: c };
-  }
-  function hagoraFriendSanitizeName(name) {
-    if (typeof name !== "string") return "";
-    var n = name.replace(/[\u0000-\u001f\u007f<>&]/g, "")
-                .split(String.fromCharCode(34)).join("")
-                .split(String.fromCharCode(39)).join("")
-                .replace(/\s+/g, " ").trim().slice(0, 40).trim();
-    if (!n || n.indexOf("@") >= 0 || /https?:/i.test(n)) return "";
-    return n;
-  }
-  function hagoraFriendLink(ch, name) {
-    var code = hagoraFriendEncode(ch);
-    if (!code) return "";
-    var url = FRIEND_LINK_BASE + "?c=" + code +
-      "&stage=" + friendStageSlug(ch.stageId) + "&target=" + ch.target;
-    var clean = hagoraFriendSanitizeName(name);
-    if (clean) url += "&n=" + encodeURIComponent(clean);
-    return url;
-  }
-  function friendParam(input, key) {
-    var m = new RegExp("[?&#]" + key + "=([^&#\\s]+)").exec(input);
-    if (!m) return null;
-    try { return decodeURIComponent(m[1].replace(/\+/g, " ")); }
-    catch (e) { return m[1]; }
-  }
-  // Parse a share link, a bare code, or pasted share text. Returns
-  // {stageId, seed, target, code, name} or null when malformed.
-  function hagoraFriendParse(input) {
-    if (typeof input !== "string") return null;
-    var s = input.trim().slice(0, 2000);
-    if (!s) return null;
-    var codeParam = friendParam(s, "c");
-    var ch = null;
-    if (codeParam !== null) {
-      ch = hagoraFriendDecode(codeParam);
-      if (!ch) return null;
-      var stageParam = friendParam(s, "stage");
-      if (stageParam !== null &&
-          stageParam !== friendStageSlug(ch.stageId)) return null;
-      var targetParam = friendParam(s, "target");
-      if (targetParam !== null &&
-          (!/^\d+$/.test(targetParam) ||
-           Number(targetParam) !== ch.target)) return null;
-    } else if (friendParam(s, "seed") !== null ||
-               friendParam(s, "target") !== null) {
-      var slug = friendParam(s, "stage");
-      var seedStr = friendParam(s, "seed");
-      var targetStr = friendParam(s, "target");
-      var idx = FRIEND_STAGE_SLUGS.indexOf(slug);
-      if (idx < 0 || !/^\d+$/.test(seedStr || "") ||
-          !/^\d+$/.test(targetStr || "")) return null;
-      var seed = Number(seedStr), target = Number(targetStr);
-      if (seed > 4294967295 || target < 1 || target > FRIEND_TARGET_MAX) {
-        return null;
-      }
-      ch = { stageId: STAGE_IDS[idx], seed: seed >>> 0, target: target,
-             code: hagoraFriendEncode({ stageId: STAGE_IDS[idx],
-                                         seed: seed, target: target }) };
-      if (!ch.code) return null;
-    } else {
-      var m = /\bH1[0-7][0-9A-Za-z]{13}\b/i.exec(s);
-      if (!m) return null;
-      ch = hagoraFriendDecode(m[0]);
-      if (!ch) return null;
-    }
-    ch.name = hagoraFriendSanitizeName(friendParam(s, "n") || "");
-    return ch;
-  }
-  function hagoraFriendLinkAttempted(input) {
-    return typeof input === "string" &&
-      /([?&#](c|seed|target)=|\bH1[0-7][0-9A-Za-z]{10,})/i.test(input);
-  }
-  function hagoraFriendResult(score, target) {
-    if (!target || target < 1) return "creator";
-    if (score > target) return "win";
-    if (score === target) return "tie";
-    return "lose";
-  }
-  // ---- v7.1 daily reminder decision (pure mirror of the native rule) --
-  // One gentle reminder per day at the chosen local hour, only when
-  // today's daily challenge is not completed. Returns the next fire
-  // time (local wall clock, so DST shifts are absorbed by recomputing
-  // from the calendar date) or null when disabled. Native code checks
-  // the stored daily-best date again at fire time and skips if done.
-  function hagoraNotifyNextFire(nowMs, enabled, hour, dailyDoneDate) {
-    if (!enabled) return null;
-    hour = Math.max(0, Math.min(23, Math.floor(Number(hour)) || 0));
-    var now = new Date(nowMs);
-    for (var add = 0; add < 3; add++) {
-      var d = new Date(now.getFullYear(), now.getMonth(),
-                       now.getDate() + add, hour, 0, 0, 0);
-      if (d.getTime() <= nowMs) continue;
-      var dateStr = d.getFullYear() + "-" +
-        String(d.getMonth() + 1).padStart(2, "0") + "-" +
-        String(d.getDate()).padStart(2, "0");
-      if (add === 0 && dailyDoneDate === dateStr) continue;
-      return d.getTime();
-    }
-    return null;
-  }

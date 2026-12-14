@@ -226,6 +226,9 @@
   #tilt-enable { font-size: 13.5px; padding: 6px 16px; }
   #close-settings, #close-album, #close-missions { font-size: 20px; padding: 9px 46px; }
   .lang-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .lang-toggle { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; border-radius: 24px; }
+  .lang-btn { padding: 8px 11px; flex: 1 1 42%; }
+  .menu-grid button, .start-row button { overflow-wrap: anywhere; }
   .lang-label { font-size: 15.5px; font-weight: 800; color: #5b3a1e; }
   .lang-toggle { display: flex; background: rgba(138,90,43,.16); border-radius: 999px; padding: 3px; gap: 3px; }
   .lang-btn { background: transparent; color: #8a5a2b; border-radius: 999px; padding: 6px 16px; font-size: 14.5px; font-weight: 800; }

@@ -1,3 +1,249 @@
+  var spriteImgs = {};
+  function spriteImg(name, v) {
+    if (!spriteImgs[name]) spriteImgs[name] = {};
+    if (!spriteImgs[name][v]) {
+      var img = new Image();
+      img.src = ANIMAL_SPRITES[name][v];
+      spriteImgs[name][v] = img;
+      // preload other expressions only once a non-base variant is used
+      // (gameplay), not for the base-art preload of all 88 shapes
+      if (v !== "base") Object.keys(ANIMAL_SPRITES[name]).forEach(function (ov) {
+        if (!spriteImgs[name][ov]) {
+          var o = new Image(); o.src = ANIMAL_SPRITES[name][ov];
+          spriteImgs[name][ov] = o;
+        }
+      });
+    }
+    return spriteImgs[name][v];
+  }
+  // preload base art for every shape (album/evolution/start screens)
+  Object.keys(ANIMAL_SPRITES).forEach(function (name) { spriteImg(name, "base"); });
+  function animalSprite(f, b, seed, expr) {
+    var set = ANIMAL_SPRITES[f.name];
+    if (!set) return null;
+    var v = "base";
+    var blinkCycle = (nowSec + seed * 2.7) % 5.1;
+    if (expr === "dead") v = set["dead"] ? "dead" : "fear";
+    else if (expr === "happy" || expr === "hearts") v = "happy";
+    else if (expr === "bored") v = set["bored"] ? "bored" : "blink";
+    else if (blinkCycle < 0.13) v = "blink";
+    else if (expr === "fear") v = set["fear"] ? "fear" : "up";
+    else {
+      var look = Math.floor((nowSec + seed * 2.3) / 2.6) % 4;
+      v = ["base", "left", "base", "right"][look];
+      if (b.vy > 220) v = "up";
+    }
+    var img = spriteImg(f.name, v);
+    if (img && img.complete && img.naturalWidth) { b._sprVariant = v; return img; }
+    return null;
+  }
+  function drawFruit(b) {
+    var set = currentSet();
+    var f = set ? set[b.level] : FRUITS[b.level];
+    var squash = 1 + (b.pop || 0) * 0.18;
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    if (b.angle) ctx.rotate(b.angle);
+    ctx.scale(squash, 2 - squash > 0 ? 1 / squash : 1);
+    // arms appear only while falling, not all the time
+    if (!set && !b.isPreview && b.vy > 150 && !b.dead) drawArms(b, f);
+    if (set) {
+      // the drawing itself, round and full-size: no circle around it.
+      // Animals keep their own features and animate as a whole per mood;
+      // non-animal shapes get the animated face.
+      var expr = expressionOf(b);
+      var seed = ((b.id || 0) * 1.37) % 6.28;
+      if (expr !== "dead") shapePersonality(f, b, seed, expr);
+      if (f.animal) {
+        // lively whole-body animation so the animal's own features move:
+        // sway + bob + squash-stretch, stronger per mood
+        var sway = Math.sin(nowSec * 2.6 + seed) * 0.07;
+        var bob = Math.sin(nowSec * 3.4 + seed) * b.r * 0.045;
+        var squashA = Math.sin(nowSec * 4.2 + seed) * 0.055;
+        if (expr === "fear") {
+          ctx.translate(Math.sin(nowSec * 31 + seed) * 1.6, Math.cos(nowSec * 27 + seed) * 1.6);
+          sway *= 2.2;
+        }
+        if (expr === "happy") {
+          bob = -Math.abs(Math.sin(nowSec * 9 + seed)) * b.r * 0.22;
+          squashA = Math.sin(nowSec * 9 + seed) * 0.12;
+          sway = Math.sin(nowSec * 9 + seed) * 0.1;
+        }
+        if (expr === "hearts") { bob = Math.sin(nowSec * 5 + seed) * b.r * 0.08; sway *= 1.8; }
+        if (expr === "bored") { sway = Math.sin(nowSec * 1.2 + seed) * 0.12; bob *= 0.4; squashA *= 0.5; }
+        if (expr === "lonely") sway = Math.sin(nowSec * 4.5 + seed) * 0.16;
+        if (expr === "dead") { sway = 0; bob = 0; squashA = 0; }
+        ctx.translate(0, bob);
+        ctx.rotate(sway);
+        // periodic blink: a quick vertical squash so the face itself moves
+        ctx.scale(1 + squashA, 1 - squashA);
+      }
+      var spr = animalSprite(f, b, seed, expr);
+      var drewSprite = false;
+      if (spr) {
+        var ss = b.r * 2.08 * (f.scale || 1);
+        var nm = (typeof SPRITE_NORM !== "undefined" && SPRITE_NORM[f.name] && SPRITE_NORM[f.name][b._sprVariant]) || [1,0,0];
+        var ds = ss * nm[0];
+        ctx.drawImage(spr, -ds / 2 + ss * nm[1], -ds / 2 + ss * nm[2], ds, ds);
+        drewSprite = true;
+      } else if (f.custom === "date") {
+        // a real date: brown oval with wrinkle lines and a little stem
+        var dg = ctx.createRadialGradient(-b.r * 0.3, -b.r * 0.4, b.r * 0.15, 0, 0, b.r);
+        dg.addColorStop(0, "#c47b3a"); dg.addColorStop(0.55, "#8a4b1f"); dg.addColorStop(1, "#5e2f10");
+        ctx.beginPath(); ctx.ellipse(0, 0, b.r * 0.82, b.r * 0.98, 0, 0, Math.PI * 2);
+        ctx.fillStyle = dg; ctx.fill();
+        ctx.strokeStyle = "rgba(62,32,10,.65)"; ctx.lineWidth = Math.max(1.4, b.r * 0.06);
+        for (var wl = -2; wl <= 2; wl++) {
+          ctx.beginPath();
+          ctx.moveTo(wl * b.r * 0.3, -b.r * 0.72);
+          ctx.quadraticCurveTo(wl * b.r * 0.38, 0, wl * b.r * 0.3, b.r * 0.72);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = "#7a4a21"; ctx.lineWidth = Math.max(2, b.r * 0.09);
+        ctx.beginPath(); ctx.moveTo(0, -b.r * 0.95); ctx.lineTo(b.r * 0.16, -b.r * 1.12); ctx.stroke();
+      } else if (f.custom === "pyramid") {
+        // a sandy pyramid: two shaded faces with stone courses
+        var pw = b.r * 1.02, ph = b.r * 0.95;
+        ctx.beginPath();
+        ctx.moveTo(0, -ph); ctx.lineTo(-pw, ph); ctx.lineTo(0, ph); ctx.closePath();
+        ctx.fillStyle = "#e8c07a"; ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(0, -ph); ctx.lineTo(pw, ph); ctx.lineTo(0, ph); ctx.closePath();
+        ctx.fillStyle = "#c9974f"; ctx.fill();
+        ctx.strokeStyle = "rgba(122,84,32,.55)";
+        ctx.lineWidth = Math.max(1.2, b.r * 0.045);
+        for (var row = 1; row <= 4; row++) {
+          var ry = -ph + (2 * ph) * row / 5;
+          var half = pw * row / 5;
+          ctx.beginPath(); ctx.moveTo(-half, ry); ctx.lineTo(half, ry); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(0, -ph); ctx.lineTo(0, ph); ctx.stroke();
+      } else if (f.custom === "planet") {
+        // a cute little planet: violet sphere, soft spots, thin ring
+        ctx.save();
+        ctx.rotate(-0.32);
+        ctx.beginPath(); ctx.ellipse(0, b.r * 0.18, b.r * 1.18, b.r * 0.34, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(209,196,255,.85)"; ctx.lineWidth = Math.max(3, b.r * 0.13); ctx.stroke();
+        ctx.restore();
+        var pg = ctx.createRadialGradient(-b.r * 0.35, -b.r * 0.4, b.r * 0.15, 0, 0, b.r);
+        pg.addColorStop(0, "#f3e8ff"); pg.addColorStop(0.45, "#b197fc"); pg.addColorStop(1, "#7048e8");
+        ctx.beginPath(); ctx.arc(0, 0, b.r * 0.92, 0, Math.PI * 2);
+        ctx.fillStyle = pg; ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.35)";
+        [[-0.42, 0.32, 0.2], [0.38, -0.42, 0.16], [0.52, 0.42, 0.13]].forEach(function (p) {
+          ctx.beginPath(); ctx.ellipse(p[0] * b.r, p[1] * b.r, p[2] * b.r, p[2] * b.r * 0.7, 0.4, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.save();
+        ctx.rotate(-0.32);
+        ctx.beginPath(); ctx.ellipse(0, b.r * 0.18, b.r * 1.18, b.r * 0.34, 0, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.strokeStyle = "#d0bfff"; ctx.lineWidth = Math.max(3, b.r * 0.13); ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.font = Math.round(b.r * 1.95) + "px serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(f.emoji, 0, b.r * 0.05);
+      }
+      // glossy highlight so the shape reads round and alive, not flat
+      // (fallback art only: over a sprite it would draw a visible disc)
+      if (!drewSprite) {
+      ctx.save();
+      var gloss = ctx.createRadialGradient(-b.r * 0.38, -b.r * 0.45, 2, -b.r * 0.38, -b.r * 0.45, b.r * 0.85);
+      gloss.addColorStop(0, "rgba(255,255,255,.5)");
+      gloss.addColorStop(0.55, "rgba(255,255,255,.12)");
+      gloss.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.beginPath();
+      ctx.arc(0, 0, b.r * 0.96, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = gloss;
+      ctx.fillRect(-b.r, -b.r, b.r * 2, b.r * 2);
+      var shade = ctx.createLinearGradient(0, b.r * 0.25, 0, b.r);
+      shade.addColorStop(0, "rgba(0,0,0,0)");
+      shade.addColorStop(1, "rgba(0,0,0,.16)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(-b.r, -b.r, b.r * 2, b.r * 2);
+      ctx.restore();
+      }
+      if (f.animal) {
+        if (expr === "hearts") {
+          ctx.fillStyle = "#ff5d8f";
+          drawHeart(-b.r * 0.75, -b.r * 0.85 + Math.sin(nowSec * 4 + seed) * 3, b.r * 0.16);
+          drawHeart(b.r * 0.78, -b.r * 0.7 + Math.cos(nowSec * 4 + seed) * 3, b.r * 0.13);
+        }
+        if (expr === "happy") {
+          ctx.font = Math.round(b.r * 0.42) + "px serif";
+          ctx.textAlign = "center";
+          ctx.fillText("✨", -b.r * 0.8, -b.r * 0.75 + Math.sin(nowSec * 6 + seed) * 3);
+          ctx.fillText("✨", b.r * 0.82, -b.r * 0.55 + Math.cos(nowSec * 6 + seed) * 3);
+        }
+        if (expr === "fear") {
+          ctx.font = Math.round(b.r * 0.4) + "px serif";
+          ctx.textAlign = "center";
+          ctx.fillText("💦", b.r * 0.85, -b.r * 0.7 + Math.abs(Math.sin(nowSec * 7 + seed)) * 5);
+        }
+        if (expr === "bored") {
+          ctx.fillStyle = "rgba(90,90,160,.85)";
+          ctx.font = "bold " + Math.round(b.r * 0.5) + "px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Z", b.r * 0.72, -b.r * 0.78 + Math.sin(nowSec * 2 + seed) * 3);
+        }
+      } else if (!f.animal && !drewSprite) {
+        drawFace(b);
+      }
+      ctx.restore();
+      return;
+    }
+    // fruit sprite 3d: same generated style, size fills the ball
+    var fspr = animalSprite(f, b, ((b.id || 0) * 1.37) % 6.28, expressionOf(b));
+    if (fspr) {
+      var fss = b.r * 2.08;
+      var fnm = (typeof SPRITE_NORM !== "undefined" && SPRITE_NORM[f.name] && SPRITE_NORM[f.name][b._sprVariant]) || [1,0,0];
+      var fds = fss * fnm[0];
+      ctx.drawImage(fspr, -fds / 2 + fss * fnm[1], -fds / 2 + fss * fnm[2], fds, fds);
+      ctx.restore();
+      return;
+    }
+    var grad = ctx.createRadialGradient(-b.r * 0.35, -b.r * 0.4, b.r * 0.15, 0, 0, b.r);
+    grad.addColorStop(0, "#ffffff");
+    grad.addColorStop(0.25, f.color);
+    grad.addColorStop(1, f.dark);
+    ctx.beginPath();
+    ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = f.dark;
+    ctx.stroke();
+    // watermelon stripes / pineapple crosshatch
+    if (b.level === MAX_LEVEL || b.level === 8) {
+      ctx.save();
+      ctx.clip();
+      ctx.strokeStyle = b.level === MAX_LEVEL ? "rgba(27,94,32,.55)" : "rgba(184,115,0,.45)";
+      ctx.lineWidth = Math.max(3, b.r * 0.09);
+      for (var s = -2; s <= 2; s++) {
+        ctx.beginPath();
+        ctx.moveTo(s * b.r * 0.42, -b.r);
+        ctx.quadraticCurveTo(s * b.r * 0.62, 0, s * b.r * 0.42, b.r);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // stem + leaf
+    if (b.level !== 2) {
+      ctx.strokeStyle = "#7a4a21";
+      ctx.lineWidth = Math.max(2, b.r * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(0, -b.r + 2);
+      ctx.quadraticCurveTo(2, -b.r - b.r * 0.18, b.r * 0.18, -b.r - b.r * 0.24);
+      ctx.stroke();
+      ctx.fillStyle = "#37b24d";
+      ctx.beginPath();
+      ctx.ellipse(b.r * 0.3, -b.r - b.r * 0.16, b.r * 0.22, b.r * 0.11, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    drawFace(b);
+    ctx.restore();
+  }
 
   function frame(now) {
     requestAnimationFrame(frame);
@@ -741,7 +987,7 @@
       var name = shapeName(set ? set[i].name : f.name);
       return '<div class="album-item' + (locked ? " locked" : "") + '">' +
         '<div class="a-emoji">' + (locked ? "❓" : emoji) + "</div>" +
-        '<div class="a-name">' + (locked ? (LANG === "en" ? "???" : "؟؟؟") : name) + "</div>" +
+        '<div class="a-name">' + (locked ? (LANG === "ar" ? "؟؟؟" : "???") : name) + "</div>" +
         '<div class="a-count">' + (c > 0 ? (i <= 4 ? t("droppedTimes")(c) : t("madeTimes")(c)) : ((locked || reachedBefore < i) ? t("notReachedYet") : t("reachedBefore"))) + "</div></div>";
     }).join("") + '<div class="screen-sub" style="grid-column:1/-1; margin-top:2px; font-size:12px;">' + t("albumNote") + '</div>';
   }
@@ -894,10 +1140,10 @@
         g.beginPath(); g.arc(d[1], d[2], d[3], 0, Math.PI * 2); g.fill();
       });
       g.globalAlpha = 1;
-      g.direction = LANG === "en" ? "ltr" : "rtl";
+      g.direction = LANG === "ar" ? "rtl" : "ltr";
       g.textAlign = "center"; g.textBaseline = "middle";
-      var titleX = LANG === "en" ? 590 : 490;
-      if (imgs[0]) g.drawImage(imgs[0], LANG === "en" ? 70 : 820, 56, 190, 190);
+      var titleX = LANG === "ar" ? 490 : 590;
+      if (imgs[0]) g.drawImage(imgs[0], LANG === "ar" ? 820 : 70, 56, 190, 190);
       g.fillStyle = "#4e3013";
       g.font = "900 92px Tahoma, Arial, sans-serif";
       g.fillText(t("title"), titleX, 132);
@@ -1087,235 +1333,4 @@
     applyMusic();
     if (dailyMode && maxLevelReached >= dailyGoalLevel) scheduleDailyEnd(true, 600);
     else if (dailyMode && dailyDropsLeft <= 0) scheduleDailyEnd(false, 900);
-  });
-  document.getElementById("exit-btn").addEventListener("click", askExit);
-  document.getElementById("overlay-exit").addEventListener("click", exitToStart);
-  document.getElementById("pause-exit").addEventListener("click", askExit);
-  document.getElementById("pause-btn").addEventListener("click", function () {
-    if (!playing || over) return;
-    paused = true;
-    saveRun();
-    renderEvolution();
-    pauseScreen.classList.remove("hidden");
-    applyMusic();
-    if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
-  });
-  document.getElementById("resume").addEventListener("click", function () {
-    pauseScreen.classList.add("hidden");
-    paused = false;
-    applyMusic();
-  });
-  document.getElementById("pause-restart").addEventListener("click", function () {
-    pauseScreen.classList.add("hidden");
-    paused = false;
-    if (friendMode) friendIndex = 0;
-    else if (dailyMode) resetDailyChallenge();
-    start();
-    updateScoreLabel();
-    applyMusic();
-  });
-  var settingsReturnToPause = false;
-  document.getElementById("pause-settings").addEventListener("click", function () {
-    settingsReturnToPause = true;
-    pauseScreen.classList.add("hidden");
-    openSettings();
-  });
-  var settingsWasPaused = false;
-  function openSettings() {
-    settingsWasPaused = paused;
-    if (playing && !over) paused = true; // start screen keeps animating
-    settingsScreen.classList.remove("hidden");
-    applyMusic();
-  }
-  function closeSettings() {
-    settingsScreen.classList.add("hidden");
-    if (settingsReturnToPause && playing && !over) {
-      pauseScreen.classList.remove("hidden");
-      paused = true;
-    } else {
-      paused = playing && !over ? settingsWasPaused : false;
-    }
-    settingsReturnToPause = false;
-    applyMusic();
-  }
-  document.getElementById("open-settings").addEventListener("click", function () {
-    settingsReturnToPause = false; openSettings();
-  });
-  document.getElementById("start-settings").addEventListener("click", function () {
-    settingsReturnToPause = false; openSettings();
-  });
-  // Tapping the signed-in account chip opens Settings at the account /
-  // cloud-sync section, scrolled into view and briefly highlighted.
-  var accountChipBtn = document.getElementById("account-chip");
-  if (accountChipBtn) accountChipBtn.addEventListener("click", function () {
-    settingsReturnToPause = false; openSettings();
-    var section = document.getElementById("cloud-settings");
-    if (!section) return;
-    requestAnimationFrame(function () {
-      var reduceMotion = window.matchMedia &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      try { section.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" }); }
-      catch (e) { section.scrollIntoView(); }
-      section.classList.remove("account-highlight");
-      void section.offsetWidth; // restart the highlight animation
-      section.classList.add("account-highlight");
-      try { section.focus({ preventScroll: true }); } catch (e) {}
-      setTimeout(function () { section.classList.remove("account-highlight"); }, 2600);
-    });
-  });
-  document.getElementById("close-settings").addEventListener("click", closeSettings);
-
-  var setSfx = document.getElementById("set-sfx");
-  var setSfxVol = document.getElementById("set-sfx-vol");
-  var setMusic = document.getElementById("set-music");
-  var setMusicVol = document.getElementById("set-music-vol");
-  var setTilt = document.getElementById("set-tilt");
-  var setTiltSens = document.getElementById("set-tilt-sens");
-  var setVibrate = document.getElementById("set-vibrate");
-  function refreshSettingsUI() {
-    setSfx.checked = settings.sfx;
-    setSfxVol.value = Math.round(settings.sfxVol * 100);
-    setMusic.checked = settings.music;
-    setMusicVol.value = Math.round(settings.musicVol * 100);
-    setTilt.checked = settings.tilt;
-    setTiltSens.value = Math.round(settings.tiltSens * 100);
-    setVibrate.checked = settings.vibrate;
-  }
-  function onSettingsChange() {
-    settings.sfx = setSfx.checked;
-    settings.sfxVol = setSfxVol.value / 100;
-    settings.music = setMusic.checked;
-    settings.musicVol = setMusicVol.value / 100;
-    settings.tilt = setTilt.checked;
-    settings.tiltSens = setTiltSens.value / 100;
-    settings.vibrate = setVibrate.checked;
-    soundOn = settings.sfx;
-    saveSettings();
-    if (settings.tilt && !tiltOn) enableTilt();
-    if (!settings.tilt) tiltTarget = 0;
-    ensureAudio();
-    applyMusic();
-  }
-  [setSfx, setSfxVol, setMusic, setMusicVol, setTilt, setTiltSens, setVibrate].forEach(function (el) {
-    el.addEventListener("input", onSettingsChange);
-    el.addEventListener("change", onSettingsChange);
-  });
-  refreshSettingsUI();
-
-  // ---- apply language to every static + dynamic string -----------------
-  var tiltStatusKey = null;
-  function setText(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
-  function updateScoreLabel() {
-    document.querySelector("#score-box .label").textContent =
-      friendMode
-        ? (friendCreator ? t("friendHudCreator")
-                         : t("friendHudTarget")(friendTarget))
-        : dailyMode ? t("dropsLeft")(Math.max(dailyDropsLeft, 0)) : t("score");
-  }
-  function refreshDailyScreen() {
-    var todayStr = localDateStr();
-    var dailyBest = sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null));
-    document.getElementById("daily-goal-text").textContent =
-      t("dailyGoalToday")(challengeGoalText(todaysChallenge()));
-    document.getElementById("daily-best-line").textContent =
-      dailyBest && dailyBest.date === todayStr
-        ? t("dailyBestToday")(dailyBest.score) : t("dailyNotPlayed");
-  }
-
-  /* Feedback: set Amin's Web3Forms access key here when provided.
-     Empty = form is ready but sending is unavailable; text is preserved. */
-  var WEB3FORMS_ACCESS_KEY = "98a4140c-0643-43f5-a0f2-18c75d2639f5";
-  var feedbackType = "idea";
-  var feedbackSending = false;
-  function refreshFeedbackText() {
-    setText("feedback-title", t("feedbackTitle"));
-    setText("feedback-intro", t("feedbackIntro"));
-    setText("feedback-type-idea", t("feedbackIdea"));
-    setText("feedback-type-bug", t("feedbackBug"));
-    setText("feedback-type-other", t("feedbackOther"));
-    document.getElementById("feedback-message").placeholder = t("feedbackPlaceholder");
-    document.getElementById("feedback-email").placeholder = t("feedbackEmailPlaceholder");
-    setText("feedback-privacy", t("feedbackPrivacy"));
-    setText("feedback-send", t("feedbackSend"));
-    setText("close-feedback", t("back"));
-  }
-  function saveFeedbackDraft() {
-    storeSet("hagora-feedback-draft", JSON.stringify({
-      type: feedbackType,
-      message: document.getElementById("feedback-message").value.slice(0, 2000),
-      email: document.getElementById("feedback-email").value.slice(0, 160)
-    }));
-  }
-  function setFeedbackType(type) {
-    feedbackType = ["idea", "bug", "other"].indexOf(type) >= 0 ? type : "idea";
-    document.querySelectorAll(".feedback-type").forEach(function (b) {
-      b.classList.toggle("active", b.dataset.feedbackType === feedbackType);
-    });
-  }
-  // Honeypot: a field humans never see or fill; bots that fill it are
-  // silently dropped. Created in JS so no layout changes are needed.
-  var feedbackHoneypot = document.createElement("input");
-  feedbackHoneypot.type = "text";
-  feedbackHoneypot.name = "website";
-  feedbackHoneypot.tabIndex = -1;
-  feedbackHoneypot.autocomplete = "off";
-  feedbackHoneypot.setAttribute("aria-hidden", "true");
-  feedbackHoneypot.style.display = "none";
-  document.getElementById("feedback-screen").appendChild(feedbackHoneypot);
-  document.getElementById("feedback-open").addEventListener("click", function () {
-    refreshFeedbackText();
-    document.getElementById("feedback-screen").classList.remove("hidden");
-  });
-  document.getElementById("close-feedback").addEventListener("click", function () {
-    saveFeedbackDraft();
-    document.getElementById("feedback-screen").classList.add("hidden");
-  });
-  document.querySelectorAll(".feedback-type").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      setFeedbackType(btn.dataset.feedbackType);
-      saveFeedbackDraft();
-    });
-  });
-  ["feedback-message", "feedback-email"].forEach(function (id) {
-    document.getElementById(id).addEventListener("input", saveFeedbackDraft);
-  });
-  document.getElementById("feedback-send").addEventListener("click", function () {
-    if (feedbackSending) return;
-    var msgEl = document.getElementById("feedback-message");
-    var emailEl = document.getElementById("feedback-email");
-    var statusEl = document.getElementById("feedback-status");
-    var sendBtn = document.getElementById("feedback-send");
-    var message = msgEl.value.trim().slice(0, 2000);
-    var email = emailEl.value.trim().slice(0, 160);
-    if (!message) { statusEl.textContent = t("feedbackEmpty"); return; }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      statusEl.textContent = t("feedbackEmailInvalid");
-      return;
-    }
-    saveFeedbackDraft();
-    if (feedbackHoneypot.value) { statusEl.textContent = t("feedbackSent"); return; }
-    if (!WEB3FORMS_ACCESS_KEY) { statusEl.textContent = t("feedbackUnavailable"); return; }
-    feedbackSending = true;
-    sendBtn.disabled = true;
-    statusEl.textContent = t("feedbackSending");
-    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    var timeout = setTimeout(function () { if (controller) controller.abort(); }, 15000);
-    fetch("https://api.web3forms.com/submit", {
-      method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      signal: controller ? controller.signal : undefined,
-      body: JSON.stringify({ access_key: WEB3FORMS_ACCESS_KEY, subject: "Hagora World feedback (" + feedbackType + ")",
-        message: message, email: email || undefined, feedback_type: feedbackType,
-        botcheck: false, website: feedbackHoneypot.value,
-        language: LANG, stage: currentTheme, version: "6.9", platform: navigator.userAgent })
-    }).then(function (r) { return r.json(); }).then(function (data) {
-      if (data && data.success) {
-        statusEl.textContent = t("feedbackSent"); msgEl.value = ""; emailEl.value = "";
-        storeRemove("hagora-feedback-draft");
-      } else statusEl.textContent = t("feedbackError");
-    }).catch(function () { statusEl.textContent = t("feedbackError"); })
-    .then(function () {
-      clearTimeout(timeout);
-      feedbackSending = false;
-      sendBtn.disabled = false;
-    });
   });

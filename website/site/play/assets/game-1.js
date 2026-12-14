@@ -1,3 +1,359 @@
+  function t(key) { return STR[LANG][key]; }
+  var LOCALES = { ar: "ar-EG-u-nu-latn", en: "en-US", fr: "fr-FR", de: "de-DE" };
+  function fmtNum(n) {
+    return (isFinite(n) ? Number(n) : 0).toLocaleString(LOCALES[LANG] || "ar-EG-u-nu-latn");
+  }
+  // Display names only; sprite/personality keys keep the original Arabic names.
+  var SHAPE_AR = {
+    "جمبري": "روبيان", "ندفة تلج": "ندفة ثلج", "رجل التلج": "رجل الثلج",
+    "جبل تلج": "جبل ثلج", "بيت إسكيمو": "كوخ ثلجي", "بونبوني": "حلوى",
+    "كوكيز": "بسكويت", "آيس كريم": "مثلجات", "كب كيك": "كعكة صغيرة",
+    "بان كيك": "فطائر", "تورتة": "كعكة كبيرة", "كتكوت": "صوص"
+  };
+  var SHAPE_EN = {
+    "كرز": "Cherry", "فراولة": "Strawberry", "عنب": "Grapes", "يوسفي": "Mandarin",
+    "كاكا": "Persimmon", "تفاح": "Apple", "كمثرى": "Pear", "خوخ": "Peach",
+    "أناناس": "Pineapple", "شمام": "Melon", "بطيخ": "Watermelon",
+    "صدفة": "Shell", "جمبري": "Shrimp", "سلطعون": "Crab", "سمكة": "Fish",
+    "سمكة منتفخة": "Pufferfish", "أخطبوط": "Octopus", "حبار": "Squid",
+    "سلحفاة": "Turtle", "قرش": "Shark", "دولفين": "Dolphin", "حوت": "Whale",
+    "تمرة": "Date", "عقرب": "Scorpion", "سحلية": "Lizard", "ثعبان": "Snake",
+    "صبار صغير": "Small cactus", "نخلة": "Palm tree", "جمل": "Camel",
+    "شمس": "Sun", "خيمة": "Tent", "واحة": "Oasis", "هرم": "Pyramid",
+    "نجمة صغيرة": "Small star", "هلال": "Crescent moon", "قمر كامل": "Full moon",
+    "رائد فضاء": "Astronaut", "طبق طائر": "UFO", "صاروخ": "Rocket",
+    "كوكب صغير": "Small planet", "كوكب الأرض": "Earth", "زحل": "Saturn",
+    "الشمس": "The Sun", "مجرة": "Galaxy",
+    "ندفة تلج": "Snowflake", "بومة": "Owl", "بطريق": "Penguin", "فقمة": "Seal",
+    "رنة": "Reindeer", "دب قطبي": "Polar bear", "رجل التلج": "Snowman",
+    "بيت إسكيمو": "Igloo", "جبل تلج": "Iceberg", "بابا نويل": "Santa Claus",
+    "زلاجة بابا نويل": "Santa's sleigh",
+    "بونبوني": "Candy", "مصاصة": "Lollipop", "كوكيز": "Cookie",
+    "آيس كريم": "Ice cream", "شوكولاتة": "Chocolate", "كب كيك": "Cupcake",
+    "بان كيك": "Pancakes", "كيكة فراولة": "Strawberry cake",
+    "كريم كراميل": "Crème caramel", "تورتة": "Cake", "تاج الحلويات": "Sweets crown",
+    "عباد الشمس": "Sunflower", "بيضة": "Egg", "كتكوت": "Chick", "بطة": "Duck",
+    "أرنب": "Rabbit", "ماعز": "Goat", "خروف": "Sheep", "حمار": "Donkey",
+    "بقرة": "Cow", "حصان": "Horse", "جرار": "Tractor",
+    "دودة": "Caterpillar", "فراشة": "Butterfly", "ضفدع": "Frog",
+    "ببغاء": "Parrot", "قرد": "Monkey", "حمار وحشي": "Zebra",
+    "زرافة": "Giraffe", "فرس النهر": "Hippopotamus", "فيل": "Elephant",
+    "نمر": "Tiger", "أسد": "Lion"
+  };
+  var SHAPE_FR = {
+    "كرز": "Cerise", "فراولة": "Fraise", "عنب": "Raisin", "يوسفي": "Mandarine",
+    "كاكا": "Kaki", "تفاح": "Pomme", "كمثرى": "Poire", "خوخ": "Pêche",
+    "أناناس": "Ananas", "شمام": "Melon", "بطيخ": "Pastèque",
+    "صدفة": "Coquillage", "جمبري": "Crevette", "سلطعون": "Crabe", "سمكة": "Poisson",
+    "سمكة منتفخة": "Poisson-globe", "أخطبوط": "Pieuvre", "حبار": "Calamar",
+    "سلحفاة": "Tortue", "قرش": "Requin", "دولفين": "Dauphin", "حوت": "Baleine",
+    "تمرة": "Datte", "عقرب": "Scorpion", "سحلية": "Lézard", "ثعبان": "Serpent",
+    "صبار صغير": "Petit cactus", "نخلة": "Palmier", "جمل": "Chameau",
+    "شمس": "Soleil", "خيمة": "Tente", "واحة": "Oasis", "هرم": "Pyramide",
+    "نجمة صغيرة": "Petite étoile", "هلال": "Croissant de lune", "قمر كامل": "Pleine lune",
+    "رائد فضاء": "Astronaute", "طبق طائر": "OVNI", "صاروخ": "Fusée",
+    "كوكب صغير": "Petite planète", "كوكب الأرض": "Terre", "زحل": "Saturne",
+    "الشمس": "Le Soleil", "مجرة": "Galaxie",
+    "ندفة تلج": "Flocon de neige", "بومة": "Chouette", "بطريق": "Pingouin", "فقمة": "Phoque",
+    "رنة": "Renne", "دب قطبي": "Ours polaire", "رجل التلج": "Bonhomme de neige",
+    "بيت إسكيمو": "Igloo", "جبل تلج": "Iceberg", "بابا نويل": "Père Noël",
+    "زلاجة بابا نويل": "Traîneau du Père Noël",
+    "بونبوني": "Bonbon", "مصاصة": "Sucette", "كوكيز": "Biscuit",
+    "آيس كريم": "Glace", "شوكولاتة": "Chocolat", "كب كيك": "Cupcake",
+    "بان كيك": "Pancakes", "كيكة فراولة": "Gâteau à la fraise",
+    "كريم كراميل": "Crème caramel", "تورتة": "Gâteau", "تاج الحلويات": "Couronne des douceurs",
+    "عباد الشمس": "Tournesol", "بيضة": "Œuf", "كتكوت": "Poussin", "بطة": "Canard",
+    "أرنب": "Lapin", "ماعز": "Chèvre", "خروف": "Mouton", "حمار": "Âne",
+    "بقرة": "Vache", "حصان": "Cheval", "جرار": "Tracteur",
+    "دودة": "Chenille", "فراشة": "Papillon", "ضفدع": "Grenouille",
+    "ببغاء": "Perroquet", "قرد": "Singe", "حمار وحشي": "Zèbre",
+    "زرافة": "Girafe", "فرس النهر": "Hippopotame", "فيل": "Éléphant",
+    "نمر": "Tigre", "أسد": "Lion"
+  };
+  var SHAPE_DE = {
+    "كرز": "Kirsche", "فراولة": "Erdbeere", "عنب": "Trauben", "يوسفي": "Mandarine",
+    "كاكا": "Kaki", "تفاح": "Apfel", "كمثرى": "Birne", "خوخ": "Pfirsich",
+    "أناناس": "Ananas", "شمام": "Melone", "بطيخ": "Wassermelone",
+    "صدفة": "Muschel", "جمبري": "Garnele", "سلطعون": "Krabbe", "سمكة": "Fisch",
+    "سمكة منتفخة": "Kugelfisch", "أخطبوط": "Oktopus", "حبار": "Tintenfisch",
+    "سلحفاة": "Schildkröte", "قرش": "Hai", "دولفين": "Delfin", "حوت": "Wal",
+    "تمرة": "Dattel", "عقرب": "Skorpion", "سحلية": "Eidechse", "ثعبان": "Schlange",
+    "صبار صغير": "Kleiner Kaktus", "نخلة": "Palme", "جمل": "Kamel",
+    "شمس": "Sonne", "خيمة": "Zelt", "واحة": "Oase", "هرم": "Pyramide",
+    "نجمة صغيرة": "Kleiner Stern", "هلال": "Mondsichel", "قمر كامل": "Vollmond",
+    "رائد فضاء": "Astronaut", "طبق طائر": "UFO", "صاروخ": "Rakete",
+    "كوكب صغير": "Kleiner Planet", "كوكب الأرض": "Erde", "زحل": "Saturn",
+    "الشمس": "Die Sonne", "مجرة": "Galaxie",
+    "ندفة تلج": "Schneeflocke", "بومة": "Eule", "بطريق": "Pinguin", "فقمة": "Robbe",
+    "رنة": "Rentier", "دب قطبي": "Eisbär", "رجل التلج": "Schneemann",
+    "بيت إسكيمو": "Iglu", "جبل تلج": "Eisberg", "بابا نويل": "Weihnachtsmann",
+    "زلاجة بابا نويل": "Schlitten des Weihnachtsmanns",
+    "بونبوني": "Bonbon", "مصاصة": "Lutscher", "كوكيز": "Keks",
+    "آيس كريم": "Eiscreme", "شوكولاتة": "Schokolade", "كب كيك": "Cupcake",
+    "بان كيك": "Pfannkuchen", "كيكة فراولة": "Erdbeerkuchen",
+    "كريم كراميل": "Crème caramel", "تورتة": "Kuchen", "تاج الحلويات": "Süßigkeitenkrone",
+    "عباد الشمس": "Sonnenblume", "بيضة": "Ei", "كتكوت": "Küken", "بطة": "Ente",
+    "أرنب": "Hase", "ماعز": "Ziege", "خروف": "Schaf", "حمار": "Esel",
+    "بقرة": "Kuh", "حصان": "Pferd", "جرار": "Traktor",
+    "دودة": "Raupe", "فراشة": "Schmetterling", "ضفدع": "Frosch",
+    "ببغاء": "Papagei", "قرد": "Affe", "حمار وحشي": "Zebra",
+    "زرافة": "Giraffe", "فرس النهر": "Nilpferd", "فيل": "Elefant",
+    "نمر": "Tiger", "أسد": "Löwe"
+  };
+  function shapeName(name) {
+    if (LANG === "en") return SHAPE_EN[name] || name;
+    if (LANG === "fr") return SHAPE_FR[name] || name;
+    if (LANG === "de") return SHAPE_DE[name] || name;
+    return SHAPE_AR[name] || name;
+  }
+  var STAGE_NAMES = {
+    ar: { "": "الحديقة", "theme-sea": "البحر", "theme-desert": "الصحراء",
+          "theme-night": "الليل والنجوم", "theme-snow": "الثلج",
+          "theme-candy": "الحلويات", "theme-farm": "المزرعة", "theme-jungle": "الغابة" },
+    en: { "": "Garden", "theme-sea": "Sea", "theme-desert": "Desert",
+          "theme-night": "Night & Stars", "theme-snow": "Snow",
+          "theme-candy": "Sweets", "theme-farm": "Farm", "theme-jungle": "Jungle" },
+    fr: { "": "Jardin", "theme-sea": "Mer", "theme-desert": "Désert",
+          "theme-night": "Nuit et étoiles", "theme-snow": "Neige",
+          "theme-candy": "Douceurs", "theme-farm": "Ferme", "theme-jungle": "Jungle" },
+    de: { "": "Garten", "theme-sea": "Meer", "theme-desert": "Wüste",
+          "theme-night": "Nacht & Sterne", "theme-snow": "Schnee",
+          "theme-candy": "Süßigkeiten", "theme-farm": "Bauernhof", "theme-jungle": "Dschungel" }
+  };
+  var STAGE_ICONS = { "": "🌳", "theme-sea": "🌊", "theme-desert": "🏜️",
+    "theme-night": "🌙", "theme-snow": "❄️", "theme-candy": "🍬",
+    "theme-farm": "🚜", "theme-jungle": "🦁" };
+  function stageName(id) { return STAGE_NAMES[LANG][id] || id; }
+
+function localDateStr() {
+  var d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
+  var dailyGoalLevel = 8, dailyDropsLeft = 0, dailyStageId = "";
+  var STAGE_IDS = ["", "theme-sea", "theme-desert", "theme-night", "theme-snow", "theme-candy", "theme-farm", "theme-jungle"];
+  function dailySeedFor(dateStr) {
+    var seed = 0, str = String(dateStr || "");
+    for (var i = 0; i < str.length; i++) seed = (Math.imul(seed, 31) + str.charCodeAt(i)) >>> 0;
+    return seed;
+  }
+  // Pure: same date + same unlocked-stage count => same challenge for everyone.
+  function dailyChallengeFor(dateStr, unlockedCount) {
+    var seed = dailySeedFor(dateStr);
+    var count = Math.max(1, Math.min(STAGE_IDS.length, Math.floor(unlockedCount) || 1));
+    var stageId = STAGE_IDS[seed % count];
+    var level = 7 + ((seed >> 3) % 3); // 7, 8 or 9
+    return { seed: seed, stageId: stageId, level: level, drops: 40 + level * 4, date: String(dateStr || "") };
+  }
+  function todaysChallenge() {
+    var count = 1;
+    if (TRIAL_ALL_UNLOCKED) count = STAGE_IDS.length;
+    else if (typeof stats !== "undefined" && stats && stats.stageMax) {
+      for (var si = 1; si < STAGE_IDS.length; si++) {
+        if ((stats.stageMax[STAGE_IDS[si - 1]] || 0) >= 10) count++;
+        else break;
+      }
+    }
+    return dailyChallengeFor(localDateStr(), count);
+  }
+  function challengeGoalText(ch) {
+    var set = THEME_SETS[ch.stageId];
+    var item = set ? set[ch.level] : { name: FRUITS[ch.level].name, emoji: FRUITS[ch.level].icon };
+    return t("goalText")(item.emoji, shapeName(item.name),
+      stageName(ch.stageId) + " " + STAGE_ICONS[ch.stageId], ch.drops);
+  }
+var friendMode = false, friendSeed = 0, friendIndex = 0, friendTarget = 0;
+var friendStageId = "", friendName = "", friendCreator = false;
+var friendPrevTheme = null;
+function seededRoll() {
+  // mulberry32 from (seed + index): same sequence for everyone today,
+  // and the same sequence for both sides of a friends challenge.
+  var seed = friendMode ? friendSeed : dailySeed;
+  var index = friendMode ? friendIndex : dailyIndex;
+  var t = (seed + index * 0x6D2B79F5) >>> 0;
+  if (friendMode) friendIndex++; else dailyIndex++;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function dropLevelForRoll(roll) {
+  // drop weights levels 1-5: 34/28/20/12/6% (high levels rarer)
+  if (!isFinite(roll)) roll = 0;
+  if (roll < 0.34) return 0;
+  if (roll < 0.62) return 1;
+  if (roll < 0.82) return 2;
+  if (roll < 0.94) return 3;
+  return 4;
+}
+function seededDropLevel(seed, index) {
+  var t = ((seed >>> 0) + Math.floor(index || 0) * 0x6D2B79F5) >>> 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return dropLevelForRoll(((t ^ (t >>> 14)) >>> 0) / 4294967296);
+}
+function randomDropLevel() {
+  // Daily challenge drops are seeded: every player/retry gets the same
+  // sequence today. Normal runs stay random.
+  if (dailyMode || friendMode) return dropLevelForRoll(seededRoll());
+  return dropLevelForRoll(Math.random());
+}
+
+  // ---- v7.1 friends challenge (pure helpers, exposed for tests) -------
+  // A challenge is stage + 32-bit seed + target score. The short code
+  // packs all three plus a 2-char checksum: H1<stage><seed36x7>
+  // <target36x4><check2> (16 chars). The share link carries the code
+  // plus readable stage/target params (validated against the code)
+  // and, only with explicit consent, the challenger's display name.
+  // Email is never included. Challenge runs are progression-isolated:
+  // no album/stats/coins/tools/best/unlock/leaderboard/history and
+  // no cloud run (saved in a separate local slot only), so a locked
+  // stage can be played for the challenge without unlocking it and
+  // replaying one seed cannot farm anything.
+  var FRIEND_STAGE_SLUGS = ["garden", "sea", "desert", "night", "snow",
+                            "candy", "farm", "jungle"];
+  var FRIEND_TARGET_MAX = 1000000;
+  var FRIEND_LINK_BASE = "https://hagora-world.pages.dev/play/";
+  function friendStageSlug(id) {
+    var i = STAGE_IDS.indexOf(id);
+    return i >= 0 ? FRIEND_STAGE_SLUGS[i] : "garden";
+  }
+  function friendChecksum(body) {
+    var h = 5381;
+    for (var i = 0; i < body.length; i++) {
+      h = ((h << 5) + h + body.charCodeAt(i)) >>> 0;
+    }
+    var s = (h % 1296).toString(36).toUpperCase();
+    return s.length < 2 ? "0" + s : s;
+  }
+  function hagoraFriendEncode(ch) {
+    if (!ch || typeof ch !== "object") return null;
+    var stageIdx = STAGE_IDS.indexOf(ch.stageId);
+    var seed = Number(ch.seed), target = Number(ch.target);
+    if (stageIdx < 0 || !isFinite(seed) || seed < 0 || seed > 4294967295 ||
+        Math.floor(seed) !== seed) return null;
+    if (!isFinite(target) || Math.floor(target) !== target ||
+        target < 1 || target > FRIEND_TARGET_MAX) return null;
+    var seed36 = (seed >>> 0).toString(36).toUpperCase();
+    while (seed36.length < 7) seed36 = "0" + seed36;
+    var target36 = target.toString(36).toUpperCase();
+    while (target36.length < 4) target36 = "0" + target36;
+    var body = "H1" + stageIdx + seed36 + target36;
+    return body + friendChecksum(body);
+  }
+  function hagoraFriendDecode(code) {
+    if (typeof code !== "string") return null;
+    var c = code.toUpperCase().replace(/[\s-]/g, "");
+    if (!/^H1[0-7][0-9A-Z]{13}$/.test(c)) return null;
+    if (friendChecksum(c.slice(0, 14)) !== c.slice(14)) return null;
+    var stageIdx = Number(c.charAt(2));
+    var seed = parseInt(c.slice(3, 10), 36);
+    var target = parseInt(c.slice(10, 14), 36);
+    if (!isFinite(seed) || seed > 4294967295 ||
+        !isFinite(target) || target < 1 || target > FRIEND_TARGET_MAX) {
+      return null;
+    }
+    return { stageId: STAGE_IDS[stageIdx], seed: seed >>> 0,
+             target: target, code: c };
+  }
+  function hagoraFriendSanitizeName(name) {
+    if (typeof name !== "string") return "";
+    var n = name.replace(/[\u0000-\u001f\u007f<>&]/g, "")
+                .split(String.fromCharCode(34)).join("")
+                .split(String.fromCharCode(39)).join("")
+                .replace(/\s+/g, " ").trim().slice(0, 40).trim();
+    if (!n || n.indexOf("@") >= 0 || /https?:/i.test(n)) return "";
+    return n;
+  }
+  function hagoraFriendLink(ch, name) {
+    var code = hagoraFriendEncode(ch);
+    if (!code) return "";
+    var url = FRIEND_LINK_BASE + "?c=" + code +
+      "&stage=" + friendStageSlug(ch.stageId) + "&target=" + ch.target;
+    var clean = hagoraFriendSanitizeName(name);
+    if (clean) url += "&n=" + encodeURIComponent(clean);
+    return url;
+  }
+  function friendParam(input, key) {
+    var m = new RegExp("[?&#]" + key + "=([^&#\\s]+)").exec(input);
+    if (!m) return null;
+    try { return decodeURIComponent(m[1].replace(/\+/g, " ")); }
+    catch (e) { return m[1]; }
+  }
+  // Parse a share link, a bare code, or pasted share text. Returns
+  // {stageId, seed, target, code, name} or null when malformed.
+  function hagoraFriendParse(input) {
+    if (typeof input !== "string") return null;
+    var s = input.trim().slice(0, 2000);
+    if (!s) return null;
+    var codeParam = friendParam(s, "c");
+    var ch = null;
+    if (codeParam !== null) {
+      ch = hagoraFriendDecode(codeParam);
+      if (!ch) return null;
+      var stageParam = friendParam(s, "stage");
+      if (stageParam !== null &&
+          stageParam !== friendStageSlug(ch.stageId)) return null;
+      var targetParam = friendParam(s, "target");
+      if (targetParam !== null &&
+          (!/^\d+$/.test(targetParam) ||
+           Number(targetParam) !== ch.target)) return null;
+    } else if (friendParam(s, "seed") !== null ||
+               friendParam(s, "target") !== null) {
+      var slug = friendParam(s, "stage");
+      var seedStr = friendParam(s, "seed");
+      var targetStr = friendParam(s, "target");
+      var idx = FRIEND_STAGE_SLUGS.indexOf(slug);
+      if (idx < 0 || !/^\d+$/.test(seedStr || "") ||
+          !/^\d+$/.test(targetStr || "")) return null;
+      var seed = Number(seedStr), target = Number(targetStr);
+      if (seed > 4294967295 || target < 1 || target > FRIEND_TARGET_MAX) {
+        return null;
+      }
+      ch = { stageId: STAGE_IDS[idx], seed: seed >>> 0, target: target,
+             code: hagoraFriendEncode({ stageId: STAGE_IDS[idx],
+                                         seed: seed, target: target }) };
+      if (!ch.code) return null;
+    } else {
+      var m = /\bH1[0-7][0-9A-Za-z]{13}\b/i.exec(s);
+      if (!m) return null;
+      ch = hagoraFriendDecode(m[0]);
+      if (!ch) return null;
+    }
+    ch.name = hagoraFriendSanitizeName(friendParam(s, "n") || "");
+    return ch;
+  }
+  function hagoraFriendLinkAttempted(input) {
+    return typeof input === "string" &&
+      /([?&#](c|seed|target)=|\bH1[0-7][0-9A-Za-z]{10,})/i.test(input);
+  }
+  function hagoraFriendResult(score, target) {
+    if (!target || target < 1) return "creator";
+    if (score > target) return "win";
+    if (score === target) return "tie";
+    return "lose";
+  }
+  // ---- v7.1 daily reminder decision (pure mirror of the native rule) --
+  // One gentle reminder per day at the chosen local hour, only when
+  // today's daily challenge is not completed. Returns the next fire
+  // time (local wall clock, so DST shifts are absorbed by recomputing
+  // from the calendar date) or null when disabled. Native code checks
+  // the stored daily-best date again at fire time and skips if done.
+  function hagoraNotifyNextFire(nowMs, enabled, hour, dailyDoneDate) {
+    if (!enabled) return null;
+    hour = Math.max(0, Math.min(23, Math.floor(Number(hour)) || 0));
+    var now = new Date(nowMs);
+    for (var add = 0; add < 3; add++) {
+      var d = new Date(now.getFullYear(), now.getMonth(),
+                       now.getDate() + add, hour, 0, 0, 0);
+      if (d.getTime() <= nowMs) continue;
+      var dateStr = d.getFullYear() + "-" +
+        String(d.getMonth() + 1).padStart(2, "0") + "-" +
+        String(d.getDate()).padStart(2, "0");
+      if (add === 0 && dailyDoneDate === dateStr) continue;
+      return d.getTime();
+    }
+    return null;
+  }
 
   // ---- validation + cloud merge (pure; also unit-tested in Node) -------
   // Every value that comes back from localStorage or Firestore passes
@@ -160,7 +516,8 @@
       sfx: v.sfx !== false, sfxVol: clampNum(v.sfxVol, 0, 1, 0.9),
       music: v.music !== false, musicVol: clampNum(v.musicVol, 0, 1, 0.45),
       tilt: v.tilt !== false, tiltSens: clampNum(v.tiltSens, 0.2, 2, 1),
-      vibrate: v.vibrate !== false, lang: v.lang === "en" ? "en" : "ar",
+      vibrate: v.vibrate !== false,
+      lang: ["ar", "en", "fr", "de"].indexOf(v.lang) >= 0 ? v.lang : "ar",
       notifyDaily: v.notifyDaily === true,
       notifyHour: clampInt(v.notifyHour, 0, 23, 17)
     };
@@ -917,372 +1274,3 @@ if (typeof module !== "undefined" && module.exports) {
     FRIEND_TARGET_MAX: FRIEND_TARGET_MAX
   };
 }
-
-
-  var canvas = document.getElementById("game");
-  var ctx = canvas.getContext("2d");
-  var scoreEl = document.getElementById("score");
-  var bestEl = document.getElementById("best");
-  var nextEl = document.getElementById("next");
-  var overlay = document.getElementById("overlay");
-  var balls, score, best = clampInt(+(storeGet("suika-best") || 0), 0, 10000000, 0);
-  var currentTheme = sanitizeThemeId(storeGet("suika-theme") || "");
-  var settingsUpdatedAt = clampTs(+(storeGet("hagora-settings-updated-at") || 0));
-  var themeUpdatedAt = clampTs(+(storeGet("hagora-theme-updated-at") || 0));
-  var current, next, aimX, cooldown, over, dangerTimer, particles, popups, lastTime;
-  var nowSec = 0;
-  var combo = 0, lastMergeAt = -10, comboBanner = null, nextMilestone = 300;
-  var playing = false, paused = false;
-  var maxLevelReached = 0, bestAtRunStart = 0;
-  var runBestCombo = 0, runCoins = 0, comboCoinMask = 0;
-  var runEarnedTools = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
-  var dailyEndSeq = 0;        // cancels a pending daily win/lose
-  var dailyEndPending = null; // "win" | "lose" | null (win beats lose)
-  var dailyGoalReached = false;
-  var lastEndState = null;    // for re-rendering the end overlay on language switch
-  // ---- lifetime stats + saved run (continue where you left off) -------
-  var stats = sanitizeStatsData(safeStoredJSON("suika-stats", null));
-  function albumFor(theme) {
-    var key = theme || "garden";
-    if (!isPlainObj(stats.album[key])) stats.album[key] = { drop: [], made: [] };
-    ["drop", "made"].forEach(function (kind) {
-      if (!Array.isArray(stats.album[key][kind])) stats.album[key][kind] = [];
-      for (var i = 0; i < 11; i++) {
-        if (!isFinite(stats.album[key][kind][i]) || stats.album[key][kind][i] < 0) stats.album[key][kind][i] = 0;
-      }
-    });
-    return stats.album[key];
-  }
-  function saveStats() { storeSet("suika-stats", JSON.stringify(stats)); }
-  function walletDeviceId() {
-    var id = storeGet("hagora-device-id");
-    if (!id || typeof id !== "string" || id.length > 64) {
-      id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-      storeSet("hagora-device-id", id);
-    }
-    return id;
-  }
-  function coinBalance() { return walletBalance(stats.wallet); }
-  function ownedTools(name) { return walletOwned(stats.wallet, name); }
-  // Starter gift once per device (main build only; trial tools are full).
-  if (!TRIAL_ALL_UNLOCKED) {
-    var _giftDev = walletDeviceId();
-    if (!stats.wallet.gift[_giftDev] && walletBalanceRaw(stats.wallet) === 0 &&
-        !Object.keys(stats.wallet.earned).length) {
-      stats.wallet.gift[_giftDev] = 1;
-      stats.wallet.earned[_giftDev] = COIN_RATES.starterGift;
-      saveStats();
-    }
-  }
-  function awardCoins(amount, x, y) {
-    amount = clampInt(amount, 0, 100000, 0);
-    // Friends challenge: no coins ever (replaying a seed cannot farm).
-    if (!amount || TRIAL_ALL_UNLOCKED || friendMode) return 0;
-    var dev = walletDeviceId();
-    stats.wallet.earned[dev] = (stats.wallet.earned[dev] || 0) + amount;
-    runCoins += amount;
-    saveStats();
-    if (playing && !over && typeof popups !== "undefined" && Array.isArray(popups)) {
-      popups.push({ x: x || W / 2, y: y || 150,
-        text: "+" + fmtNum(amount) + " 🪙", life: 1.3 });
-    }
-    if (typeof refreshShopTile === "function") refreshShopTile();
-    return amount;
-  }
-  function awardRunEndCoins() {
-    var amount = Math.min(COIN_RATES.scoreCap,
-      Math.floor(Math.max(0, score) / COIN_RATES.scorePerCoin));
-    return awardCoins(amount);
-  }
-  function recordStageRun() {
-    if (friendMode) return; // challenge runs never touch stage stats
-    var key = stageStatsKey(currentTheme);
-    if (!isPlainObj(stats.stageStats[key])) stats.stageStats[key] = { best: 0, runs: 0 };
-    stats.stageStats[key].runs = Math.min(1000000, stats.stageStats[key].runs + 1);
-    if (score > stats.stageStats[key].best) stats.stageStats[key].best = score;
-  }
-  function refreshShopTile() {
-    var btn = document.getElementById("shop-btn");
-    if (btn) btn.textContent = t("shopTile") + " · " + fmtNum(coinBalance()) + "🪙";
-    var st = document.getElementById("stats-btn");
-    if (st) st.textContent = t("statsTile");
-  }
-  var MISSIONS = [
-    { id: "combo5", goal: 5, value: function () { return stats.bestCombo; } },
-    { id: "peach3", goal: 3, value: function () { return stats.peachCount; } },
-    { id: "watermelon1", goal: 1, value: function () { return stats.watermelons; } },
-    { id: "score1000", goal: 1000, value: function () { return stats.bestScoreRun; } },
-    { id: "games10", goal: 10, value: function () { return stats.games; } },
-    { id: "daily1", goal: 1, value: function () { return stats.dailyDone; } }
-  ];
-  function toolCap() { return TRIAL_ALL_UNLOCKED ? 99 : TOOL_CAP; }
-  function toolRunCap() { return TRIAL_ALL_UNLOCKED ? 99 : 10; }
-  function toolBankCap() { return TRIAL_ALL_UNLOCKED ? 99 : TOOL_BANK_CAP; }
-  function getToolBank() { return clampInt(parseInt(storeGet("suika-toolbank") || "0", 10), 0, toolBankCap(), 0); }
-  function setToolBank(n) { storeSet("suika-toolbank", String(clampInt(n, 0, toolBankCap(), 0))); }
-  // Banked tools are capped too: no farming an unlimited stockpile.
-  function addToolBank(n) {
-    var before = getToolBank();
-    setToolBank(before + n);
-    return getToolBank() - before;
-  }
-  function checkMissions() {
-    if (friendMode) return; // no mission progress/rewards in a challenge
-    MISSIONS.forEach(function (m) {
-      if (!stats.missionsClaimed[m.id] && m.value() >= m.goal) {
-        stats.missionsClaimed[m.id] = true;
-        saveStats();
-        comboBanner = { text: t("missionDone"), bonus: 0, until: nowSec + 1.8, born: nowSec };
-        awardCoins(COIN_RATES.mission, W / 2, 150);
-        yaaySound();
-        if (playing && !over) earnTool();
-        else addToolBank(1);
-      }
-    });
-  }
-  function renderMissions() {
-    document.getElementById("missions-list").innerHTML = MISSIONS.map(function (m, mi) {
-      var v = Math.min(m.value(), m.goal);
-      var done = !!stats.missionsClaimed[m.id];
-      return '<div class="mission' + (done ? " done" : "") + '">' +
-        '<div class="m-title">' + t("missionTitles")[mi] + (done ? " ✓" : "") + "</div>" +
-        '<div class="m-bar"><div class="m-fill" style="width:' + Math.round(v / m.goal * 100) + '%"></div></div>' +
-        '<div class="m-prog">' + t("missionProg")(v, m.goal) + (done ? t("missionReward") : "") + "</div></div>";
-    }).join("");
-  }
-  // ---- v6.9 tools shop + per-stage stats UI ---------------------------
-  var pendingPurchase = null; // {tool, qty, price} awaiting confirmation
-  var shopMessage = "", shopMessageGood = false;
-  var shopFromGame = false, shopHighlightTool = null;
-  var SHOP_ORDER = ["swap", "shake", "shrink", "hammer", "bomb"];
-  var TOOL_EMOJI = { hammer: "🔨", bomb: "💣", swap: "🔄", shake: "🫨", shrink: "🔽" };
-  function toolDesc(name) {
-    return t("toolDesc" + name.charAt(0).toUpperCase() + name.slice(1));
-  }
-  function renderShop() {
-    var list = document.getElementById("shop-list");
-    if (!list) return;
-    setText("shop-title", t("shopTitle"));
-    setText("shop-balance", t("coinsBalance")(coinBalance()));
-    setText("shop-sub", TRIAL_ALL_UNLOCKED ? t("trialShopNote") : t("shopSub"));
-    var msg = document.getElementById("shop-message");
-    msg.textContent = shopMessage;
-    msg.classList.toggle("good", shopMessageGood);
-    var confirmBox = document.getElementById("shop-confirm");
-    if (pendingPurchase) {
-      confirmBox.hidden = false;
-      setText("shop-confirm-text", t("confirmBuy")(t(pendingPurchase.tool),
-        pendingPurchase.qty, pendingPurchase.price,
-        coinBalance() - pendingPurchase.price));
-      setText("shop-confirm-yes", t("confirmYes"));
-      setText("shop-confirm-no", t("cancelBuy"));
-    } else {
-      confirmBox.hidden = true;
-    }
-    list.innerHTML = SHOP_ORDER.map(function (name) {
-      var owned = TRIAL_ALL_UNLOCKED ? 9 : ownedTools(name);
-      var icon = (typeof HUD_ICONS !== "undefined" && HUD_ICONS[name])
-        ? '<img src="' + HUD_ICONS[name] + '" alt="">' : TOOL_EMOJI[name];
-      var full = owned >= SHOP_OWNED_CAP;
-      var disOne = TRIAL_ALL_UNLOCKED || full ? " disabled" : "";
-      var disBundle = TRIAL_ALL_UNLOCKED || owned > SHOP_OWNED_CAP - 3 ? " disabled" : "";
-      return '<div class="shop-item"' +
-        (shopHighlightTool === name ? ' style="border-color:#e8a00c;border-width:2.5px"' : "") + '>' +
-        '<div class="shop-item-main"><span class="shop-icon">' + icon + "</span>" +
-        '<span class="shop-info"><span class="shop-name">' + TOOL_EMOJI[name] + " " + t(name) +
-        '</span><br><span class="shop-desc">' + toolDesc(name) + "</span></span>" +
-        '<span class="shop-owned">' + t("ownedTools")(owned) + "</span></div>" +
-        '<div class="shop-actions">' +
-        '<button type="button" class="buy-one" data-shop-tool="' + name + '" data-shop-qty="1"' + disOne + ">" +
-          t("buyOne") + " · 🪙" + fmtNum(shopPrice(name, 1)) + "</button>" +
-        '<button type="button" class="buy-bundle" data-shop-tool="' + name + '" data-shop-qty="3"' + disBundle + ">" +
-          t("buyBundle") + " · 🪙" + fmtNum(shopPrice(name, 3)) + "</button>" +
-        "</div></div>";
-    }).join("");
-    list.querySelectorAll("[data-shop-tool]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        requestPurchase(btn.dataset.shopTool, parseInt(btn.dataset.shopQty, 10));
-      });
-    });
-    document.getElementById("shop-earn").innerHTML =
-      "<b>" + t("howEarnTitle") + "</b><br>" + t("howEarn");
-    setText("close-shop", t("done"));
-    refreshShopTile();
-  }
-  function requestPurchase(tool, qty) {
-    if (TRIAL_ALL_UNLOCKED) return;
-    var price = shopPrice(tool, qty);
-    shopMessageGood = false;
-    if (ownedTools(tool) + qty > SHOP_OWNED_CAP) {
-      shopMessage = t("shopFull"); pendingPurchase = null; renderShop(); return;
-    }
-    if (coinBalance() < price) {
-      shopMessage = t("insufficient")(price, coinBalance());
-      pendingPurchase = null; renderShop(); return;
-    }
-    shopMessage = "";
-    pendingPurchase = { tool: tool, qty: qty, price: price };
-    renderShop();
-    var box = document.getElementById("shop-confirm");
-    if (box && box.scrollIntoView) {
-      try { box.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
-    }
-  }
-  function confirmPurchase() {
-    if (!pendingPurchase || TRIAL_ALL_UNLOCKED) return;
-    var p = pendingPurchase;
-    pendingPurchase = null;
-    // Re-validate at confirm time: balance/owned may have changed.
-    if (coinBalance() < p.price) {
-      shopMessage = t("insufficient")(p.price, coinBalance());
-      shopMessageGood = false; renderShop(); return;
-    }
-    if (ownedTools(p.tool) + p.qty > SHOP_OWNED_CAP) {
-      shopMessage = t("shopFull"); shopMessageGood = false; renderShop(); return;
-    }
-    var dev = walletDeviceId();
-    stats.wallet.spent[dev] = (stats.wallet.spent[dev] || 0) + p.price;
-    if (!isPlainObj(stats.wallet.bought[dev])) {
-      stats.wallet.bought[dev] = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
-    }
-    stats.wallet.bought[dev][p.tool] += p.qty;
-    saveStats();
-    if (shopFromGame && playing && !over && typeof tools !== "undefined") {
-      tools[p.tool] = Math.min(toolRunCap(), tools[p.tool] + p.qty);
-      refreshTools(); saveRun();
-    }
-    shopMessage = t("bought")(t(p.tool), p.qty);
-    shopMessageGood = true;
-    renderShop();
-    refreshStartScreen();
-  }
-  function openShop(highlightTool, fromGame) {
-    shopHighlightTool = highlightTool || null;
-    shopFromGame = !!fromGame;
-    shopMessage = ""; shopMessageGood = false; pendingPurchase = null;
-    if (shopFromGame && playing && !over) { paused = true; applyMusic(); }
-    renderShop();
-    document.getElementById("shop-screen").classList.remove("hidden");
-  }
-  function closeShop() {
-    document.getElementById("shop-screen").classList.add("hidden");
-    pendingPurchase = null;
-    if (shopFromGame && playing && !over) { paused = false; applyMusic(); }
-    shopFromGame = false; shopHighlightTool = null;
-    refreshStartScreen();
-  }
-  // Consume one tool from the run: free/earned tools first (including
-  // the starting swap), then purchased inventory, so unused purchased
-  // tools are never lost when a run ends or is abandoned.
-  function consumeTool(name) {
-    tools[name]--;
-    if (TRIAL_ALL_UNLOCKED || friendMode) return; // never spend inventory
-    if (runEarnedTools[name] > 0) { runEarnedTools[name]--; return; }
-    if (ownedTools(name) > 0) {
-      var dev = walletDeviceId();
-      if (!isPlainObj(stats.wallet.used[dev])) {
-        stats.wallet.used[dev] = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
-      }
-      stats.wallet.used[dev][name]++;
-      saveStats();
-      refreshShopTile();
-    }
-  }
-  function renderStatsPage() {
-    var list = document.getElementById("stats-list");
-    if (!list) return;
-    setText("stats-title", t("statsTitle"));
-    setText("stats-note", t("statsNote"));
-    setText("close-stats", t("done"));
-    document.getElementById("stats-summary").innerHTML =
-      '<div class="mini-stat"><b>' + fmtNum(best) + "</b><span>" + t("shareBestLabel") + "</span></div>" +
-      '<div class="mini-stat"><b>' + fmtNum(stats.games) + "</b><span>" + t("gamesShort") + "</span></div>" +
-      '<div class="mini-stat"><b>🪙' + fmtNum(coinBalance()) + "</b><span>" +
-        (LANG === "en" ? "Coins" : "العملات") + "</span></div>";
-    list.innerHTML = STAGE_IDS.map(function (id, idx) {
-      var unlocked = TRIAL_ALL_UNLOCKED || stageUnlocked(idx);
-      var reached = stats.stageMax[id] || 0;
-      var album = albumFor(id);
-      var discovered = 0;
-      for (var i = 0; i < 11; i++) {
-        var c = i <= 4 ? (album.drop[i] || 0) : (album.made[i] || 0);
-        if (c > 0 || (reached > 0 && i <= reached)) discovered++;
-      }
-      var ss = stats.stageStats[stageStatsKey(id)] || { best: 0, runs: 0 };
-      var goal = stageItem(id, 10);
-      var art = spriteTag(goal.name, 52);
-      var biggest = reached > 0
-        ? t("biggestReached")(shapeName(stageItem(id, reached).name) + " " +
-            stageItem(id, reached).emoji)
-        : t("stageNotPlayed");
-      var lines = unlocked
-        ? biggest + "<br>" + t("albumProgress")(discovered) +
-          (ss.runs > 0 ? "<br>" + t("stageBest")(ss.best) + " · " + t("stageRuns")(ss.runs)
-                       : "<br>" + t("stageRuns")(0))
-        : t("stageLocked");
-      return '<div class="stage-stat' + (unlocked ? "" : " locked") + '">' +
-        '<span class="stage-stat-art">' +
-          (unlocked ? (art || goal.emoji) : "🔒") + "</span>" +
-        '<span class="stage-stat-info"><span class="stage-stat-name">' +
-          STAGE_ICONS[id] + " " + t("stage")(idx + 1, stageName(id), "") +
-          (unlocked ? ' <span style="color:#1e7a34;font-size:12px">' + t("stageUnlocked") + "</span>" : "") +
-          '</span><br><span class="stage-stat-line">' + lines + "</span>" +
-          '<span class="bar-track" style="display:block"><span class="bar-fill" style="display:block;width:' +
-          Math.round((unlocked ? discovered : 0) / 11 * 100) + '%"></span></span></span></div>';
-    }).join("");
-  }
-  window.__hagoraSaveRun = function () { try { saveRun(); } catch (e) {} };
-  function saveRun() {
-    if (!playing || over) return;
-    // Friends-challenge runs live in their own local slot: the normal
-    // saved run (and therefore the cloud run) is never overwritten.
-    var runKey = friendMode ? "hagora-friend-run" : "suika-run";
-    // An empty board is still a live run (score/tools/daily drops left):
-    // saving it keeps Continue instead of wiping it mid-run.
-    var run = sanitizeRunData({
-      score: score, current: current, next: next, maxLevel: maxLevelReached, tools: tools,
-      theme: currentTheme, bestAtRunStart: bestAtRunStart, nextMilestone: nextMilestone,
-      dangerTimer: dangerTimer, aimX: aimX, savedAt: Date.now(),
-      dailyMode: dailyMode, dailySeed: dailySeed, dailyIndex: dailyIndex,
-      dailyGoalLevel: dailyGoalLevel, dailyDropsLeft: dailyDropsLeft,
-      dailyStageId: dailyStageId, dailyDate: dailyDateStr,
-      friendMode: friendMode, friendSeed: friendSeed,
-      friendIndex: friendIndex, friendTarget: friendTarget,
-      friendStageId: friendStageId, friendName: friendName,
-      friendCreator: friendCreator,
-      runBestCombo: runBestCombo, runCoins: runCoins,
-      comboCoinMask: comboCoinMask, earnedTools: runEarnedTools,
-      v: 2, deviceId: walletDeviceId(),
-      balls: balls.map(function (b) {
-        return { level: b.level, x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.r),
-                 vx: Math.round(b.vx), vy: Math.round(b.vy), age: Math.round(b.age * 10) / 10 };
-      })
-    }, { toolCap: toolRunCap() });
-    if (run) storeSet(runKey, JSON.stringify(run));
-  }
-  function clearFriendRun() { storeRemove("hagora-friend-run"); }
-  function loadFriendRun() {
-    var run = sanitizeRunData(safeStoredJSON("hagora-friend-run", null),
-                              { toolCap: toolRunCap() });
-    return run && !run.deleted && run.friendMode ? run : null;
-  }
-  // Deletion is a tombstone, not an absence, so cloud merge cannot
-  // resurrect a finished/deleted run from another device.
-  function clearRun() {
-    storeSet("suika-run", JSON.stringify({ deleted: true, balls: [],
-      savedAt: Date.now(), v: 2, deviceId: walletDeviceId() }));
-  }
-  function loadRun() {
-    var run = sanitizeRunData(safeStoredJSON("suika-run", null), { toolCap: toolRunCap() });
-    return run && !run.deleted ? run : null;
-  }
-  // ---- score history (last 5 runs) -------------------------------------
-  function loadHistory() {
-    return sanitizeHistoryData(safeStoredJSON("suika-history", []));
-  }
-  function recordHistory() {
-    if (friendMode) return; // challenge runs stay out of run history
-    var h = loadHistory();
-    h.unshift({ score: score, maxLevel: maxLevelReached, theme: currentTheme, date: new Date().toLocaleDateString("ar-EG"), ts: Date.now() });
-    storeSet("suika-history", JSON.stringify(sanitizeHistoryData(h)));
-  }

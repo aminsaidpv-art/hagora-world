@@ -10,7 +10,9 @@ header{position:sticky;top:0;z-index:10;background:rgba(255,246,224,.94);backdro
 .nav .brand{font-weight:900;font-size:1.25rem}
 .nav nav{display:flex;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
 .nav nav a{text-decoration:none;color:var(--ink);font-weight:700;padding:8px 12px;border-radius:999px;background:#fff3bf;min-height:44px;display:inline-flex;align-items:center}
-.lang-toggle{display:flex;background:#ffe8cc;border-radius:999px;padding:3px}
+.lang-toggle{display:flex;flex-wrap:wrap;justify-content:center;background:#ffe8cc;border-radius:999px;padding:3px}
+.video-wrap{max-width:420px;margin:0 auto;background:var(--card);border-radius:24px;padding:16px;box-shadow:0 6px 18px rgba(90,58,20,.10);text-align:center}
+.video-wrap video{width:100%;height:auto;border-radius:16px;background:#000;display:block}
 .lang-toggle button{border:0;background:transparent;font:inherit;font-weight:800;padding:8px 16px;border-radius:999px;cursor:pointer;min-height:44px;color:var(--ink)}
 .lang-toggle button.active{background:var(--orange);color:#fff}
 .hero{text-align:center;padding:44px 0 20px}
