@@ -1,6 +1,6 @@
-// عالم هجورة service worker — version 3eae3f066113
+// عالم هجورة service worker — version a296407b77f0
 "use strict";
-var VERSION = "3eae3f066113";
+var VERSION = "a296407b77f0";
 var SHELL = "hagora-shell-" + VERSION;
 // Runtime cache is versioned too: activating a new SW deletes the old
 // runtime cache, so runtime entries expire with each release instead

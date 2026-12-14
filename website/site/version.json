@@ -1,25 +1,25 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-14T00:59:10Z",
+  "generatedAt": "2026-12-14T01:10:41Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "6.7",
-      "versionCode": 58,
+      "versionName": "6.8",
+      "versionCode": 59,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v6.7/hagora-world-v6.7.apk",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v6.8/hagora-world-v6.8.apk",
       "size": 29898444,
-      "sha256": "06dd8e34feb7474a62e62c9d4dacbe0334aebee74f1413737334b9f1c3b84042",
+      "sha256": "f5f39890d2571d0eb3106fe255fd39cb4e53e77ef1a0060d05a4e06dfde807c2",
       "notes": {
-        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. شاشة بداية وبطاقات مُعاد تصميمها، والضغط على شارة الحساب يفتح إعدادات الحساب.",
-        "en": "Mandatory update: install this update to continue playing. Redesigned start screen and cards, and tapping the account chip now opens account settings."
+        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. اللعبة تتحقق من التحديثات مع كل دخول. شاشة بداية وبطاقات مُعاد تصميمها، والضغط على شارة الحساب يفتح إعدادات الحساب.",
+        "en": "Mandatory update: install this update to continue playing. The game checks for updates on every entry. Redesigned start screen and cards, and tapping the account chip now opens account settings."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-6.7",
-      "versionCode": 26,
+      "versionName": "trial-6.8",
+      "versionCode": 27,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
