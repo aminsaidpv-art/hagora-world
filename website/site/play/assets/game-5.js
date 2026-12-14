@@ -1,3 +1,1143 @@
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (!lastTime) lastTime = now;
+    var dt = Math.min((now - lastTime) / 1000, 0.033);
+    lastTime = now;
+    var gameDt = (playing && paused) ? 0 : dt;
+    nowSec += gameDt;
+    // native app bridge (APK) feeds tilt directly, bypassing browser sensors
+    if (typeof window.__nativeTilt === "number" && isFinite(window.__nativeTilt)) {
+      tiltTarget = Math.max(-300, Math.min(300, window.__nativeTilt));
+    }
+    if (!isFinite(tiltTarget)) tiltTarget = 0;
+    if (!isFinite(TILT_X)) TILT_X = 0;
+    var effectiveTilt = settings.tilt ? tiltTarget * settings.tiltSens : 0;
+    TILT_X += (effectiveTilt - TILT_X) * Math.min(1, dt * 5); // smooth the nudge
+    if (cooldown > 0) cooldown -= gameDt;
+    updateMusicTension(dt);
+
+    if (playing && !paused && !over) {
+      if (nowSec - (frame.lastSave || 0) > 2) { frame.lastSave = nowSec; saveRun(); }
+      var sub = 3;
+      for (var s = 0; s < sub; s++) {
+        var events = [];
+        var merges = stepPhysics(balls, dt / sub, events);
+        events.forEach(function (ev) {
+          if (ev.type === "land" && nowSec - (frame.lastLand || 0) > 0.09) {
+            frame.lastLand = nowSec;
+            landSound(ev.level, ev.strength);
+          }
+        });
+        merges.forEach(function (m) {
+          // COMBO: merges chained within 1.4s of each other
+          combo = (nowSec - lastMergeAt < 1.4) ? combo + 1 : 1;
+          lastMergeAt = nowSec;
+          if (!friendMode && combo > stats.bestCombo) { stats.bestCombo = combo; saveStats(); }
+          if (combo > runBestCombo) runBestCombo = combo;
+          var comboCoinAt = [3, 5, 8].indexOf(combo);
+          if (comboCoinAt >= 0 && !(comboCoinMask & (1 << comboCoinAt))) {
+            comboCoinMask |= (1 << comboCoinAt);
+            awardCoins(COIN_RATES.combo[combo], m.x, m.y - 34);
+          }
+          if (combo === 6 || m.level === 9) earnTool();
+          if (!friendMode && m.level === MAX_LEVEL && !m.popped) { stats.watermelons++; saveStats(); }
+          if (dailyMode && !over && m.level >= dailyGoalLevel) scheduleDailyEnd(true, 350);
+          if (!friendMode && m.level === 7) { stats.peachCount++; }
+          if (!friendMode && !m.popped) {
+            stats.fruitCounts[m.level] = Math.min(1000000, (stats.fruitCounts[m.level] || 0) + 1);
+            var am = albumFor(currentTheme).made;
+            am[m.level] = Math.min(1000000, (am[m.level] || 0) + 1);
+          }
+          // stageMax drives stage unlocking: a challenge in a locked
+          // stage must never raise it (no side unlocks).
+          var prevStageMax = stats.stageMax[currentTheme] || 0;
+          if (!friendMode && m.level > prevStageMax) {
+            stats.stageMax[currentTheme] = m.level;
+            if (m.level >= 5) awardCoins(m.level * 2, m.x, m.y - 34);
+          }
+          if (m.level === MAX_LEVEL && !m.popped) {
+            awardCoins(COIN_RATES.biggestShape, m.x, m.y - 52);
+          }
+          var bonus = combo > 1 ? (combo - 1) * 5 : 0;
+          score += m.points + bonus;
+          if (!friendMode) {
+            if (score > stats.bestScoreRun) stats.bestScoreRun = score;
+            saveStats();
+          }
+          checkMissions();
+          if (combo >= 2) {
+            comboBanner = { text: t("combo")(combo), bonus: bonus, until: nowSec + 1.4, born: nowSec };
+            comboSound(combo);
+          }
+          if (m.popped) watermelonPopSound(); else { mergeSound(m.level); bigShapeSound(m.level); }
+          if (m.level === MAX_LEVEL && !m.popped) {
+            comboBanner = { text: t("reachedBiggest"), bonus: 0, until: nowSec + 2.2, born: nowSec };
+            yaaySound(); vibrate(120);
+            for (var bp = 0; bp < 60; bp++) {
+              var bang = Math.random() * Math.PI * 2, bsp = 110 + Math.random() * 300;
+              particles.push({ x: m.x, y: m.y, vx: Math.cos(bang) * bsp, vy: Math.sin(bang) * bsp - 170, life: 1.4, color: ["#ffd43b", "#ff5d8f", "#4dabf7", "#51cf66"][bp % 4] });
+            }
+          }
+          if (m.level > maxLevelReached) { maxLevelReached = m.level; renderEvolution(); }
+          if (m.popped || combo >= 3) vibrate(70);
+          else if (m.level >= 5) vibrate(30);
+          // YAAY moments: big combo, big fruit, score milestone
+          if (combo >= 3 || m.level >= 7 || score >= nextMilestone) {
+            if (score >= nextMilestone) nextMilestone += 300;
+            comboBanner = { text: "Yaaay! 🎉", bonus: bonus, until: nowSec + 1.6, born: nowSec };
+            yaaySound();
+            for (var cp = 0; cp < 36; cp++) {
+              var cang = Math.random() * Math.PI * 2, csp = 90 + Math.random() * 240;
+              particles.push({ x: m.x, y: m.y, vx: Math.cos(cang) * csp, vy: Math.sin(cang) * csp - 140, life: 1.1, color: FRUITS[Math.floor(Math.random() * 11)].color });
+            }
+          }
+          // expressions: big new fruit is happy; neighbours in the busy
+          // area get heart eyes and count as "touched" (not lonely)
+          balls.forEach(function (b) {
+            var dist = Math.hypot(b.x - m.x, b.y - m.y);
+            if (dist < 190) {
+              b.lastTouched = nowSec;
+              if (dist > 4) b.heartsUntil = nowSec + 2;
+            }
+            if (!m.popped && b.level === m.level && dist < 4 && m.level >= 4) {
+              b.happyUntil = nowSec + 2.5;
+              b.heartsUntil = 0;
+            }
+          });
+          popups.push({ x: m.x, y: m.y - 10, text: "+" + m.points, life: 1 });
+          for (var p = 0; p < 14; p++) {
+            var ang = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 160;
+            particles.push({ x: m.x, y: m.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 60, life: 0.7, color: FRUITS[m.level].color });
+          }
+        });
+      }
+      if (!friendMode && score > best) { best = score; storeSet("suika-best", String(best)); }
+      updateBar();
+      // danger line check (grace decay instead of instant reset, so a
+      // jittering pile above the line still ends the game)
+      var danger = isDanger(balls);
+      dangerTimer = danger
+        ? dangerTimer + dt
+        : Math.max(0, dangerTimer - dt * 2);
+      if (danger && nowSec - (frame.lastBeep || 0) > 0.45) {
+        frame.lastBeep = nowSec;
+        dangerBeep();
+      }
+      // ambient expression sounds, throttled so they stay cute not noisy
+      if (nowSec - (frame.lastAmbient || 0) > 4) {
+        var lonely = balls.some(function (b) { return expressionOf(b) === "lonely"; });
+        var bored = balls.some(function (b) { return expressionOf(b) === "bored"; });
+        if (lonely) { frame.lastAmbient = nowSec; winkSound(); }
+        else if (bored) { frame.lastAmbient = nowSec; yawnSound(); }
+      }
+      if (dangerTimer > 1.5 && dailyMode && !dailyGoalReached) {
+        endChallenge(false);
+      } else if (dangerTimer > 1.5 && friendMode) {
+        endFriendChallenge();
+      } else if (dangerTimer > 1.5 && !dailyMode) {
+        over = true;
+        stats.games++;
+        if (score > stats.bestScoreRun) stats.bestScoreRun = score;
+        recordStageRun(); awardRunEndCoins();
+        saveStats();
+        checkMissions();
+        recordHistory();
+        clearRun();
+        // the fruit that crossed the line dies: X eyes + tongue out
+        balls.forEach(function (b) {
+          if ((b.y - b.r) < LINE_Y) b.dead = true;
+        });
+        gameOverSound();
+        vibrate([120, 60, 120]);
+        document.querySelector("#overlay .big").textContent = t("gameOver");
+        document.getElementById("again").textContent = t("playAgain");
+        document.getElementById("new-record").classList.toggle(
+          "hidden", !(score > bestAtRunStart && score > 0));
+        lastEndState = { type: "gameover", score: score, best: best, maxLevel: maxLevelReached,
+          combo: runBestCombo, coins: runCoins, stage: currentTheme };
+        document.getElementById("overlay-text").textContent =
+          t("overText")(score, best, setItem(maxLevelReached).emoji, shapeName(setItem(maxLevelReached).name)) +
+          (runCoins > 0 ? "\n" + t("coinsEarned")(runCoins) : "");
+        overlay.classList.add("show");
+        applyMusic();
+        if (window.__hagoraOnRunFinished) window.__hagoraOnRunFinished();
+      }
+    }
+
+    // draw
+    ctx.clearRect(0, 0, W, H);
+    drawThemeBackground();
+    ctx.strokeStyle = dangerTimer > 0 ? "#e03131" : "rgba(224,49,49,.45)";
+    ctx.lineWidth = dangerTimer > 0 ? 3 : 2;
+    ctx.setLineDash([8, 7]);
+    ctx.beginPath(); ctx.moveTo(6, LINE_Y); ctx.lineTo(W - 6, LINE_Y); ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (playing && !over && cooldown <= 0) {
+      var r = FRUITS[current].r;
+      var x = Math.max(r, Math.min(W - r, aimX));
+      ctx.strokeStyle = "rgba(138,90,43,.4)";
+      ctx.setLineDash([4, 7]);
+      ctx.beginPath(); ctx.moveTo(x, 58 + r); ctx.lineTo(x, H - 6); ctx.stroke();
+      ctx.setLineDash([]);
+      drawFruit({ level: current, x: x, y: 58, r: r, pop: 0, isPreview: true, id: 0 });
+    }
+
+    balls.forEach(drawFruit);
+
+    // danger warning: pulsing red vignette + countdown
+    if (playing && !over && dangerTimer > 0.05) {
+      var pulse = 0.35 + 0.3 * Math.sin(nowSec * 10);
+      var vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, H * 0.72);
+      vg.addColorStop(0, "rgba(224,49,49,0)");
+      vg.addColorStop(1, "rgba(224,49,49," + pulse + ")");
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#e03131";
+      ctx.font = "900 54px Tahoma, Arial";
+      ctx.textAlign = "center";
+      ctx.fillText(String(Math.max(1, Math.ceil(1.5 - dangerTimer))), W / 2, 92);
+    }
+    // tool aiming hint
+    if (toolMode && playing && !over) {
+      ctx.fillStyle = "rgba(91,58,30,.92)";
+      ctx.font = "800 21px Tahoma, Arial";
+      ctx.textAlign = "center";
+      ctx.fillText(toolMode === "hammer" ? t("hammerHint") : t("bombHint"), W / 2, 92);
+    }
+
+    // tilt indicator: little arrow showing the nudge direction/strength
+    if (Math.abs(TILT_X) > 25) {
+      var dir = TILT_X > 0 ? 1 : -1;
+      var strength = Math.min(Math.abs(TILT_X) / 300, 1);
+      ctx.save();
+      ctx.translate(W / 2, H - 22);
+      ctx.globalAlpha = 0.35 + strength * 0.5;
+      ctx.fillStyle = "#8a5a2b";
+      ctx.font = "900 " + (18 + strength * 14) + "px Tahoma, Arial";
+      ctx.textAlign = "center";
+      ctx.fillText(dir > 0 ? "➜" : "⬅", dir * strength * 46, 6);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    particles = particles.filter(function (p) { return p.life > 0; });
+    particles.forEach(function (p) {
+      p.life -= gameDt; p.x += p.vx * gameDt; p.y += p.vy * gameDt; p.vy += 500 * gameDt;
+      ctx.globalAlpha = Math.max(p.life, 0);
+      ctx.fillStyle = p.color;
+      if (p.heart) drawHeart(p.x, p.y, 7);
+      else { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    });
+    // falling styles per colour: 0 = arms up, 1 = spins, 2 = blows kisses
+    balls.forEach(function (b) {
+      var style = b.level % 3;
+      if (style === 1 && b.vy > 150 && !b.dead) b.angle += gameDt * 7;
+      else if (b.angle) {
+        var target = Math.round(b.angle / (Math.PI * 2)) * Math.PI * 2;
+        b.angle += (target - b.angle) * Math.min(1, gameDt * 6);
+      }
+      if (style === 2 && b.vy > 170 && !b.dead && Math.random() < gameDt * 5) {
+        particles.push({ x: b.x + b.r * 0.3, y: b.y + b.r * 0.25, vx: 26, vy: -46, life: 0.9, color: "#ff5d8f", heart: true });
+      }
+    });
+
+    // combo / yaay banner
+    if (comboBanner && nowSec < comboBanner.until) {
+      var age = nowSec - comboBanner.born;
+      var scale = age < 0.18 ? 0.5 + (age / 0.18) * 0.7 : 1.2 - Math.min((age - 0.18) * 0.35, 0.2);
+      ctx.save();
+      ctx.translate(W / 2, 190);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = Math.min(1, (comboBanner.until - nowSec) / 0.35);
+      ctx.font = "900 40px Tahoma, Arial";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = "#8a5a2b";
+      ctx.strokeText(comboBanner.text, 0, 0);
+      ctx.fillStyle = "#ffd43b";
+      ctx.fillText(comboBanner.text, 0, 0);
+      if (comboBanner.bonus > 0) {
+        ctx.font = "800 20px Tahoma, Arial";
+        ctx.fillStyle = "#fff";
+        ctx.strokeText("+" + fmtNum(comboBanner.bonus) + " " + t("bonus"), 0, 32);
+        ctx.fillText("+" + fmtNum(comboBanner.bonus) + " " + t("bonus"), 0, 32);
+      }
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    popups = popups.filter(function (p) { return p.life > 0; });
+    popups.forEach(function (p) {
+      p.life -= gameDt; p.y -= 42 * gameDt;
+      ctx.globalAlpha = Math.max(p.life, 0);
+      ctx.fillStyle = "#8a5a2b";
+      ctx.font = "800 20px Tahoma, Arial";
+      ctx.textAlign = "center";
+      ctx.fillText(p.text, p.x, p.y);
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  function pointerX(e) {
+    var rect = canvas.getBoundingClientRect();
+    if (!rect.width || !isFinite(e.clientX)) return aimX;
+    var x = (e.clientX - rect.left) / rect.width * W;
+    return isFinite(x) ? Math.max(0, Math.min(W, x)) : aimX;
+  }
+  function pointerY(e) {
+    var rect = canvas.getBoundingClientRect();
+    if (!rect.height || !isFinite(e.clientY)) return 0;
+    var y = (e.clientY - rect.top) / rect.height * H;
+    return isFinite(y) ? y : 0;
+  }
+  var activePointerId = null;
+  canvas.addEventListener("pointermove", function (e) {
+    if (activePointerId !== null && e.pointerId !== activePointerId) return;
+    aimX = pointerX(e);
+    if (!playing || paused || over || toolMode) return;
+    var py = pointerY(e);
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      var dx = b.x - aimX, dy = b.y - py;
+      if (dx * dx + dy * dy < b.r * b.r && (!b.giggleUntil || nowSec > b.giggleUntil + 0.8)) {
+        b.giggleUntil = nowSec + 0.55;
+        giggle(700 + b.level * 60, 0.12);
+        particles.push({ x: b.x, y: b.y - b.r, vx: (Math.random() - 0.5) * 40, vy: -70, life: 0.8, color: "#ff5d8f" });
+        break;
+      }
+    }
+  });
+  function releasePointer(e) {
+    if (e.pointerId !== activePointerId) return false;
+    activePointerId = null;
+    try {
+      if (canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+    } catch (err) {}
+    return true;
+  }
+  canvas.addEventListener("pointerdown", function (e) {
+    if (activePointerId !== null) return;
+    activePointerId = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    ensureAudio(); aimX = pointerX(e);
+  });
+  canvas.addEventListener("pointercancel", releasePointer);
+  canvas.addEventListener("lostpointercapture", function (e) {
+    if (e.pointerId === activePointerId) activePointerId = null;
+  });
+  canvas.addEventListener("pointerup", function (e) {
+    if (!releasePointer(e)) return;
+    aimX = pointerX(e);
+    if (toolMode && playing && !paused && !over) {
+      useToolAt(aimX, pointerY(e));
+      return;
+    }
+    drop();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (!playing || paused || over) return;
+    // Never steal keys from buttons/inputs: Space must activate the
+    // focused control, arrows must move sliders.
+    var target = e.target;
+    if (target && target.closest &&
+        target.closest("button, input, textarea, select, [contenteditable]")) return;
+    var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (k === "ArrowLeft" || k === "a") { e.preventDefault(); aimX = Math.max(0, aimX - 18); }
+    else if (k === "ArrowRight" || k === "d") { e.preventDefault(); aimX = Math.min(W, aimX + 18); }
+    else if (k === " " || k === "ArrowDown" || k === "Enter") {
+      e.preventDefault();
+      if (e.repeat) return; // holding the key must not auto-drop
+      ensureAudio();
+      drop();
+    }
+  });
+  // ---- phone tilt: gentle nudge in the tilt direction -----------------
+  var tiltBtn = document.getElementById("tilt-enable");
+  var tiltStatus = document.getElementById("tilt-status");
+  var tiltNeutral = null, tiltTarget = 0, tiltOn = false, tiltListening = false;
+  function onOrientation(e) {
+    if (!e || !isFinite(e.gamma)) return;
+    if (tiltNeutral === null) tiltNeutral = e.gamma; // calibrate to how you hold it now
+    var delta = e.gamma - tiltNeutral;
+    if (Math.abs(delta) < 3) delta = 0;               // dead zone
+    delta = Math.max(-28, Math.min(28, delta));
+    tiltTarget = (delta / 28) * 300;                  // gentle, not a shove
+  }
+  function enableTilt() {
+    function listen() {
+      if (!tiltListening) {
+        window.addEventListener("deviceorientation", onOrientation);
+        tiltListening = true;
+      }
+      tiltOn = true;
+      tiltStatusKey = "tiltOn"; tiltStatus.textContent = t("tiltOn");
+    }
+    if (typeof window.__nativeTilt === "number" && isFinite(window.__nativeTilt)) {
+      tiltStatusKey = "tiltNative"; tiltStatus.textContent = t("tiltNative");
+      tiltOn = true;
+    } else if (typeof DeviceOrientationEvent !== "undefined" &&
+        typeof DeviceOrientationEvent.requestPermission === "function") {
+      DeviceOrientationEvent.requestPermission().then(function (res) {
+        if (res === "granted") listen();
+        else { tiltStatusKey = "tiltDenied"; tiltStatus.textContent = t("tiltDenied"); }
+      }).catch(function () { tiltStatusKey = "tiltBlocked"; tiltStatus.textContent = t("tiltBlocked"); });
+    } else if (typeof DeviceOrientationEvent !== "undefined") {
+      listen();
+    } else {
+      tiltStatusKey = "tiltUnavailable"; tiltStatus.textContent = t("tiltUnavailable");
+    }
+  }
+  tiltBtn.addEventListener("click", function () {
+    if (tiltOn) { // recalibrate neutral to current hold
+      tiltNeutral = null;
+      tiltTarget = 0;
+    } else {
+      enableTilt();
+    }
+  });
+  // Restore tilt after a reload when the platform needs no permission
+  // prompt; where it does (iOS), ask on the first user gesture instead
+  // of silently staying off.
+  if (settings.tilt) {
+    if (typeof window.__nativeTilt === "number" ||
+        typeof DeviceOrientationEvent === "undefined" ||
+        typeof DeviceOrientationEvent.requestPermission !== "function") {
+      enableTilt();
+    } else {
+      document.addEventListener("pointerdown", function restoreTilt() {
+        document.removeEventListener("pointerdown", restoreTilt);
+        if (settings.tilt && !tiltOn) enableTilt();
+      });
+    }
+  }
+
+  document.getElementById("again").addEventListener("click", function () {
+    paused = false;
+    if (friendMode) friendIndex = 0; // retry: identical drop sequence
+    else if (dailyMode) resetDailyChallenge();
+    document.querySelector("#overlay .big").textContent = t("gameOver");
+    document.getElementById("again").textContent = t("playAgain");
+    start();
+    updateScoreLabel();
+    applyMusic();
+  });
+  window.addEventListener("resize", fitCanvas);
+
+  // ---- start screen + settings wiring ----------------------------------
+  var startScreen = document.getElementById("start-screen");
+  var settingsScreen = document.getElementById("settings-screen");
+  var confirmScreen = document.getElementById("confirm-screen");
+  function spriteTag(name, size) {
+    if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[name])
+      return '<img src="' + ANIMAL_SPRITES[name].base + '" alt="" style="width:' + size + 'px;height:' + size + 'px">';
+    return "";
+  }
+  function refreshStartScreen() {
+    var icons = FRUITS.map(function (f, i) { return setItem(i).emoji; });
+    document.getElementById("start-title").textContent = icons[10] + " " + t("title") + (TRIAL_ALL_UNLOCKED ? " " + t("trial") : "");
+    document.getElementById("evolution-label").textContent = t("evolution");
+    document.getElementById("start-stage-chip").textContent = t("evolutionStage")(STAGE_ICONS[currentTheme], stageName(currentTheme));
+    document.getElementById("start-chain").innerHTML = chainSprites(FRUITS.map(function (f, i) { return setItem(i).name; }));
+    document.getElementById("start-sub").textContent =
+      t("startSub")(shapeName(setItem(10).name), icons[10]);
+    document.getElementById("album-btn").textContent = t("album");
+    refreshShopTile();
+    document.getElementById("feedback-open").textContent = t("feedbackTileShort");
+    var lbBtn = document.getElementById("leaderboard-btn");
+    if (lbBtn) { lbBtn.textContent = t("lbTile"); lbBtn.hidden = TRIAL_ALL_UNLOCKED; }
+    document.getElementById("start-best").textContent =
+      best > 0 ? t("bestScore")(best) : "";
+    document.getElementById("start-stats").innerHTML =
+      '<div class="mini-stats">' +
+      '<div class="mini-stat"><b>' + t("timesShort")(stats.watermelons) + '</b><span>' + t("biggestShort") + "</span></div>" +
+      '<div class="mini-stat"><b>×' + fmtNum(Math.max(stats.bestCombo, 1)) + '</b><span>' + t("comboShort") + "</span></div>" +
+      '<div class="mini-stat"><b>' + fmtNum(stats.games) + '</b><span>' + t("gamesShort") + "</span></div></div>";
+    var history = loadHistory();
+    document.getElementById("start-history").innerHTML = history.length
+      ? '<div class="history-chips"><span>' + t("lastRuns").replace("<br>", "") + "</span>" + history.map(function (h) {
+          var hs = THEME_SETS[h.theme || ""]; return '<span class="history-chip">' + (hs ? hs[h.maxLevel].emoji : FRUITS[h.maxLevel].icon) + " " + t("points")(h.score) + "</span>";
+        }).join("") + "</div>"
+      : "";
+    document.getElementById("daily-btn").textContent = t("daily");
+    var friendBtn = document.getElementById("friend-btn");
+    if (friendBtn) {
+      friendBtn.textContent = t("friendTile") +
+        (typeof loadFriendRun === "function" && loadFriendRun() ? " ⏩" : "");
+    }
+    var run = loadRun();
+    var canContinue = !!(run && (run.balls.length || run.score > 0 || run.dailyMode));
+    document.getElementById("continue-btn").classList.toggle("hidden", !canContinue);
+    if (canContinue) {
+      document.getElementById("continue-btn").textContent = t("continueRun")(run.score);
+    }
+  }
+  refreshStartScreen();
+  var hud = document.getElementById("hud");
+  var evolutionEl = document.getElementById("evolution");
+  var pauseScreen = document.getElementById("pause-screen");
+  function showGameUI(show) {
+    hud.classList.toggle("hidden", !show);
+    evolutionEl.classList.toggle("hidden", !show);
+    document.getElementById("tools").classList.toggle("hidden", !show);
+    fitCanvas();
+  }
+  ["hammer", "bomb"].forEach(function (name) {
+    document.getElementById("tool-" + name).addEventListener("click", function () {
+      if (!playing || paused || over) return;
+      if (tools[name] <= 0) { if (!friendMode) openShop(name, true); return; }
+      if (!balls.length) return;
+      ensureAudio();
+      toolMode = toolMode === name ? null : name;
+      refreshTools();
+    });
+  });
+  document.getElementById("tool-shake").addEventListener("click", function () {
+    if (!playing || paused || over) return;
+    if (tools.shake <= 0) { if (!friendMode) openShop("shake", true); return; }
+    if (!balls.length) return;
+    ensureAudio();
+    consumeTool("shake");
+    balls.forEach(function (b) {
+      b.vx += (Math.random() - 0.5) * 520;
+      b.vy -= 140 + Math.random() * 220;
+    });
+    tone(90, 0.45, "triangle", 0.25, 55);
+    vibrate([60, 40, 60, 40, 60]);
+    refreshTools();
+    saveRun();
+  });
+  document.getElementById("tool-shrink").addEventListener("click", function () {
+    if (!playing || paused || over) return;
+    if (tools.shrink <= 0) { if (!friendMode) openShop("shrink", true); return; }
+    if (!balls.length) return;
+    if (!balls.some(function (b) { return b.r > 10.01; })) return;
+    ensureAudio();
+    consumeTool("shrink");
+    balls.forEach(function (b) { b.r = Math.max(10, b.r * 0.84); });
+    tone(1200, 0.35, "sine", 0.16, 500);
+    vibrate(45);
+    refreshTools();
+    saveRun();
+  });
+  document.getElementById("tool-swap").addEventListener("click", function () {
+    if (!playing || paused || over) return;
+    if (tools.swap <= 0) { if (!friendMode) openShop("swap", true); return; }
+    if (current === next) return;
+    ensureAudio();
+    var tmp = current; current = next; next = tmp;
+    consumeTool("swap");
+    toolMode = null;
+    refreshTools();
+    updateBar();
+    bubblePop(900, 0.16);
+    saveRun();
+  });
+  function exitToStart() {
+    saveRun(); // keep the run so it can be continued (friend slot if any)
+    cancelDailyEnd();
+    dailyMode = false;
+    if (friendMode) {
+      friendMode = false;
+      if (friendPrevTheme !== null) {
+        applyTheme(friendPrevTheme, { keepTs: true });
+      }
+      friendPrevTheme = null;
+    }
+    playing = false;
+    paused = false;
+    overlay.classList.remove("show");
+    pauseScreen.classList.add("hidden");
+    settingsScreen.classList.add("hidden");
+    confirmScreen.classList.add("hidden");
+    document.getElementById("shop-screen").classList.add("hidden");
+    document.getElementById("stats-screen").classList.add("hidden");
+    document.getElementById("leaderboard-screen").classList.add("hidden");
+    document.getElementById("lb-optin-screen").classList.add("hidden");
+    document.getElementById("friend-screen").classList.add("hidden");
+    showGameUI(false);
+    refreshStartScreen();
+    startScreen.classList.remove("hidden");
+    if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
+    if (window.__hagoraMaybeShowRunConflict) window.__hagoraMaybeShowRunConflict();
+    applyMusic(); // music only in gameplay
+    start();
+    if (typeof cloudPendingTheme !== "undefined" && cloudPendingTheme) {
+      applyTheme(cloudPendingTheme.id, { ts: cloudPendingTheme.ts });
+      cloudPendingTheme = null;
+      refreshStartScreen();
+    }
+    updateScoreLabel();
+    // A challenge link / reminder tap that arrived mid-run is shown
+    // only now: it never interrupts a run or overwrites a saved run.
+    if (typeof friendPendingChallenge !== "undefined" &&
+        friendPendingChallenge) {
+      openFriendScreen();
+    } else if (typeof openDailyPending !== "undefined" && openDailyPending) {
+      openDailyPending = false;
+      refreshDailyScreen();
+      document.getElementById("daily-screen").classList.remove("hidden");
+    }
+  }
+  var confirmReturnToPause = false;
+  function askExit() {
+    if (!playing || over) { exitToStart(); return; }
+    confirmReturnToPause = !pauseScreen.classList.contains("hidden");
+    paused = true;
+    pauseScreen.classList.add("hidden");
+    confirmScreen.classList.remove("hidden");
+    applyMusic();
+  }
+  function cancelExit() {
+    confirmScreen.classList.add("hidden");
+    if (confirmReturnToPause && playing && !over) {
+      pauseScreen.classList.remove("hidden");
+      paused = true;
+    } else {
+      paused = false;
+    }
+    confirmReturnToPause = false;
+    applyMusic();
+  }
+  // leaving the app pauses music (and the run); coming back resumes music
+  var hiddenPause = false;
+  window.__onHide = function () {
+    if (music) music.pause();
+    if (playing && !over && !paused) { paused = true; hiddenPause = true; saveRun(); }
+    if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
+  };
+  window.__onShow = function () {
+    ensureAudio();
+    if (hiddenPause) {
+      hiddenPause = false;
+      pauseScreen.classList.remove("hidden");
+    }
+    applyMusic();
+  };
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) window.__onHide();
+    else window.__onShow();
+  });
+  // Android back gesture/button: never quit mid-game by accident
+  window.__onBack = function () {
+    if (!confirmScreen.classList.contains("hidden")) {
+      cancelExit();
+    } else if (!settingsScreen.classList.contains("hidden")) {
+      closeSettings();
+    } else if (!document.getElementById("feedback-screen").classList.contains("hidden")) {
+      document.getElementById("feedback-screen").classList.add("hidden");
+    } else if (!document.getElementById("shop-screen").classList.contains("hidden")) {
+      closeShop();
+    } else if (!document.getElementById("leaderboard-screen").classList.contains("hidden")) {
+      document.getElementById("leaderboard-screen").classList.add("hidden");
+    } else if (!document.getElementById("lb-optin-screen").classList.contains("hidden")) {
+      document.getElementById("lb-optin-screen").classList.add("hidden");
+    } else if (!document.getElementById("stats-screen").classList.contains("hidden")) {
+      document.getElementById("stats-screen").classList.add("hidden");
+    } else if (!document.getElementById("missions-screen").classList.contains("hidden")) {
+      document.getElementById("missions-screen").classList.add("hidden");
+    } else if (!document.getElementById("friend-screen").classList.contains("hidden")) {
+      document.getElementById("friend-screen").classList.add("hidden");
+    } else if (!document.getElementById("daily-screen").classList.contains("hidden")) {
+      document.getElementById("daily-screen").classList.add("hidden");
+    } else if (!document.getElementById("album-screen").classList.contains("hidden")) {
+      document.getElementById("album-screen").classList.add("hidden");
+    } else if (!document.getElementById("themes-screen").classList.contains("hidden")) {
+      document.getElementById("themes-screen").classList.add("hidden");
+    } else if (!pauseScreen.classList.contains("hidden")) {
+      pauseScreen.classList.add("hidden");
+      paused = false;
+      applyMusic();
+    } else if (playing && over) {
+      exitToStart();
+    } else if (playing && !over) {
+      askExit();
+    } else if (window.Android && Android.exitApp) {
+      saveRun();
+      Android.exitApp();
+    }
+  };
+  document.getElementById("confirm-exit").addEventListener("click", exitToStart);
+  document.getElementById("cancel-exit").addEventListener("click", cancelExit);
+  document.getElementById("play").addEventListener("click", function () {
+    selectedTheme = currentTheme;
+    renderThemes();
+    document.getElementById("themes-screen").classList.remove("hidden");
+  });
+  document.getElementById("daily-btn").addEventListener("click", function () {
+    refreshDailyScreen();
+    document.getElementById("daily-screen").classList.remove("hidden");
+  });
+  document.getElementById("daily-cancel").addEventListener("click", function () {
+    document.getElementById("daily-screen").classList.add("hidden");
+  });
+  document.getElementById("daily-start").addEventListener("click", function () {
+    ensureAudio();
+    friendMode = false; friendPrevTheme = null;
+    document.getElementById("daily-screen").classList.add("hidden");
+    clearRun();
+    playing = true;
+    paused = false;
+    startScreen.classList.add("hidden");
+    showGameUI(true);
+    var ch = resetDailyChallenge();
+    start();
+    updateScoreLabel();
+    popups.push({ x: W / 2, y: 200, text: "🎯 " + challengeGoalText(ch), life: 2.4 });
+    applyMusic();
+  });
+  document.getElementById("missions-btn").addEventListener("click", function () {
+    renderMissions();
+    document.getElementById("missions-screen").classList.remove("hidden");
+  });
+  document.getElementById("close-missions").addEventListener("click", function () {
+    document.getElementById("missions-screen").classList.add("hidden");
+  });
+  document.getElementById("shop-btn").addEventListener("click", function () {
+    openShop(null, false);
+  });
+  document.getElementById("close-shop").addEventListener("click", closeShop);
+  document.getElementById("shop-confirm-yes").addEventListener("click", confirmPurchase);
+  document.getElementById("shop-confirm-no").addEventListener("click", function () {
+    pendingPurchase = null; renderShop();
+  });
+  document.getElementById("stats-btn").addEventListener("click", function () {
+    renderStatsPage();
+    document.getElementById("stats-screen").classList.remove("hidden");
+  });
+  document.getElementById("close-stats").addEventListener("click", function () {
+    document.getElementById("stats-screen").classList.add("hidden");
+  });
+  var FRUIT_EMOJI = ["🍒","🍓","🍇","🍊","🟠","🍎","🍐","🍑","🍍","🍈","🍉"];
+  var albumTheme = null;
+  function renderAlbum() {
+    if (albumTheme === null) albumTheme = currentTheme;
+    var tabs = ["", "theme-sea", "theme-desert", "theme-night",
+                "theme-snow", "theme-candy", "theme-farm", "theme-jungle"].map(function (id) {
+      return { id: id, label: STAGE_ICONS[id] + " " + stageName(id) };
+    });
+    document.getElementById("album-tabs").innerHTML = tabs.map(function (t) {
+      return '<button type="button" class="album-tab' + (albumTheme === t.id ? " active" : "") +
+        '" data-album-theme="' + t.id + '">' + t.label + "</button>";
+    }).join("");
+    document.querySelectorAll(".album-tab").forEach(function (btn) {
+      btn.addEventListener("click", function () { albumTheme = btn.dataset.albumTheme; renderAlbum(); });
+    });
+    if (STAGE_IDS.indexOf(albumTheme) < 0) albumTheme = currentTheme;
+    var set = THEME_SETS[albumTheme] || null;
+    var album = albumFor(albumTheme);
+    var reachedBefore = stats.stageMax[albumTheme] || 0;
+    var albumHasAny = album.drop.concat(album.made).some(function (n) { return n > 0; });
+    document.getElementById("album-grid").innerHTML = FRUITS.map(function (f, i) {
+      var c = i <= 4 ? (album.drop[i] || 0) : (album.made[i] || 0);
+      var locked = c === 0 && (reachedBefore < i || (i === 0 && !albumHasAny && reachedBefore === 0));
+      var emoji = set ? set[i].emoji : FRUIT_EMOJI[i];
+      var nm = set ? set[i].name : f.name;
+      if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm]) emoji = '<img class="a-sprite" src="' + ANIMAL_SPRITES[nm].base + '" alt="" style="--s:' + spriteBoost(nm) + '">';
+      var name = shapeName(set ? set[i].name : f.name);
+      return '<div class="album-item' + (locked ? " locked" : "") + '">' +
+        '<div class="a-emoji">' + (locked ? "❓" : emoji) + "</div>" +
+        '<div class="a-name">' + (locked ? (LANG === "en" ? "???" : "؟؟؟") : name) + "</div>" +
+        '<div class="a-count">' + (c > 0 ? (i <= 4 ? t("droppedTimes")(c) : t("madeTimes")(c)) : ((locked || reachedBefore < i) ? t("notReachedYet") : t("reachedBefore"))) + "</div></div>";
+    }).join("") + '<div class="screen-sub" style="grid-column:1/-1; margin-top:2px; font-size:12px;">' + t("albumNote") + '</div>';
+  }
+  document.getElementById("album-btn").addEventListener("click", function () {
+    albumTheme = currentTheme;
+    renderAlbum();
+    document.getElementById("album-screen").classList.remove("hidden");
+  });
+  document.getElementById("close-album").addEventListener("click", function () {
+    document.getElementById("album-screen").classList.add("hidden");
+  });
+  var THEMES = ["", "theme-sea", "theme-desert", "theme-night",
+                "theme-snow", "theme-candy", "theme-farm", "theme-jungle"]
+    .map(function (id) { return { id: id }; });
+  function stageUnlocked(idx) {
+    if (idx === 0) return true;
+    // stages unlock strictly in order: finish the previous stage first
+    if (!stageUnlocked(idx - 1)) return false;
+    var prev = THEMES[idx - 1].id;
+    if ((stats.stageMax[prev] || 0) >= 10) return true;
+    // stages legitimately unlocked earlier stay unlocked, in order only
+    return stats.unlockedStages.indexOf(THEMES[idx].id) >= 0 &&
+      (stats.stageMax[prev] || 0) >= 10;
+  }
+  function applyTheme(id, opts) {
+    id = sanitizeThemeId(id);
+    var changed = id !== currentTheme;
+    currentTheme = id;
+    document.body.className = id;
+    // Transient (friends challenge in a possibly locked stage): the
+    // stage is shown for this run only and is never saved/synced as
+    // the player's selected theme.
+    if (opts && opts.transient) { lastBarKey = ""; return; }
+    storeSet("suika-theme", id);
+    if (opts && opts.ts !== undefined) {
+      themeUpdatedAt = clampTs(opts.ts);
+      storeSet("hagora-theme-updated-at", String(themeUpdatedAt));
+    } else if (changed && !(opts && opts.keepTs)) {
+      themeUpdatedAt = Date.now();
+      storeSet("hagora-theme-updated-at", String(themeUpdatedAt));
+    }
+    lastBarKey = "";
+  }
+  applyTheme(currentTheme);
+  function stageItem(themeId, level) {
+    var set = THEME_SETS[themeId];
+    return set ? set[level] : { name: FRUITS[level].name, emoji: FRUITS[level].icon };
+  }
+  var selectedTheme = null;
+  var STAGE_COLORS = ["#b2f2bb", "#a5d8ff", "#ffe8cc", "#3b3b63", "#e7f5ff", "#ffd6e7", "#e9fac8", "#c3fae8"];
+  function renderThemes() {
+    if (selectedTheme === null) selectedTheme = currentTheme;
+    var current = selectedTheme;
+    document.getElementById("themes-sub").textContent = t("stagesSub");
+    document.getElementById("themes-list").innerHTML = THEMES.map(function (th, idx) {
+      var un = stageUnlocked(idx);
+      var goal = stageItem(th.id, 10);
+      var reached = stats.stageMax[th.id] || 0;
+      var prevGoal = idx > 0 ? stageItem(THEMES[idx - 1].id, 10) : goal;
+      var status = !un
+        ? t("lockedStatus")(prevGoal.emoji, shapeName(prevGoal.name))
+        : (reached >= 10 ? t("completedGoal")(goal.emoji, shapeName(goal.name))
+                         : t("goalStatus")(goal.emoji, shapeName(goal.name), reached > 0 ? stageItem(th.id, reached).emoji : ""));
+      var art = spriteTag(goal.name, 54);
+      var state = !un ? '<span class="stage-state">🔒</span>'
+        : current === th.id ? '<span class="stage-state sel">' + t("selected") + "</span>"
+        : reached >= 10 ? '<span class="stage-state done">✓</span>' : "";
+      return '<button type="button" class="theme-btn' + (current === th.id ? " active" : "") + (un ? "" : " locked") +
+        '" data-theme="' + th.id + '" style="background:' + STAGE_COLORS[idx] + (idx === 3 ? ";color:#e7e7ff" : "") + '">' +
+        '<span class="stage-num">' + fmtNum(idx + 1) + "</span>" + state +
+        (art ? '<img class="stage-art" src="' + ANIMAL_SPRITES[goal.name].base + '" alt="">' : '<span class="stage-art">' + goal.emoji + "</span>") +
+        '<span class="stage-name">' + STAGE_ICONS[th.id] + " " + stageName(th.id) + "</span>" +
+        '<span class="t-status">' + status + "</span></button>";
+    }).join("");
+    document.getElementById("start-stage").textContent = t("startStageNamed")(stageName(current));
+    document.querySelectorAll(".theme-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var idx = THEMES.findIndex(function (x) { return x.id === btn.dataset.theme; });
+        if (!stageUnlocked(idx)) return;
+        selectedTheme = btn.dataset.theme;
+        renderThemes();
+      });
+    });
+  }
+  document.getElementById("start-stage").addEventListener("click", function () {
+    var themeId = selectedTheme === null ? currentTheme : selectedTheme;
+    var idx = THEMES.findIndex(function (x) { return x.id === themeId; });
+    if (!stageUnlocked(idx)) return;
+    applyTheme(themeId);
+    document.getElementById("themes-screen").classList.add("hidden");
+    ensureAudio();
+    dailyMode = false;
+    friendMode = false; friendPrevTheme = null;
+    cancelDailyEnd();
+    updateScoreLabel();
+    clearRun();
+    playing = true;
+    paused = false;
+    startScreen.classList.add("hidden");
+    showGameUI(true);
+    start();
+    refreshStartScreen();
+    renderEvolution();
+    applyMusic();
+  });
+  document.getElementById("close-themes").addEventListener("click", function () {
+    document.getElementById("themes-screen").classList.add("hidden");
+  });
+  // ---- v6.9 share-result image (1080x1350 portrait PNG) ---------------
+  function shareRoundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+  function loadShareImage(src) {
+    return new Promise(function (resolve) {
+      if (!src) { resolve(null); return; }
+      var img = new Image();
+      var done = false;
+      var finish = function (v) { if (!done) { done = true; resolve(v); } };
+      img.onload = function () { finish(img); };
+      img.onerror = function () { finish(null); };
+      setTimeout(function () { finish(null); }, 2500);
+      img.src = src;
+    });
+  }
+  function makeShareImage() {
+    var item = setItem(maxLevelReached);
+    var planetEl = document.getElementById("start-planet");
+    var spriteSrc = (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[item.name])
+      ? ANIMAL_SPRITES[item.name].base : null;
+    return Promise.all([
+      loadShareImage(planetEl ? planetEl.src : null),
+      loadShareImage(spriteSrc)
+    ]).then(function (imgs) {
+      var c = document.createElement("canvas");
+      c.width = 1080; c.height = 1350;
+      var g = c.getContext("2d");
+      var grad = g.createLinearGradient(0, 0, 0, 1350);
+      grad.addColorStop(0, "#fff6de"); grad.addColorStop(1, "#ffe3b3");
+      g.fillStyle = grad; g.fillRect(0, 0, 1080, 1350);
+      // soft decorative circles
+      [["#ffd8a8", 90, 120, 130], ["#b2f2bb", 990, 210, 150],
+       ["#a5d8ff", 60, 1180, 140], ["#ffd6e7", 1010, 1120, 120]].forEach(function (d) {
+        g.globalAlpha = 0.45; g.fillStyle = d[0];
+        g.beginPath(); g.arc(d[1], d[2], d[3], 0, Math.PI * 2); g.fill();
+      });
+      g.globalAlpha = 1;
+      g.direction = LANG === "en" ? "ltr" : "rtl";
+      g.textAlign = "center"; g.textBaseline = "middle";
+      var titleX = LANG === "en" ? 590 : 490;
+      if (imgs[0]) g.drawImage(imgs[0], LANG === "en" ? 70 : 820, 56, 190, 190);
+      g.fillStyle = "#4e3013";
+      g.font = "900 92px Tahoma, Arial, sans-serif";
+      g.fillText(t("title"), titleX, 132);
+      g.font = "800 40px Tahoma, Arial, sans-serif";
+      g.fillStyle = "#6e4e28";
+      g.fillText((friendMode ? t("shareFriend")
+        : dailyMode ? t("shareDaily") : t("shareNormal")) + " · " +
+        t("shareStageLabel") + ": " + stageName(currentTheme) + " " +
+        STAGE_ICONS[currentTheme], titleX, 208);
+      // biggest shape artwork on a soft disc
+      g.fillStyle = "rgba(255,253,247,.92)";
+      g.beginPath(); g.arc(540, 520, 238, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "rgba(122,74,0,.16)"; g.lineWidth = 4; g.stroke();
+      if (imgs[1]) {
+        g.drawImage(imgs[1], 540 - 205, 520 - 205, 410, 410);
+      } else {
+        g.font = "300px Tahoma, Arial, sans-serif";
+        g.fillText(item.emoji, 540, 528);
+      }
+      g.fillStyle = "#4e3013";
+      g.font = "900 52px Tahoma, Arial, sans-serif";
+      g.fillText(t("shareBiggestLabel") + ": " + shapeName(item.name), 540, 812);
+      // score
+      g.font = "800 40px Tahoma, Arial, sans-serif"; g.fillStyle = "#6e4e28";
+      g.fillText(t("shareScoreLabel"), 540, 884);
+      g.font = "900 118px Tahoma, Arial, sans-serif"; g.fillStyle = "#1e7a34";
+      g.fillText(fmtNum(score), 540, 972);
+      // best + combo boxes
+      [[90, t("shareBestLabel"), "🏆 " + fmtNum(Math.max(best, score))],
+       [560, t("shareComboLabel"), "🔥 ×" + fmtNum(Math.max(runBestCombo, 1))]].forEach(function (b) {
+        g.fillStyle = "rgba(255,253,247,.94)";
+        shareRoundRect(g, b[0], 1052, 430, 132, 34); g.fill();
+        g.strokeStyle = "rgba(122,74,0,.14)"; g.lineWidth = 3; g.stroke();
+        g.fillStyle = "#6e4e28"; g.font = "800 34px Tahoma, Arial, sans-serif";
+        g.fillText(b[1], b[0] + 215, 1092);
+        g.fillStyle = "#4e3013"; g.font = "900 52px Tahoma, Arial, sans-serif";
+        g.fillText(b[2], b[0] + 215, 1148);
+      });
+      g.fillStyle = "#6e4e28"; g.font = "800 36px Tahoma, Arial, sans-serif";
+      g.fillText(t("shareChallenge"), 540, 1232);
+      g.direction = "ltr";
+      g.fillStyle = "#145a8a"; g.font = "900 40px Tahoma, Arial, sans-serif";
+      g.fillText("https://hagora-world.pages.dev/", 540, 1292);
+      return c;
+    });
+  }
+  window.__hagoraMakeShareImage = function () {
+    return makeShareImage().then(function (c) { return c.toDataURL("image/png"); });
+  };
+  function shareTextOnly(text, btn) {
+    if (window.Android && Android.shareText) {
+      Android.shareText(text);
+    } else if (navigator.share) {
+      navigator.share({ text: text }).catch(function () { copyShareText(text, btn); });
+    } else {
+      copyShareText(text, btn);
+    }
+  }
+  function copyShareText(text, btn) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        flashShareBtn(btn, t("copied"));
+      }).catch(function () {});
+    }
+  }
+  function flashShareBtn(btn, label) {
+    var old = btn.textContent;
+    btn.textContent = label;
+    setTimeout(function () { btn.textContent = old; }, 1800);
+  }
+  document.getElementById("share-btn").addEventListener("click", function () {
+    var btn = document.getElementById("share-btn");
+    var text = "🍉 " + t("title") + "\n" +
+      (friendMode ? t("shareFriend")
+        : dailyMode ? t("shareDaily") : t("shareNormal")) +
+      "\n" + t("shareScore")(score) +
+      "\n" + t("shareBiggest")(setItem(maxLevelReached).emoji, shapeName(setItem(maxLevelReached).name)) +
+      "\n" + t("shareChallenge") +
+      "\nhttps://hagora-world.pages.dev/";
+    if (friendMode && typeof friendShareText === "function") {
+      var fch = friendChallengeForShare();
+      if (fch) text += "\n" + friendShareText(fch);
+    }
+    if (btn.disabled) return;
+    btn.disabled = true;
+    makeShareImage().then(function (canvas) {
+      btn.disabled = false;
+      var dataUrl = canvas.toDataURL("image/png");
+      // APK: native share sheet with the PNG file via FileProvider.
+      if (window.Android && Android.shareImage) {
+        try {
+          Android.shareImage(dataUrl.split(",")[1], text);
+          return;
+        } catch (e) { /* fall through to text share */ }
+      }
+      if (window.Android && Android.shareText) { shareTextOnly(text, btn); return; }
+      // Web/PWA: share the image file where supported.
+      if (navigator.share && canvas.toBlob) {
+        canvas.toBlob(function (blob) {
+          var file = null;
+          try { file = new File([blob], "hagora-result.png", { type: "image/png" }); } catch (e) {}
+          if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], text: text }).catch(function (err) {
+              if (err && err.name === "AbortError") return; // user cancelled
+              downloadShareImage(dataUrl, btn);
+            });
+          } else {
+            downloadShareImage(dataUrl, btn);
+          }
+        }, "image/png");
+        return;
+      }
+      downloadShareImage(dataUrl, btn);
+    }).catch(function () {
+      btn.disabled = false;
+      shareTextOnly(text, btn); // never break the existing share button
+    });
+  });
+  function downloadShareImage(dataUrl, btn) {
+    try {
+      var a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = "hagora-result.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      flashShareBtn(btn, t("shareSaved"));
+    } catch (e) {
+      shareTextOnly("🍉 " + t("title") + "\nhttps://hagora-world.pages.dev/", btn);
+    }
+  }
+  document.getElementById("continue-btn").addEventListener("click", function () {
+    var run = loadRun();
+    if (!run) return;
+    ensureAudio();
+    friendMode = false; friendPrevTheme = null;
+    playing = true;
+    paused = false;
+    startScreen.classList.add("hidden");
+    showGameUI(true);
+    start(true); // keep saved run + banked tools; state restored below
+    applyTheme(run.theme, { keepTs: true });
+    score = run.score;
+    current = run.current; next = run.next;
+    bestAtRunStart = run.bestAtRunStart;
+    nextMilestone = run.nextMilestone;
+    dangerTimer = run.dangerTimer;
+    aimX = run.aimX;
+    maxLevelReached = run.maxLevel;
+    runBestCombo = run.runBestCombo || 0;
+    runCoins = run.runCoins || 0;
+    comboCoinMask = run.comboCoinMask || 0;
+    runEarnedTools = sanitizeToolsData(run.earnedTools, 10);
+    tools = sanitizeToolsData(run.tools, toolRunCap());
+    balls = run.balls.map(function (sb) {
+      var b = makeBall(sb.level, sb.x, Math.min(sb.y, H - sb.r));
+      b.r = sb.r;
+      b.vx = sb.vx;
+      b.vy = sb.vy;
+      b.age = sb.age;
+      b.lastTouched = nowSec;
+      if (b.level > maxLevelReached) maxLevelReached = b.level;
+      return b;
+    });
+    // A daily run from a previous day continues as a normal run: its
+    // result must never be credited to today's challenge. Legacy saves
+    // without a date fall back to the save timestamp's day.
+    var runDailyDate = run.dailyDate ||
+      (run.savedAt ? (function () {
+        var d = new Date(run.savedAt);
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
+          "-" + String(d.getDate()).padStart(2, "0");
+      })() : "");
+    dailyMode = !!run.dailyMode && runDailyDate === localDateStr();
+    if (dailyMode) {
+      dailySeed = run.dailySeed;
+      dailyIndex = run.dailyIndex;
+      dailyDateStr = runDailyDate;
+      dailyGoalLevel = run.dailyGoalLevel;
+      dailyDropsLeft = run.dailyDropsLeft;
+      dailyStageId = run.dailyStageId;
+    }
+    updateScoreLabel();
+    refreshTools();
+    renderEvolution();
+    updateBar();
+    applyMusic();
+    if (dailyMode && maxLevelReached >= dailyGoalLevel) scheduleDailyEnd(true, 600);
+    else if (dailyMode && dailyDropsLeft <= 0) scheduleDailyEnd(false, 900);
+  });
+  document.getElementById("exit-btn").addEventListener("click", askExit);
+  document.getElementById("overlay-exit").addEventListener("click", exitToStart);
+  document.getElementById("pause-exit").addEventListener("click", askExit);
+  document.getElementById("pause-btn").addEventListener("click", function () {
+    if (!playing || over) return;
+    paused = true;
+    saveRun();
+    renderEvolution();
+    pauseScreen.classList.remove("hidden");
+    applyMusic();
+    if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
+  });
+  document.getElementById("resume").addEventListener("click", function () {
+    pauseScreen.classList.add("hidden");
+    paused = false;
+    applyMusic();
+  });
+  document.getElementById("pause-restart").addEventListener("click", function () {
+    pauseScreen.classList.add("hidden");
+    paused = false;
+    if (friendMode) friendIndex = 0;
+    else if (dailyMode) resetDailyChallenge();
+    start();
+    updateScoreLabel();
+    applyMusic();
+  });
+  var settingsReturnToPause = false;
+  document.getElementById("pause-settings").addEventListener("click", function () {
+    settingsReturnToPause = true;
+    pauseScreen.classList.add("hidden");
+    openSettings();
+  });
+  var settingsWasPaused = false;
+  function openSettings() {
+    settingsWasPaused = paused;
+    if (playing && !over) paused = true; // start screen keeps animating
+    settingsScreen.classList.remove("hidden");
+    applyMusic();
+  }
+  function closeSettings() {
+    settingsScreen.classList.add("hidden");
+    if (settingsReturnToPause && playing && !over) {
+      pauseScreen.classList.remove("hidden");
+      paused = true;
+    } else {
+      paused = playing && !over ? settingsWasPaused : false;
+    }
+    settingsReturnToPause = false;
+    applyMusic();
+  }
   document.getElementById("open-settings").addEventListener("click", function () {
     settingsReturnToPause = false; openSettings();
   });
@@ -67,7 +1207,10 @@
   function setText(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
   function updateScoreLabel() {
     document.querySelector("#score-box .label").textContent =
-      dailyMode ? t("dropsLeft")(Math.max(dailyDropsLeft, 0)) : t("score");
+      friendMode
+        ? (friendCreator ? t("friendHudCreator")
+                         : t("friendHudTarget")(friendTarget))
+        : dailyMode ? t("dropsLeft")(Math.max(dailyDropsLeft, 0)) : t("score");
   }
   function refreshDailyScreen() {
     var todayStr = localDateStr();
@@ -176,1197 +1319,3 @@
       sendBtn.disabled = false;
     });
   });
-  (function restoreFeedbackDraft() {
-    var draft = safeStoredJSON("hagora-feedback-draft", null);
-    if (!isPlainObj(draft)) return;
-    document.getElementById("feedback-message").value =
-      typeof draft.message === "string" ? draft.message.slice(0, 2000) : "";
-    document.getElementById("feedback-email").value =
-      typeof draft.email === "string" ? draft.email.slice(0, 160) : "";
-    setFeedbackType(draft.type);
-  })();
-  // ---- cloud save (Firebase Auth + Firestore) --------------------------
-  // REPLACE null below with the Firebase web config object from the
-  // Firebase console (Project settings > Your apps > Web app), e.g.
-  // { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." }.
-  // While it is null the game is guest-only: no SDK is loaded, no network
-  // calls are made, and the sign-in button shows a friendly message.
-  window.HAGORA_FIREBASE_CONFIG = { apiKey: "AIzaSyDLgzusX399qszaylSq15-zoTI6yruoy-0", authDomain: "hagora-world.firebaseapp.com", projectId: "hagora-world", storageBucket: "hagora-world.firebasestorage.app", messagingSenderId: "945204905543", appId: "1:945204905543:web:8b708de0953987e6c51362" };
-  // REPLACE with the OAuth 2.0 Web client ID if the native Android bridge
-  // needs it to request a Google ID token (see Android.googleSignIn()).
-  window.HAGORA_FIREBASE_WEB_CLIENT_ID = "945204905543-sfatvpcjts7spf4l114p4sdm5tiu5f2e.apps.googleusercontent.com";
-  var cloudUser = null, cloudAuth = null, cloudDb = null;
-  var cloudStatusKey = null, cloudStatusArg = null;
-  var cloudLastHash = "", cloudSyncTimer = null;
-  var cloudLastSyncAt = clampTs(+(storeGet("hagora-cloud-last-sync") || 0));
-  var cloudMergedForUid = "", cloudBusy = false, cloudSyncPromise = null;
-  var cloudKnownRev = -1, cloudUnsubscribe = null;
-  var cloudExplicitSignIn = false, cloudDeleting = false;
-  var cloudPendingTheme = null;
-  var cloudLastHashNoRun = "";
-  function cloudEnabled() { return !TRIAL_ALL_UNLOCKED; }
-  function cloudConfigured() {
-    return cloudEnabled() && !!window.HAGORA_FIREBASE_CONFIG &&
-      typeof window.HAGORA_FIREBASE_CONFIG === "object" &&
-      !!window.HAGORA_FIREBASE_CONFIG.apiKey && !!window.HAGORA_FIREBASE_CONFIG.projectId;
-  }
-  window.__hagoraMergeProgress = hagoraMergeProgress;
-  window.__hagoraCloudSanitize = cloudSanitize;
-  window.__hagoraCloudRestore = cloudRestore;
-  function cloudDeviceLabel() {
-    try {
-      if (window.Android) return "android-app";
-      return (navigator.platform || "web") + " web";
-    } catch (e) { return "web"; }
-  }
-  function cloudDeviceId() {
-    var id = storeGet("hagora-device-id");
-    if (!id || typeof id !== "string" || id.length > 64) {
-      id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-      storeSet("hagora-device-id", id);
-    }
-    return id;
-  }
-  function cloudSyncSuppressed() {
-    return cloudDeleting || !!(cloudUser && storeGet("hagora-cloud-deleted-uid") === cloudUser.uid);
-  }
-  function cloudCollect() {
-    if (playing && !over) { try { saveRun(); } catch (e) {} }
-    var deviceId = cloudDeviceId();
-    var statsCopy = sanitizeStatsData(stats);
-    // This device's additive contribution = lifetime totals minus every
-    // other device's known contribution (see cloudMergeStats).
-    var contrib = statsCopy._contrib || {};
-    var others = {};
-    Object.keys(contrib).forEach(function (dev) {
-      if (dev !== deviceId) others[dev] = contrib[dev];
-    });
-    contrib[deviceId] = contribDelta(contribBucketFromTotals(statsCopy), contribTotals(others));
-    statsCopy._contrib = contrib;
-    return {
-      schemaVersion: CLOUD_SCHEMA_VERSION,
-      rev: cloudKnownRev > 0 ? cloudKnownRev : 0,
-      settings: sanitizeSettingsData(settings),
-      settingsUpdatedAt: settingsUpdatedAt,
-      stats: statsCopy,
-      best: Math.max(clampInt(best, 0, 10000000, 0),
-                     clampInt(+(storeGet("suika-best") || 0), 0, 10000000, 0)),
-      dailyBest: sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null)),
-      history: loadHistory(),
-      theme: currentTheme || "",
-      themeUpdatedAt: themeUpdatedAt,
-      toolbank: getToolBank(),
-      run: sanitizeRunData(safeStoredJSON("suika-run", null), { toolCap: 10 }),
-      updatedAt: Date.now(),
-      lastDevice: cloudDeviceLabel(),
-      deviceId: deviceId
-    };
-  }
-  function cloudHash(data, ignoreRun) {
-    var copy = cloudSanitize(data);
-    delete copy.updatedAt; delete copy.lastDevice;
-    delete copy.rev; delete copy.deviceId;
-    if (isPlainObj(copy.stats) && isPlainObj(copy.stats._sync)) {
-      delete copy.stats._sync.rev; delete copy.stats._sync.deviceId;
-    }
-    if (copy.run) delete copy.run.savedAt; // saveRun refreshes it on collect
-    if (ignoreRun) delete copy.run; // pending run conflict: run excluded
-    var str = "";
-    try { str = JSON.stringify(copy); } catch (e) { return ""; }
-    var h = 5381;
-    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
-    return h.toString(36) + ":" + str.length;
-  }
-  // While a run conflict awaits the player's choice, the run
-  // difference alone must not mark us dirty (that would rewrite the
-  // cloud doc every sync tick); everything else still syncs.
-  function cloudLocalDirty(data) {
-    if (typeof runConflictPending !== "undefined" && runConflictPending) {
-      return cloudHash(data, true) !== cloudLastHashNoRun;
-    }
-    return cloudHash(data) !== cloudLastHash;
-  }
-  function cloudApply(data) {
-    if (!isPlainObj(data)) return null;
-    // Always merge with the current local state first: progress made
-    // while a sync was in flight can never be rolled back by applying.
-    var before = cloudCollect();
-    var restored = cloudRestore(data);
-    var decision = hagoraRunConflict(before.run, restored.run,
-                                     cloudDeviceId());
-    var mergeOpts = {};
-    if (decision === "prompt" && restored.run &&
-        runConflictDismissedAt() ===
-          sanitizeRunData(restored.run, { toolCap: 10 }).savedAt) {
-      decision = "keep"; // already chose local for this cloud run
-      mergeOpts.runOverride = before.run;
-    } else if (decision === "prompt") {
-      // Never silently overwrite the local run: keep it locally,
-      // keep the cloud run in the cloud, and ask the player.
-      runConflictPending = {
-        cloudRun: sanitizeRunData(restored.run, { toolCap: 10 }) };
-      mergeOpts.runOverride = before.run;
-    } else {
-      runConflictPending = null;
-    }
-    var merged = hagoraMergeProgress(before, restored,
-                                     undefined, mergeOpts);
-    if (cloudHash(merged) !== cloudHash(before)) {
-      try { storeSet("hagora-precloud-backup", JSON.stringify({ at: Date.now(), data: before })); } catch (e) {}
-    }
-    Object.keys(stats).forEach(function (k) { delete stats[k]; });
-    Object.assign(stats, sanitizeStatsData(merged.stats));
-    saveStats();
-    best = Math.max(clampInt(best, 0, 10000000, 0), merged.best);
-    storeSet("suika-best", String(best));
-    if (merged.dailyBest) storeSet("suika-daily-best", JSON.stringify(merged.dailyBest));
-    else storeRemove("suika-daily-best");
-    storeSet("suika-history", JSON.stringify(merged.history));
-    setToolBank(merged.toolbank);
-    if (merged.run) storeSet("suika-run", JSON.stringify(merged.run));
-    else storeRemove("suika-run");
-    // Settings sync too (newer timestamp wins in the merge), including
-    // language; the daily/end overlay is re-rendered, not reset.
-    var langChanged = merged.settings.lang !== LANG;
-    settings = sanitizeSettingsData(merged.settings);
-    settingsUpdatedAt = merged.settingsUpdatedAt;
-    storeSet("suika-settings", JSON.stringify(settings));
-    storeSet("hagora-settings-updated-at", String(settingsUpdatedAt));
-    soundOn = settings.sfx;
-    if (!playing || over) {
-      applyTheme(merged.theme, { ts: merged.themeUpdatedAt });
-      cloudPendingTheme = null;
-    } else if (merged.theme !== currentTheme) {
-      cloudPendingTheme = { id: merged.theme, ts: merged.themeUpdatedAt };
-    }
-    try {
-      refreshSettingsUI(); refreshStartScreen(); renderThemes();
-      renderAlbum(); renderMissions(); refreshDailyScreen();
-      renderShop(); renderStatsPage();
-      lastBarKey = ""; updateBar();
-    } catch (e) {}
-    if (langChanged) { LANG = settings.lang; applyLanguage(); }
-    // A mission completed by the other device is rewarded here too
-    // (claimed missions are unioned, so this cannot double-pay).
-    checkMissions();
-    maybeShowRunConflict();
-    lbRetryPendingDelete();
-    if (lbOptIn() === true) maybeSubmitLeaderboard();
-    return merged;
-  }
-  function cloudSetStatus(key, arg) {
-    cloudStatusKey = key; cloudStatusArg = arg || null;
-    refreshCloudUI();
-  }
-  function cloudStatusText() {
-    if (cloudStatusKey) {
-      var v = t(cloudStatusKey);
-      return typeof v === "function" ? v(cloudStatusArg) : v;
-    }
-    if (cloudUser && cloudLastSyncAt) {
-      return t("cloudLastSync")(new Date(cloudLastSyncAt).toLocaleString(LANG === "en" ? "en-US" : "ar-EG-u-nu-latn"));
-    }
-    return "";
-  }
-  function refreshCloudUI() {
-    var card = document.getElementById("cloud-card");
-    var section = document.getElementById("cloud-settings");
-    var chip = document.getElementById("account-chip");
-    if (!card || !section) return;
-    if (!cloudEnabled()) { card.hidden = true; section.hidden = true; if (chip) chip.hidden = true; return; }
-    section.hidden = false;
-    // Start screen: guests get the sign-in card; signed-in players get
-    // only a small account chip button (full card + status stay in Settings).
-    card.hidden = !!cloudUser;
-    card.classList.toggle("cloud-chip", !!cloudUser);
-    if (chip) {
-      chip.hidden = !cloudUser;
-      if (cloudUser) {
-        var chipName = cloudUser.displayName || cloudUser.email || t("cloudSignedIn");
-        setText("account-chip-name", chipName);
-        setText("account-chip-sub", "☁️ " + t("cloudAccount"));
-        chip.setAttribute("aria-label", chipName + " — " + t("cloudAccount"));
-        chip.title = t("cloudAccount");
-        var chipPhoto = document.getElementById("account-chip-photo");
-        var chipInitial = document.getElementById("account-chip-initial");
-        if (chipPhoto && chipInitial) {
-          if (cloudUser.photoURL) { chipPhoto.src = cloudUser.photoURL; chipPhoto.hidden = false; chipInitial.hidden = true; }
-          else { chipPhoto.removeAttribute("src"); chipPhoto.hidden = true;
-                 chipInitial.hidden = false; chipInitial.textContent = chipName.charAt(0) || "👤"; }
-        }
-      }
-    }
-    ["cloud-title-start", "cloud-benefit-start", "cloud-status-start"]
-      .forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el) el.hidden = !!cloudUser;
-      });
-    ["start", "settings"].forEach(function (where) {
-      setText("cloud-title-" + where, t("cloudTitle"));
-      setText("cloud-benefit-" + where, t("cloudBenefit"));
-      setText("cloud-signin-label-" + where, t("cloudSignIn"));
-      setText("cloud-status-" + where, cloudStatusText());
-      var signin = document.getElementById("cloud-signin-" + where);
-      var userRow = document.getElementById("cloud-user-" + where);
-      if (signin) signin.hidden = !!cloudUser;
-      if (userRow) userRow.hidden = !cloudUser;
-      if (cloudUser) {
-        setText("cloud-name-" + where, cloudUser.displayName || cloudUser.email || t("cloudSignedIn"));
-        var photo = document.getElementById("cloud-photo-" + where);
-        if (photo) {
-          if (cloudUser.photoURL) { photo.src = cloudUser.photoURL; photo.hidden = false; }
-          else { photo.removeAttribute("src"); photo.hidden = true; }
-        }
-      }
-    });
-    setText("cloud-signout", t("cloudSignOut"));
-    setText("cloud-delete", t("cloudDelete"));
-    var signout = document.getElementById("cloud-signout");
-    var del = document.getElementById("cloud-delete");
-    if (signout) signout.hidden = !cloudUser;
-    if (del) del.hidden = !cloudUser;
-    refreshLeaderboardSetting();
-  }
-  var cloudSdkPromise = null;
-  function cloudLoadSdk() {
-    if (!cloudConfigured()) return Promise.reject(new Error("cloud-not-configured"));
-    if (window.firebase && window.firebase.auth && window.firebase.firestore) return Promise.resolve(window.firebase);
-    if (cloudSdkPromise) return cloudSdkPromise;
-    var base = "https://www.gstatic.com/firebasejs/10.12.2/";
-    var files = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js"];
-    cloudSdkPromise = files.reduce(function (chain, file) {
-      return chain.then(function () {
-        return new Promise(function (resolve, reject) {
-          var s = document.createElement("script");
-          s.src = base + file; s.async = true;
-          s.onload = resolve; s.onerror = function () { reject(new Error("cloud-sdk-load")); };
-          document.head.appendChild(s);
-        });
-      });
-    }, Promise.resolve()).then(function () {
-      if (!window.firebase.apps.length) window.firebase.initializeApp(window.HAGORA_FIREBASE_CONFIG);
-      return window.firebase;
-    }).catch(function (err) { cloudSdkPromise = null; throw err; });
-    return cloudSdkPromise;
-  }
-  function cloudEnsureFirebase() {
-    return cloudLoadSdk().then(function (firebase) {
-      if (!cloudAuth) {
-        cloudAuth = firebase.auth();
-        cloudDb = firebase.firestore();
-        cloudAuth.onAuthStateChanged(function (user) {
-          cloudUser = user || null;
-          if (!user) {
-            cloudStopListener();
-            cloudMergedForUid = "";
-            cloudKnownRev = -1;
-            cloudLastHash = "";
-            storeRemove("hagora-cloud-signed-in");
-            refreshCloudUI();
-            lbCache = {}; lbOwn = null;
-            lbOwnRank = null; refreshLeaderboardUI();
-            return;
-          }
-          storeSet("hagora-cloud-signed-in", "1");
-          storeRemove("hagora-cloud-pending-signin");
-          if (cloudExplicitSignIn && storeGet("hagora-cloud-deleted-uid") === user.uid) {
-            storeRemove("hagora-cloud-deleted-uid");
-          }
-          cloudExplicitSignIn = false;
-          refreshCloudUI();
-          lbCache = {}; refreshLeaderboardUI();
-          lbRetryPendingDelete();
-          if (cloudSyncSuppressed()) {
-            cloudSetStatus("cloudReauth");
-            return;
-          }
-          if (cloudMergedForUid !== user.uid) {
-            cloudMergedForUid = user.uid;
-            cloudInitialSync();
-          }
-        });
-        if (cloudAuth.getRedirectResult && storeGet("hagora-cloud-pending-signin") === "1") {
-          cloudAuth.getRedirectResult().then(function () {
-            storeRemove("hagora-cloud-pending-signin");
-          }).catch(function (err) {
-            storeRemove("hagora-cloud-pending-signin");
-            cloudWarn("redirect-result", err);
-            cloudSetStatus("cloudSignInError");
-          });
-        }
-      }
-      return firebase;
-    });
-  }
-  function cloudDocRef() {
-    return cloudDb.collection("players").doc(cloudUser.uid);
-  }
-  function cloudMarkDirty(dirty) {
-    if (dirty) storeSet("hagora-cloud-dirty", "1");
-    else storeRemove("hagora-cloud-dirty");
-  }
-  function cloudStopListener() {
-    if (cloudUnsubscribe) {
-      try { cloudUnsubscribe(); } catch (e) {}
-      cloudUnsubscribe = null;
-    }
-  }
-  function cloudStartListener() {
-    if (!cloudUser || !cloudDb || cloudUnsubscribe || cloudSyncSuppressed()) return;
-    var uid = cloudUser.uid;
-    cloudUnsubscribe = cloudDocRef().onSnapshot(function (snap) {
-      if (!cloudUser || cloudUser.uid !== uid || cloudSyncSuppressed()) return;
-      if (!snap || !snap.exists) return;
-      var data = snap.data();
-      var rev = clampInt(cloudRestore(data).rev, 0, 1000000000, 0);
-      if (rev <= cloudKnownRev) return; // our own write / already applied
-      cloudKnownRev = rev;
-      var merged = cloudApply(data);
-      if (!merged) return;
-      cloudLastHash = cloudHash(merged);
-      cloudLastHashNoRun = cloudHash(merged, true);
-      cloudLastSyncAt = Date.now();
-      storeSet("hagora-cloud-last-sync", String(cloudLastSyncAt));
-      cloudSetStatus("cloudSynced",
-        new Date(cloudLastSyncAt).toLocaleTimeString(LANG === "en" ? "en-US" : "ar-EG-u-nu-latn"));
-      // Local-only progress merged in above still needs pushing.
-      if (cloudHash(merged, !!runConflictPending) !==
-          cloudHash(cloudRestore(data), !!runConflictPending)) {
-        cloudScheduleSync();
-      }
-    }, function (err) {
-      cloudWarn("listener", err);
-      if (cloudUser) {
-        cloudSetStatus(typeof navigator !== "undefined" && navigator.onLine === false
-          ? "cloudOffline" : "cloudError");
-      }
-    });
-  }
-  // Every write is a transaction: read the current cloud doc, merge,
-  // write back with rev+1. A stale device can never overwrite newer
-  // progress from another device, however long it was offline.
-  function cloudWrite(force) {
-    if (!cloudConfigured() || !cloudUser || !cloudDb || cloudSyncSuppressed()) {
-      return Promise.resolve(false);
-    }
-    if (cloudBusy && cloudSyncPromise) {
-      return cloudSyncPromise.then(function () { return cloudWrite(force); });
-    }
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      cloudMarkDirty(true);
-      cloudSetStatus("cloudOffline");
-      return Promise.resolve(false);
-    }
-    var localData = cloudCollect();
-    if (!force && cloudKnownRev >= 0 && !cloudLocalDirty(localData)) {
-      return Promise.resolve(true);
-    }
-    var uid = cloudUser.uid;
-    var ref = cloudDocRef();
-    cloudBusy = true;
-    cloudMarkDirty(true);
-    cloudSyncPromise = cloudDb.runTransaction(function (tx) {
-      return tx.get(ref).then(function (snap) {
-        var cloudData = snap && snap.exists ? snap.data() : null;
-        var cloudRun = cloudRestore(cloudData || {}).run;
-        var decision = hagoraRunConflict(localData.run, cloudRun,
-                                         cloudDeviceId());
-        var mergeOpts = {};
-        if (decision === "prompt" && cloudRun &&
-            runConflictDismissedAt() ===
-              sanitizeRunData(cloudRun, { toolCap: 10 }).savedAt) {
-          // Player already kept the local run: push it newer so it
-          // wins on every device.
-          var kept = sanitizeRunData(localData.run, { toolCap: 10 });
-          if (kept && !kept.deleted) {
-            kept.savedAt = Math.max(Date.now(),
-              sanitizeRunData(cloudRun, { toolCap: 10 }).savedAt + 1);
-            kept.deviceId = cloudDeviceId(); kept.v = 2;
-            mergeOpts.runOverride = kept;
-          }
-        } else if (decision === "prompt") {
-          // Undecided conflict: preserve the cloud run in the cloud
-          // (local run stays on this device) until the player picks.
-          mergeOpts.runOverride = cloudRun;
-        }
-        var merged = hagoraMergeProgress(localData, cloudData || {},
-                                         undefined, mergeOpts);
-        merged.rev = clampInt(cloudRestore(cloudData || {}).rev,
-          0, 1000000000, 0) + 1;
-        merged.updatedAt = Date.now();
-        tx.set(ref, cloudSanitize(merged));
-        return merged;
-      });
-    }).then(function (merged) {
-      cloudApply(merged);
-      if (cloudUser && cloudUser.uid === uid) {
-        cloudKnownRev = merged.rev;
-        cloudLastHash = cloudHash(merged);
-        cloudLastHashNoRun = cloudHash(merged, true);
-        cloudLastSyncAt = Date.now();
-        storeSet("hagora-cloud-last-sync", String(cloudLastSyncAt));
-        var stillDirty = cloudLocalDirty(cloudCollect());
-        cloudMarkDirty(stillDirty);
-        cloudSetStatus("cloudSynced",
-          new Date(cloudLastSyncAt).toLocaleTimeString(LANG === "en" ? "en-US" : "ar-EG-u-nu-latn"));
-        if (stillDirty) cloudScheduleSync();
-      }
-      return true;
-    }).catch(function (err) {
-      cloudWarn("write", err);
-      cloudMarkDirty(true);
-      if (cloudUser && cloudUser.uid === uid) {
-        cloudSetStatus(typeof navigator !== "undefined" && navigator.onLine === false
-          ? "cloudOffline" : "cloudError");
-      }
-      return false;
-    }).then(function (result) {
-      cloudBusy = false;
-      cloudSyncPromise = null;
-      return result;
-    });
-    return cloudSyncPromise;
-  }
-  function cloudScheduleSync() {
-    if (!cloudConfigured() || !cloudUser || cloudSyncSuppressed()) return;
-    if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
-    cloudSyncTimer = setTimeout(function () { cloudSyncTimer = null; cloudWrite(false); }, 1500);
-  }
-  function cloudInitialSync() {
-    if (!cloudUser || !cloudDb || cloudSyncSuppressed()) return Promise.resolve(false);
-    cloudSetStatus("cloudSyncing");
-    return cloudWrite(true).then(function (ok) {
-      cloudStartListener();
-      return ok;
-    });
-  }
-  function cloudSignIn() {
-    if (!cloudEnabled()) return;
-    if (!cloudConfigured()) { cloudSetStatus("cloudComingSoon"); return; }
-    cloudExplicitSignIn = true;
-    cloudSetStatus("cloudSyncing");
-    cloudEnsureFirebase().then(function (firebase) {
-      if (window.Android && typeof Android.googleSignIn === "function") {
-        Android.googleSignIn();
-        return null;
-      }
-      var provider = new firebase.auth.GoogleAuthProvider();
-      return cloudAuth.signInWithPopup(provider).catch(function (err) {
-        var code = err && err.code ? err.code : "";
-        if (code === "auth/popup-blocked" ||
-            code === "auth/operation-not-supported-in-this-environment" ||
-            code === "auth/web-storage-unsupported") {
-          storeSet("hagora-cloud-pending-signin", "1");
-          return cloudAuth.signInWithRedirect(provider);
-        }
-        throw err;
-      });
-    }).catch(function (err) {
-      cloudExplicitSignIn = false;
-      storeRemove("hagora-cloud-pending-signin");
-      cloudWarn("sign-in", err);
-      var code = err && err.code ? err.code : "";
-      cloudSetStatus(code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request"
-        ? "cloudCancelled" : "cloudSignInError");
-    });
-  }
-  // Native Android bridge callbacks (Credential Manager / One Tap in the app).
-  window.__onGoogleIdToken = function (token) {
-    if (!cloudEnabled()) return;
-    if (!cloudConfigured() || !token) { cloudSetStatus("cloudComingSoon"); return; }
-    cloudExplicitSignIn = true;
-    cloudSetStatus("cloudSyncing");
-    cloudEnsureFirebase().then(function (firebase) {
-      var credential = firebase.auth.GoogleAuthProvider.credential(token);
-      return cloudAuth.signInWithCredential(credential);
-    }).catch(function (err) {
-      cloudExplicitSignIn = false;
-      cloudWarn("credential-sign-in", err);
-      cloudSetStatus("cloudSignInError");
-    });
-  };
-  window.__onGoogleSignInError = function (code) {
-    if (!cloudEnabled()) return;
-    cloudExplicitSignIn = false;
-    cloudSetStatus(code === "cancelled" || code === "canceled" ? "cloudCancelled" : "cloudSignInError");
-  };
-  function cloudSignOut() {
-    if (!cloudAuth) { cloudUser = null; refreshCloudUI(); return; }
-    cloudWrite(false).then(function () {
-      cloudStopListener();
-      return cloudAuth.signOut();
-    }).then(function () {
-      cloudUser = null;
-      cloudMergedForUid = "";
-      cloudKnownRev = -1;
-      cloudLastHash = "";
-      storeRemove("hagora-cloud-signed-in");
-      storeRemove("hagora-cloud-pending-signin");
-      cloudSetStatus(null);
-      refreshCloudUI();
-    }).catch(function (err) { cloudWarn("sign-out", err); cloudSetStatus("cloudError"); });
-  }
-  function cloudDeleteAccount() {
-    if (!cloudUser || !cloudDb || cloudDeleting) return;
-    if (!window.confirm(t("cloudDeleteConfirm"))) return;
-    var user = cloudUser;
-    cloudDeleting = true;
-    cloudStopListener();
-    if (cloudSyncTimer) { clearTimeout(cloudSyncTimer); cloudSyncTimer = null; }
-    // Suppress sync for this uid BEFORE deleting: if deleting the auth
-    // user then fails (recent-login required), no later sync, listener
-    // or reconnect can re-upload the just-deleted document. An explicit
-    // sign-in clears the suppression.
-    storeSet("hagora-cloud-deleted-uid", user.uid);
-    cloudMarkDirty(false);
-    cloudSetStatus("cloudSyncing");
-    cloudDb.collection("leaderboard").doc(user.uid).delete()
-      .catch(function () { return null; })
-      .then(function () {
-        return cloudDb.collection("players").doc(user.uid).delete();
-      })
-      .then(function () { return user.delete(); })
-      .then(function () {
-        cloudDeleting = false;
-        cloudUser = null;
-        cloudMergedForUid = "";
-        cloudKnownRev = -1;
-        cloudLastHash = "";
-        storeRemove("hagora-cloud-deleted-uid");
-        storeRemove("hagora-cloud-signed-in");
-        cloudMarkDirty(false);
-        cloudSetStatus("cloudDeleted");
-        refreshCloudUI();
-      })
-      .catch(function (err) {
-        cloudDeleting = false;
-        cloudWarn("delete-account", err);
-        var code = err && err.code ? err.code : "";
-        cloudSetStatus(code === "auth/requires-recent-login" ? "cloudReauth" : "cloudError");
-        refreshCloudUI();
-      });
-  }
-
-  // ---- v7.0 leaderboard UI + cloud-run conflict ------------------------
-  // Trial: no leaderboard submission and no cloud run (cloudEnabled()
-  // is false); the leaderboard entry is hidden. Guests may view the
-  // board (public read) but never submit. Name/photo are published
-  // only after explicit opt-in; the email is never published.
-  // Quota (Spark free tier): opening/switching a board tab costs at
-  // most 50 row reads + 1 own-doc read + 1 count aggregation (cached
-  // 60s per tab); submits happen only on improvement, >=60s apart,
-  // 1 read + 1 write each. Cloud-run sync below is throttled to one
-  // transactional write per 60s of play (plus pause/hide/finish), so
-  // a full hour of play is at most ~60 writes + ~60 reads per device,
-  // far inside Spark's 20k writes / 50k reads per day.
-  var lbTab = "overall";
-  var lbState = "idle"; // idle|loading|ready|empty|offline|unavailable
-  var lbRows = [], lbOwn = null, lbOwnRank = null, lbCache = {};
-  var lbSubmitTimer = null;
-  var runConflictPending = null; // {cloudRun} awaiting the player's choice
-  function escHtml(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;",
-               '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-  function lbOptIn() {
-    if (stats.lbOptIn === true || stats.lbOptIn === false) {
-      return stats.lbOptIn;
-    }
-    if (cloudUser) {
-      var stored = safeStoredJSON("hagora-lb-optin", null);
-      if (stored && stored.uid === cloudUser.uid &&
-          (stored.v === true || stored.v === false)) return stored.v;
-    }
-    return null;
-  }
-  function lbLastSubmitted() {
-    var stored = safeStoredJSON("hagora-lb-submitted", null);
-    if (!stored || !cloudUser || stored.uid !== cloudUser.uid) return null;
-    var payload = sanitizeLeaderboardEntry(stored.payload);
-    return payload ? { payload: payload,
-      at: clampInt(stored.at, 0, 4102444800000, 0) } : null;
-  }
-  function lbBuildPayload() {
-    var stageBest = {};
-    LB_STAGE_KEYS.forEach(function (key) {
-      var entry = stats.stageStats[key];
-      if (entry && entry.best > 0) stageBest[key] = entry.best;
-    });
-    var maxLevel = 0;
-    STAGE_IDS.forEach(function (id) {
-      maxLevel = Math.max(maxLevel, stats.stageMax[id] || 0);
-    });
-    return hagoraLeaderboardPayload({
-      name: (cloudUser && cloudUser.displayName) || t("lbPlayer"),
-      photo: (cloudUser && cloudUser.photoURL) || "",
-      best: Math.max(clampInt(best, 0, LB_SCORE_CAP, 0),
-                     stats.bestScoreRun || 0),
-      stageBest: stageBest, maxLevel: maxLevel, updatedAt: Date.now()
-    });
-  }
-  function lbDocRef() {
-    return cloudDb.collection("leaderboard").doc(cloudUser.uid);
-  }
-  // Submit only on improvement, throttled; failure (offline, rules not
-  // yet published, ...) never blocks play and is retried on the next
-  // run finish / board open / reconnect.
-  function maybeSubmitLeaderboard() {
-    if (!cloudEnabled() || !cloudUser || lbOptIn() !== true) {
-      return Promise.resolve(false);
-    }
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      return Promise.resolve(false);
-    }
-    var last = lbLastSubmitted();
-    var next = lbBuildPayload();
-    var decision = hagoraLeaderboardShouldSubmit({
-      trial: TRIAL_ALL_UNLOCKED, signedIn: !!cloudUser,
-      optedIn: lbOptIn(), prev: last ? last.payload : null, next: next,
-      lastSubmitAt: last ? last.at : 0, now: Date.now()
-    });
-    if (decision === "throttled") {
-      if (!lbSubmitTimer) {
-        lbSubmitTimer = setTimeout(function () {
-          lbSubmitTimer = null; maybeSubmitLeaderboard();
-        }, LB_SUBMIT_THROTTLE_MS);
-      }
-      return Promise.resolve(false);
-    }
-    if (decision !== "submit") return Promise.resolve(false);
-    var uid = cloudUser.uid;
-    return cloudEnsureFirebase().then(function () {
-      if (!cloudUser || cloudUser.uid !== uid || lbOptIn() !== true) {
-        return false;
-      }
-      return lbDocRef().get().then(function (snap) {
-        var existing = snap && snap.exists
-          ? sanitizeLeaderboardEntry(snap.data()) : null;
-        if (existing && !hagoraLeaderboardImproved(existing, next)) {
-          storeSet("hagora-lb-submitted", JSON.stringify(
-            { uid: uid, payload: existing, at: Date.now() }));
-          return false;
-        }
-        var merged = hagoraLeaderboardMerge(existing, next);
-        merged.updatedAt = Date.now();
-        return lbDocRef().set(merged).then(function () {
-          storeSet("hagora-lb-submitted", JSON.stringify(
-            { uid: uid, payload: merged, at: Date.now() }));
-          lbCache = {};
-          if (!document.getElementById("leaderboard-screen")
-                .classList.contains("hidden")) fetchLeaderboard();
-          return true;
-        });
-      });
-    }).catch(function (err) {
-      cloudWarn("leaderboard-submit", err);
-      return false;
-    });
-  }
-  function lbDeleteEntry() {
-    if (!cloudUser) return Promise.resolve(false);
-    var uid = cloudUser.uid;
-    storeRemove("hagora-lb-submitted");
-    lbCache = {};
-    return cloudEnsureFirebase().then(function () {
-      return cloudDb.collection("leaderboard").doc(uid).delete();
-    }).then(function () {
-      if (storeGet("hagora-lb-pending-delete") === uid) {
-        storeRemove("hagora-lb-pending-delete");
-      }
-      if (!document.getElementById("leaderboard-screen")
-            .classList.contains("hidden")) fetchLeaderboard();
-      return true;
-    }).catch(function (err) {
-      cloudWarn("leaderboard-delete", err);
-      storeSet("hagora-lb-pending-delete", uid); // retried later
-      return false;
-    });
-  }
-  function lbRetryPendingDelete() {
-    if (cloudUser && lbOptIn() === false &&
-        storeGet("hagora-lb-pending-delete") === cloudUser.uid) {
-      lbDeleteEntry();
-    }
-  }
-  function setLeaderboardOptIn(value) {
-    stats.lbOptIn = value;
-    stats.lbOptInAt = Date.now();
-    saveStats();
-    if (cloudUser) {
-      storeSet("hagora-lb-optin",
-               JSON.stringify({ uid: cloudUser.uid, v: value }));
-    }
-    cloudScheduleSync(); // opt-in choice syncs inside stats
-    refreshLeaderboardUI();
-    if (value) maybeSubmitLeaderboard();
-    else lbDeleteEntry();
-  }
-  function lbFieldForTab(tab) {
-    return tab === "overall" ? "best" : "stageBest." + tab;
-  }
-  function fetchLeaderboard() {
-    if (!cloudEnabled()) { lbState = "unavailable"; renderLeaderboard(); return; }
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      lbState = "offline"; renderLeaderboard(); return;
-    }
-    var cached = lbCache[lbTab];
-    if (cached && Date.now() - cached.at < 60000) {
-      lbRows = cached.rows; lbOwn = cached.own;
-      lbOwnRank = cached.ownRank; lbState = cached.state;
-      renderLeaderboard(); return;
-    }
-    lbState = "loading"; renderLeaderboard();
-    var tab = lbTab, field = lbFieldForTab(tab);
-    var timeout = new Promise(function (_, reject) {
-      setTimeout(function () { reject(new Error("lb-timeout")); }, 12000);
-    });
-    var work = cloudEnsureFirebase().then(function () {
-      var col = cloudDb.collection("leaderboard");
-      var topP = col.orderBy(field, "desc").limit(50).get();
-      var ownP = cloudUser ? lbDocRef().get()
-        : Promise.resolve(null);
-      return Promise.all([topP, ownP]).then(function (res) {
-        var rows = [];
-        res[0].forEach(function (doc) {
-          var e = sanitizeLeaderboardEntry(doc.data());
-          if (e) { e.uid = doc.id; rows.push(e); }
-        });
-        var own = null;
-        if (res[1] && res[1].exists) {
-          own = sanitizeLeaderboardEntry(res[1].data());
-          if (own) own.uid = cloudUser.uid;
-        }
-        var view = hagoraLeaderboardView(rows,
-          cloudUser ? cloudUser.uid : "", tab);
-        var ownScore = own ? leaderboardScoreOf(own, tab) : 0;
-        if (!own || ownScore <= 0) {
-          return { rows: rows, own: own, ownRank: null };
-        }
-        if (view.ownInTop) {
-          return { rows: rows, own: own, ownRank: view.own.rank };
-        }
-        // Own rank outside the top 50: one count aggregation over the
-        // score field (fallback: a bounded >score query) instead of
-        // reading the whole board.
-        var countP;
-        try {
-          countP = col.where(field, ">", ownScore).count().get()
-            .then(function (snap) { return snap.data().count; });
-        } catch (e) { countP = Promise.reject(e); }
-        return countP.catch(function () {
-          return col.where(field, ">", ownScore).limit(501).get()
-            .then(function (snap) {
-              return snap.size > 500 ? null : snap.size;
-            });
-        }).then(function (above) {
-          return { rows: rows, own: own,
-                   ownRank: above === null ? null : above + 1 };
-        });
-      });
-    });
-    Promise.race([work, timeout]).then(function (res) {
-      if (tab !== lbTab) return;
-      lbRows = res.rows; lbOwn = res.own; lbOwnRank = res.ownRank;
-      lbState = res.rows.length ? "ready" : "empty";
-      lbCache[tab] = { at: Date.now(), rows: lbRows, own: lbOwn,
-                       ownRank: lbOwnRank, state: lbState };
-      renderLeaderboard();
-    }).catch(function (err) {
-      cloudWarn("leaderboard-fetch", err);
-      if (tab !== lbTab) return;
-      lbState = (typeof navigator !== "undefined" &&
-                 navigator.onLine === false) ? "offline" : "unavailable";
-      renderLeaderboard();
-    });
-  }
-  function lbRowHtml(entry, stageKey) {
-    var own = cloudUser && entry.uid === cloudUser.uid;
-    var medal = entry.rank === 1 ? "🥇" : entry.rank === 2 ? "🥈"
-      : entry.rank === 3 ? "🥉"
-      : (typeof entry.rank === "number" ? fmtNum(entry.rank) : "—");
-    var initial = escHtml((entry.name || "?").charAt(0));
-    var avatar = '<span class="lb-avatar">' + initial +
-      (entry.photo ? '<img src="' + escHtml(entry.photo) +
-        '" alt="" referrerpolicy="no-referrer" ' +
-        'onerror="this.style.display=\'none\'">' : "") + "</span>";
-    var meta = stageKey === "overall"
-      ? (FRUIT_EMOJI[entry.maxLevel] || "") + " " +
-        t("lbBiggestLevel")(entry.maxLevel)
-      : STAGE_ICONS[stageKey === "garden" ? "" : stageKey] + " " +
-        stageName(stageKey === "garden" ? "" : stageKey);
-    return '<div class="lb-row' + (own ? " own" : "") + '">' +
-      '<span class="lb-rank">' + medal + "</span>" + avatar +
-      '<span class="lb-info"><span class="lb-name">' +
-      escHtml(entry.name) + (own ? " (" + t("lbYou") + ")" : "") +
-      '</span><br><span class="lb-meta">' + escHtml(meta) +
-      '</span></span><span class="lb-score">' +
-      fmtNum(entry.score) + "</span></div>";
-  }
-  function renderLeaderboard() {
-    var screen = document.getElementById("leaderboard-screen");
-    if (!screen) return;
-    setText("lb-title", t("lbTitle"));
-    setText("lb-sub", t("lbSub"));
-    setText("close-leaderboard", t("done"));
-    var tabs = [{ key: "overall", label: t("lbOverall") }]
-      .concat(STAGE_IDS.map(function (id) {
-        return { key: stageStatsKey(id),
-                 label: STAGE_ICONS[id] + " " + stageName(id) };
-      }));
-    document.getElementById("lb-tabs").innerHTML = tabs.map(function (tab) {
-      return '<button type="button" role="tab" class="lb-tab' +
-        (lbTab === tab.key ? " active" : "") + '" data-lb-tab="' +
-        tab.key + '">' + escHtml(tab.label) + "</button>";
-    }).join("");
-    document.querySelectorAll("[data-lb-tab]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        lbTab = btn.getAttribute("data-lb-tab");
-        fetchLeaderboard();
-      });
-    });
-    // Join/leave card: explicit opt-in before any name/photo is sent.
-    var actions = document.getElementById("lb-actions");
-    var optIn = lbOptIn();
-    if (!cloudEnabled()) {
-      actions.innerHTML = "";
-    } else if (!cloudUser) {
-      actions.innerHTML = '<div class="lb-state">' +
-        escHtml(t("lbGuestNote")) + "</div>";
-    } else if (optIn === null) {
-      actions.innerHTML = '<div class="lb-card">' +
-        '<div class="lb-card-title">' + escHtml(t("lbJoinTitle")) +
-        '</div><div class="lb-card-text">' + escHtml(t("lbJoinText")) +
-        '</div><div class="lb-card-actions">' +
-        '<button type="button" class="lb-join-btn" id="lb-join-yes">' +
-        escHtml(t("lbJoin")) + '</button>' +
-        '<button type="button" class="lb-plain-btn" id="lb-join-no">' +
-        escHtml(t("lbNotNow")) + "</button></div></div>";
-    } else if (optIn === true) {
-      actions.innerHTML = '<div class="lb-card-actions" style="margin-top:0">' +
-        '<span class="lb-own-note" style="flex:1;align-self:center">' +
-        escHtml(t("lbJoinedNote")) + "</span>" +
-        '<button type="button" class="lb-leave-btn" id="lb-leave" ' +
-        'style="flex:none;padding:0 18px">' + escHtml(t("lbLeave")) +
-        "</button></div>";
-    } else {
-      actions.innerHTML = '<div class="lb-card-actions" style="margin-top:0">' +
-        '<button type="button" class="lb-join-btn" id="lb-join-yes">' +
-        escHtml(t("lbJoinTitle")) + " — " + escHtml(t("lbJoin")) +
-        "</button></div>";
-    }
-    var joinYes = document.getElementById("lb-join-yes");
-    if (joinYes) joinYes.addEventListener("click", function () {
-      setLeaderboardOptIn(true);
-      setTimeout(fetchLeaderboard, 800);
-    });
-    var joinNo = document.getElementById("lb-join-no");
-    if (joinNo) joinNo.addEventListener("click", function () {
-      setLeaderboardOptIn(false);
-    });
-    var leave = document.getElementById("lb-leave");
-    if (leave) leave.addEventListener("click", function () {
-      setLeaderboardOptIn(false);
-      setTimeout(fetchLeaderboard, 800);
-    });
-    var list = document.getElementById("lb-list");
-    if (lbState === "loading") {
-      list.innerHTML = '<div class="lb-state">' +
-        escHtml(t("lbLoading")) + "</div>";
-    } else if (lbState === "offline") {
-      list.innerHTML = '<div class="lb-state">' +
-        escHtml(t("lbOffline")) + "</div>";
-    } else if (lbState === "unavailable") {
-      list.innerHTML = '<div class="lb-state">' +
-        escHtml(t("lbUnavailable")) + "</div>";
-    } else if (lbState === "empty") {
-      list.innerHTML = '<div class="lb-state">' +
-        escHtml(t("lbEmpty")) + "</div>";
-    } else if (lbState === "ready") {
-      var view = hagoraLeaderboardView(lbRows,
-        cloudUser ? cloudUser.uid : "", lbTab);
-      var html = view.top.map(function (e) {
-        return lbRowHtml(e, lbTab);
-      }).join("");
-      if (cloudUser && lbOwn && !view.ownInTop &&
-          leaderboardScoreOf(lbOwn, lbTab) > 0) {
-        var ownRow = sanitizeLeaderboardEntry(lbOwn);
-        ownRow.uid = lbOwn.uid;
-        ownRow.score = leaderboardScoreOf(lbOwn, lbTab);
-        ownRow.rank = lbOwnRank || "—";
-        html += lbRowHtml(ownRow, lbTab);
-      }
-      list.innerHTML = html;
-    } else {
-      list.innerHTML = "";
-    }
-    setText("lb-own-note", cloudUser && lbOwnRank
-      ? t("lbYourRank")(lbOwnRank) : "");
-    // Opt-in modal + conflict screen text follow the language too.
-    setText("lb-optin-title", t("lbTitle"));
-    setText("lb-optin-card-title", t("lbJoinTitle"));
-    setText("lb-optin-text", t("lbJoinText"));
-    setText("lb-optin-yes", t("lbJoin"));
-    setText("lb-optin-no", t("lbNotNow"));
-    setText("run-conflict-title", t("runConflictTitle"));
-    setText("run-conflict-text", t("runConflictText"));
-    setText("run-conflict-use-cloud", t("runConflictUseCloud"));
-    setText("run-conflict-keep-local", t("runConflictKeepLocal"));
-    refreshLeaderboardSetting();
-  }
-  function refreshLeaderboardSetting() {
-    var row = document.getElementById("lb-setting-row");
-    if (!row) return;
-    row.hidden = !cloudEnabled() || !cloudUser;
-    setText("lb-setting-label", t("lbSetting"));
-    setText("lb-setting-btn",
-            lbOptIn() === true ? t("lbLeave") : t("lbJoin"));
-  }
-  function refreshLeaderboardUI() { renderLeaderboard(); }
-  function openLeaderboard() {
-    if (!cloudEnabled()) return; // trial: hidden/disabled cleanly
-    document.getElementById("leaderboard-screen")
-      .classList.remove("hidden");
-    renderLeaderboard();
-    lbRetryPendingDelete();
-    maybeSubmitLeaderboard();
-    fetchLeaderboard();
-  }
-  // ---- cloud-run conflict prompt ---------------------------------------
-  function runConflictDismissedAt() {
-    return clampInt(+(storeGet("hagora-run-conflict-dismissed") || 0),
-                    0, 4102444800000, 0);
-  }
-  function maybeShowRunConflict() {
-    if (!runConflictPending) return;
-    if (playing && !over) return; // never interrupt a live run
-    if (overlay.classList.contains("show")) return; // after game over
-    var cloudRun = runConflictPending.cloudRun;
-    var localRun = sanitizeRunData(safeStoredJSON("suika-run", null),
-                                   { toolCap: 10 });
-    if (!localRun || localRun.deleted) { runConflictPending = null; return; }
-    renderLeaderboard(); // refreshes conflict strings for the language
-    document.getElementById("run-conflict-cloud").innerHTML =
-      t("runConflictCloud")(cloudRun.score, stageName(cloudRun.theme));
-    document.getElementById("run-conflict-local").innerHTML =
-      t("runConflictLocal")(localRun.score, stageName(localRun.theme));
-    document.getElementById("run-conflict-screen")
-      .classList.remove("hidden");
-  }
-  function resolveRunConflict(useCloud) {
-    if (!runConflictPending) return;
-    var cloudRun = runConflictPending.cloudRun;
-    runConflictPending = null;
-    document.getElementById("run-conflict-screen")
-      .classList.add("hidden");
-    if (useCloud) {
-      storeSet("suika-run", JSON.stringify(cloudRun));
-    } else {
-      // Keep local: remember this cloud savedAt (never re-prompt for
-      // it) and push the local run with a newer savedAt so it wins.
-      storeSet("hagora-run-conflict-dismissed", String(cloudRun.savedAt));
-      var localRun = sanitizeRunData(safeStoredJSON("suika-run", null),
-                                     { toolCap: 10 });
-      if (localRun && !localRun.deleted) {
-        localRun.savedAt = Math.max(Date.now(), cloudRun.savedAt + 1);
-        localRun.deviceId = cloudDeviceId();
-        localRun.v = 2;
-        storeSet("suika-run", JSON.stringify(localRun));
-      }
-      cloudWrite(false);
-    }
-    refreshStartScreen();
-  }
-  function initLeaderboard() {
-    var btn = document.getElementById("leaderboard-btn");
-    if (btn) {
-      btn.hidden = !cloudEnabled(); // trial: no leaderboard entry
-      btn.addEventListener("click", openLeaderboard);
-    }
-    var close = document.getElementById("close-leaderboard");
-    if (close) close.addEventListener("click", function () {
-      document.getElementById("leaderboard-screen")
-        .classList.add("hidden");
-    });
-    var yes = document.getElementById("lb-optin-yes");
-    if (yes) yes.addEventListener("click", function () {
-      document.getElementById("lb-optin-screen").classList.add("hidden");
-      setLeaderboardOptIn(true);
-    });
-    var no = document.getElementById("lb-optin-no");
-    if (no) no.addEventListener("click", function () {
-      document.getElementById("lb-optin-screen").classList.add("hidden");
-      setLeaderboardOptIn(false);
-    });
-    var useCloud = document.getElementById("run-conflict-use-cloud");
-    if (useCloud) useCloud.addEventListener("click", function () {
-      resolveRunConflict(true);
-    });
-    var keepLocal = document.getElementById("run-conflict-keep-local");
-    if (keepLocal) keepLocal.addEventListener("click", function () {
-      resolveRunConflict(false);
-    });
-    var settingBtn = document.getElementById("lb-setting-btn");
-    if (settingBtn) settingBtn.addEventListener("click", function () {
-      setLeaderboardOptIn(lbOptIn() !== true);
-    });
-    renderLeaderboard();
-  }
-  window.__hagoraOpenLeaderboard = openLeaderboard;
-  window.__hagoraMaybeShowRunConflict = maybeShowRunConflict;
-  window.__hagoraCloudSyncNow = function () { cloudWrite(false); };
-  window.__hagoraOnRunFinished = function () {
-    cloudWrite(false); // push the finished run's tombstone + progress
-    if (!cloudEnabled() || !cloudUser) return;
-    if (lbOptIn() === null) {
-      // First finished run while signed in: ask before publishing.
-      renderLeaderboard();
-      document.getElementById("lb-optin-screen")
-        .classList.remove("hidden");
-    } else {
-      maybeSubmitLeaderboard();
-    }
-  };
-
-  function initCloudSave() {
-    initLeaderboard();
-    refreshCloudUI();
-    if (!cloudEnabled()) return; // trial build: no account UI, no sync
-    ["start", "settings"].forEach(function (where) {
-      var btn = document.getElementById("cloud-signin-" + where);
-      if (btn) btn.addEventListener("click", cloudSignIn);
-    });
-    var signout = document.getElementById("cloud-signout");
-    var del = document.getElementById("cloud-delete");
-    if (signout) signout.addEventListener("click", cloudSignOut);
-    if (del) del.addEventListener("click", cloudDeleteAccount);
-    document.addEventListener("visibilitychange", function () {
-      if (document.hidden) cloudWrite(false);
-    });
-    window.addEventListener("beforeunload", function () {
-      // An async transaction cannot finish during unload; just mark
-      // dirty so the next launch/reconnect syncs (transactionally).
-      if (cloudUser && cloudLocalDirty(cloudCollect())) cloudMarkDirty(true);
-    });
-    window.addEventListener("online", function () {
-      if (cloudUser) { cloudWrite(false); lbRetryPendingDelete();
-        maybeSubmitLeaderboard(); } // transactional merge, never a force-overwrite
-      else if (storeGet("hagora-cloud-signed-in") === "1" && cloudConfigured()) {
-        cloudEnsureFirebase().catch(function (err) { cloudWarn("online-init", err); });
-      }
-    });
-    // Periodic cloud save: at most one transactional write per
-    // 60s while playing (only when something changed), plus
-    // pause/hide/finish/exit syncs. ~60 writes/hour of play max,
-    // far inside the Spark free quota (see leaderboard note).
-    setInterval(function () {
-      if (!cloudUser || cloudSyncSuppressed()) return;
-      if (cloudLocalDirty(cloudCollect())) cloudScheduleSync();
-    }, 60000);
-    if (cloudConfigured() &&
-        (storeGet("hagora-cloud-signed-in") === "1" ||
-         storeGet("hagora-cloud-pending-signin") === "1")) {
-      cloudEnsureFirebase().catch(function (err) {
-        cloudWarn("init", err);
-        cloudSetStatus(typeof navigator !== "undefined" && navigator.onLine === false
-          ? "cloudOffline" : "cloudError");
-      });
-    }
-  }
-  initCloudSave();
-
-  function applyLanguage() {
-    document.documentElement.lang = LANG;
-    document.documentElement.dir = LANG === "en" ? "ltr" : "rtl";
-    document.title = LANG === "en" ? "Play Hagora World — Free Merge Game for Kids"
-      : "العب عالم هجورة — لعبة دمج مجانية للأطفال";
-    setText("score-label", t("score")); setText("best-label", t("best"));
-    setText("next-label", t("next"));
-    [["pause-btn", "pause"], ["open-settings", "settings"], ["exit-btn", "exitHome"]]
-      .forEach(function (p) {
-        var b = document.getElementById(p[0]);
-        b.title = t(p[1]); b.setAttribute("aria-label", t(p[1]));
-      });
-    ["hammer", "bomb", "swap", "shake", "shrink"].forEach(function (n) {
-      var tb = document.getElementById("tool-" + n);
-      tb.title = t(n); tb.setAttribute("aria-label", t(n));
-    });
-    setText("new-record", t("newRecord"));
-    setText("share-btn", t("share"));
-    if (over && lastEndState && lastEndState.type === "daily") {
-      renderDailyEndOverlay();
-    } else if (over && lastEndState && lastEndState.type === "gameover") {
-      setText("overlay-big", t("gameOver"));
-      setText("again", t("playAgain"));
-      document.getElementById("overlay-text").textContent = t("overText")(
-        lastEndState.score, lastEndState.best,
-        setItem(lastEndState.maxLevel).emoji, shapeName(setItem(lastEndState.maxLevel).name)) +
-        (lastEndState.coins > 0 ? "\n" + t("coinsEarned")(lastEndState.coins) : "");
-    } else {
-      setText("overlay-big", t("gameOver"));
-      setText("again", t("playAgain"));
-    }
-    setText("overlay-exit", "🏠 " + t("exitHome"));
-    setText("pause-title", "⏸️ " + t("pause")); setText("resume", t("resume"));
-    setText("pause-restart", t("restart"));
-    setText("pause-settings", "⚙️ " + t("settings"));
-    setText("pause-exit", "🏠 " + t("exitHome"));
-    setText("play", t("play"));
-    var _ph = document.getElementById("play-home-link");
-    if (_ph) _ph.textContent = LANG === "en" ? "🏠 Home" : "🏠 الموقع الرئيسي";
-    var _pf = document.getElementById("play-feedback-link");
-    if (_pf) _pf.textContent = LANG === "en" ? "💬 Feedback" : "💬 الملاحظات"; setText("daily-btn", t("daily"));
-    setText("missions-btn", t("missions")); setText("album-btn", t("album"));
-    refreshShopTile();
-    setText("start-settings", "⚙️ " + t("settings"));
-    setText("album-title", t("albumTitle")); setText("close-album", t("done"));
-    setText("themes-title", t("stages")); setText("start-stage", t("startPlay"));
-    setText("close-themes", t("back"));
-    setText("daily-title", t("dailyTitle"));
-    document.getElementById("daily-intro").innerHTML = t("dailyIntro");
-    setText("daily-start", t("startChallenge")); setText("daily-cancel", t("back"));
-    setText("missions-title", t("missionsTitle")); setText("close-missions", t("done"));
-    setText("confirm-title", t("confirmTitle")); setText("confirm-text", t("confirmText"));
-    setText("cancel-exit", t("keepPlaying")); setText("confirm-exit", t("yesExit"));
-    setText("settings-title", "⚙️ " + t("settings"));
-    setText("set-sfx-label", t("sfx")); setText("set-music-label", t("music"));
-    setText("set-tilt-label", t("tilt")); setText("tilt-enable", t("tiltEnable"));
-    setText("set-vibrate-label", t("vibrate")); setText("lang-label", t("language"));
-    setText("close-settings", t("done"));
-    document.querySelectorAll(".credit").forEach(function (el) { el.innerHTML = t("credit"); });
-    document.getElementById("evolution").title = t("evolution");
-    document.getElementById("lang-ar").classList.toggle("active", LANG === "ar");
-    document.getElementById("lang-en").classList.toggle("active", LANG === "en");
-    if (tiltStatusKey) tiltStatus.textContent = t(tiltStatusKey);
-    updateScoreLabel();
-    refreshStartScreen();
-    refreshCloudUI();
-    refreshFeedbackText();
-    renderThemes();
-    renderAlbum();
-    renderMissions();
-    shopMessage = ""; shopMessageGood = false; pendingPurchase = null;
-    renderShop();
-    renderStatsPage();
-    renderLeaderboard();
-    maybeShowRunConflict();
-    refreshDailyScreen();
-    renderEvolution();
-    lastBarKey = ""; updateBar();
-    fitCanvas();
-  }
-  document.getElementById("lang-ar").addEventListener("click", function () {
-    if (LANG === "ar") return;
-    LANG = "ar"; settings.lang = "ar"; saveSettings(); applyLanguage();
-  });
-  document.getElementById("lang-en").addEventListener("click", function () {
-    if (LANG === "en") return;
-    LANG = "en"; settings.lang = "en"; saveSettings(); applyLanguage();
-  });
-
-  fitCanvas();
-  start();
-  applyLanguage();
-  requestAnimationFrame(frame);
-

@@ -315,6 +315,58 @@ function isDanger(balls) {
       runConflictUseCloud: "تابع جولة الجهاز الآخر",
       runConflictKeepLocal: "احتفظ بجولة هذا الجهاز",
 
+      friendTile: "🤝 تحدي صديق",
+      friendTitle: "🤝 تحدي صديق",
+      friendSub: "العب جولة بالأشكال نفسها وبالترتيب نفسه، ثم أرسل التحدي إلى صديق ليحاول تجاوز نقاطك. لا تؤثر جولات التحدي في تقدمك أو عملاتك أو فتح المراحل، وجولتك العادية تبقى محفوظة كما هي.",
+      friendCreateTitle: "أنشئ تحديًا جديدًا",
+      friendPlaySet: "▶ العب وحدّد الهدف بنقاطك",
+      friendPresetLabel: "أو أرسل تحديًا جاهزًا بهدف تختاره:",
+      friendShareReady: "📤 أرسل التحدي الجاهز",
+      friendPasteTitle: "عندك رمز تحدي من صديق؟",
+      friendPastePlaceholder: "الصق الرمز أو الرابط هنا",
+      friendPasteBtn: "افتح",
+      friendInvalid: "هذا الرمز أو الرابط غير صحيح، تأكد منه وحاول مرة أخرى. يمكنك اللعب كالمعتاد.",
+      friendFrom: function (name) { return "🤝 تحدي من " + name + "!"; },
+      friendIntroTitle: "🤝 وصل إليك تحدي صديق!",
+      friendIntroText: function (stage, target) {
+        return "مرحلة " + stage + " — تجاوز " + fmtNum(target) +
+          " نقطة بالأشكال نفسها وبالترتيب نفسه. لن يتأثر تقدمك أو فتح المراحل، وجولتك العادية محفوظة."; },
+      friendLockedNote: "هذه المرحلة مقفلة عندك، لكن يمكنك لعب هذا التحدي فيها فقط؛ لن تُفتح المرحلة بهذا التحدي.",
+      friendStart: "▶ ابدأ التحدي",
+      friendContinueTitle: "عندك تحدي لم تكمله",
+      friendContinue: function (n) { return "⏩ تابع التحدي (" + fmtNum(n) + " نقطة)"; },
+      friendConsent: function (name) {
+        return "أوافق على ظهور اسمي (" + name + ") في نص التحدي الذي أرسله، ليعرف صديقي من أرسله."; },
+      friendNameNoteGuest: "لن يظهر اسمك في التحدي. إذا سجلت الدخول يمكنك اختيار إظهار اسمك فقط، ولن يظهر بريدك الإلكتروني أبدًا.",
+      friendNameNoteSigned: "اسمك لا يظهر إلا إذا وافقت أعلاه، ولن يظهر بريدك الإلكتروني أبدًا.",
+      friendShareLine: function (stage, target) {
+        return "🤝 تحدي صديق في عالم هجورة! مرحلة " + stage +
+          ": تجاوز " + fmtNum(target) + " نقطة بالأشكال نفسها وبالترتيب نفسه."; },
+      friendCodeLine: function (code) { return "رمز التحدي: " + code; },
+      friendFromLine: function (name) { return "أرسله إليك: " + name; },
+      friendWin: "فزت بالتحدي! 🏆",
+      friendLose: "لم تتجاوز الهدف هذه المرة 😅",
+      friendTie: "تعادل! 🤝",
+      friendResultText: function (score, target) {
+        return "نقاطك " + fmtNum(score) + " والهدف " + fmtNum(target) + " نقطة."; },
+      friendCreatorDone: function (score) {
+        return "نقاطك " + fmtNum(score) + " — أرسل هذا التحدي إلى صديق ليحاول تجاوزها بالأشكال نفسها وبالترتيب نفسه!"; },
+      friendRetry: "حاول مرة أخرى 🔁",
+      friendShareBtn: "📤 أرسل التحدي إلى صديق",
+      friendShareBackBtn: "📤 شارك نتيجتك وأعد التحدي",
+      friendChallengeBtn: "🤝 تحدَّ صديقًا",
+      shareFriend: "🤝 تحدي صديق",
+      friendHudTarget: function (n) { return "🎯 " + fmtNum(n); },
+      friendHudCreator: "🤝 الهدف",
+      friendQueued: "وصل إليك تحدي صديق! سيظهر لك عند عودتك إلى شاشة البداية.",
+      notifyTitle: "🔔 تذكير تحدي اليوم",
+      notifyHourLabel: "وقت التذكير",
+      notifyNoteNative: "تذكير لطيف واحد في اليوم فقط إذا لم تكمل تحدي اليوم. يمكنك إيقافه في أي وقت، ولن يحتوي على أي بيانات شخصية.",
+      notifyNoteWeb: "في المتصفح لا يمكن إرسال تذكير عندما تكون اللعبة مغلقة؛ يعمل التذكير فقط واللعبة مفتوحة. في تطبيق أندرويد يصلك التذكير حتى واللعبة مغلقة.",
+      notifyOn: function (hour) { return "مفعّل للساعة " + hour + " ✓"; },
+      notifyOff: "التذكير متوقف.",
+      notifyDenied: "لم يُسمح بالإشعارات، فلن يصلك تذكير. يمكنك السماح بها من إعدادات الهاتف ثم تفعيل التذكير هنا.",
+      notifyUnsupported: "الإشعارات غير متاحة في هذا المتصفح، فلن يصلك تذكير عندما تكون اللعبة مغلقة.",
       missionTitles: ["🔥 حقّق مجموعة متتالية ×5", "⭐ صِل إلى شكل المستوى الثامن 3 مرات",
         "🏆 اصنع أكبر شكل في أي مرحلة", "⭐ تجاوز 1000 نقطة في جولة واحدة",
         "🎮 العب 10 جولات كاملة", "📅 أكمل تحديًا يوميًا"]
@@ -482,6 +534,58 @@ function isDanger(balls) {
       runConflictUseCloud: "Continue the other device's run",
       runConflictKeepLocal: "Keep this device's run",
 
+      friendTile: "🤝 Friend challenge",
+      friendTitle: "🤝 Friend challenge",
+      friendSub: "Play a run with the same shapes in the same order, then send the challenge to a friend to beat your score. Challenge runs never affect your progress, coins or stage unlocking, and your normal run stays saved as it is.",
+      friendCreateTitle: "Create a new challenge",
+      friendPlaySet: "▶ Play and set the target with your score",
+      friendPresetLabel: "Or send a ready-made challenge with a target you choose:",
+      friendShareReady: "📤 Send the ready-made challenge",
+      friendPasteTitle: "Have a challenge code from a friend?",
+      friendPastePlaceholder: "Paste the code or link here",
+      friendPasteBtn: "Open",
+      friendInvalid: "That code or link is not valid — check it and try again. You can keep playing as usual.",
+      friendFrom: function (name) { return "🤝 A challenge from " + name + "!"; },
+      friendIntroTitle: "🤝 A friend challenge arrived!",
+      friendIntroText: function (stage, target) {
+        return stage + " stage — beat " + fmtNum(target) +
+          " points with the same shapes in the same order. Your progress and stage unlocking are not affected, and your normal run stays saved."; },
+      friendLockedNote: "This stage is locked for you, but you may play this challenge in it only; the challenge will not unlock the stage.",
+      friendStart: "▶ Start the challenge",
+      friendContinueTitle: "You have an unfinished challenge",
+      friendContinue: function (n) { return "⏩ Continue the challenge (" + fmtNum(n) + " pts)"; },
+      friendConsent: function (name) {
+        return "I agree to show my name (" + name + ") in the challenge text I send, so my friend knows who sent it."; },
+      friendNameNoteGuest: "Your name will not appear in the challenge. If you sign in you may choose to show your name only; your email address is never shown.",
+      friendNameNoteSigned: "Your name appears only if you agree above; your email address is never shown.",
+      friendShareLine: function (stage, target) {
+        return "🤝 Friend challenge in Hagora World! " + stage +
+          " stage: beat " + fmtNum(target) + " points with the same shapes in the same order."; },
+      friendCodeLine: function (code) { return "Challenge code: " + code; },
+      friendFromLine: function (name) { return "Sent by: " + name; },
+      friendWin: "You won the challenge! 🏆",
+      friendLose: "You did not beat the target this time 😅",
+      friendTie: "A tie! 🤝",
+      friendResultText: function (score, target) {
+        return "Your score: " + fmtNum(score) + " · Target: " + fmtNum(target) + " points."; },
+      friendCreatorDone: function (score) {
+        return "Your score: " + fmtNum(score) + " — send this challenge to a friend to beat it with the same shapes in the same order!"; },
+      friendRetry: "Try again 🔁",
+      friendShareBtn: "📤 Send the challenge to a friend",
+      friendShareBackBtn: "📤 Share your result and challenge back",
+      friendChallengeBtn: "🤝 Challenge a friend",
+      shareFriend: "🤝 Friend challenge",
+      friendHudTarget: function (n) { return "🎯 " + fmtNum(n); },
+      friendHudCreator: "🤝 Target",
+      friendQueued: "A friend challenge arrived! It will appear when you return to the start screen.",
+      notifyTitle: "🔔 Daily challenge reminder",
+      notifyHourLabel: "Reminder time",
+      notifyNoteNative: "One gentle reminder a day, only if you have not completed today's challenge. You can turn it off at any time, and it never contains personal data.",
+      notifyNoteWeb: "In a browser no reminder can be sent while the game is closed; it only works while the game is open. In the Android app the reminder arrives even when the game is closed.",
+      notifyOn: function (hour) { return "On for " + hour + " ✓"; },
+      notifyOff: "The reminder is off.",
+      notifyDenied: "Notifications are not allowed, so no reminder will arrive. You can allow them in your phone settings, then turn the reminder on here.",
+      notifyUnsupported: "Notifications are not available in this browser, so no reminder will arrive while the game is closed.",
       missionTitles: ["🔥 Reach a ×5 combo", "⭐ Reach the level-8 shape 3 times",
         "🏆 Make the biggest shape in any stage", "⭐ Score over 1,000 points in one run",
         "🎮 Play 10 full games", "📅 Complete a daily challenge"]
@@ -582,10 +686,16 @@ var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
     return t("goalText")(item.emoji, shapeName(item.name),
       stageName(ch.stageId) + " " + STAGE_ICONS[ch.stageId], ch.drops);
   }
+var friendMode = false, friendSeed = 0, friendIndex = 0, friendTarget = 0;
+var friendStageId = "", friendName = "", friendCreator = false;
+var friendPrevTheme = null;
 function seededRoll() {
-  // mulberry32 from (seed + index): same sequence for everyone today
-  var t = (dailySeed + dailyIndex * 0x6D2B79F5) >>> 0;
-  dailyIndex++;
+  // mulberry32 from (seed + index): same sequence for everyone today,
+  // and the same sequence for both sides of a friends challenge.
+  var seed = friendMode ? friendSeed : dailySeed;
+  var index = friendMode ? friendIndex : dailyIndex;
+  var t = (seed + index * 0x6D2B79F5) >>> 0;
+  if (friendMode) friendIndex++; else dailyIndex++;
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -608,397 +718,163 @@ function seededDropLevel(seed, index) {
 function randomDropLevel() {
   // Daily challenge drops are seeded: every player/retry gets the same
   // sequence today. Normal runs stay random.
-  if (dailyMode) return dropLevelForRoll(seededRoll());
+  if (dailyMode || friendMode) return dropLevelForRoll(seededRoll());
   return dropLevelForRoll(Math.random());
 }
 
-  // ---- validation + cloud merge (pure; also unit-tested in Node) -------
-  // Every value that comes back from localStorage or Firestore passes
-  // through a sanitizer here: fractional levels, arbitrary themes, huge
-  // radii/tools/scores or future timestamps must never crash the game or
-  // win a merge just because a clock is wrong.
-  var CLOUD_SCHEMA_VERSION = 2;
-  var TOOL_NAMES = ["hammer", "bomb", "swap", "shake", "shrink"];
-  var TOOL_CAP = 2;       // per tool, main build (trial: 99)
-  var TOOL_BANK_CAP = 2;  // banked bonus tools, main build
-  var MISSION_IDS = ["combo5", "peach3", "watermelon1", "score1000", "games10", "daily1"];
-  // ---- v6.9 tools shop economy (pure; in-game coins only, no real
-  // money, no ads). Prices by tool power: swap cheapest, bomb dearest.
-  // Bundle of 3 is discounted (e.g. bomb 3x100 -> 250).
-  var SHOP_PRICES = { swap: 30, shake: 45, shrink: 60, hammer: 80, bomb: 100 };
-  var SHOP_BUNDLE_PRICES = { swap: 75, shake: 110, shrink: 150, hammer: 200, bomb: 250 };
-  var SHOP_OWNED_CAP = 9;
-  var COIN_RATES = { starterGift: 50, mission: 40, dailyWin: 50,
-    biggestShape: 15, scorePerCoin: 100, scoreCap: 30,
-    combo: { 3: 2, 5: 3, 8: 5 } };
-  function shopPrice(tool, qty) {
-    if (qty === 3) return SHOP_BUNDLE_PRICES[tool] || 0;
-    return (SHOP_PRICES[tool] || 0) * clampInt(qty, 0, 99, 0);
+  // ---- v7.1 friends challenge (pure helpers, exposed for tests) -------
+  // A challenge is stage + 32-bit seed + target score. The short code
+  // packs all three plus a 2-char checksum: H1<stage><seed36x7>
+  // <target36x4><check2> (16 chars). The share link carries the code
+  // plus readable stage/target params (validated against the code)
+  // and, only with explicit consent, the challenger's display name.
+  // Email is never included. Challenge runs are progression-isolated:
+  // no album/stats/coins/tools/best/unlock/leaderboard/history and
+  // no cloud run (saved in a separate local slot only), so a locked
+  // stage can be played for the challenge without unlocking it and
+  // replaying one seed cannot farm anything.
+  var FRIEND_STAGE_SLUGS = ["garden", "sea", "desert", "night", "snow",
+                            "candy", "farm", "jungle"];
+  var FRIEND_TARGET_MAX = 1000000;
+  var FRIEND_LINK_BASE = "https://hagora-world.pages.dev/play/";
+  function friendStageSlug(id) {
+    var i = STAGE_IDS.indexOf(id);
+    return i >= 0 ? FRIEND_STAGE_SLUGS[i] : "garden";
   }
-  // Wallet + owned tools live inside stats (already a whitelisted
-  // Firestore top-level object), so the wire payload still fits the
-  // published 11-key rules; old versions sanitize-drop the new fields
-  // and ignore them safely. Earn/spend/buy/use are per-device
-  // monotonic ledgers (like stats._contrib): merging takes the max of
-  // each device's own totals, so re-merges never double-count and a
-  // spend on one device is never resurrected by another device's older
-  // copy. If two devices spend the same balance while offline, the
-  // merged balance can go negative internally: it displays as 0 and
-  // future earnings repay the deficit first. Owned tools work the
-  // same way (bought minus used, summed over devices, clamped 0..cap
-  // for display/buying).
-  function sanitizeDeviceTotals(v, cap) {
-    var out = {};
-    if (!isPlainObj(v)) return out;
-    Object.keys(v).slice(0, 24).forEach(function (k) {
-      if (k === "__proto__" || k === "constructor" || k === "prototype") return;
-      out[String(k).slice(0, 64)] = clampInt(v[k], 0, cap || 100000000, 0);
-    });
-    return out;
-  }
-  function sanitizeDeviceTools(v) {
-    var out = {};
-    if (!isPlainObj(v)) return out;
-    Object.keys(v).slice(0, 24).forEach(function (k) {
-      if (k === "__proto__" || k === "constructor" || k === "prototype") return;
-      out[String(k).slice(0, 64)] = sanitizeToolsData(v[k], 100000);
-    });
-    return out;
-  }
-  function sanitizeWalletData(v) {
-    v = isPlainObj(v) ? v : {};
-    return {
-      earned: sanitizeDeviceTotals(v.earned),
-      spent: sanitizeDeviceTotals(v.spent),
-      gift: sanitizeDeviceTotals(v.gift, 1),
-      bought: sanitizeDeviceTools(v.bought),
-      used: sanitizeDeviceTools(v.used)
-    };
-  }
-  function walletBalanceRaw(w) {
-    w = sanitizeWalletData(w);
-    var total = 0;
-    Object.keys(w.earned).forEach(function (d) { total += w.earned[d]; });
-    Object.keys(w.spent).forEach(function (d) { total -= w.spent[d]; });
-    return total;
-  }
-  function walletBalance(w) { return Math.max(0, walletBalanceRaw(w)); }
-  function walletOwned(w, tool) {
-    w = sanitizeWalletData(w);
-    var total = 0;
-    Object.keys(w.bought).forEach(function (d) { total += w.bought[d][tool] || 0; });
-    Object.keys(w.used).forEach(function (d) { total -= w.used[d][tool] || 0; });
-    return Math.max(0, Math.min(SHOP_OWNED_CAP, total));
-  }
-  function mergeDeviceTotals(a, b, cap) {
-    var out = sanitizeDeviceTotals(a, cap);
-    var bb = sanitizeDeviceTotals(b, cap);
-    Object.keys(bb).forEach(function (d) {
-      out[d] = Math.max(out[d] || 0, bb[d]);
-    });
-    return out;
-  }
-  function mergeDeviceTools(a, b) {
-    var out = sanitizeDeviceTools(a);
-    var bb = sanitizeDeviceTools(b);
-    Object.keys(bb).forEach(function (d) {
-      if (!out[d]) out[d] = bb[d];
-      else TOOL_NAMES.forEach(function (n) {
-        out[d][n] = Math.max(out[d][n] || 0, bb[d][n] || 0);
-      });
-    });
-    return out;
-  }
-  function mergeWalletData(a, b) {
-    a = sanitizeWalletData(a); b = sanitizeWalletData(b);
-    return {
-      earned: mergeDeviceTotals(a.earned, b.earned),
-      spent: mergeDeviceTotals(a.spent, b.spent),
-      gift: mergeDeviceTotals(a.gift, b.gift, 1),
-      bought: mergeDeviceTools(a.bought, b.bought),
-      used: mergeDeviceTools(a.used, b.used)
-    };
-  }
-  // Per-stage best/runs (v6.9+). Keyed like the album ("garden" for the
-  // garden stage) so no empty key ever reaches Firestore. Runs merge
-  // additively via the _contrib stageRuns buckets; best is a max.
-  function stageStatsKey(id) { return id || "garden"; }
-  function sanitizeStageStatsData(v) {
-    var out = {};
-    if (!isPlainObj(v)) return out;
-    STAGE_IDS.forEach(function (id) {
-      var key = stageStatsKey(id);
-      var entry = isPlainObj(v[key]) ? v[key]
-        : (id === "" && isPlainObj(v[""]) ? v[""] : null);
-      if (!entry) return;
-      out[key] = { best: clampInt(entry.best, 0, 10000000, 0),
-                   runs: clampInt(entry.runs, 0, 1000000, 0) };
-    });
-    return out;
-  }
-  function sanitizeStageRuns(v) {
-    var out = {};
-    if (!isPlainObj(v)) return out;
-    STAGE_IDS.forEach(function (id) {
-      var key = stageStatsKey(id);
-      var raw = v[key];
-      if (id === "" && raw === undefined) raw = v[""];
-      if (raw !== undefined) out[key] = clampInt(raw, 0, 1000000, 0);
-    });
-    return out;
-  }
-  function isPlainObj(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
-  function clampInt(v, min, max, def) {
-    v = Number(v);
-    if (!isFinite(v)) return def || 0;
-    return Math.max(min, Math.min(max, Math.floor(v)));
-  }
-  function clampNum(v, min, max, def) {
-    v = Number(v);
-    if (!isFinite(v)) return def || 0;
-    return Math.max(min, Math.min(max, v));
-  }
-  // Timestamps from another device may be in the future (wrong clock):
-  // clamp them to just ahead of now so they cannot win forever.
-  function clampTs(v, nowMs) {
-    v = Number(v);
-    if (!isFinite(v) || v <= 0) return 0;
-    var now = isFinite(nowMs) ? nowMs : Date.now();
-    return Math.min(Math.floor(v), now + 5 * 60 * 1000);
-  }
-  function sanitizeThemeId(id) { return STAGE_IDS.indexOf(id) >= 0 ? id : ""; }
-  function sanitizeSettingsData(v) {
-    v = isPlainObj(v) ? v : {};
-    return {
-      sfx: v.sfx !== false, sfxVol: clampNum(v.sfxVol, 0, 1, 0.9),
-      music: v.music !== false, musicVol: clampNum(v.musicVol, 0, 1, 0.45),
-      tilt: v.tilt !== false, tiltSens: clampNum(v.tiltSens, 0.2, 2, 1),
-      vibrate: v.vibrate !== false, lang: v.lang === "en" ? "en" : "ar"
-    };
-  }
-  function sanitizeCountArr(v, len, cap) {
-    var out = [];
-    for (var i = 0; i < len; i++) out.push(clampInt(Array.isArray(v) ? v[i] : 0, 0, cap || 1000000, 0));
-    return out;
-  }
-  function sanitizeAlbumData(v) {
-    var out = {};
-    if (!isPlainObj(v)) return out;
-    STAGE_IDS.forEach(function (id) {
-      var key = id || "garden";
-      var entry = isPlainObj(v[key]) ? v[key] : (id === "" && isPlainObj(v[""]) ? v[""] : null);
-      if (!entry) return;
-      out[key] = { drop: sanitizeCountArr(entry.drop, 11), made: sanitizeCountArr(entry.made, 11) };
-    });
-    return out;
-  }
-  // Additive lifetime counters are tracked per device (stats._contrib):
-  // merging sums each device's own contribution (max per device, so a
-  // re-merge is idempotent) instead of max-ing totals and losing the
-  // other device's progress, or summing totals and double-counting.
-  var ADDITIVE_COUNTERS = ["watermelons", "games", "peachCount", "dailyDone"];
-  function sanitizeContribBucket(v) {
-    v = isPlainObj(v) ? v : {};
-    var out = { fruitCounts: sanitizeCountArr(v.fruitCounts, 11),
-                dropCounts: sanitizeCountArr(v.dropCounts, 11),
-                album: sanitizeAlbumData(v.album),
-                stageRuns: sanitizeStageRuns(v.stageRuns) };
-    ADDITIVE_COUNTERS.forEach(function (k) { out[k] = clampInt(v[k], 0, 1000000, 0); });
-    return out;
-  }
-  function sanitizeContrib(v) {
-    var out = {};
-    if (!isPlainObj(v)) return out;
-    Object.keys(v).slice(0, 24).forEach(function (k) {
-      if (k === "__proto__" || k === "constructor" || k === "prototype") return;
-      out[String(k).slice(0, 64)] = sanitizeContribBucket(v[k]);
-    });
-    return out;
-  }
-  function contribBucketFromTotals(stats) {
-    var bucket = { fruitCounts: sanitizeCountArr(stats.fruitCounts, 11),
-                   dropCounts: sanitizeCountArr(stats.dropCounts, 11),
-                   album: sanitizeAlbumData(stats.album), stageRuns: {} };
-    var ss = sanitizeStageStatsData(stats.stageStats);
-    Object.keys(ss).forEach(function (k) { bucket.stageRuns[k] = ss[k].runs; });
-    ADDITIVE_COUNTERS.forEach(function (k) { bucket[k] = clampInt(stats[k], 0, 1000000, 0); });
-    return bucket;
-  }
-  function contribDelta(bucket, base) {
-    var out = sanitizeContribBucket(bucket);
-    ADDITIVE_COUNTERS.forEach(function (k) { out[k] = Math.max(0, out[k] - clampInt(base[k], 0, 1000000, 0)); });
-    ["fruitCounts", "dropCounts"].forEach(function (k) {
-      var b = sanitizeCountArr(base[k], 11);
-      out[k] = out[k].map(function (n, i) { return Math.max(0, n - b[i]); });
-    });
-    var baseAlbum = sanitizeAlbumData(base.album);
-    Object.keys(out.album).forEach(function (theme) {
-      var ba = baseAlbum[theme] || { drop: [], made: [] };
-      ["drop", "made"].forEach(function (kind) {
-        out.album[theme][kind] = out.album[theme][kind].map(function (n, i) {
-          return Math.max(0, n - (ba[kind][i] || 0));
-        });
-      });
-    });
-    var baseRuns = sanitizeStageRuns(base.stageRuns);
-    Object.keys(out.stageRuns).forEach(function (k) {
-      out.stageRuns[k] = Math.max(0, out.stageRuns[k] - (baseRuns[k] || 0));
-    });
-    return out;
-  }
-  function contribTotals(contrib) {
-    var totals = { fruitCounts: sanitizeCountArr(null, 11), dropCounts: sanitizeCountArr(null, 11), album: {}, stageRuns: {} };
-    ADDITIVE_COUNTERS.forEach(function (k) { totals[k] = 0; });
-    Object.keys(contrib || {}).forEach(function (dev) {
-      var b = contrib[dev];
-      ADDITIVE_COUNTERS.forEach(function (k) { totals[k] = Math.min(1000000, totals[k] + b[k]); });
-      ["fruitCounts", "dropCounts"].forEach(function (k) {
-        for (var i = 0; i < 11; i++) totals[k][i] = Math.min(1000000, totals[k][i] + (b[k][i] || 0));
-      });
-      Object.keys(b.stageRuns || {}).forEach(function (k) {
-        totals.stageRuns[k] = Math.min(1000000, (totals.stageRuns[k] || 0) + (b.stageRuns[k] || 0));
-      });
-      Object.keys(b.album || {}).forEach(function (theme) {
-        if (!totals.album[theme]) totals.album[theme] = { drop: sanitizeCountArr(null, 11), made: sanitizeCountArr(null, 11) };
-        ["drop", "made"].forEach(function (kind) {
-          for (var i = 0; i < 11; i++) {
-            totals.album[theme][kind][i] = Math.min(1000000, totals.album[theme][kind][i] + (b.album[theme][kind][i] || 0));
-          }
-        });
-      });
-    });
-    return totals;
-  }
-  function mergeContribBuckets(a, b) {
-    var out = sanitizeContribBucket(a);
-    b = sanitizeContribBucket(b);
-    ADDITIVE_COUNTERS.forEach(function (k) { out[k] = Math.max(out[k], b[k]); });
-    ["fruitCounts", "dropCounts"].forEach(function (k) {
-      out[k] = out[k].map(function (n, i) { return Math.max(n, b[k][i] || 0); });
-    });
-    Object.keys(b.stageRuns).forEach(function (k) {
-      out.stageRuns[k] = Math.max(out.stageRuns[k] || 0, b.stageRuns[k] || 0);
-    });
-    Object.keys(b.album).forEach(function (theme) {
-      if (!out.album[theme]) out.album[theme] = { drop: sanitizeCountArr(null, 11), made: sanitizeCountArr(null, 11) };
-      ["drop", "made"].forEach(function (kind) {
-        out.album[theme][kind] = out.album[theme][kind].map(function (n, i) {
-          return Math.max(n, b.album[theme][kind][i] || 0);
-        });
-      });
-    });
-    return out;
-  }
-  function sanitizeStatsData(v) {
-    v = isPlainObj(v) ? v : {};
-    var out = {
-      watermelons: clampInt(v.watermelons, 0, 1000000, 0),
-      bestCombo: clampInt(v.bestCombo, 0, 999, 0),
-      games: clampInt(v.games, 0, 1000000, 0),
-      peachCount: clampInt(v.peachCount, 0, 1000000, 0),
-      bestScoreRun: clampInt(v.bestScoreRun, 0, 10000000, 0),
-      dailyDone: clampInt(v.dailyDone, 0, 1000000, 0),
-      missionsClaimed: {},
-      fruitCounts: sanitizeCountArr(v.fruitCounts, 11),
-      dropCounts: sanitizeCountArr(v.dropCounts, 11),
-      stageMax: {},
-      unlockedStages: [],
-      album: sanitizeAlbumData(v.album),
-      wallet: sanitizeWalletData(v.wallet),
-      stageStats: sanitizeStageStatsData(v.stageStats),
-      lbOptIn: v.lbOptIn === true ? true : (v.lbOptIn === false ? false : null),
-      lbOptInAt: clampInt(v.lbOptInAt, 0, 4102444800000, 0)
-    };
-    if (isPlainObj(v.missionsClaimed)) {
-      MISSION_IDS.forEach(function (id) { if (v.missionsClaimed[id]) out.missionsClaimed[id] = true; });
+  function friendChecksum(body) {
+    var h = 5381;
+    for (var i = 0; i < body.length; i++) {
+      h = ((h << 5) + h + body.charCodeAt(i)) >>> 0;
     }
-    if (isPlainObj(v.stageMax)) {
-      STAGE_IDS.forEach(function (id) {
-        var raw = v.stageMax[id];
-        if (id === "" && raw === undefined) raw = v.stageMax.garden;
-        if (raw !== undefined) out.stageMax[id] = clampInt(raw, 0, MAX_LEVEL, 0);
-      });
+    var s = (h % 1296).toString(36).toUpperCase();
+    return s.length < 2 ? "0" + s : s;
+  }
+  function hagoraFriendEncode(ch) {
+    if (!ch || typeof ch !== "object") return null;
+    var stageIdx = STAGE_IDS.indexOf(ch.stageId);
+    var seed = Number(ch.seed), target = Number(ch.target);
+    if (stageIdx < 0 || !isFinite(seed) || seed < 0 || seed > 4294967295 ||
+        Math.floor(seed) !== seed) return null;
+    if (!isFinite(target) || Math.floor(target) !== target ||
+        target < 1 || target > FRIEND_TARGET_MAX) return null;
+    var seed36 = (seed >>> 0).toString(36).toUpperCase();
+    while (seed36.length < 7) seed36 = "0" + seed36;
+    var target36 = target.toString(36).toUpperCase();
+    while (target36.length < 4) target36 = "0" + target36;
+    var body = "H1" + stageIdx + seed36 + target36;
+    return body + friendChecksum(body);
+  }
+  function hagoraFriendDecode(code) {
+    if (typeof code !== "string") return null;
+    var c = code.toUpperCase().replace(/[\s-]/g, "");
+    if (!/^H1[0-7][0-9A-Z]{13}$/.test(c)) return null;
+    if (friendChecksum(c.slice(0, 14)) !== c.slice(14)) return null;
+    var stageIdx = Number(c.charAt(2));
+    var seed = parseInt(c.slice(3, 10), 36);
+    var target = parseInt(c.slice(10, 14), 36);
+    if (!isFinite(seed) || seed > 4294967295 ||
+        !isFinite(target) || target < 1 || target > FRIEND_TARGET_MAX) {
+      return null;
     }
-    if (Array.isArray(v.unlockedStages)) {
-      out.unlockedStages = STAGE_IDS.filter(function (id) { return v.unlockedStages.indexOf(id) >= 0; });
+    return { stageId: STAGE_IDS[stageIdx], seed: seed >>> 0,
+             target: target, code: c };
+  }
+  function hagoraFriendSanitizeName(name) {
+    if (typeof name !== "string") return "";
+    var n = name.replace(/[\u0000-\u001f\u007f<>&]/g, "")
+                .split(String.fromCharCode(34)).join("")
+                .split(String.fromCharCode(39)).join("")
+                .replace(/\s+/g, " ").trim().slice(0, 40).trim();
+    if (!n || n.indexOf("@") >= 0 || /https?:/i.test(n)) return "";
+    return n;
+  }
+  function hagoraFriendLink(ch, name) {
+    var code = hagoraFriendEncode(ch);
+    if (!code) return "";
+    var url = FRIEND_LINK_BASE + "?c=" + code +
+      "&stage=" + friendStageSlug(ch.stageId) + "&target=" + ch.target;
+    var clean = hagoraFriendSanitizeName(name);
+    if (clean) url += "&n=" + encodeURIComponent(clean);
+    return url;
+  }
+  function friendParam(input, key) {
+    var m = new RegExp("[?&#]" + key + "=([^&#\\s]+)").exec(input);
+    if (!m) return null;
+    try { return decodeURIComponent(m[1].replace(/\+/g, " ")); }
+    catch (e) { return m[1]; }
+  }
+  // Parse a share link, a bare code, or pasted share text. Returns
+  // {stageId, seed, target, code, name} or null when malformed.
+  function hagoraFriendParse(input) {
+    if (typeof input !== "string") return null;
+    var s = input.trim().slice(0, 2000);
+    if (!s) return null;
+    var codeParam = friendParam(s, "c");
+    var ch = null;
+    if (codeParam !== null) {
+      ch = hagoraFriendDecode(codeParam);
+      if (!ch) return null;
+      var stageParam = friendParam(s, "stage");
+      if (stageParam !== null &&
+          stageParam !== friendStageSlug(ch.stageId)) return null;
+      var targetParam = friendParam(s, "target");
+      if (targetParam !== null &&
+          (!/^\d+$/.test(targetParam) ||
+           Number(targetParam) !== ch.target)) return null;
+    } else if (friendParam(s, "seed") !== null ||
+               friendParam(s, "target") !== null) {
+      var slug = friendParam(s, "stage");
+      var seedStr = friendParam(s, "seed");
+      var targetStr = friendParam(s, "target");
+      var idx = FRIEND_STAGE_SLUGS.indexOf(slug);
+      if (idx < 0 || !/^\d+$/.test(seedStr || "") ||
+          !/^\d+$/.test(targetStr || "")) return null;
+      var seed = Number(seedStr), target = Number(targetStr);
+      if (seed > 4294967295 || target < 1 || target > FRIEND_TARGET_MAX) {
+        return null;
+      }
+      ch = { stageId: STAGE_IDS[idx], seed: seed >>> 0, target: target,
+             code: hagoraFriendEncode({ stageId: STAGE_IDS[idx],
+                                         seed: seed, target: target }) };
+      if (!ch.code) return null;
+    } else {
+      var m = /\bH1[0-7][0-9A-Za-z]{13}\b/i.exec(s);
+      if (!m) return null;
+      ch = hagoraFriendDecode(m[0]);
+      if (!ch) return null;
     }
-    var contrib = sanitizeContrib(v._contrib);
-    if (Object.keys(contrib).length) out._contrib = contrib;
-    var syncMeta = sanitizeSyncMeta(v._sync);
-    if (syncMeta) out._sync = syncMeta;
-    return out;
+    ch.name = hagoraFriendSanitizeName(friendParam(s, "n") || "");
+    return ch;
   }
-  function sanitizeHistoryData(v, nowMs) {
-    if (!Array.isArray(v)) return [];
-    return v.filter(isPlainObj).map(function (e) {
-      return {
-        score: clampInt(e.score, 0, 10000000, 0),
-        maxLevel: clampInt(e.maxLevel, 0, MAX_LEVEL, 0),
-        theme: sanitizeThemeId(e.theme),
-        date: typeof e.date === "string" ? e.date.slice(0, 32) : "",
-        ts: clampTs(e.ts, nowMs)
-      };
-    }).slice(0, 5);
+  function hagoraFriendLinkAttempted(input) {
+    return typeof input === "string" &&
+      /([?&#](c|seed|target)=|\bH1[0-7][0-9A-Za-z]{10,})/i.test(input);
   }
-  function sanitizeDailyBestData(v) {
-    if (!isPlainObj(v) || typeof v.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return null;
-    return { date: v.date, score: clampInt(v.score, 0, 10000000, 0), won: !!v.won };
+  function hagoraFriendResult(score, target) {
+    if (!target || target < 1) return "creator";
+    if (score > target) return "win";
+    if (score === target) return "tie";
+    return "lose";
   }
-  function sanitizeToolsData(v, cap) {
-    v = isPlainObj(v) ? v : {};
-    var out = {};
-    TOOL_NAMES.forEach(function (n) { out[n] = clampInt(v[n], 0, cap || TOOL_CAP, 0); });
-    return out;
-  }
-  // A saved run, or a deletion tombstone ({deleted:true}) so a run that
-  // was finished/deleted on one device cannot resurrect from another.
-  function sanitizeRunData(v, opts) {
-    if (!isPlainObj(v)) return null;
-    opts = opts || {};
-    var savedAt = clampTs(v.savedAt, opts.nowMs);
-    if (v.deleted) return { deleted: true, balls: [], savedAt: savedAt,
-      v: 2, deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : "" };
-    if (!Array.isArray(v.balls)) return null;
-    var balls = v.balls.filter(isPlainObj).slice(0, 160).map(function (sb) {
-      var level = clampInt(sb.level, 0, MAX_LEVEL, 0);
-      var r = clampNum(sb.r, 10, FRUITS[level].r, FRUITS[level].r);
-      return {
-        level: level,
-        x: clampNum(sb.x, r, W - r, W / 2),
-        y: clampNum(sb.y, 0, 1020, 58),
-        r: r,
-        vx: clampNum(sb.vx, -1100, 1100, 0),
-        vy: clampNum(sb.vy, -900, 1300, 0),
-        age: clampNum(sb.age, 0, 3600, 3)
-      };
-    });
-    var dailyModeRun = !!v.dailyMode;
-    return {
-      score: clampInt(v.score, 0, 10000000, 0),
-      current: clampInt(v.current, 0, 4, 0),
-      next: clampInt(v.next, 0, 4, 0),
-      maxLevel: clampInt(v.maxLevel, 0, MAX_LEVEL, 0),
-      tools: sanitizeToolsData(v.tools, opts.toolCap),
-      theme: sanitizeThemeId(v.theme),
-      bestAtRunStart: clampInt(v.bestAtRunStart, 0, 10000000, 0),
-      nextMilestone: clampInt(v.nextMilestone, 300, 10000000, 300),
-      dangerTimer: clampNum(v.dangerTimer, 0, 1.5, 0),
-      aimX: clampNum(v.aimX, 0, W, W / 2),
-      savedAt: savedAt,
-      v: 2,
-      deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : "",
-      dailyMode: dailyModeRun,
-      dailySeed: clampInt(v.dailySeed, 0, 4294967295, 0),
-      dailyIndex: clampInt(v.dailyIndex, 0, 10000, 0),
-      dailyGoalLevel: clampInt(v.dailyGoalLevel, 1, MAX_LEVEL, 8),
-      dailyDropsLeft: clampInt(v.dailyDropsLeft, 0, 1000, 0),
-      dailyStageId: sanitizeThemeId(v.dailyStageId),
-      dailyDate: dailyModeRun && typeof v.dailyDate === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test(v.dailyDate) ? v.dailyDate : "",
-      runBestCombo: clampInt(v.runBestCombo, 0, 999, 0),
-      runCoins: clampInt(v.runCoins, 0, 100000, 0),
-      comboCoinMask: clampInt(v.comboCoinMask, 0, 7, 0),
-      earnedTools: sanitizeToolsData(v.earnedTools, 10),
-      balls: balls
-    };
+  // ---- v7.1 daily reminder decision (pure mirror of the native rule) --
+  // One gentle reminder per day at the chosen local hour, only when
+  // today's daily challenge is not completed. Returns the next fire
+  // time (local wall clock, so DST shifts are absorbed by recomputing
+  // from the calendar date) or null when disabled. Native code checks
+  // the stored daily-best date again at fire time and skips if done.
+  function hagoraNotifyNextFire(nowMs, enabled, hour, dailyDoneDate) {
+    if (!enabled) return null;
+    hour = Math.max(0, Math.min(23, Math.floor(Number(hour)) || 0));
+    var now = new Date(nowMs);
+    for (var add = 0; add < 3; add++) {
+      var d = new Date(now.getFullYear(), now.getMonth(),
+                       now.getDate() + add, hour, 0, 0, 0);
+      if (d.getTime() <= nowMs) continue;
+      var dateStr = d.getFullYear() + "-" +
+        String(d.getMonth() + 1).padStart(2, "0") + "-" +
+        String(d.getDate()).padStart(2, "0");
+      if (add === 0 && dailyDoneDate === dateStr) continue;
+      return d.getTime();
+    }
+    return null;
   }

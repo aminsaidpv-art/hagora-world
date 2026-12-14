@@ -37,7 +37,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=cc85f8c8">
+<link rel="stylesheet" href="assets/game.css?v=ebeec863">
 </head>
 <body>
   <div class="bar hidden" id="hud">
@@ -63,6 +63,7 @@
       <div id="overlay-text"></div>
       <button id="again" class="big-btn" type="button">العب مرة أخرى</button>
       <button id="share-btn" class="ghost-btn" type="button">📤 شارك النتيجة</button>
+      <button id="friend-share-btn" class="ghost-btn" type="button">🤝 تحدَّ صديقًا</button>
       <button id="overlay-exit" class="ghost-btn" type="button">🏠 الخروج إلى البداية</button>
     </div>
     <div id="pause-screen" class="screen hidden">
@@ -94,6 +95,7 @@
       </div>
       <div class="start-row">
         <button id="leaderboard-btn" type="button">🏆 لوحة الصدارة</button>
+        <button id="friend-btn" type="button">🤝 تحدي صديق</button>
         <button id="feedback-open" type="button">💬 ملاحظاتك</button>
       </div>
       <div id="cloud-card" class="cloud-card" hidden>
@@ -143,6 +145,41 @@
       <div id="daily-best-line" class="screen-sub" style="font-weight:800; color:#7a4a00;"></div>
       <button id="daily-start" class="big-btn" type="button">▶ ابدأ التحدي</button>
       <button id="daily-cancel" class="ghost-btn" type="button">رجوع</button>
+    </div>
+    <div id="friend-screen" class="screen hidden">
+      <div class="screen-title small" id="friend-title">🤝 تحدي صديق</div>
+      <p class="lb-sub" id="friend-sub"></p>
+      <div class="friend-intro" id="friend-intro" hidden>
+        <div class="friend-intro-title" id="friend-intro-title"></div>
+        <div class="friend-intro-text" id="friend-intro-text"></div>
+        <button id="friend-accept" class="friend-wide-btn" type="button"></button>
+      </div>
+      <div class="friend-card" id="friend-continue-card" hidden>
+        <div class="friend-card-title" id="friend-continue-title"></div>
+        <button id="friend-continue" class="friend-wide-btn" type="button"></button>
+      </div>
+      <div class="friend-card">
+        <div class="friend-card-title" id="friend-create-title"></div>
+        <div class="friend-chips" id="friend-stages"></div>
+        <button id="friend-play-set" class="friend-wide-btn" type="button"></button>
+        <div class="friend-card-text" id="friend-preset-label" style="margin-top:10px"></div>
+        <div class="friend-chips" id="friend-targets" style="margin-top:6px"></div>
+        <button id="friend-share-ready" class="friend-wide-btn alt" type="button"></button>
+        <label class="friend-consent" id="friend-consent-row" hidden>
+          <input type="checkbox" id="friend-consent">
+          <span id="friend-consent-text"></span>
+        </label>
+        <div class="friend-card-text" id="friend-name-note" style="margin-top:7px"></div>
+      </div>
+      <div class="friend-card">
+        <div class="friend-card-title" id="friend-paste-title"></div>
+        <div class="friend-paste-row">
+          <input id="friend-paste" type="text" autocomplete="off" maxlength="300">
+          <button id="friend-paste-btn" type="button"></button>
+        </div>
+      </div>
+      <div class="friend-msg" id="friend-msg" role="status"></div>
+      <button id="close-friend" class="ghost-btn" type="button">رجوع</button>
     </div>
     <div id="missions-screen" class="screen hidden">
       <div class="screen-title small" id="missions-title">🎯 المهام والإنجازات</div>
@@ -254,6 +291,14 @@
       </div>
       <div class="setting">
         <label><span id="set-vibrate-label">📳 الاهتزاز</span><input type="checkbox" id="set-vibrate"></label>
+      </div>
+      <div class="setting notify-setting" id="notify-setting">
+        <label><span id="set-notify-label">🔔 تذكير تحدي اليوم</span><input type="checkbox" id="set-notify"></label>
+        <div class="notify-hour-row">
+          <span id="set-notify-hour-label">وقت التذكير</span>
+          <select id="set-notify-hour" aria-label="Reminder hour"></select>
+        </div>
+        <div class="setting-note" id="notify-note"></div>
       </div>
       <div id="cloud-settings" class="setting cloud-setting" tabindex="-1" hidden>
         <div class="cloud-title" id="cloud-title-settings"></div>
@@ -658,12 +703,13 @@
 })();
 </script>
 <!-- UPDATE-UI-END -->
-<script src="assets/game-0.js?v=82ad2d45"></script>
-<script src="assets/game-1.js?v=bbc0bbad"></script>
-<script src="assets/game-2.js?v=2768413c"></script>
-<script src="assets/game-3.js?v=16bab3ad"></script>
-<script src="assets/game-4.js?v=8d22b8bc"></script>
-<script src="assets/game-5.js?v=8000d123"></script>
+<script src="assets/game-0.js?v=aa9162e1"></script>
+<script src="assets/game-1.js?v=10d56de4"></script>
+<script src="assets/game-2.js?v=0485b103"></script>
+<script src="assets/game-3.js?v=bcb3a43a"></script>
+<script src="assets/game-4.js?v=ba2a8266"></script>
+<script src="assets/game-5.js?v=df8acee9"></script>
+<script src="assets/game-6.js?v=2de3f72d"></script>
 <script src="../pwa.js" defer></script>
 
 </body>
