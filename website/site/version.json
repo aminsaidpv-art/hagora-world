@@ -1,25 +1,25 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-13T23:41:25Z",
+  "generatedAt": "2026-12-14T00:29:36Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "6.5",
-      "versionCode": 56,
+      "versionName": "6.6",
+      "versionCode": 57,
       "minSupportedVersionCode": 0,
       "force": false,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v6.5/hagora-world-v6.5.apk",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v6.6/hagora-world-v6.6.apk",
       "size": 29890252,
-      "sha256": "6dd54e82a6477c71363e4e7abba46aa463bc34abebcb35636b1c4d23a4ce1bdb",
+      "sha256": "48dfbc24b83d9002a868915a8f1160ba6d373d21e2bd7f38e1f75974960d29af",
       "notes": {
-        "ar": "إصلاحات كبيرة: شاشة المراحل والبداية تعمل الآن على الشاشات الصغيرة، التحدي اليومي ثابت وموثوق، مزامنة الحفظ السحابي لا تمسح التقدم الأحدث، وتحديثات مستقبلية من داخل اللعبة.",
-        "en": "Big fixes: stages and start screens now fit small phones, the daily challenge is deterministic and reliable, cloud sync no longer overwrites newer progress, and future updates arrive in-game."
+        "ar": "إصلاح مزامنة الحفظ السحابي حتى تعمل بنجاح بعد تسجيل الدخول، وشاشة بداية أنظف: شارة صغيرة بالاسم والصورة بعد تسجيل الدخول، وبطاقة الحساب كاملة في الإعدادات.",
+        "en": "Fixed cloud-save sync so it completes successfully after signing in, and a cleaner start screen: a small name-and-photo chip when signed in, with the full account card in Settings."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-6.5",
-      "versionCode": 24,
+      "versionName": "trial-6.6",
+      "versionCode": 25,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
