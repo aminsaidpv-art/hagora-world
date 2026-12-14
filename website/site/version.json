@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-14T13:57:09Z",
+  "generatedAt": "2026-12-14T16:01:16Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "7.6",
-      "versionCode": 67,
+      "versionName": "7.7",
+      "versionCode": 68,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.6/hagora-world-v7.6.apk",
-      "size": 30615244,
-      "sha256": "a686d2d0841f4950d6643f1f5cbf8a34f6fbc4822c11c078be3f27b3621b792e",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.7/hagora-world-v7.7.apk",
+      "size": 30660300,
+      "sha256": "9e064a52a87552f66532766f97710b716ce7913955923ca1b020ef020fe83462",
       "notes": {
-        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: شاشة تحميل برسومات اللعبة فتفتح شاشة البداية جاهزة تمامًا، واسم اللعبة مرسوم بشكل جميل، وشاشة بداية منظمة وواضحة بزر لعب كبير مرسوم وأشكال متحركة، وشكل واحد ثابت للعملة الذهبية في كل مكان، ومكافآت دخول يومية: ادخل كل يوم واحصل على عملات وأدوات مساعدة، وتتجدد المكافآت كل أسبوع. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
-        "en": "Mandatory update: install this update to continue playing. New: a loading screen with game art so the start screen opens fully ready, the game name as drawn lettering, a clean organised start screen with a big drawn Play button and animated shapes, one fixed golden coin design everywhere, and daily login rewards — come back every day for coins and helper tools, with a fresh reward week every week. Installs in place and keeps your progress and settings.",
-        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Nouveau : un écran de chargement avec les dessins du jeu pour que l'écran d'accueil s'ouvre entièrement prêt, le nom du jeu en lettres dessinées, un écran d'accueil propre et organisé avec un grand bouton Jouer dessiné et des formes animées, une seule pièce dorée au design fixe partout, et des récompenses de connexion quotidiennes : reviens chaque jour pour des pièces et des outils d'aide, avec une nouvelle semaine de récompenses chaque semaine. S'installe par-dessus et garde ta progression et tes réglages.",
-        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Neu: ein Ladebildschirm mit Spielgrafik, damit der Startbildschirm ganz bereit öffnet, der Spielname als gezeichnete Buchstaben, ein sauberer, geordneter Startbildschirm mit großem gezeichnetem Spielen-Knopf und bewegten Formen, eine feste goldene Münze mit gleichem Aussehen überall und tägliche Anmelde-Belohnungen: Komm jeden Tag für Münzen und Hilfswerkzeuge zurück, jede Woche mit einer neuen Belohnungswoche. Installiert sich darüber und behält Fortschritt und Einstellungen.",
-        "tr": "Zorunlu güncelleme: oynamaya devam etmek için bu güncellemeyi kur. Yenilikler: başlangıç ekranının tamamen hazır açılması için oyun çizimleriyle bir yükleme ekranı, çizilmiş harflerle oyun adı, büyük çizilmiş Oyna düğmesi ve hareketli şekillerle temiz ve düzenli bir başlangıç ekranı, her yerde tek ve sabit tasarımlı altın para ve günlük giriş ödülleri: her gün altın ve yardım araçları için geri gel, her hafta yeni bir ödül haftası başlar. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
+        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: شاشة بداية جديدة بأيقونات مرتبة في عمودين على الجانبين، وفي الوسط أكبر شكل من كل مرحلة يظهر ظلّه قبل الوصول إليه ثم يظهر ملوّنًا بعد أن تصنعه، وزر «العب» مرسوم على شكل ميدالية ونقطة الباء فيه شريحة بطيخ، وشاشة مراحل أنظف ببطاقات أصغر وإطار أخضر للمرحلة المختارة. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
+        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Neu: ein neuer Startbildschirm mit Symbolen in zwei ordentlichen Seitenspalten, in der Mitte die größte Form jeder Welt — als Schatten, bis du sie erreichst, danach farbig, sobald du sie schaffst — ein gezeichnetes Spielen-Medaillon mit einer Wassermelonenscheibe in seiner Schrift und ein saubererer Welten-Bildschirm mit kleineren Karten und grünem Rahmen um die gewählte Welt. Installiert sich darüber und behält Fortschritt und Einstellungen.",
+        "en": "Mandatory update: install this update to continue playing. New: a new start screen with icons in two neat side columns, the top shape of every stage in the middle — a silhouette until you reach it, then shown in colour once you make it — a drawn Play medallion with a watermelon slice as part of its lettering, and a cleaner stages screen with smaller cards and a green frame on the chosen stage. Installs in place and keeps your progress and settings.",
+        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Nouveau : un nouvel écran d'accueil avec des icônes en deux colonnes bien rangées sur les côtés, au centre la plus grande forme de chaque monde — en silhouette avant de l'atteindre, puis en couleur une fois créée — un médaillon Jouer dessiné avec une tranche de pastèque dans ses lettres, et un écran des mondes plus propre avec des cartes plus petites et un cadre vert sur le monde choisi. S'installe par-dessus et garde ta progression et tes réglages.",
+        "tr": "Zorunlu güncelleme: oynamaya devam etmek için bu güncellemeyi kur. Yenilikler: iki düzenli yan sütunda simgelerle yeni bir başlangıç ekranı, ortada her bölümün en büyük şekli — ona ulaşana kadar silüet, yaptıktan sonra renkli — yazısında karpuz dilimi olan çizilmiş bir Oyna madalyonu ve daha küçük kartlar ile seçilen bölümde yeşil çerçeveyle daha temiz bir bölümler ekranı. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-7.6",
-      "versionCode": 35,
+      "versionName": "trial-7.7",
+      "versionCode": 36,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
@@ -30,9 +30,9 @@
       "sha256": null,
       "notes": {
         "ar": "النسخة التجريبية غير متاحة للتنزيل العام.",
+        "de": "Die Testversion ist nicht als öffentlicher Download verfügbar.",
         "en": "The trial build is not available as a public download.",
         "fr": "La version d'essai n'est pas disponible en téléchargement public.",
-        "de": "Die Testversion ist nicht als öffentlicher Download verfügbar.",
         "tr": "Deneme sürümü herkese açık indirme olarak sunulmuyor."
       },
       "informational": true
