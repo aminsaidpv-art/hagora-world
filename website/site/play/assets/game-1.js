@@ -1,5 +1,5 @@
   function t(key) { return STR[LANG][key]; }
-  var LOCALES = { ar: "ar-EG-u-nu-latn", en: "en-US", fr: "fr-FR", de: "de-DE" };
+  var LOCALES = { ar: "ar-EG-u-nu-latn", en: "en-US", fr: "fr-FR", de: "de-DE", tr: "tr-TR" };
   function fmtNum(n) {
     return (isFinite(n) ? Number(n) : 0).toLocaleString(LOCALES[LANG] || "ar-EG-u-nu-latn");
   }
@@ -100,10 +100,101 @@
     "زرافة": "Giraffe", "فرس النهر": "Nilpferd", "فيل": "Elefant",
     "نمر": "Tiger", "أسد": "Löwe"
   };
+  var SHAPE_TR = {
+    "كرز": "Kiraz",
+    "فراولة": "Çilek",
+    "عنب": "Üzüm",
+    "يوسفي": "Mandalina",
+    "كاكا": "Trabzon hurması",
+    "تفاح": "Elma",
+    "كمثرى": "Armut",
+    "خوخ": "Şeftali",
+    "أناناس": "Ananas",
+    "شمام": "Kavun",
+    "بطيخ": "Karpuz",
+    "صدفة": "Deniz kabuğu",
+    "جمبري": "Karides",
+    "سلطعون": "Yengeç",
+    "سمكة": "Balık",
+    "سمكة منتفخة": "Kirpi balığı",
+    "أخطبوط": "Ahtapot",
+    "حبار": "Kalamar",
+    "سلحفاة": "Kaplumbağa",
+    "قرش": "Köpek balığı",
+    "دولفين": "Yunus",
+    "حوت": "Balina",
+    "تمرة": "Hurma",
+    "عقرب": "Akrep",
+    "سحلية": "Kertenkele",
+    "ثعبان": "Yılan",
+    "صبار صغير": "Küçük kaktüs",
+    "نخلة": "Palmiye",
+    "جمل": "Deve",
+    "شمس": "Güneş",
+    "خيمة": "Çadır",
+    "واحة": "Vaha",
+    "هرم": "Piramit",
+    "نجمة صغيرة": "Küçük yıldız",
+    "هلال": "Hilal",
+    "قمر كامل": "Dolunay",
+    "رائد فضاء": "Astronot",
+    "طبق طائر": "UFO",
+    "صاروخ": "Roket",
+    "كوكب صغير": "Küçük gezegen",
+    "كوكب الأرض": "Dünya",
+    "زحل": "Satürn",
+    "الشمس": "Güneş",
+    "مجرة": "Galaksi",
+    "ندفة تلج": "Kar tanesi",
+    "بومة": "Baykuş",
+    "بطريق": "Penguen",
+    "فقمة": "Fok",
+    "رنة": "Ren geyiği",
+    "دب قطبي": "Kutup ayısı",
+    "رجل التلج": "Kardan adam",
+    "بيت إسكيمو": "İglo",
+    "جبل تلج": "Buzdağı",
+    "بابا نويل": "Noel Baba",
+    "زلاجة بابا نويل": "Noel Baba’nın kızağı",
+    "بونبوني": "Şeker",
+    "مصاصة": "Lolipop",
+    "كوكيز": "Kurabiye",
+    "آيس كريم": "Dondurma",
+    "شوكولاتة": "Çikolata",
+    "كب كيك": "Kekçik",
+    "بان كيك": "Pankek",
+    "كيكة فراولة": "Çilekli pasta",
+    "كريم كراميل": "Krem karamel",
+    "تورتة": "Pasta",
+    "تاج الحلويات": "Tatlılar tacı",
+    "عباد الشمس": "Ayçiçeği",
+    "بيضة": "Yumurta",
+    "كتكوت": "Civciv",
+    "بطة": "Ördek",
+    "أرنب": "Tavşan",
+    "ماعز": "Keçi",
+    "خروف": "Koyun",
+    "حمار": "Eşek",
+    "بقرة": "İnek",
+    "حصان": "At",
+    "جرار": "Traktör",
+    "دودة": "Tırtıl",
+    "فراشة": "Kelebek",
+    "ضفدع": "Kurbağa",
+    "ببغاء": "Papağan",
+    "قرد": "Maymun",
+    "حمار وحشي": "Zebra",
+    "زرافة": "Zürafa",
+    "فرس النهر": "Su aygırı",
+    "فيل": "Fil",
+    "نمر": "Kaplan",
+    "أسد": "Aslan"
+  };
   function shapeName(name) {
     if (LANG === "en") return SHAPE_EN[name] || name;
     if (LANG === "fr") return SHAPE_FR[name] || name;
     if (LANG === "de") return SHAPE_DE[name] || name;
+    if (LANG === "tr") return SHAPE_TR[name] || name;
     return SHAPE_AR[name] || name;
   }
   // v7.3 stage order (Amin): garden, farm, sea, desert, jungle,
@@ -125,11 +216,12 @@
     de: { "": "Garten", "theme-farm": "Bauernhof", "theme-sea": "Meer",
           "theme-desert": "Wüste", "theme-jungle": "Dschungel",
           "theme-snow": "Schnee", "theme-night": "Nacht & Sterne",
-          "theme-candy": "Süßigkeiten" }
+          "theme-candy": "Süßigkeiten" },
+    tr: { "": "Bahçe", "theme-farm": "Çiftlik", "theme-sea": "Deniz",
+          "theme-desert": "Çöl", "theme-jungle": "Orman",
+          "theme-snow": "Kar", "theme-night": "Gece ve Yıldızlar",
+          "theme-candy": "Tatlılar" }
   };
-  var STAGE_ICONS = { "": "🌳", "theme-farm": "🚜", "theme-sea": "🌊",
-    "theme-desert": "🏜️", "theme-jungle": "🦁", "theme-snow": "❄️",
-    "theme-night": "🌙", "theme-candy": "🍬" };
   function stageName(id) { return STAGE_NAMES[LANG][id] || id; }
 
 // Daily challenge date is the Africa/Cairo calendar date for every
@@ -195,8 +287,8 @@ var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
   function challengeGoalText(ch) {
     var set = THEME_SETS[ch.stageId];
     var item = set ? set[ch.level] : { name: FRUITS[ch.level].name, emoji: FRUITS[ch.level].icon };
-    return t("goalText")(item.emoji, shapeName(item.name),
-      stageName(ch.stageId) + " " + STAGE_ICONS[ch.stageId], ch.drops);
+    return t("goalText")("", shapeName(item.name),
+      stageName(ch.stageId), ch.drops);
   }
 var friendMode = false, friendSeed = 0, friendIndex = 0, friendTarget = 0;
 var friendStageId = "", friendName = "", friendCreator = false;
@@ -569,8 +661,10 @@ function randomDropLevel() {
       music: v.music !== false, musicVol: clampNum(v.musicVol, 0, 1, 0.45),
       tilt: v.tilt !== false, tiltSens: clampNum(v.tiltSens, 0.2, 2, 1),
       vibrate: v.vibrate !== false,
-      lang: ["ar", "en", "fr", "de"].indexOf(v.lang) >= 0 ? v.lang : "ar",
-      notifyDaily: v.notifyDaily === true,
+      lang: ["ar", "en", "fr", "de", "tr"].indexOf(v.lang) >= 0 ? v.lang : "ar",
+      notifyChoiceMade: v.notifyChoiceMade === true,
+      notifyDaily: v.notifyChoiceMade === true ? v.notifyDaily === true
+                                                : true,
       notifyHour: clampInt(v.notifyHour, 0, 23, 17)
     };
   }
@@ -1193,65 +1287,4 @@ function randomDropLevel() {
       maxLevel: clampInt(v.maxLevel, 0, MAX_LEVEL, 0),
       updatedAt: clampInt(v.updatedAt, 0, 4102444800000, 0)
     };
-  }
-  // Build the exact wire payload (whitelist only, capped, no email ever).
-  function hagoraLeaderboardPayload(input) {
-    input = isPlainObj(input) ? input : {};
-    var entry = sanitizeLeaderboardEntry({
-      name: input.name, photo: input.photo, best: input.best,
-      stageBest: input.stageBest, maxLevel: input.maxLevel,
-      updatedAt: input.updatedAt
-    });
-    if (!entry.name) entry.name = "Player";
-    return entry;
-  }
-  function hagoraLeaderboardImproved(prev, next) {
-    if (!next) return false;
-    if (!prev) return true;
-    prev = sanitizeLeaderboardEntry(prev);
-    next = sanitizeLeaderboardEntry(next);
-    if (!prev) return true;
-    if (next.best > prev.best) return true;
-    return LB_STAGE_KEYS.some(function (key) {
-      return (next.stageBest[key] || 0) > (prev.stageBest[key] || 0);
-    });
-  }
-  // Max-merge so a submit can never lower an existing entry (e.g. a
-  // fresh device that has not synced its best yet). Name/photo are the
-  // freshest (from `next`); updatedAt is the newest.
-  function hagoraLeaderboardMerge(prev, next) {
-    var a = sanitizeLeaderboardEntry(prev);
-    var b = hagoraLeaderboardPayload(next);
-    if (!a) return b;
-    var stageBest = {};
-    LB_STAGE_KEYS.forEach(function (key) {
-      var n = Math.max(a.stageBest[key] || 0, b.stageBest[key] || 0);
-      if (n > 0) stageBest[key] = n;
-    });
-    return {
-      name: b.name, photo: b.photo,
-      best: Math.max(a.best, b.best), stageBest: stageBest,
-      maxLevel: Math.max(a.maxLevel, b.maxLevel),
-      updatedAt: Math.max(a.updatedAt, b.updatedAt)
-    };
-  }
-  // Submit decision: opt-in + signed-in + not trial + improvement +
-  // >=60s throttle. Returns a reason string for tests/UI.
-  function hagoraLeaderboardShouldSubmit(state) {
-    state = isPlainObj(state) ? state : {};
-    if (state.trial) return "trial";
-    if (!state.signedIn) return "guest";
-    if (state.optedIn !== true) return "not-opted-in";
-    if (!hagoraLeaderboardImproved(state.prev, state.next)) {
-      return "not-improved";
-    }
-    var now = isFinite(state.now) ? state.now : Date.now();
-    var last = clampInt(state.lastSubmitAt, 0, 4102444800000, 0);
-    if (last && now - last < LB_SUBMIT_THROTTLE_MS) return "throttled";
-    return "submit";
-  }
-  function leaderboardScoreOf(entry, stageKey) {
-    if (!entry) return 0;
-    if (!stageKey || stageKey === "overall") return entry.best || 0;
-    return (entry.stageBest && entry.stageBest[stageKey]) || 0;
   }

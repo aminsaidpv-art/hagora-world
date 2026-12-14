@@ -1,3 +1,64 @@
+  // Build the exact wire payload (whitelist only, capped, no email ever).
+  function hagoraLeaderboardPayload(input) {
+    input = isPlainObj(input) ? input : {};
+    var entry = sanitizeLeaderboardEntry({
+      name: input.name, photo: input.photo, best: input.best,
+      stageBest: input.stageBest, maxLevel: input.maxLevel,
+      updatedAt: input.updatedAt
+    });
+    if (!entry.name) entry.name = "Player";
+    return entry;
+  }
+  function hagoraLeaderboardImproved(prev, next) {
+    if (!next) return false;
+    if (!prev) return true;
+    prev = sanitizeLeaderboardEntry(prev);
+    next = sanitizeLeaderboardEntry(next);
+    if (!prev) return true;
+    if (next.best > prev.best) return true;
+    return LB_STAGE_KEYS.some(function (key) {
+      return (next.stageBest[key] || 0) > (prev.stageBest[key] || 0);
+    });
+  }
+  // Max-merge so a submit can never lower an existing entry (e.g. a
+  // fresh device that has not synced its best yet). Name/photo are the
+  // freshest (from `next`); updatedAt is the newest.
+  function hagoraLeaderboardMerge(prev, next) {
+    var a = sanitizeLeaderboardEntry(prev);
+    var b = hagoraLeaderboardPayload(next);
+    if (!a) return b;
+    var stageBest = {};
+    LB_STAGE_KEYS.forEach(function (key) {
+      var n = Math.max(a.stageBest[key] || 0, b.stageBest[key] || 0);
+      if (n > 0) stageBest[key] = n;
+    });
+    return {
+      name: b.name, photo: b.photo,
+      best: Math.max(a.best, b.best), stageBest: stageBest,
+      maxLevel: Math.max(a.maxLevel, b.maxLevel),
+      updatedAt: Math.max(a.updatedAt, b.updatedAt)
+    };
+  }
+  // Submit decision: opt-in + signed-in + not trial + improvement +
+  // >=60s throttle. Returns a reason string for tests/UI.
+  function hagoraLeaderboardShouldSubmit(state) {
+    state = isPlainObj(state) ? state : {};
+    if (state.trial) return "trial";
+    if (!state.signedIn) return "guest";
+    if (state.optedIn !== true) return "not-opted-in";
+    if (!hagoraLeaderboardImproved(state.prev, state.next)) {
+      return "not-improved";
+    }
+    var now = isFinite(state.now) ? state.now : Date.now();
+    var last = clampInt(state.lastSubmitAt, 0, 4102444800000, 0);
+    if (last && now - last < LB_SUBMIT_THROTTLE_MS) return "throttled";
+    return "submit";
+  }
+  function leaderboardScoreOf(entry, stageKey) {
+    if (!entry) return 0;
+    if (!stageKey || stageKey === "overall") return entry.best || 0;
+    return (entry.stageBest && entry.stageBest[stageKey]) || 0;
+  }
   // Ranking view over already-fetched rows: score desc, earlier
   // updatedAt wins ties, competition ranks (ties share a rank), top 50,
   // and the own row+rank even when outside the top 50 of `rows`.
@@ -101,6 +162,7 @@
         var localSettings = sanitizeSettingsData(local.settings);
         mergedSettings.notifyDaily = localSettings.notifyDaily;
         mergedSettings.notifyHour = localSettings.notifyHour;
+        mergedSettings.notifyChoiceMade = localSettings.notifyChoiceMade;
         return mergedSettings;
       })(),
       settingsUpdatedAt: Math.max(localSettingsTs, cloudSettingsTs),
@@ -165,6 +227,10 @@ if (typeof module !== "undefined" && module.exports) {
     hagoraFriendSanitizeName: hagoraFriendSanitizeName,
     hagoraFriendResult: hagoraFriendResult,
     hagoraNotifyNextFire: hagoraNotifyNextFire,
+    STR: STR, STAGE_NAMES: STAGE_NAMES, LOCALES: LOCALES,
+    SHAPE_TR: SHAPE_TR,
+    hagoraSetLangForTest: function (l) { LANG = l; },
+    shapeName: shapeName, stageName: stageName,
     FRIEND_STAGE_SLUGS: FRIEND_STAGE_SLUGS,
     FRIEND_TARGET_MAX: FRIEND_TARGET_MAX
   };
@@ -238,7 +304,7 @@ if (typeof module !== "undefined" && module.exports) {
     saveStats();
     if (playing && !over && typeof popups !== "undefined" && Array.isArray(popups)) {
       popups.push({ x: x || W / 2, y: y || 150,
-        text: "+" + fmtNum(amount) + " 🪙", life: 1.3 });
+        text: "+" + fmtNum(amount) + " " + t("coinsShort"), life: 1.3 });
     }
     if (typeof refreshShopTile === "function") refreshShopTile();
     return amount;
@@ -300,14 +366,19 @@ if (typeof module !== "undefined" && module.exports) {
       }
     });
   }
+  var MISSION_ICONS = ["flame", "star", "trophy", "star", "gamepad", "daily"];
   function renderMissions() {
     document.getElementById("missions-list").innerHTML = MISSIONS.map(function (m, mi) {
       var v = Math.min(m.value(), m.goal);
       var done = !!stats.missionsClaimed[m.id];
       return '<div class="mission' + (done ? " done" : "") + '">' +
-        '<div class="m-title">' + t("missionTitles")[mi] + (done ? " ✓" : "") + "</div>" +
+        '<div class="m-title">' + uiIcon(MISSION_ICONS[mi]) +
+        escText(t("missionTitles")[mi].trim()) +
+        (done ? '<span class="done-check" aria-hidden="true"></span>' : "") + "</div>" +
         '<div class="m-bar"><div class="m-fill" style="width:' + Math.round(v / m.goal * 100) + '%"></div></div>' +
-        '<div class="m-prog">' + t("missionProg")(v, m.goal) + (done ? t("missionReward") : "") + "</div></div>";
+        '<div class="m-prog">' + t("missionProg")(v, m.goal) +
+        (done ? uiIcon("tools", "inline-icon") +
+          escText(t("missionReward").trim()) : "") + "</div></div>";
     }).join("");
   }
   // ---- v6.9 tools shop + per-stage stats UI ---------------------------
@@ -315,15 +386,14 @@ if (typeof module !== "undefined" && module.exports) {
   var shopMessage = "", shopMessageGood = false;
   var shopFromGame = false, shopHighlightTool = null;
   var SHOP_ORDER = ["swap", "shake", "shrink", "hammer", "bomb"];
-  var TOOL_EMOJI = { hammer: "🔨", bomb: "💣", swap: "🔄", shake: "🫨", shrink: "🔽" };
   function toolDesc(name) {
     return t("toolDesc" + name.charAt(0).toUpperCase() + name.slice(1));
   }
   function renderShop() {
     var list = document.getElementById("shop-list");
     if (!list) return;
-    setText("shop-title", t("shopTitle"));
-    setText("shop-balance", t("coinsBalance")(coinBalance()));
+    setIconText("shop-title", "shop", t("shopTitle"));
+    setIconText("shop-balance", "coin", t("coinsBalance")(coinBalance()));
     setText("shop-sub", TRIAL_ALL_UNLOCKED ? t("trialShopNote") : t("shopSub"));
     var msg = document.getElementById("shop-message");
     msg.textContent = shopMessage;
@@ -341,8 +411,7 @@ if (typeof module !== "undefined" && module.exports) {
     }
     list.innerHTML = SHOP_ORDER.map(function (name) {
       var owned = TRIAL_ALL_UNLOCKED ? 9 : ownedTools(name);
-      var icon = (typeof HUD_ICONS !== "undefined" && HUD_ICONS[name])
-        ? '<img src="' + HUD_ICONS[name] + '" alt="">' : TOOL_EMOJI[name];
+      var icon = '<img src="' + HUD_ICONS[name] + '" alt="">';
       var full = owned >= SHOP_OWNED_CAP;
       var disOne = TRIAL_ALL_UNLOCKED || full ? " disabled" : "";
       var disBundle = TRIAL_ALL_UNLOCKED || owned > SHOP_OWNED_CAP - 3 ? " disabled" : "";
@@ -354,9 +423,11 @@ if (typeof module !== "undefined" && module.exports) {
         '<span class="shop-owned">' + t("ownedTools")(owned) + "</span></div>" +
         '<div class="shop-actions">' +
         '<button type="button" class="buy-one" data-shop-tool="' + name + '" data-shop-qty="1"' + disOne + ">" +
-          t("buyOne") + " · 🪙" + fmtNum(shopPrice(name, 1)) + "</button>" +
+          uiIcon("coin") + escText(t("buyOne").trim()) + " · " +
+          fmtNum(shopPrice(name, 1)) + "</button>" +
         '<button type="button" class="buy-bundle" data-shop-tool="' + name + '" data-shop-qty="3"' + disBundle + ">" +
-          t("buyBundle") + " · 🪙" + fmtNum(shopPrice(name, 3)) + "</button>" +
+          uiIcon("coin") + escText(t("buyBundle").trim()) + " · " +
+          fmtNum(shopPrice(name, 3)) + "</button>" +
         "</div></div>";
     }).join("");
     list.querySelectorAll("[data-shop-tool]").forEach(function (btn) {
@@ -365,7 +436,8 @@ if (typeof module !== "undefined" && module.exports) {
       });
     });
     document.getElementById("shop-earn").innerHTML =
-      "<b>" + t("howEarnTitle") + "</b><br>" + t("howEarn");
+      "<b>" + uiIcon("coin") + escText(t("howEarnTitle").trim()) +
+      "</b><br>" + t("howEarn");
     setText("close-shop", t("done"));
     refreshShopTile();
   }
@@ -457,13 +529,14 @@ if (typeof module !== "undefined" && module.exports) {
   function renderStatsPage() {
     var list = document.getElementById("stats-list");
     if (!list) return;
-    setText("stats-title", t("statsTitle"));
+    setIconText("stats-title", "stats", t("statsTitle"));
     setText("stats-note", t("statsNote"));
     setText("close-stats", t("done"));
     document.getElementById("stats-summary").innerHTML =
       '<div class="mini-stat"><b>' + fmtNum(best) + "</b><span>" + t("shareBestLabel") + "</span></div>" +
       '<div class="mini-stat"><b>' + fmtNum(stats.games) + "</b><span>" + t("gamesShort") + "</span></div>" +
-      '<div class="mini-stat"><b>🪙' + fmtNum(coinBalance()) + "</b><span>" +
+      '<div class="mini-stat"><b>' + uiIcon("coin", "inline-icon") +
+        fmtNum(coinBalance()) + "</b><span>" +
         t("coinsShort") + "</span></div>";
     list.innerHTML = STAGE_IDS.map(function (id, idx) {
       var unlocked = TRIAL_ALL_UNLOCKED || stageUnlocked(idx);
@@ -478,19 +551,22 @@ if (typeof module !== "undefined" && module.exports) {
       var goal = stageItem(id, 10);
       var art = spriteTag(goal.name, 52);
       var biggest = reached > 0
-        ? t("biggestReached")(shapeName(stageItem(id, reached).name) + " " +
-            stageItem(id, reached).emoji)
+        ? t("biggestReached")(shapeName(stageItem(id, reached).name))
         : t("stageNotPlayed");
       var lines = unlocked
-        ? biggest + "<br>" + t("albumProgress")(discovered) +
-          (ss.runs > 0 ? "<br>" + t("stageBest")(ss.best) + " · " + t("stageRuns")(ss.runs)
-                       : "<br>" + t("stageRuns")(0))
-        : t("stageLocked");
+        ? biggest + "<br>" + uiIcon("album", "inline-icon") +
+          escText(t("albumProgress")(discovered).trim()) +
+          (ss.runs > 0 ? "<br>" + t("stageBest")(ss.best) + " · " +
+              uiIcon("gamepad", "inline-icon") +
+              escText(t("stageRuns")(ss.runs).trim())
+                       : "<br>" + uiIcon("gamepad", "inline-icon") +
+              escText(t("stageRuns")(0).trim()))
+        : uiIcon("lock", "inline-icon") + escText(t("stageLocked").trim());
       return '<div class="stage-stat' + (unlocked ? "" : " locked") + '">' +
         '<span class="stage-stat-art">' +
-          (unlocked ? (art || goal.emoji) : "🔒") + "</span>" +
+          (unlocked ? art : uiIcon("lock")) + "</span>" +
         '<span class="stage-stat-info"><span class="stage-stat-name">' +
-          STAGE_ICONS[id] + " " + t("stage")(idx + 1, stageName(id), "") +
+          escText(stageName(id)) +
           (unlocked ? ' <span style="color:#1e7a34;font-size:12px">' + t("stageUnlocked") + "</span>" : "") +
           '</span><br><span class="stage-stat-line">' + lines + "</span>" +
           '<span class="bar-track" style="display:block"><span class="bar-fill" style="display:block;width:' +
@@ -555,12 +631,15 @@ if (typeof module !== "undefined" && module.exports) {
   function renderDailyEndOverlay() {
     if (!lastEndState || lastEndState.type !== "daily") return;
     var won = lastEndState.won;
-    document.querySelector("#overlay .big").textContent = won ? t("wonChallenge") : t("outOfDrops");
+    document.querySelector("#overlay .big").innerHTML = won
+      ? uiIcon("trophy") + "<span>" + escText(t("wonChallenge").trim()) + "</span>"
+      : escText(t("outOfDrops").trim());
     document.getElementById("new-record").classList.add("hidden");
     document.getElementById("overlay-text").textContent = (won
       ? t("wonText")(lastEndState.dropsLeft, lastEndState.score) : t("lostText")(lastEndState.score)) +
       (lastEndState.coins > 0 ? "\n" + t("coinsEarned")(lastEndState.coins) : "");
-    document.getElementById("again").textContent = won ? t("playAgain") : t("tryAgain");
+    setIconText("again", won ? "play" : "refresh",
+      won ? t("playAgain") : t("tryAgain"));
   }
   function endChallenge(won) {
     if (over || !playing || !dailyMode) return;

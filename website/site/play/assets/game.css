@@ -412,7 +412,7 @@
   .setting input[type="checkbox"]::before { content: ""; position: absolute; inset: 9px;
     border: 3px solid #8a5a2b; border-radius: 8px; background: #fff; }
   .setting input[type="checkbox"]:checked::before { background: #2b8a3e; border-color: #1e7a34; }
-  .setting input[type="checkbox"]:checked::after { content: "✓"; position: absolute; inset: 0;
+  .setting input[type="checkbox"]:checked::after { content: ""; position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
     color: #fff; font-weight: 900; font-size: 20px; }
   .setting input[type="range"] { height: 44px; margin: 0; }
@@ -1066,5 +1066,163 @@
     #start-screen:has(#continue-btn:not(.hidden)):has(#cloud-card:not([hidden])) #start-history
       { display: none; }
     #start-screen:has(#install-btn:not([hidden])) .stats-card { display: none; }
+  }
+
+  /* --- v7.5: icons only on start (no cards), small header, settings
+     redesign, stage path arrows, drawn icons everywhere --- */
+  .ui-icon { width: 26px; height: 26px; object-fit: contain; flex: none;
+    vertical-align: -6px; margin-inline-end: 7px; pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgba(91,58,30,.18)); }
+  .ui-icon.inline-icon { width: 20px; height: 20px; vertical-align: -4px;
+    margin-inline-end: 4px; }
+  .screen-title .ui-icon { width: 34px; height: 34px; vertical-align: -8px; }
+  .big-btn .ui-icon, .ghost-btn .ui-icon { width: 28px; height: 28px;
+    vertical-align: -7px; }
+  .feedback-type .ui-icon { width: 24px; height: 24px; vertical-align: -6px; }
+  .friend-chip .ui-icon { width: 20px; height: 20px; vertical-align: -4px;
+    margin-inline-end: 4px; }
+  .lb-tab .ui-icon { width: 22px; height: 22px; vertical-align: -5px;
+    margin-inline-end: 4px; }
+  .m-title .ui-icon { width: 26px; height: 26px; vertical-align: -7px; }
+  .stage-price .ui-icon { width: 18px; height: 18px; vertical-align: -4px;
+    margin-inline-end: 3px; filter: none; }
+  .buy-one .ui-icon, .buy-bundle .ui-icon { width: 22px; height: 22px;
+    vertical-align: -5px; margin-inline-end: 4px; }
+  .shop-balance .ui-icon { width: 30px; height: 30px; vertical-align: -8px; }
+  .lb-state .ui-icon { width: 34px; height: 34px; vertical-align: -10px; }
+  .a-emoji .ui-icon { width: 52px; height: 52px; margin: 0; }
+  .stage-stat-art .ui-icon { width: 44px; height: 44px; margin: 0; }
+  .stage-state .ui-icon { width: 17px; height: 17px; margin: 0;
+    vertical-align: -3px; filter: none; }
+  #rotate-prompt { flex-direction: column; gap: 14px; }
+  #rotate-prompt .rotate-icon { width: 72px; height: 72px; margin: 0; }
+  /* CSS-drawn check (functional glyph replaced) */
+  .setting input[type="checkbox"]:checked::after { content: "";
+    width: 7px; height: 13px; margin: auto; inset: 0;
+    border: solid #fff; border-width: 0 3.5px 3.5px 0;
+    transform: rotate(45deg) translate(-1px, -1.5px); }
+  .done-check { display: inline-block; width: 6px; height: 11px;
+    margin-inline-start: 7px; border: solid #1e7a34;
+    border-width: 0 3px 3px 0; transform: rotate(45deg) translateY(-1px); }
+  .stage-state .done-check { border-color: #fff; margin: 0; }
+
+  /* start: small planet + name header, icons only (no cards) */
+  #start-screen { gap: 8px; padding: 12px 14px 10px; }
+  .start-header { display: flex; align-items: center; justify-content: center;
+    gap: 9px; padding: 0; }
+  #start-header-planet { width: 42px; height: 42px; object-fit: contain;
+    filter: drop-shadow(0 4px 7px rgba(122,74,0,.28)); }
+  #start-header-name { font-size: 24px; font-weight: 900; color: #4e3013;
+    line-height: 1.15; white-space: nowrap; }
+  #start-screen .menu-grid { gap: 4px 8px; }
+  #start-screen .menu-grid .ghost-btn,
+  #daily-btn, #missions-btn, #album-btn, #start-settings,
+  #shop-btn, #stats-btn,
+  .start-row button, #leaderboard-btn, #friend-btn, #feedback-open {
+    background: transparent !important; border: 0 !important;
+    box-shadow: none !important; color: #4e3013; border-radius: 16px; }
+  #start-screen .menu-grid .ghost-btn { min-height: 72px; padding: 5px 2px 3px;
+    font-size: 13.5px; gap: 2px; }
+  .menu-grid .start-icon { width: 44px; height: 44px; }
+  .start-row { gap: 4px 8px; }
+  .start-row button { min-height: 66px; padding: 5px 2px 3px;
+    font-size: 12.5px; gap: 2px; }
+  .start-row .start-icon { width: 40px; height: 40px; }
+  #start-screen .menu-grid .ghost-btn:active,
+  .start-row button:active { transform: scale(.95); box-shadow: none !important; }
+  #shop-balance-chip { top: 2px; inset-inline-end: 2px; }
+  /* account chip + guest sign-in + stats: plain, no card */
+  .account-chip, .cloud-card, .stats-card {
+    background: transparent !important; border: 0 !important;
+    box-shadow: none !important; }
+  .account-chip { min-height: 48px; padding: 4px 8px; }
+  .account-chip-gear { background: transparent; border: 0; }
+  .cloud-card { padding: 2px 6px; gap: 5px; text-align: center; }
+  .cloud-title-row { justify-content: center; }
+  .cloud-benefit { text-align: center; }
+  .stats-card { padding: 2px 6px; gap: 4px; }
+  .mini-stat, .mini-stat:nth-child(1), .mini-stat:nth-child(2),
+  .mini-stat:nth-child(3) { background: transparent; border: 0;
+    padding: 2px 3px; }
+  .history-chip { background: transparent; border: 0; padding: 2px 5px; }
+  #start-screen #play { min-height: 58px; }
+  #start-screen #continue-btn { min-height: 52px; }
+
+  /* settings: tidy cards, drawn label icons, 5-language selector */
+  #settings-screen { gap: 9px; padding: 14px 14px 16px; }
+  #settings-screen .setting { max-width: 356px; padding: 10px 14px;
+    border-radius: 20px; }
+  #settings-screen .setting label { font-size: 15.5px; min-height: 40px; }
+  #settings-screen .setting label > span:first-child {
+    display: inline-flex; align-items: center; min-width: 0; }
+  .lang-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .lang-label { display: inline-flex; align-items: center; }
+  .lang-toggle { display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 3px; border-radius: 18px; padding: 3px; width: 100%; }
+  .lang-btn { flex: none; min-height: 44px; padding: 6px 1px;
+    font-size: 12.5px; border-radius: 14px; white-space: nowrap; }
+  .notify-hour-row .ui-icon { margin-inline-end: 2px; }
+  #close-settings { margin-top: 2px; }
+  .cloud-setting .cloud-title { display: flex; align-items: center; gap: 7px; }
+
+  /* stages: path arrows in unlock order, no number badges */
+  #themes-list { position: relative; }
+  .stage-path { position: absolute; inset: 0; width: 100%; height: 100%;
+    z-index: 0; pointer-events: none; }
+  html[dir="rtl"] .stage-path { transform: scaleX(-1); }
+  .theme-btn { z-index: 1; }
+  .stage-num { display: none !important; }
+  /* v7.5 layout fixes from screenshot review */
+  #start-screen { justify-content: center !important; }
+  #start-screen .big-btn.hidden { display: none !important; }
+  #settings-done { width: 100%; max-width: 380px; border-radius: 16px; box-shadow: 0 6px 0 #1b5e20, 0 0 0 16px #fbeed3; }
+  .theme-btn { padding: 5px 6px; }
+  .stage-art { height: 34px; }
+  .stage-name { font-size: 15.5px; }
+  .t-status { font-size: 11px; line-height: 1.35; }
+  .stage-price { margin-top: 2px; padding: 1px 8px; font-size: 11.5px; }
+
+  .stage-name { display: block; }
+  .t-status .ui-icon { width: 17px; height: 17px; vertical-align: -3px;
+    margin-inline-end: 3px; }
+
+  /* HUD score label icon (daily target / friend) */
+  .box .label .ui-icon { width: 18px; height: 18px; vertical-align: -4px;
+    margin-inline-end: 3px; }
+  #daily-goal-text .ui-icon { width: 24px; height: 24px; vertical-align: -6px; }
+  #daily-intro .ui-icon { width: 24px; height: 24px; vertical-align: -6px; }
+  .earn-card .ui-icon { width: 24px; height: 24px; vertical-align: -6px; }
+  .conflict-run .ui-icon { width: 26px; height: 26px; vertical-align: -7px; }
+  .lb-rank .ui-icon { width: 34px; height: 34px; margin: 0; }
+  .lb-own-note .ui-icon { width: 22px; height: 22px; vertical-align: -5px; }
+  .lb-setting-label .ui-icon { width: 24px; height: 24px; vertical-align: -6px; }
+  #new-record .ui-icon { width: 26px; height: 26px; vertical-align: -6px; }
+  .record { display: inline-flex; align-items: center; }
+  .record.hidden { display: none; }
+
+  @media (max-height: 760px) {
+    #start-screen { gap: 7px; padding: 10px 13px 9px; }
+    #start-header-planet { width: 38px; height: 38px; }
+    #start-header-name { font-size: 22px; }
+    #start-screen .menu-grid .ghost-btn { min-height: 68px; }
+    .menu-grid .start-icon { width: 41px; height: 41px; }
+    .start-row button { min-height: 62px; }
+    .start-row .start-icon { width: 37px; height: 37px; }
+  }
+  @media (max-height: 700px) {
+    #start-screen { gap: 6px; padding: 8px 12px 8px; }
+    #start-header-planet { width: 34px; height: 34px; }
+    #start-header-name { font-size: 20px; }
+    #start-screen #play { min-height: 52px; font-size: 21px; }
+    #start-screen #continue-btn { min-height: 47px; font-size: 17.5px; }
+    #start-screen .menu-grid .ghost-btn { min-height: 62px; font-size: 12.5px; }
+    .menu-grid .start-icon { width: 37px; height: 37px; }
+    .start-row button { min-height: 56px; font-size: 12px; }
+    .start-row .start-icon { width: 33px; height: 33px; }
+    .account-chip { min-height: 44px; }
+    .cloud-card { padding: 0 4px; gap: 4px; }
+    .stats-card { padding: 0 4px; gap: 2px; }
+    #settings-screen { gap: 7px; padding: 10px 12px 14px; }
+    #settings-screen .setting { padding: 8px 12px; }
   }
   
