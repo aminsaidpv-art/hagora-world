@@ -1,27 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-14T11:48:22Z",
+  "generatedAt": "2026-12-14T12:32:43Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "7.4",
-      "versionCode": 65,
+      "versionName": "7.5",
+      "versionCode": 66,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.4/hagora-world-v7.4.apk",
-      "size": 30025420,
-      "sha256": "ec52af13d7c47ca467e8ea82f23cd6852e06917d0a26669b1ccd23401d8b480e",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.5/hagora-world-v7.5.apk",
+      "size": 30242508,
+      "sha256": "f8f6315c88dbc01bfeae6dc3f0a1eb45ac29151d3589a8152a87aff1e3ef53a9",
       "notes": {
-        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: شاشة بداية أنظف بأيقونات مرسومة للعبة، ويمكنك فتح المراحل المقفولة بعملات اللعبة (المزرعة 2000 حتى الحلويات 8000)، مع تنظيف أيقونات المتجر وظهور المساعدات المشتراة عند متابعة جولة محفوظة.",
-        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Neu: ein saubererer Startbildschirm mit eigens gezeichneten Symbolen, gesperrte Welten lassen sich mit Spielmünzen freischalten (Bauernhof 2.000 bis Süßigkeiten 8.000), plus sauberere Shop-Symbole und gekaufte Hilfen beim Fortsetzen einer Runde.",
-        "en": "Mandatory update: install this update to continue playing. New: a cleaner start screen with icons drawn for the game, locked stages can be unlocked with game coins (Farm 2,000 up to Sweets 8,000), cleaner shop icons, and purchased tools appear when continuing a saved run.",
-        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Nouveau : un écran d'accueil plus propre avec des icônes dessinées pour le jeu, les niveaux verrouillés se débloquent avec des pièces du jeu (Ferme 2 000 jusqu'à Douceurs 8 000), icônes de boutique plus propres et aides achetées en reprenant une partie."
+        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: اللغة التركية كاملة داخل اللعبة، شاشة بداية بأيقونات مرسومة فقط وترويسة صغيرة بالكوكب واسم اللعبة، إعدادات أجمل بأيقونات مرسومة، تذكير تحدي اليوم يعمل افتراضيًا عند الخامسة مساءً (ومن أوقفه بنفسه يبقى متوقفًا عنده)، أسهم تصل المراحل بترتيب فتحها بلا أرقام، وأيقونات مرسومة في كل الشاشات بلا إيموجي جاهز. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
+        "en": "Mandatory update: install this update to continue playing. New: Turkish complete inside the game, a start screen with drawn icons only and a small planet-and-name header, nicer settings with drawn icons, the daily-challenge reminder on by default at 5 pm (if you turned it off yourself it stays off), arrows connecting the stages in unlock order with no number badges, and drawn icons on every screen with no ready-made emoji. Installs in place and keeps your progress and settings.",
+        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Nouveau : le turc complet dans le jeu, un écran d'accueil avec des icônes dessinées seulement et un petit en-tête planète et nom, des réglages plus jolis avec des icônes dessinées, le rappel du défi du jour activé par défaut à 17 h (si tu l'as désactivé toi-même, il reste désactivé), des flèches reliant les niveaux dans l'ordre de déblocage sans badges numérotés, et des icônes dessinées sur tous les écrans sans emoji prêt à l'emploi. S'installe par-dessus et garde ta progression et tes réglages.",
+        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Neu: Türkisch vollständig im Spiel, ein Startbildschirm nur mit gezeichneten Symbolen und kleiner Planet-und-Name-Kopfzeile, schönere Einstellungen mit gezeichneten Symbolen, die Erinnerung an die Tagesaufgabe standardmäßig um 17 Uhr an (wer sie selbst ausgeschaltet hat, bei dem bleibt sie aus), Pfeile, die die Welten in der Freischalt-Reihenfolge verbinden, ohne Nummern-Abzeichen, und gezeichnete Symbole auf allen Bildschirmen ganz ohne fertige Emojis. Installiert sich darüber und behält Fortschritt und Einstellungen.",
+        "tr": "Zorunlu güncelleme: oynamaya devam etmek için bu güncellemeyi kur. Yenilikler: oyunun içinde eksiksiz Türkçe, yalnızca çizilmiş simgeler ve küçük gezegen-ve-ad başlığıyla başlangıç ekranı, çizilmiş simgelerle daha güzel ayarlar, günün görevi hatırlatması varsayılan olarak saat 17.00'de açık (kendin kapattıysan kapalı kalır), bölümleri açılma sırasına göre bağlayan oklar ve numara rozeti yok, her ekranda çizilmiş simgeler ve hazır emoji yok. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-7.4",
-      "versionCode": 33,
+      "versionName": "trial-7.5",
+      "versionCode": 34,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
@@ -29,9 +30,10 @@
       "sha256": null,
       "notes": {
         "ar": "النسخة التجريبية غير متاحة للتنزيل العام.",
-        "de": "Die Testversion ist nicht als öffentlicher Download verfügbar.",
         "en": "The trial build is not available as a public download.",
-        "fr": "La version d'essai n'est pas disponible en téléchargement public."
+        "fr": "La version d'essai n'est pas disponible en téléchargement public.",
+        "de": "Die Testversion ist nicht als öffentlicher Download verfügbar.",
+        "tr": "Deneme sürümü herkese açık indirme olarak sunulmuyor."
       },
       "informational": true
     }
