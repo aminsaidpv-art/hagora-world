@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-15T11:05:42Z",
+  "generatedAt": "2026-12-15T16:18:13Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.5",
-      "versionCode": 76,
+      "versionName": "8.6",
+      "versionCode": 77,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.5/hagora-world-v8.5.apk",
-      "size": 30742369,
-      "sha256": "e5de9530830b7fef9d4ef7e5ffe5266b193901e6f731b4115819f16430403cf3",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.6/hagora-world-v8.6.apk",
+      "size": 30746465,
+      "sha256": "07049b1ca1c2fd47c0a8a263fb13bb5642b878ed29bad95bafe4ed39b4ffa2b6",
       "notes": {
-        "ar": "تحديث إلزامي: طلبات صداقة جديدة — إضافة صديق برقم اللاعب ترسل طلبًا يظهر بنقطة حمراء على «أصدقائي»، ويوافق عليه صديقك أو يرفضه، وبعد القبول تصبحان صديقين عند الطرفين. ومدخل الشاشة الرئيسية أصبح «أصدقائي» ويفتح على قائمة الأصدقاء، وكارت الصديق منسق من غير تقطيع الاسم. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك. وصفحة تحديات جديدة بثلاثة تحديات يومية وتحدي أسبوعي، ومكافأة تحديث 500 عملة للاعبين الحاليين.",
-        "en": "Mandatory update: friend requests — adding a friend by player number sends a request, shown with a red dot on My friends; your friend accepts or declines, and after accepting you are friends on both sides. The start-screen entry is now My friends and opens on your friends list, and the friend card is tidy with no broken names. Installs in place and keeps your progress and settings. Plus a new challenges page with three daily challenges and a weekly challenge, and a 500-coin update reward for existing players.",
-        "fr": "Mise à jour obligatoire : demandes d'ami — ajouter un ami par numéro de joueur envoie une demande, signalée par un point rouge sur Mes amis ; ton ami accepte ou refuse, et après acceptation vous êtes amis des deux côtés. L'entrée de l'écran d'accueil s'appelle Mes amis et s'ouvre sur ta liste d'amis, et la carte d'ami est propre, sans nom coupé. S'installe par-dessus et garde ta progression et tes réglages. Plus une nouvelle page de défis avec trois défis quotidiens et un défi hebdomadaire, et une récompense de mise à jour de 500 pièces pour les joueurs actuels.",
-        "de": "Pflicht-Update: Freundschaftsanfragen – einen Freund per Spielernummer hinzuzufügen sendet eine Anfrage, mit rotem Punkt bei Meine Freunde; dein Freund nimmt an oder lehnt ab, und nach dem Annehmen seid ihr auf beiden Seiten Freunde. Der Startbildschirm-Eintrag heißt jetzt Meine Freunde und öffnet deine Freundesliste, und die Freundeskarte ist ordentlich, ohne zerbrochene Namen. Installiert sich darüber und behält Fortschritt und Einstellungen. Plus eine neue Aufgabenseite mit drei Tagesaufgaben und einer Wochenaufgabe und eine Update-Belohnung von 500 Münzen für bestehende Spieler.",
-        "tr": "Zorunlu güncelleme: arkadaşlık istekleri — oyuncu numarasıyla arkadaş eklemek bir istek gönderir; Arkadaşlarım üzerinde kırmızı noktayla görünür, arkadaşın kabul eder ya da reddeder, kabulden sonra iki tarafta da arkadaş olursunuz. Ana ekran girişi artık Arkadaşlarım ve arkadaş listeni açıyor; arkadaş kartı da düzenli, isimler bölünmüyor. Üzerine kurulur, ilerlemeni ve ayarlarını korur. Ayrıca üç günlük ve bir haftalık görev içeren yeni görev sayfası ve mevcut oyunculara 500 para güncelleme ödülü."
+        "ar": "تحديث إلزامي: إصلاح المزامنة — تقدمك وبروفايلك ورقم لاعبك يرجعون من حسابك عند اللعب من المتصفح أو أي جهاز جديد، حتى لو بدأت كضيف قبل تسجيل الدخول. وكبسولة العملات نظيفة بأيقونة عملة واحدة ورصيدك فقط، وزر «ربط الحساب» في أعلى البروفايل وتسجيل الدخول في أعلى إعداد الملف أول مرة. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
+        "en": "Mandatory update: sync fix — your progress, profile and player number now restore from your account when you play in the browser or on a new device, even if you started as a guest before signing in. The coin pill is clean with a single coin icon and your balance only, Link account sits at the top of your profile, and sign-in is at the top of first-time setup. Installs in place and keeps your progress and settings.",
+        "fr": "Mise à jour obligatoire : correction de synchronisation — ta progression, ton profil et ton numéro de joueur sont restaurés depuis ton compte dans le navigateur ou sur un nouvel appareil, même si tu as commencé en invité avant de te connecter. La pastille de pièces est propre, avec une seule icône et ton solde, Lier le compte est en haut du profil et la connexion en haut de la première configuration. S'installe par-dessus et garde ta progression et tes réglages.",
+        "de": "Pflicht-Update: Sync-Fix – Fortschritt, Profil und Spielernummer werden aus deinem Konto wiederhergestellt, im Browser oder auf einem neuen Gerät, auch wenn du vor der Anmeldung als Gast begonnen hast. Die Münz-Pille ist sauber mit einem Münzsymbol und deinem Guthaben, Konto verknüpfen steht oben im Profil und die Anmeldung oben bei der Ersteinrichtung. Installiert sich darüber und behält Fortschritt und Einstellungen.",
+        "tr": "Zorunlu güncelleme: senkron düzeltmesi — tarayıcıda veya yeni bir cihazda oynarken ilerlemen, profilin ve oyuncu numaran hesabından geri yükleniyor; giriş yapmadan önce misafir olarak başlasan bile. Para kapsülü tek para simgesi ve bakiyenle temiz, Hesabı bağla profilin üstünde ve giriş ilk kurulumun üstünde. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-8.5",
-      "versionCode": 44,
+      "versionName": "trial-8.6",
+      "versionCode": 45,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
