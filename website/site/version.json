@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-15T16:18:13Z",
+  "generatedAt": "2026-12-15T16:34:34Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.6",
-      "versionCode": 77,
+      "versionName": "8.7",
+      "versionCode": 78,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.6/hagora-world-v8.6.apk",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.7/hagora-world-v8.7.apk",
       "size": 30746465,
-      "sha256": "07049b1ca1c2fd47c0a8a263fb13bb5642b878ed29bad95bafe4ed39b4ffa2b6",
+      "sha256": "6df7c41980b1b3731aff93e298ec51dc4e1f6bcdb635162c47462e32f3832864",
       "notes": {
-        "ar": "تحديث إلزامي: إصلاح المزامنة — تقدمك وبروفايلك ورقم لاعبك يرجعون من حسابك عند اللعب من المتصفح أو أي جهاز جديد، حتى لو بدأت كضيف قبل تسجيل الدخول. وكبسولة العملات نظيفة بأيقونة عملة واحدة ورصيدك فقط، وزر «ربط الحساب» في أعلى البروفايل وتسجيل الدخول في أعلى إعداد الملف أول مرة. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
-        "en": "Mandatory update: sync fix — your progress, profile and player number now restore from your account when you play in the browser or on a new device, even if you started as a guest before signing in. The coin pill is clean with a single coin icon and your balance only, Link account sits at the top of your profile, and sign-in is at the top of first-time setup. Installs in place and keeps your progress and settings.",
-        "fr": "Mise à jour obligatoire : correction de synchronisation — ta progression, ton profil et ton numéro de joueur sont restaurés depuis ton compte dans le navigateur ou sur un nouvel appareil, même si tu as commencé en invité avant de te connecter. La pastille de pièces est propre, avec une seule icône et ton solde, Lier le compte est en haut du profil et la connexion en haut de la première configuration. S'installe par-dessus et garde ta progression et tes réglages.",
-        "de": "Pflicht-Update: Sync-Fix – Fortschritt, Profil und Spielernummer werden aus deinem Konto wiederhergestellt, im Browser oder auf einem neuen Gerät, auch wenn du vor der Anmeldung als Gast begonnen hast. Die Münz-Pille ist sauber mit einem Münzsymbol und deinem Guthaben, Konto verknüpfen steht oben im Profil und die Anmeldung oben bei der Ersteinrichtung. Installiert sich darüber und behält Fortschritt und Einstellungen.",
-        "tr": "Zorunlu güncelleme: senkron düzeltmesi — tarayıcıda veya yeni bir cihazda oynarken ilerlemen, profilin ve oyuncu numaran hesabından geri yükleniyor; giriş yapmadan önce misafir olarak başlasan bile. Para kapsülü tek para simgesi ve bakiyenle temiz, Hesabı bağla profilin üstünde ve giriş ilk kurulumun üstünde. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
+        "ar": "تحديث إلزامي: إصلاح الشاشة الرئيسية — كارت الإحصائيات في الأسفل لم يعد مقصوصًا في المتصفح، وأيقونتا الموقع والملاحظات لم تعودا فوقه. اللاعبون الحاليون يحصلون على مكافأة التحديث 500 عملة. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
+        "en": "Mandatory update: start-screen fix — the stats card at the bottom is no longer clipped in the browser, and the home and feedback icons no longer sit over it. Updating players get the 500 coin update reward. Installs in place and keeps your progress and settings.",
+        "fr": "Mise à jour obligatoire : correction de l'écran d'accueil — la carte de statistiques en bas n'est plus coupée dans le navigateur, et les icônes d'accueil et d'avis ne sont plus dessus. Les joueurs qui mettent à jour reçoivent la récompense de 500 pièces. S'installe par-dessus et garde ta progression et tes réglages.",
+        "de": "Pflicht-Update: Startbildschirm-Fix – die Statistikkarte unten wird im Browser nicht mehr abgeschnitten, und die Symbole für Startseite und Rückmeldung liegen nicht mehr darüber. Spieler, die aktualisieren, erhalten die Update-Belohnung von 500 Münzen. Installiert sich darüber und behält Fortschritt und Einstellungen.",
+        "tr": "Zorunlu güncelleme: ana ekran düzeltmesi — alttaki istatistik kartı tarayıcıda artık kesilmiyor ve ana sayfa ile geri bildirim simgeleri artık üzerinde durmuyor. Güncelleyen oyuncular 500 para güncelleme ödülü alır. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-8.6",
-      "versionCode": 45,
+      "versionName": "trial-8.7",
+      "versionCode": 46,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
