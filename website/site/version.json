@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-15T16:34:34Z",
+  "generatedAt": "2026-12-15T17:56:15Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.7",
-      "versionCode": 78,
+      "versionName": "8.8",
+      "versionCode": 79,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.7/hagora-world-v8.7.apk",
-      "size": 30746465,
-      "sha256": "6df7c41980b1b3731aff93e298ec51dc4e1f6bcdb635162c47462e32f3832864",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.8/hagora-world-v8.8.apk",
+      "size": 30676833,
+      "sha256": "3db1cbccd2e50f0e9987847180c3fab24ab0249247516bee69d218315a19801a",
       "notes": {
-        "ar": "تحديث إلزامي: إصلاح الشاشة الرئيسية — كارت الإحصائيات في الأسفل لم يعد مقصوصًا في المتصفح، وأيقونتا الموقع والملاحظات لم تعودا فوقه. اللاعبون الحاليون يحصلون على مكافأة التحديث 500 عملة. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
-        "en": "Mandatory update: start-screen fix — the stats card at the bottom is no longer clipped in the browser, and the home and feedback icons no longer sit over it. Updating players get the 500 coin update reward. Installs in place and keeps your progress and settings.",
-        "fr": "Mise à jour obligatoire : correction de l'écran d'accueil — la carte de statistiques en bas n'est plus coupée dans le navigateur, et les icônes d'accueil et d'avis ne sont plus dessus. Les joueurs qui mettent à jour reçoivent la récompense de 500 pièces. S'installe par-dessus et garde ta progression et tes réglages.",
-        "de": "Pflicht-Update: Startbildschirm-Fix – die Statistikkarte unten wird im Browser nicht mehr abgeschnitten, und die Symbole für Startseite und Rückmeldung liegen nicht mehr darüber. Spieler, die aktualisieren, erhalten die Update-Belohnung von 500 Münzen. Installiert sich darüber und behält Fortschritt und Einstellungen.",
-        "tr": "Zorunlu güncelleme: ana ekran düzeltmesi — alttaki istatistik kartı tarayıcıda artık kesilmiyor ve ana sayfa ile geri bildirim simgeleri artık üzerinde durmuyor. Güncelleyen oyuncular 500 para güncelleme ödülü alır. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
+        "ar": "تحديث إلزامي: بطاقات التحديات ثابتة، والأشكال لم تعد ترتعش بعد اللعب الطويل. وعند الوصول إلى أعلى شكل في مرحلة تحصل على وسيلة مساعدة من كل المساعدات وتختار الإكمال أو الانتقال إلى المرحلة التالية مع الحفاظ على نتيجتك ومساعداتك. وهدية خاصة في طريقها إلى أحد اللاعبين. اللاعبون الحاليون يحصلون على مكافأة التحديث 500 عملة. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك. وفي المزرعة انضمت الفرخة بعد الصوص وأصبح الحصان أعلى شكل مع الحفاظ على تقدمك. ورسالة الانتقال بين المراحل تظهر مرة واحدة في الجولة والمرحلة، وأزرارها مقفلة لحظة قصيرة ثم تحتاج تأكيدًا قبل الانتقال.",
+        "en": "Mandatory update: challenge cards are steady, and shapes no longer tremble after long play. Reaching the top shape in a stage gifts one of every tool, and you choose to continue or move to the next stage keeping your score and tools. A special gift is on its way to one player. Updating players get the 500 coin update reward. Installs in place and keeps your progress and settings. On the farm, the hen joins after the chick and the horse is now the top shape, with progress preserved. The stage-choice message appears once per run and stage, locks briefly, and moving needs confirmation.",
+        "fr": "Mise à jour obligatoire : les cartes de défis sont stables et les formes ne tremblent plus après une longue partie. Atteindre la plus grande forme d'un niveau offre un de chaque outil, puis tu choisis de continuer ou de passer au niveau suivant en gardant ton score et tes outils. Un cadeau spécial est en route pour un joueur. Les joueurs actuels reçoivent 500 pièces de mise à jour. S'installe par-dessus et garde ta progression et tes réglages. À la ferme, la poule arrive après le poussin et le cheval devient la plus grande forme, progression conservée. Le message de choix n'apparaît qu'une fois par partie et par niveau, se verrouille un instant et le passage demande confirmation.",
+        "de": "Pflicht-Update: Herausforderungskarten sind ruhig und Formen zittern nach langem Spielen nicht mehr. Die größte Form einer Welt schenkt je ein Hilfsmittel von allen, und du wählst, ob du weiterspielst oder mit Punkten und Hilfsmitteln zur nächsten Welt wechselst. Ein besonderes Geschenk ist zu einem Spieler unterwegs. Aktuelle Spieler erhalten 500 Münzen Update-Belohnung. Installiert sich darüber und behält Fortschritt und Einstellungen. Auf dem Bauernhof kommt die Henne nach dem Küken und das Pferd ist jetzt die größte Form, Fortschritt bleibt erhalten. Die Wechsel-Nachricht erscheint nur einmal pro Lauf und Welt, ist kurz gesperrt und braucht eine Bestätigung.",
+        "tr": "Zorunlu güncelleme: meydan okuma kartları sabit ve şekiller uzun oyundan sonra artık titremiyor. Bir bölümde en büyük şekle ulaşmak her yardımcıdan bir tane hediye ediyor; devam etmeyi ya da puanını ve yardımcılarını koruyarak sonraki bölüme geçmeyi seçiyorsun. Bir oyuncuya özel bir hediye yolda. Mevcut oyuncular 500 para güncelleme ödülü alır. Üzerine kurulur, ilerlemeni ve ayarlarını korur. Çiftlikte civcivden sonra tavuk geldi ve at artık en büyük şekil; ilerlemen korunuyor. Bölüm seçimi mesajı her oyunda ve bölümde bir kez görünür, kısa süre kilitlenir ve geçiş onay ister."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-8.7",
-      "versionCode": 46,
+      "versionName": "trial-8.8",
+      "versionCode": 47,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
