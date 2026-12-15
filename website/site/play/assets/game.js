@@ -140,7 +140,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.5";
+  var GAME_VERSION = "8.6";
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }
@@ -247,7 +247,7 @@ function isDanger(balls) {
       feedbackEmailInvalid: "يبدو أن البريد الإلكتروني غير صحيح؛ صحّحه أو اتركه فارغًا.",
       cloudTitle: "حفظ التقدم في السحابة",
       cloudBenefit: "سجّل الدخول لحفظ تقدمك واستعادته على أي جهاز، حتى لا يضيع إذا غيّرت الهاتف.",
-      cloudSignIn: "تسجيل الدخول بحساب Google (للوالدين)",
+      cloudSignIn: "تسجيل الدخول بحساب Google",
       cloudSignedIn: "تم تسجيل الدخول",
       cloudAccount: "الحساب والمزامنة",
       cloudSignOut: "تسجيل الخروج",
@@ -474,7 +474,7 @@ function isDanger(balls) {
       feedbackEmailInvalid: "That email looks incorrect — fix it or leave it empty.",
       cloudTitle: "Cloud save",
       cloudBenefit: "Sign in to save your progress and restore it on any device, so it is not lost if you change phones.",
-      cloudSignIn: "Sign in with Google (for parents)",
+      cloudSignIn: "Sign in with Google",
       cloudSignedIn: "Signed in",
       cloudAccount: "Account & sync",
       cloudSignOut: "Sign out",
@@ -712,7 +712,7 @@ function isDanger(balls) {
       feedbackEmailInvalid: "Cet e-mail semble incorrect — corrige-le ou laisse-le vide.",
       cloudTitle: "Sauvegarde dans le cloud",
       cloudBenefit: "Connecte-toi pour sauvegarder ta progression et la retrouver sur n'importe quel appareil, pour ne pas la perdre si tu changes de téléphone.",
-      cloudSignIn: "Se connecter avec Google (pour les parents)",
+      cloudSignIn: "Se connecter avec Google",
       cloudSignedIn: "Connecté",
       cloudAccount: "Compte et synchronisation",
       cloudSignOut: "Se déconnecter",
@@ -956,7 +956,7 @@ function isDanger(balls) {
       feedbackEmailInvalid: "Diese E-Mail sieht falsch aus — korrigiere sie oder lass sie leer.",
       cloudTitle: "Cloud-Speicherung",
       cloudBenefit: "Melde dich an, um deinen Fortschritt zu speichern und auf jedem Gerät wiederzufinden, damit er beim Handywechsel nicht verloren geht.",
-      cloudSignIn: "Mit Google anmelden (für Eltern)",
+      cloudSignIn: "Mit Google anmelden",
       cloudSignedIn: "Angemeldet",
       cloudAccount: "Konto & Abgleich",
       cloudSignOut: "Abmelden",
@@ -1225,7 +1225,7 @@ function isDanger(balls) {
       feedbackEmailInvalid: "Bu e-posta yanlış görünüyor — düzelt ya da boş bırak.",
       cloudTitle: "Bulut kaydı",
       cloudBenefit: "İlerlemeni kaydedip her cihazda geri yüklemek için giriş yap; telefon değiştirsen bile kaybolmaz.",
-      cloudSignIn: "Google ile giriş yap (ebeveynler için)",
+      cloudSignIn: "Google ile giriş yap",
       cloudSignedIn: "Giriş yapıldı",
       cloudAccount: "Hesap ve eşitleme",
       cloudSignOut: "Çıkış yap",
@@ -3584,9 +3584,14 @@ function randomDropLevel() {
   }
   function mergeProfile(a, b) {
     a = sanitizeProfile(a); b = sanitizeProfile(b);
-    // Identity fields: last writer wins (updatedAt); ties keep `a`
-    // (local) so a merge never flip-flops.
-    var win = b.updatedAt > a.updatedAt ? b : a;
+    // Identity fields: a claimed (cloud-linked) profile always beats
+    // a newer unclaimed guest profile — exiting sign-in, auto-creating
+    // a guest, then signing in must restore the account profile, never
+    // let the guest name/avatar/number block it. When both or neither
+    // are claimed, last writer wins (updatedAt); ties keep `a`.
+    var win = (a.numberClaimed !== b.numberClaimed)
+      ? (a.numberClaimed ? a : b)
+      : (b.updatedAt > a.updatedAt ? b : a);
     var out = {
       name: win.name, age: win.age, gender: win.gender,
       avatar: win.avatar, avatarKind: win.avatarKind,
@@ -4309,6 +4314,27 @@ function randomDropLevel() {
         });
       }
     }
+    // v8.6: compact the saved run on the wire. A full run map has
+    // 35 keys, over the published rules cap (run map <= 32), so every
+    // players/{uid} write was permission-denied whenever a run was
+    // saved -- cloud progress then never merged on a fresh browser.
+    // Mode-specific fields only travel in their mode; cloudRestore
+    // re-expands defaults via sanitizeRunData. Normal run: 22 keys,
+    // daily: 29, friend: 28 -- all inside the old cap too.
+    if (isPlainObj(out.run) && !out.run.deleted) {
+      if (!out.run.dailyMode) {
+        ["dailySeed", "dailyIndex", "dailyGoalLevel", "dailyDropsLeft",
+         "dailyStageId", "dailyCard", "dailyDate"].forEach(function (k) {
+          delete out.run[k];
+        });
+      }
+      if (!out.run.friendMode) {
+        ["friendSeed", "friendIndex", "friendTarget", "friendStageId",
+         "friendName", "friendCreator"].forEach(function (k) {
+          delete out.run[k];
+        });
+      }
+    }
     return cloudEncodeEmptyKeys(out);
   }
   function cloudRestore(data) {
@@ -4333,6 +4359,10 @@ function randomDropLevel() {
         delete st.stageMax.garden;
       }
       if (isPlainObj(st.album)) st.album = cloudMergeAlbum(st.album, {});
+    }
+    // Re-expand a wire-compacted run (v8.6) to the full local shape.
+    if (isPlainObj(out.run)) {
+      out.run = sanitizeRunData(out.run, { toolCap: 10 });
     }
     return out;
   }
@@ -4499,6 +4529,11 @@ function randomDropLevel() {
     if (b && b.friendMode) b = null;
     if (!a) return b;
     if (!b) return a;
+    // v8.6: a trivial fresh run (0 pts, no balls -- e.g. a new
+    // browser that opened Play before signing in) never replaces a
+    // real cloud run just because its timestamp is newer.
+    if (!runMeaningful(a) && runMeaningful(b)) return b;
+    if (!runMeaningful(b) && runMeaningful(a)) return a;
     // Newer wins, including a deletion tombstone over an older live run
     // and a live run over an older tombstone. Ties keep this device's.
     return b.savedAt > a.savedAt ? b : a;
@@ -4678,6 +4713,7 @@ function randomDropLevel() {
     if (cloud.deviceId && deviceId && cloud.deviceId === deviceId) {
       return cloud.savedAt > local.savedAt ? "adopt" : "keep";
     }
+    if (!runMeaningful(local) && runMeaningful(cloud)) return "adopt";
     if (cloud.savedAt <= local.savedAt) return "keep";
     if (!runMeaningful(local)) return "adopt";
     return "prompt";
@@ -7000,7 +7036,7 @@ if (typeof module !== "undefined" && module.exports) {
       rewardSub: "تُستلم مرة واحدة عند أول تسجيل بحساب Google",
       rewardClaimed: "مكافأة تسجيل Google: تم استلامها",
       rewardClaimedSub: "500 عملة + أداة مساعدة",
-      profileTitle: "ملفي الشخصي", createProfile: "أنشئ ملفك",
+      profileTitle: "ملفي الشخصي", linkAccount: "ربط الحساب", linkAccountSub: "سجّل الدخول بحساب Google لحفظ تقدمك واستعادته على أي جهاز", createProfile: "أنشئ ملفك",
       priv: function (age, gender) {
         return (age ? "السن: " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
           "السن والنوع خاصان، لا يظهران للاعبين الآخرين"; },
@@ -7055,7 +7091,7 @@ if (typeof module !== "undefined" && module.exports) {
       rewardSub: "Claimed once at your first Google sign-in",
       rewardClaimed: "Google sign-in reward: claimed",
       rewardClaimedSub: "500 coins + a tool",
-      profileTitle: "My Profile", createProfile: "Create your profile",
+      profileTitle: "My Profile", linkAccount: "Link account", linkAccountSub: "Sign in with Google to save and restore your progress on any device", createProfile: "Create your profile",
       priv: function (age, gender) {
         return (age ? "Age: " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
           "Age and gender are private, never shown to other players"; },
@@ -7110,7 +7146,7 @@ if (typeof module !== "undefined" && module.exports) {
       rewardSub: "À recevoir une fois à ta première connexion Google",
       rewardClaimed: "Récompense Google : reçue",
       rewardClaimedSub: "500 pièces + un outil",
-      profileTitle: "Mon profil", createProfile: "Crée ton profil",
+      profileTitle: "Mon profil", linkAccount: "Lier le compte", linkAccountSub: "Connecte-toi avec Google pour sauvegarder et retrouver ta progression sur tout appareil", createProfile: "Crée ton profil",
       priv: function (age, gender) {
         return (age ? "Âge : " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
           "L'âge et le genre sont privés, jamais montrés aux autres joueurs"; },
@@ -7165,7 +7201,7 @@ if (typeof module !== "undefined" && module.exports) {
       rewardSub: "Einmal bei deiner ersten Google-Anmeldung",
       rewardClaimed: "Google-Belohnung: abgeholt",
       rewardClaimedSub: "500 Münzen + ein Werkzeug",
-      profileTitle: "Mein Profil", createProfile: "Profil erstellen",
+      profileTitle: "Mein Profil", linkAccount: "Konto verknüpfen", linkAccountSub: "Mit Google anmelden, um deinen Fortschritt auf jedem Gerät zu speichern und wiederzufinden", createProfile: "Profil erstellen",
       priv: function (age, gender) {
         return (age ? "Alter: " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
           "Alter und Geschlecht sind privat und werden anderen Spielern nie gezeigt"; },
@@ -7220,7 +7256,7 @@ if (typeof module !== "undefined" && module.exports) {
       rewardSub: "İlk Google girişinde bir kez alınır",
       rewardClaimed: "Google giriş ödülü: alındı",
       rewardClaimedSub: "500 para + bir araç",
-      profileTitle: "Profilim", createProfile: "Profilini oluştur",
+      profileTitle: "Profilim", linkAccount: "Hesabı bağla", linkAccountSub: "İlerlemeni her cihazda kaydetmek ve geri yüklemek için Google ile giriş yap", createProfile: "Profilini oluştur",
       priv: function (age, gender) {
         return (age ? "Yaş: " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
           "Yaş ve cinsiyet özeldir, diğer oyunculara asla gösterilmez"; },
@@ -7538,7 +7574,7 @@ if (typeof module !== "undefined" && module.exports) {
     var claimed = stats.googleReward && stats.googleReward.claimed;
     if (reward) reward.hidden = TRIAL_ALL_UNLOCKED || !!claimed;
     if (google) google.hidden = TRIAL_ALL_UNLOCKED || signedIn;
-    if (orEl) orEl.hidden = TRIAL_ALL_UNLOCKED;
+    if (orEl) orEl.hidden = TRIAL_ALL_UNLOCKED || (signedIn && !!claimed);
     setText("prof-setup-reward-title",
       claimed ? pt.rewardClaimed : pt.rewardTitle);
     setText("prof-setup-reward-sub",
@@ -7713,6 +7749,10 @@ if (typeof module !== "undefined" && module.exports) {
     if (stagesEl) stagesEl.dir = "ltr";
     var signedIn = typeof cloudUser !== "undefined" && !!cloudUser;
     var claimed = stats.googleReward && stats.googleReward.claimed;
+    var linkBtn = document.getElementById("prof-link-account");
+    if (linkBtn) linkBtn.hidden = TRIAL_ALL_UNLOCKED || signedIn;
+    setText("prof-link-account-title", pt.linkAccount);
+    setText("prof-link-account-sub", pt.linkAccountSub);
     var reward = document.getElementById("prof-reward");
     if (reward) reward.hidden = TRIAL_ALL_UNLOCKED || !!claimed;
     setText("prof-reward-title", claimed ? pt.rewardClaimed
@@ -7857,6 +7897,34 @@ if (typeof module !== "undefined" && module.exports) {
     if (stats.profile.numberClaimed && stats.profile.number) {
       profileCloudMsg = "";
       return publishPublicProfile();
+    }
+    // v8.6: never claim a fresh guest number before the cloud
+    // profile for this account has been read. On a fresh browser the
+    // account may already own a claimed number (Amin HG-740520);
+    // claiming the guest candidate first (HG-652505) was the bug.
+    if (typeof cloudProfileReadyForUid !== "undefined" &&
+        cloudUser && cloudProfileReadyForUid !== cloudUser.uid) {
+      profileCloudMsg = profileText().numberLinking;
+      if (profileModalOpen()) renderProfile();
+      var pending = (typeof cloudInitialSyncPromise !== "undefined" &&
+                     cloudInitialSyncPromise) ||
+        (typeof cloudInitialSync === "function"
+          ? cloudInitialSync() : null);
+      if (pending && !ensurePlayerNumber._waiting) {
+        ensurePlayerNumber._waiting = true;
+        return pending.then(function () {
+          ensurePlayerNumber._waiting = false;
+          if (cloudUser &&
+              cloudProfileReadyForUid === cloudUser.uid) {
+            return ensurePlayerNumber();
+          }
+          profileCloudMsg = profileClaimError(
+            { code: "cloud-not-ready" });
+          if (profileModalOpen()) renderProfile();
+          return false;
+        });
+      }
+      return Promise.resolve(false);
     }
     profileNumberBusy = true;
     var uid = cloudUser.uid;
@@ -8474,6 +8542,12 @@ if (typeof module !== "undefined" && module.exports) {
     if (profRetry) profRetry.addEventListener("click", function () {
       profileCloudMsg = "";
       ensurePlayerNumber();
+    });
+    var linkAccount = document.getElementById("prof-link-account");
+    if (linkAccount) linkAccount.addEventListener("click", function () {
+      if (typeof cloudUser !== "undefined" && cloudUser) return;
+      closeProfile();
+      if (typeof cloudSignIn === "function") cloudSignIn();
     });
     var reward = document.getElementById("prof-reward");
     if (reward) reward.addEventListener("click", function () {
@@ -11584,6 +11658,8 @@ function chalShapeSrc(stageId, level) {
   var cloudLastSyncAt = clampTs(+(storeGet("hagora-cloud-last-sync") || 0));
   var cloudMergedForUid = "", cloudBusy = false, cloudSyncPromise = null;
   var cloudKnownRev = -1, cloudUnsubscribe = null;
+  var cloudProfileReadyForUid = "", cloudInitialSyncPromise = null;
+  var cloudListenerAppliedForUid = "";
   var cloudExplicitSignIn = false, cloudDeleting = false;
   var cloudPendingTheme = null;
   var cloudLastHashNoRun = "";
@@ -11878,6 +11954,8 @@ function chalShapeSrc(stageId, level) {
           } catch (e) {}
           if (!user) {
             cloudStopListener();
+            cloudProfileReadyForUid = "";
+            cloudListenerAppliedForUid = "";
             cloudMergedForUid = "";
             cloudKnownRev = -1;
             cloudLastHash = "";
@@ -11899,6 +11977,14 @@ function chalShapeSrc(stageId, level) {
           if (typeof referralEnsurer !== "undefined" && referralEnsurer &&
               referralEnsurer.uid() && referralEnsurer.uid() !== user.uid) {
             referralEnsurer.reset(); // never carry a code across accounts
+          }
+          if (cloudProfileReadyForUid &&
+              cloudProfileReadyForUid !== user.uid) {
+            cloudProfileReadyForUid = "";
+            cloudListenerAppliedForUid = "";
+            cloudMergedForUid = "";
+            cloudKnownRev = -1; cloudLastHash = "";
+            cloudLastHashNoRun = "";
           }
           cloudBindOwner(user.uid);
           storeSet("hagora-cloud-signed-in", "1");
@@ -11960,11 +12046,23 @@ function chalShapeSrc(stageId, level) {
     var uid = cloudUser.uid;
     cloudUnsubscribe = cloudDocRef().onSnapshot(function (snap) {
       if (!cloudUser || cloudUser.uid !== uid || cloudSyncSuppressed()) return;
-      if (!snap || !snap.exists) return;
+      if (!snap || !snap.exists) {
+        // No cloud doc yet: this account genuinely has no claimed
+        // profile number to restore, so a guest claim may proceed.
+        cloudListenerAppliedForUid = uid;
+        cloudProfileReadyForUid = uid;
+        return;
+      }
       var data = snap.data();
       var rev = clampInt(cloudRestore(data).rev, 0, 1000000000, 0);
-      if (rev <= cloudKnownRev) return; // our own write / already applied
-      cloudKnownRev = rev;
+      // v8.6: the first snapshot for an account always applies, even
+      // if rev looks old -- a failed initial write must not leave a
+      // fresh browser showing guest progress.
+      var firstForUid = cloudListenerAppliedForUid !== uid;
+      if (rev <= cloudKnownRev && !firstForUid) return;
+      cloudListenerAppliedForUid = uid;
+      cloudProfileReadyForUid = uid;
+      cloudKnownRev = Math.max(cloudKnownRev, rev);
       var merged = cloudApply(data);
       if (!merged) return;
       cloudLastHash = cloudHash(merged);
@@ -12063,7 +12161,27 @@ function chalShapeSrc(stageId, level) {
         cloudSetStatus(typeof navigator !== "undefined" && navigator.onLine === false
           ? "cloudOffline" : "cloudError");
       }
-      return false;
+      // v8.6: a denied/failed write must never leave fresh local
+      // state standing in for the account. Read + merge-apply the
+      // cloud doc so progress/profile/number restore locally; the
+      // dirty flag keeps the merged state queued for a later write.
+      // Merge is max/union based, so this cannot overwrite cloud
+      // progress with the fresh local state.
+      return cloudDocRef().get().then(function (snap) {
+        if (!cloudUser || cloudUser.uid !== uid) return false;
+        if (snap && snap.exists) {
+          var data = snap.data();
+          var merged = cloudApply(data);
+          if (merged) {
+            cloudKnownRev = Math.max(cloudKnownRev,
+              clampInt(cloudRestore(data).rev, 0, 1000000000, 0));
+            cloudLastHash = cloudHash(merged);
+            cloudLastHashNoRun = cloudHash(merged, true);
+          }
+        }
+        cloudProfileReadyForUid = uid;
+        return false;
+      }).catch(function () { return false; });
     }).then(function (result) {
       cloudBusy = false;
       cloudSyncPromise = null;
@@ -12078,11 +12196,44 @@ function chalShapeSrc(stageId, level) {
   }
   function cloudInitialSync() {
     if (!cloudUser || !cloudDb || cloudSyncSuppressed()) return Promise.resolve(false);
+    if (cloudInitialSyncPromise) return cloudInitialSyncPromise;
     cloudSetStatus("cloudSyncing");
-    return cloudWrite(true).then(function (ok) {
-      cloudStartListener();
+    var uid = cloudUser.uid;
+    // v8.6 read-first: restore/merge the cloud doc BEFORE any write
+    // or player-number claim. Previously the initial sync was a
+    // write transaction; when that write was permission-denied
+    // (run map over the rules cap) nothing was applied and a fresh
+    // browser kept guest progress + claimed a guest number.
+    cloudInitialSyncPromise = cloudDocRef().get().then(function (snap) {
+      if (!cloudUser || cloudUser.uid !== uid) return false;
+      if (snap && snap.exists) {
+        var data = snap.data();
+        var merged = cloudApply(data);
+        cloudKnownRev = Math.max(cloudKnownRev,
+          clampInt(cloudRestore(data).rev, 0, 1000000000, 0));
+        if (merged) {
+          cloudLastHash = cloudHash(merged);
+          cloudLastHashNoRun = cloudHash(merged, true);
+        }
+      }
+      cloudProfileReadyForUid = uid;
+      return cloudWrite(true);
+    }).catch(function (err) {
+      cloudWarn("initial-read", err);
+      // Allow a later retry (next sign-in/foreground/manual) instead
+      // of latching merged-for-uid on a failed read.
+      if (cloudMergedForUid === uid) cloudMergedForUid = "";
+      if (cloudUser && cloudUser.uid === uid) {
+        cloudSetStatus(typeof navigator !== "undefined" &&
+          navigator.onLine === false ? "cloudOffline" : "cloudError");
+      }
+      return false;
+    }).then(function (ok) {
+      cloudInitialSyncPromise = null;
+      if (cloudUser && cloudUser.uid === uid) cloudStartListener();
       return ok;
     });
+    return cloudInitialSyncPromise;
   }
   function cloudSignIn() {
     if (!cloudEnabled()) return;
