@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-15T05:03:53Z",
+  "generatedAt": "2026-12-15T06:00:15Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.0",
-      "versionCode": 71,
+      "versionName": "8.1",
+      "versionCode": 72,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.0/hagora-world-v8.0.apk",
-      "size": 30689121,
-      "sha256": "d66b83e8197dcfff6adc57faa41fde6c8b312a139ba90584cd24bfec8f1e7805",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.1/hagora-world-v8.1.apk",
+      "size": 30713697,
+      "sha256": "e56193a1357dee76e5dbbb8ad7b0b439e61a285e9f1f17ea32934f57f096ef7c",
       "notes": {
-        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. إصلاحات شاملة: تبديل الحساب على نفس الجهاز لم يعد يخلط تقدم لاعب بآخر، وكود الدعوة لا يظهر إلا بعد تأكيد تسجيله وهديته تُسترد تلقائيًا، وأحجام الأشكال وأصوات المراحل أثبت وأوضح. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
-        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Eine vollständige Runde Korrekturen: Ein Kontowechsel auf demselben Gerät vermischt Fortschritte nicht mehr, dein Einladungscode erscheint erst nach bestätigter Registrierung und sein Geschenk wird automatisch wiederhergestellt, und Formgrößen und Weltgeräusche sind stabiler und klarer. Installiert sich darüber und behält Fortschritt und Einstellungen.",
-        "en": "Mandatory update: install this update to continue playing. A full round of fixes: switching accounts on the same device no longer mixes progress, your invite code shows only after its registration is confirmed and its gift recovers automatically, and shape sizes and stage sounds are steadier and clearer. Installs in place and keeps your progress and settings.",
-        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Une série complète de corrections : changer de compte sur le même appareil ne mélange plus les progressions, ton code d'invitation ne s'affiche qu'après confirmation et son cadeau se récupère automatiquement, et les tailles des formes et les sons des niveaux sont plus stables et plus clairs. S'installe par-dessus et garde ta progression et tes réglages.",
-        "tr": "Zorunlu güncelleme: oynamaya devam etmek için bu güncellemeyi kur. Kapsamlı düzeltmeler: aynı cihazda hesap değiştirmek artık ilerlemeleri karıştırmıyor, davet kodunuz yalnızca kaydı onaylandıktan sonra görünüyor ve hediyesi otomatik geri alınıyor, şekil boyutları ve bölüm sesleri daha dengeli ve net. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
+        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. إصلاح كود الدعوة في الإعدادات: يظهر السبب مع زر للمحاولة مرة أخرى ويُجهَّز الكود تلقائيًا عند فتح الإعدادات أو عودة الاتصال. وتحدي يوم ألطف وأسهل: إذا انتهت الإسقاطات قبل الهدف تكمل جولتك عادي، والهدف أقرب بخطوة مع إسقاطات أكثر، وأول إتمام في اليوم يعطي 100 عملة + أداة. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
+        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Einladungscode-Korrektur in den Einstellungen: Der Grund wird mit einem Wiederholen-Knopf gezeigt, und der Code bereitet sich erneut vor, wenn du die Einstellungen öffnest oder wieder online bist. Dazu eine freundlichere, leichtere Tagesaufgabe: Enden deine Würfe vor dem Ziel, geht dein Lauf normal weiter, das Ziel ist einen Schritt näher mit mehr Würfen, und der erste Abschluss am Tag gibt 100 Münzen + ein Werkzeug. Installiert sich darüber und behält Fortschritt und Einstellungen.",
+        "en": "Mandatory update: install this update to continue playing. Invite code fix in Settings: you now see why with a retry button, and the code prepares itself again when you open Settings or reconnect. Plus a kinder, easier daily challenge: if your drops run out before the goal your run continues as normal, the goal is one step closer with more drops, and the first completion each day gives 100 coins + a tool. Installs in place and keeps your progress and settings.",
+        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Correction du code d'invitation dans les réglages : tu vois maintenant pourquoi, avec un bouton pour réessayer, et le code se prépare à nouveau quand tu ouvres les réglages ou te reconnectes. Et un défi du jour plus doux et plus facile : si tes lancers se terminent avant l'objectif, ta partie continue normalement, l'objectif est un pas plus proche avec plus de lancers, et la première réussite du jour donne 100 pièces + un outil. S'installe par-dessus et garde ta progression et tes réglages.",
+        "tr": "Zorunlu güncelleme: oynamaya devam etmek için bu güncellemeyi kur. Ayarlarda davet kodu düzeltmesi: artık nedenini tekrar dene düğmesiyle görürsün ve kod, Ayarları açtığında veya bağlantı geri geldiğinde kendisi yeniden hazırlanır. Ayrıca daha nazik, daha kolay günlük görev: bırakma hakkın hedefe ulaşmadan biterse oyunun normal devam eder, hedef bir adım daha yakın ve bırakma hakkı daha fazla; günün ilk tamamlaması 100 para + bir araç verir. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-8.0",
-      "versionCode": 39,
+      "versionName": "trial-8.1",
+      "versionCode": 40,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
