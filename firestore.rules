@@ -1,16 +1,29 @@
 rules_version = '2';
 
-// Hagora World («عالم هجورة») — Firestore security rules (v8.0).
+// Hagora World («عالم هجورة») — Firestore security rules (v8.2 profile update).
 //
 // Data model (Firebase project hagora-world, Spark free tier only):
 //   players/{uid}      one private doc per signed-in account holding
 //                      synced game progress/settings + current run.
 //                      Guest play never touches Firestore.
-//   leaderboard/{uid}  one public doc per OPTED-IN player holding only
-//                      name, photo, best, stageBest, maxLevel, updatedAt.
-//                      Created only after explicit in-game opt-in;
-//                      leaving the board (or deleting the account)
-//                      deletes it. Email is never stored here.
+//   leaderboard/{uid}  one public doc per signed-in player holding only
+//                      profile name, photo, playerNumber, avatar shape
+//                      id, avatarKind, best, stageBest, maxLevel,
+//                      updatedAt. v8.2: created automatically for every
+//                      signed-in player (no opt-in/leave choice);
+//                      deleting the account deletes it. Email, age and
+//                      gender are never stored here. The three profile
+//                      fields are optional in these rules so v8.1
+//                      clients keep working until they update.
+//   playerNumbers/{HG-xxxxxx}
+//                      public profile + uniqueness claim for a player
+//                      number (v8.2 profile/friends). Holds ONLY uid,
+//                      name, avatarKind, avatar shape id or photo URL,
+//                      best, maxLevel, updatedAt — never age, gender or
+//                      email (strict whitelist below). The profile
+//                      itself (incl. private age/gender and the friends
+//                      list) lives owner-only inside players/{uid}
+//                      stats.profile / stats.googleReward.
 //   referralCodes/{code}  maps a player's invite code (HAG-XXXXX-XXXXX,
 //                      derived from a hash of the uid, never exposing
 //                      it) to that player's uid. Created by the owner
@@ -26,6 +39,8 @@ rules_version = '2';
 //   players:     owner-only get/create/update/delete, no listing.
 //   leaderboard: public get/list (guests may view), write/delete only
 //                one's own doc.
+//   playerNumbers: signed-in get by exact number (friends lookup), no
+//                listing; owner create/update/delete only, uid fixed.
 //   referralCodes: signed-in get (know the code), owner create only,
 //                no list/update; the owner may delete their own code
 //                mapping (account deletion, v8.0).
@@ -131,7 +146,7 @@ service cloud.firestore {
       }
     }
 
-    // --- leaderboard (v7.0, opt-in only) ---
+    // --- leaderboard (v7.0; v8.2 automatic for signed-in players) ---
     function optScore(d, key) {
       return !(key in d)
         || (d[key] is int && d[key] >= 0 && d[key] <= 10000000);
@@ -147,11 +162,24 @@ service cloud.firestore {
         && optScore(sb, 'theme-snow') && optScore(sb, 'theme-candy')
         && optScore(sb, 'theme-farm') && optScore(sb, 'theme-jungle');
     }
+    function validAvatarId(v) {
+      return v is string
+        && (v == ''
+            || v.matches('(garden|farm|sea|desert|jungle|snow|night|candy):(10|[0-9])'));
+    }
     function validLeaderboardDoc(d) {
-      return d.keys().hasOnly(['name', 'photo', 'best', 'stageBest',
+      return d.keys().hasOnly(['name', 'photo', 'playerNumber', 'avatar',
+                               'avatarKind', 'best', 'stageBest',
                                'maxLevel', 'updatedAt'])
         && d.keys().hasAll(['name', 'photo', 'best', 'stageBest',
                             'maxLevel', 'updatedAt'])
+        && (!('playerNumber' in d)
+            || (d.playerNumber is string
+                && (d.playerNumber == ''
+                    || d.playerNumber.matches('HG-[1-9][0-9]{5}'))))
+        && (!('avatar' in d) || validAvatarId(d.avatar))
+        && (!('avatarKind' in d)
+            || d.avatarKind == 'shape' || d.avatarKind == 'google')
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
         && d.photo is string && d.photo.size() <= 500
         && (d.photo == '' || d.photo.matches('https://.*'))
@@ -189,7 +217,7 @@ service cloud.firestore {
         && validLeaderboardDoc(request.resource.data)
         && leaderboardNotLowered(resource.data, request.resource.data);
 
-      // leaving the board / deleting the account
+      // deleting the account
       allow delete: if isOwner(uid);
 
       match /{document=**} {
@@ -197,6 +225,48 @@ service cloud.firestore {
       }
     }
 
+
+    // --- player numbers + public profiles (v8.2 profile/friends) ---
+    function validPlayerNumberDoc(d) {
+      return d.keys().hasOnly(['uid', 'name', 'avatarKind', 'avatar',
+                               'photo', 'best', 'maxLevel', 'updatedAt'])
+        && d.keys().hasAll(['uid', 'name', 'avatarKind', 'avatar',
+                            'photo', 'best', 'maxLevel', 'updatedAt'])
+        && d.uid is string && d.uid.size() >= 1 && d.uid.size() <= 128
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+        && (d.avatarKind == 'shape' || d.avatarKind == 'google')
+        && validAvatarId(d.avatar)
+        && d.photo is string && d.photo.size() <= 500
+        && (d.photo == '' || d.photo.matches('https://.*'))
+        && d.best is int && d.best >= 0 && d.best <= 10000000
+        && d.maxLevel is int && d.maxLevel >= 0 && d.maxLevel <= 10
+        && d.updatedAt is int
+        && d.updatedAt >= 0 && d.updatedAt <= 4102444800000;
+    }
+    match /playerNumbers/{number} {
+      // friends lookup by exact number, signed-in only; no enumeration
+      allow get: if request.auth != null
+        && number.matches('HG-[1-9][0-9]{5}');
+      allow list: if false;
+
+      // claim: create-if-absent (client transaction retries the next
+      // candidate on collision); only the owner may refresh/delete,
+      // and the uid can never change hands
+      allow create: if request.auth != null
+        && number.matches('HG-[1-9][0-9]{5}')
+        && request.resource.data.uid == request.auth.uid
+        && validPlayerNumberDoc(request.resource.data);
+      allow update: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && validPlayerNumberDoc(request.resource.data);
+      allow delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+
+      match /{document=**} {
+        allow read, write: if false;
+      }
+    }
 
     // --- referral codes (v8.0) ---
     function validReferralCode(code) {
