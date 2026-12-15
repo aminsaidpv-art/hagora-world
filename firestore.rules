@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Hagora World («عالم هجورة») — Firestore security rules (v7.9).
+// Hagora World («عالم هجورة») — Firestore security rules (v8.0).
 //
 // Data model (Firebase project hagora-world, Spark free tier only):
 //   players/{uid}      one private doc per signed-in account holding
@@ -27,10 +27,21 @@ rules_version = '2';
 //   leaderboard: public get/list (guests may view), write/delete only
 //                one's own doc.
 //   referralCodes: signed-in get (know the code), owner create only,
-//                no list/update/delete.
+//                no list/update; the owner may delete their own code
+//                mapping (account deletion, v8.0).
 //   referrals:   create once by the referee naming a real code owner;
 //                get/list only for the referrer (or the referee's own
-//                doc); no update/delete. Everything else is denied.
+//                doc); no update; the referee may delete their own
+//                claim doc (account deletion, v8.0). Claims addressed
+//                TO a deleted referrer remain as the referees' records.
+//                Everything else is denied.
+//
+// Squatting note (honest): rules cannot verify that a code is the
+// hash-derived code of its creator, so a signed-in user could
+// register another player's (publicly shared) code first. The v8.0
+// client only displays/shares a code after registration to its own
+// uid is confirmed and derives the next attempt on collision, which
+// bounds the impact to pushing the owner to attempt+1.
 //
 // Cheat limits (honest): scores are client-reported, so the board is
 // friendly competition, not cheat-proof. These rules apply sanity
@@ -187,7 +198,7 @@ service cloud.firestore {
     }
 
 
-    // --- referral codes (v7.9) ---
+    // --- referral codes (v8.0) ---
     function validReferralCode(code) {
       return code.matches('HAG-[A-Z2-7]{5}-[A-Z2-7]{5}');
     }
@@ -206,7 +217,10 @@ service cloud.firestore {
         && request.resource.data.createdAt >= 0
         && request.resource.data.createdAt <= 4102444800000;
 
-      allow update, delete: if false;
+      allow update: if false;
+      // account deletion: owner removes their own code mapping
+      allow delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
 
       match /{document=**} {
         allow read, write: if false;
@@ -245,7 +259,10 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/referralCodes/$(request.resource.data.code)).data.uid
              == request.resource.data.referrerUid;
 
-      allow update, delete: if false;
+      allow update: if false;
+      // account deletion: referee removes their own claim record
+      allow delete: if request.auth != null
+        && request.auth.uid == refereeUid;
 
       match /{document=**} {
         allow read, write: if false;
