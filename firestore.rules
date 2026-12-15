@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Hagora World («عالم هجورة») — Firestore security rules (v8.5 friend requests).
+// Hagora World («عالم هجورة») — Firestore security rules (v8.6 cloud restore fix).
 //
 // Data model (Firebase project hagora-world, Spark free tier only):
 //   players/{uid}      one private doc per signed-in account holding
@@ -111,6 +111,12 @@ service cloud.firestore {
             && d[key] >= 0 && d[key] <= 4102444800000); // <= year 2100
     }
 
+    // v8.6: run map cap 32 -> 48. A full saved run has 35 keys, so
+    // every players write with a saved run was permission-denied and
+    // cloud progress never merged on a fresh browser. The v8.6
+    // client also compacts mode-specific run fields on the wire
+    // (22-29 keys), so it fits even the old cap; this raise is
+    // headroom for future run fields.
     // Whitelist compatible with current clients: the v6.6+ client sends
     // exactly 11 top-level keys on the wire (sync metadata packed in
     // stats._sync); rev/settingsUpdatedAt/themeUpdatedAt/deviceId are
@@ -131,7 +137,7 @@ service cloud.firestore {
             || (d.history is list && d.history.size() <= 50))
         && optString(d, 'theme', 64)
         && optNumber(d, 'toolbank', 99)
-        && optMapOrNull(d, 'run', 32)
+        && optMapOrNull(d, 'run', 48)
         && (!('schemaVersion' in d)
             || (d.schemaVersion is int
                 && d.schemaVersion >= 1 && d.schemaVersion <= 100))
