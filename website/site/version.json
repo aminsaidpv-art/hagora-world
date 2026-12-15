@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-15T07:56:00Z",
+  "generatedAt": "2026-12-15T08:32:46Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.2",
-      "versionCode": 73,
+      "versionName": "8.3",
+      "versionCode": 74,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.2/hagora-world-v8.2.apk",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.3/hagora-world-v8.3.apk",
       "size": 30725985,
-      "sha256": "1a5f6101c2230d712660833c94fc6f4b200376eecc1e99c98f5e55c58bc746c6",
+      "sha256": "7c40ca903a7552f74631cca14226355532dc2784cb54ce0bff083e80ad51b4d3",
       "notes": {
-        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. ملف شخصي جديد: اختر اسمك وصورتك من الأشكال التي وصلت إليها، ولك رقم لاعب يتنسخ عند الضغط، وأضف أصدقاءك برقم اللاعب. ومكافأة 500 عملة + أداة عند أول تسجيل بحساب Google، وكل المسجّلين يظهرون في لوحة الصدارة تلقائيًا، والأشكال الكبيرة تنزل أقل، وصوت اندماج المزرعة هو صوت الفاكهة نفسه. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
-        "en": "Mandatory update: install this update to continue playing. New profile: choose your name and a picture from the shapes you reached, get a player number that copies when tapped, and add friends by player number. Plus a 500-coin + tool reward at your first Google sign-in, automatic leaderboard for signed-in players, big shapes dropping less often, and the farm merge sound is the same as the fruit stage. Installs in place and keeps your progress and settings.",
-        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Nouveau profil : choisis ton nom et une photo parmi les formes atteintes, reçois un numéro de joueur qui se copie au toucher, et ajoute des amis par numéro de joueur. Plus une récompense de 500 pièces + un outil à ta première connexion Google, le classement automatique pour les joueurs connectés, les grandes formes qui tombent moins souvent et le son de fusion de la ferme est le même que celui des fruits. S'installe par-dessus et garde ta progression et tes réglages.",
-        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Neues Profil: Wähle deinen Namen und ein Bild aus den erreichten Formen, erhalte eine Spielernummer, die beim Antippen kopiert wird, und füge Freunde per Spielernummer hinzu. Dazu 500 Münzen + ein Werkzeug bei deiner ersten Google-Anmeldung, automatische Bestenliste für angemeldete Spieler, große Formen fallen seltener und der Farm-Klang ist derselbe wie bei den Früchten. Installiert sich darüber und behält Fortschritt und Einstellungen.",
-        "tr": "Zorunlu güncelleme: oynamaya devam etmek için bu güncellemeyi kur. Yeni profil: adını ve ulaştığın şekillerden bir resim seç, dokununca kopyalanan bir oyuncu numarası al ve oyuncu numarasıyla arkadaş ekle. Ayrıca ilk Google girişinde 500 para + bir araç ödülü, giriş yapanlar için otomatik liderlik tablosu, büyük şekiller daha az düşüyor ve çiftlik birleşme sesi meyve bölümüyle aynı. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
+        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. إصلاحات للملف الشخصي: صور الأشكال الآن مظبوطة داخل الإطار، ورقم اللاعب يرتبط بحسابك بشكل صحيح حتى يعمل البحث عن الأصدقاء، وشريط مكافأة تسجيل Google يختفي بعد استلامها، والأصدقاء أصبحوا مع تحدي الأصدقاء في الشاشة الرئيسية، واللعبة تفتح وحسابك جاهز من شاشة التحميل. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
+        "en": "Mandatory update: install this update to continue playing. Profile fixes: shape pictures now fit their frames, your player number links to your account correctly so friend lookup works, the Google sign-in reward banner disappears once claimed, friends now sit together with the friend challenge on the start screen, and the game opens with your account ready from the loading screen. Installs in place and keeps your progress and settings.",
+        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Corrections du profil : les images des formes tiennent maintenant dans leur cadre, ton numéro de joueur se lie correctement à ton compte pour que la recherche d'amis fonctionne, la bannière de récompense Google disparaît une fois réclamée, les amis sont maintenant avec le défi entre amis sur l'écran d'accueil, et le jeu s'ouvre avec ton compte prêt dès l'écran de chargement. S'installe par-dessus et garde ta progression et tes réglages.",
+        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Profil-Korrekturen: Formenbilder passen jetzt in ihre Rahmen, deine Spielernummer wird korrekt mit deinem Konto verknüpft, damit die Freundessuche funktioniert, das Google-Belohnungsbanner verschwindet nach dem Abholen, Freunde sind jetzt zusammen mit der Freunde-Herausforderung auf dem Startbildschirm, und das Spiel öffnet mit deinem Konto bereit ab dem Ladebildschirm. Installiert sich darüber und behält Fortschritt und Einstellungen.",
+        "tr": "Zorunlu güncelleme: oynamaya devam etmek için bu güncellemeyi kur. Profil düzeltmeleri: şekil resimleri artık çerçevelerine sığıyor, oyuncu numaran hesabına doğru bağlanıyor böylece arkadaş arama çalışıyor, Google giriş ödülü şeridi alındıktan sonra kayboluyor, arkadaşlar artık ana ekranda arkadaş meydan okumasıyla birlikte, ve oyun yükleme ekranından hesabın hazır şekilde açılıyor. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-8.2",
-      "versionCode": 41,
+      "versionName": "trial-8.3",
+      "versionCode": 42,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
