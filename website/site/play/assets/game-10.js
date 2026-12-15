@@ -393,6 +393,11 @@
   // needs it to request a Google ID token (see Android.googleSignIn()).
   window.HAGORA_FIREBASE_WEB_CLIENT_ID = "945204905543-sfatvpcjts7spf4l114p4sdm5tiu5f2e.apps.googleusercontent.com";
   var cloudUser = null, cloudAuth = null, cloudDb = null;
+  var cloudAuthReadyResolve = null;
+  var cloudAuthReady = new Promise(function (res) {
+    cloudAuthReadyResolve = res;
+  });
+  window.__hagoraAuthReady = cloudAuthReady;
   var cloudStatusKey = null, cloudStatusArg = null;
   var cloudLastHash = "", cloudSyncTimer = null;
   var cloudLastSyncAt = clampTs(+(storeGet("hagora-cloud-last-sync") || 0));
@@ -678,6 +683,18 @@
         cloudDb = firebase.firestore();
         cloudAuth.onAuthStateChanged(function (user) {
           cloudUser = user || null;
+          if (cloudAuthReadyResolve) {
+            var resolveAuth = cloudAuthReadyResolve;
+            cloudAuthReadyResolve = null;
+            resolveAuth(!!user);
+          }
+          try {
+            if (user) {
+              storeSet("hagora-account-hint", JSON.stringify({
+                name: user.displayName || "",
+                photo: user.photoURL || "" }));
+            } else storeRemove("hagora-account-hint");
+          } catch (e) {}
           if (!user) {
             cloudStopListener();
             cloudMergedForUid = "";
@@ -1356,14 +1373,3 @@
   function runConflictDismissedAt() {
     return clampInt(+(storeGet("hagora-run-conflict-dismissed") || 0),
                     0, 4102444800000, 0);
-  }
-  function maybeShowRunConflict() {
-    if (!runConflictPending) return;
-    if (playing && !over) return; // never interrupt a live run
-    if (overlay.classList.contains("show")) return; // after game over
-    var cloudRun = runConflictPending.cloudRun;
-    var localRun = sanitizeRunData(safeStoredJSON("suika-run", null),
-                                   { toolCap: 10 });
-    if (!localRun || localRun.deleted) { runConflictPending = null; return; }
-    renderLeaderboard(); // refreshes conflict strings for the language
-    document.getElementById("run-conflict-cloud").innerHTML =

@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=ce03eace">
+<link rel="stylesheet" href="assets/game.css?v=862dc602">
 </head>
 <body>
   <div id="loading-screen" role="status" aria-live="polite" aria-label="جارٍ تجهيز اللعبة…">
@@ -186,6 +186,28 @@
     <div id="friend-screen" class="screen hidden">
       <button class="v78-close-btn" type="button" data-v78-close="close-friend" data-v78-label="back" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
       <div class="screen-title small" id="friend-title"> تحدي صديق</div>
+      <div class="friend-tabs" role="tablist">
+        <button class="friend-tab" id="friend-tab-friends" type="button" role="tab"><img id="friend-tab-friends-img" alt="" aria-hidden="true"><span id="friend-tab-friends-label"></span></button>
+        <button class="friend-tab" id="friend-tab-challenge" type="button" role="tab"><img id="friend-tab-challenge-img" alt="" aria-hidden="true"><span id="friend-tab-challenge-label"></span></button>
+      </div>
+      <div id="friend-panel-friends" hidden>
+        <div class="prof-sub" id="friends-sub"></div>
+        <div class="prof-card" id="friends-list-card"><div id="friends-list"></div></div>
+        <div class="prof-card">
+          <div class="prof-sect" id="friends-add-label"></div>
+          <div class="prof-row">
+            <input class="prof-input" id="friends-input" type="text" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="HG-000000" style="flex:1.6;text-align:left">
+            <button class="prof-btn" id="friends-add" type="button" style="font-size:16px;padding:10px"></button>
+          </div>
+          <div class="prof-sub" id="friends-add-hint" style="margin-top:8px"></div>
+          <div class="prof-status" id="friends-status" role="status"></div>
+        </div>
+        <button class="prof-reward" id="friends-invite" type="button">
+          <img id="friends-invite-img" alt="" aria-hidden="true">
+          <span><b id="friends-invite-title"></b><span id="friends-invite-sub"></span></span>
+        </button>
+      </div>
+      <div id="friend-panel-challenge">
       <p class="lb-sub" id="friend-sub"></p>
       <div class="friend-intro" id="friend-intro" hidden>
         <div class="friend-intro-title" id="friend-intro-title"></div>
@@ -217,6 +239,7 @@
         </div>
       </div>
       <div class="friend-msg" id="friend-msg" role="status"></div>
+      </div>
       <button id="close-friend" class="ghost-btn" type="button">رجوع</button>
     </div>
     <div id="missions-screen" class="screen hidden">
@@ -397,42 +420,16 @@
         <div><b id="prof-stat-biggest"></b><span id="prof-stat-biggest-label"></span></div>
         <div><b id="prof-stat-stages">0 / 8</b><span id="prof-stat-stages-label"></span></div>
       </div></div>
-      <button class="prof-card" id="prof-friends-entry" type="button" style="border:none;font-family:inherit;cursor:pointer;width:100%">
-        <span class="prof-frow" style="margin:0;border:none;padding:0;background:none">
-          <span class="prof-pa"><img id="prof-friends-img" alt="" aria-hidden="true"></span>
-          <span><span class="prof-fn" id="prof-friends-label" style="display:block"></span><span class="prof-priv" id="prof-friends-sub" style="margin:0"></span></span>
-          <span class="prof-fs"><b id="prof-friends-arrow"></b></span>
-        </span>
-      </button>
       <button class="prof-reward" id="prof-reward" type="button">
         <img id="prof-reward-img" alt="" aria-hidden="true">
         <span><b id="prof-reward-title"></b><span id="prof-reward-sub"></span></span>
       </button>
       <div class="prof-status" id="prof-status" role="status"></div>
+      <button class="prof-retry" id="prof-retry" type="button" hidden></button>
       <button class="prof-btn" id="prof-save" type="button"></button>
       <button id="close-profile" type="button" hidden></button>
     </div>
-    <div id="friends-screen" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="friends-title">
-      <button class="v78-close-btn" type="button" data-v78-close="close-friends" data-v78-label="close" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
-      <div class="prof-h1" id="friends-title"></div>
-      <div class="prof-sub" id="friends-sub"></div>
-      <div class="prof-card" id="friends-list-card"><div id="friends-list"></div></div>
-      <div class="prof-card">
-        <div class="prof-sect" id="friends-add-label"></div>
-        <div class="prof-row">
-          <input class="prof-input" id="friends-input" type="text" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="HG-000000" style="flex:1.6;text-align:left">
-          <button class="prof-btn" id="friends-add" type="button" style="font-size:16px;padding:10px"></button>
-        </div>
-        <div class="prof-sub" id="friends-add-hint" style="margin-top:8px"></div>
-        <div class="prof-status" id="friends-status" role="status"></div>
-      </div>
-      <button class="prof-reward" id="friends-invite" type="button">
-        <img id="friends-invite-img" alt="" aria-hidden="true">
-        <span><b id="friends-invite-title"></b><span id="friends-invite-sub"></span></span>
-      </button>
-      <button id="close-friends" type="button" hidden></button>
-    </div>
-    <div id="profile-toast" role="status" aria-live="polite"></div>
+    <div id="profile-toast"> role="status" aria-live="polite"></div>
     <div id="settings-screen" class="screen hidden">
       <button class="v78-close-btn" type="button" data-v78-close="close-settings" data-v78-label="close" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
       <div class="screen-title small" id="settings-title"> الإعدادات</div>
@@ -1058,18 +1055,18 @@
 })();
 </script>
 <!-- UPDATE-UI-END -->
-<script src="assets/game-0.js?v=b8bbe622"></script>
+<script src="assets/game-0.js?v=d8eb58b8"></script>
 <script src="assets/game-1.js?v=78f86500"></script>
 <script src="assets/game-2.js?v=7bb94609"></script>
 <script src="assets/game-3.js?v=a24bad8a"></script>
 <script src="assets/game-4.js?v=d88c1a4f"></script>
 <script src="assets/game-5.js?v=0faa150f"></script>
-<script src="assets/game-6.js?v=eb31c8f4"></script>
-<script src="assets/game-7.js?v=5cd5a94c"></script>
-<script src="assets/game-8.js?v=fae258d4"></script>
-<script src="assets/game-9.js?v=63975f78"></script>
-<script src="assets/game-10.js?v=e225aa66"></script>
-<script src="assets/game-11.js?v=fcea6dd4"></script>
+<script src="assets/game-6.js?v=b0374755"></script>
+<script src="assets/game-7.js?v=f9d7a6f9"></script>
+<script src="assets/game-8.js?v=8be44bd8"></script>
+<script src="assets/game-9.js?v=200dead0"></script>
+<script src="assets/game-10.js?v=2e15257c"></script>
+<script src="assets/game-11.js?v=d881bca5"></script>
 <script src="assets/game-12.js?v=b17ee49d"></script>
 <script src="../pwa.js" defer></script>
 

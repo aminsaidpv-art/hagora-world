@@ -1,3 +1,13 @@
+      you: "أنت", remove: "إزالة الصديق",
+      inviteTitle: "ادعُ صديقًا واكسبا معًا",
+      inviteSub: "كود دعوتك في الإعدادات: كلاكما يأخذ 3000 عملة",
+      guestFriends: "سجّل الدخول بحساب Google لإضافة الأصدقاء ورؤية نتائجهم.",
+      trialNote: "في النسخة التجريبية الملف الشخصي محلي فقط، ولا أصدقاء ولا مكافأة تسجيل.",
+      invalidNumber: "رقم اللاعب غير صحيح. اكتبه هكذا: HG-123456",
+      selfFriend: "هذا رقمك أنت!", alreadyFriend: "هذا الصديق مضاف من قبل.",
+      friendFull: "قائمة الأصدقاء ممتلئة.", friendNotFound: "لم نجد لاعبًا بهذا الرقم.",
+      friendAdded: "أُضيف الصديق!", friendRemoved: "أُزيل الصديق.",
+      unavailable: "هذه الميزة غير متاحة الآن، حاول مرة أخرى لاحقًا. ملفك المحلي يعمل كالمعتاد.",
       ageInvalid: "اكتب سنًا صحيحًا بين 3 و99، أو اتركه فارغًا.",
       lockedAvatar: "هذا الشكل لم يُفتح بعد. صل إليه في اللعب لتختاره صورة.",
       rewardGiftTitle: "مكافأة تسجيل الدخول",
@@ -30,6 +40,7 @@
       save: "Save", saved: "Your profile was saved", copied: "Player number copied!",
       copyHint: "Tap your player number to copy it",
       numberPending: "Your number is saved on this device and will be fixed to your account when you sign in",
+      numberLinking: "Linking your number to your account…", retry: "Try again", tabChallenge: "Challenge",
       friendsTitle: "My friends", friendsSub: "Your friends' results in Hagora World",
       addFriend: "Add a friend by player number", add: "Add",
       addHint: "The player number is in every player's profile",
@@ -76,6 +87,7 @@
       save: "Enregistrer", saved: "Ton profil est enregistré", copied: "Numéro de joueur copié !",
       copyHint: "Touche ton numéro de joueur pour le copier",
       numberPending: "Ton numéro est gardé sur cet appareil et sera lié à ton compte à la connexion",
+      numberLinking: "Liaison de ton numéro à ton compte…", retry: "Réessayer", tabChallenge: "Défi",
       friendsTitle: "Mes amis", friendsSub: "Les résultats de tes amis dans Hagora World",
       addFriend: "Ajoute un ami par numéro de joueur", add: "Ajouter",
       addHint: "Le numéro de joueur est dans le profil de chaque joueur",
@@ -122,6 +134,7 @@
       save: "Speichern", saved: "Dein Profil wurde gespeichert", copied: "Spielernummer kopiert!",
       copyHint: "Tippe auf deine Spielernummer, um sie zu kopieren",
       numberPending: "Deine Nummer ist auf diesem Gerät gespeichert und wird bei der Anmeldung mit deinem Konto verbunden",
+      numberLinking: "Deine Nummer wird mit deinem Konto verbunden…", retry: "Nochmal versuchen", tabChallenge: "Duell",
       friendsTitle: "Meine Freunde", friendsSub: "Die Ergebnisse deiner Freunde in Hagora World",
       addFriend: "Freund per Spielernummer hinzufügen", add: "Hinzufügen",
       addHint: "Die Spielernummer steht im Profil jedes Spielers",
@@ -168,6 +181,7 @@
       save: "Kaydet", saved: "Profilin kaydedildi", copied: "Oyuncu numarası kopyalandı!",
       copyHint: "Kopyalamak için oyuncu numarana dokun",
       numberPending: "Numaran bu cihazda kayıtlı; giriş yaptığında hesabına bağlanacak",
+      numberLinking: "Numaran hesabına bağlanıyor…", retry: "Tekrar dene", tabChallenge: "Meydan okuma",
       friendsTitle: "Arkadaşlarım", friendsSub: "Arkadaşlarının Hagora World sonuçları",
       addFriend: "Oyuncu numarasıyla arkadaş ekle", add: "Ekle",
       addHint: "Oyuncu numarası her oyuncunun profilindedir",
@@ -201,7 +215,7 @@
   var profileNumberBusy = false;
   var profileToastTimer = null;
   function profileModalOpen() {
-    return ["profile-setup-screen", "profile-screen", "friends-screen"]
+    return ["profile-setup-screen", "profile-screen"]
       .some(function (id) {
         var el = document.getElementById(id);
         return el && !el.classList.contains("hidden");
@@ -360,9 +374,15 @@
     var signedIn = typeof cloudUser !== "undefined" && !!cloudUser;
     // Account name stays on top when signed in (v8.1); otherwise the
     // profile name, or the create-profile invitation after a skip.
+    var hint = null;
+    if (!signedIn && !TRIAL_ALL_UNLOCKED &&
+        storeGet("hagora-cloud-signed-in") === "1") {
+      try { hint = JSON.parse(storeGet("hagora-account-hint") || "null"); }
+      catch (e) { hint = null; }
+    }
     var chipName = signedIn
       ? (cloudUser.displayName || stats.profile.name || t("cloudSignedIn"))
-      : (stats.profile.name || pt.createProfile);
+      : (hint && hint.name) || stats.profile.name || pt.createProfile;
     setText("account-chip-name", chipName);
     setText("account-chip-sub-text", pt.profileTitle);
     chip.setAttribute("aria-label", chipName + " — " + pt.profileTitle);
@@ -383,11 +403,17 @@
     var p = stats.profile;
     var useGoogle = signedIn && cloudUser.photoURL &&
       (p.avatarKind === "google" || !p.setupDone && !p.name);
-    var skippedGuest = !signedIn && !p.name;
+    var hintPhoto = !signedIn && hint && hint.photo &&
+      (p.avatarKind === "google" || !p.setupDone && !p.name)
+      ? hint.photo : "";
+    var skippedGuest = !signedIn && !hint && !p.name;
     photo.hidden = false; initial.hidden = true;
     if (fallback) fallback.hidden = true;
     if (useGoogle) {
       photo.src = cloudUser.photoURL;
+      photo.classList.remove("prof-shape");
+    } else if (hintPhoto) {
+      photo.src = hintPhoto;
       photo.classList.remove("prof-shape");
     } else if (skippedGuest && p.skipped) {
       photo.src = logoSrcForLang();
@@ -447,7 +473,7 @@
     var google = document.getElementById("prof-setup-google");
     var orEl = document.getElementById("prof-setup-or");
     var claimed = stats.googleReward && stats.googleReward.claimed;
-    if (reward) reward.hidden = TRIAL_ALL_UNLOCKED;
+    if (reward) reward.hidden = TRIAL_ALL_UNLOCKED || !!claimed;
     if (google) google.hidden = TRIAL_ALL_UNLOCKED || signedIn;
     if (orEl) orEl.hidden = TRIAL_ALL_UNLOCKED;
     setText("prof-setup-reward-title",
@@ -554,7 +580,8 @@
     var priv = document.getElementById("prof-priv");
     if (priv) priv.innerHTML = pt.priv(profileDraft.age || 0, genderLabel) +
       (p.numberClaimed || TRIAL_ALL_UNLOCKED ? ""
-        : "<br>" + escHtml(pt.numberPending));
+        : "<br>" + escHtml(signedIn ? pt.numberLinking
+          : pt.numberPending));
     var img = document.getElementById("prof-bigav-img");
     if (img) {
       if (profileDraft.kind === "google" && signedIn &&
@@ -597,8 +624,6 @@
     setText("prof-stat-best-label", pt.bestScore);
     setText("prof-stat-biggest-label", pt.biggestShape);
     setText("prof-stat-stages-label", pt.stagesOpen);
-    setText("prof-friends-label", pt.friends);
-    setText("prof-friends-sub", pt.friendsEntrySub);
     setText("prof-save", pt.save);
     var editBtn = document.getElementById("prof-edit-btn");
     if (editBtn) editBtn.setAttribute("aria-label", pt.edit);
@@ -623,14 +648,10 @@
     setText("prof-stat-stages", fmtNum(open) + " / " + fmtNum(8));
     var stagesEl = document.getElementById("prof-stat-stages");
     if (stagesEl) stagesEl.dir = "ltr";
-    var fimg = document.getElementById("prof-friends-img");
-    if (fimg) fimg.src = START_ICONS.friend;
-    setText("prof-friends-arrow",
-      document.documentElement.dir === "rtl" ? "‹" : "›");
     var signedIn = typeof cloudUser !== "undefined" && !!cloudUser;
     var claimed = stats.googleReward && stats.googleReward.claimed;
     var reward = document.getElementById("prof-reward");
-    if (reward) reward.hidden = TRIAL_ALL_UNLOCKED;
+    if (reward) reward.hidden = TRIAL_ALL_UNLOCKED || !!claimed;
     setText("prof-reward-title", claimed ? pt.rewardClaimed
       : pt.rewardTitle);
     setText("prof-reward-sub", claimed ? pt.rewardClaimedSub
@@ -638,6 +659,12 @@
     var rimg = document.getElementById("prof-reward-img");
     if (rimg) rimg.src = COIN_ICON;
     if (profileCloudMsg) profileStatus(profileCloudMsg, false);
+    var retryBtn = document.getElementById("prof-retry");
+    if (retryBtn) {
+      retryBtn.textContent = pt.retry;
+      retryBtn.hidden = !(profileCloudMsg && signedIn &&
+        !stats.profile.numberClaimed);
+    }
   }
   function openProfile() {
     ensureGuestNumber();
@@ -695,32 +722,73 @@
       .then(function () { profileCloudMsg = ""; return true; })
       .catch(function (err) {
         cloudWarn("public-profile", err);
-        profileCloudMsg = profileText().unavailable;
+        profileCloudMsg = profileClaimError(err);
         if (profileModalOpen()) renderProfile();
         return false;
       });
   }
+  // v8.3: plain get + set + verify instead of a transaction. On
+  // Amin's phone the transaction claim kept failing (number stayed
+  // unclaimed with a generic error) while plain reads/writes worked;
+  // rules still enforce owner-only update + uid immutability, and the
+  // verify read confirms the doc is really ours before we mark the
+  // number claimed. A doc owned by someone else = collision, next
+  // candidate.
   function claimPlayerNumberCandidate(number) {
     var uid = cloudUser.uid;
     var ref = cloudDb.collection("playerNumbers").doc(number);
     var payload = hagoraPublicProfilePayload(profilePublicInput());
-    return cloudDb.runTransaction(function (tx) {
-      return tx.get(ref).then(function (snap) {
-        if (snap && snap.exists) {
-          var data = snap.data() || {};
-          if (data.uid !== uid) {
-            var err = new Error("number-collision");
-            err.code = "number-collision";
-            throw err;
-          }
-        }
-        tx.set(ref, payload);
-        return number;
+    function collision() {
+      var err = new Error("number-collision");
+      err.code = "number-collision";
+      return err;
+    }
+    return ref.get().then(function (snap) {
+      if (snap && snap.exists) {
+        var data = snap.data() || {};
+        if (data.uid !== uid) throw collision();
+        if (data.name === payload.name &&
+            data.avatarKind === payload.avatarKind &&
+            data.avatar === payload.avatar &&
+            data.photo === payload.photo &&
+            data.best === payload.best &&
+            data.maxLevel === payload.maxLevel) return number;
+      }
+      return ref.set(payload).then(function () {
+        return ref.get().then(function (snap2) {
+          var data2 = snap2 && snap2.exists ? (snap2.data() || {}) : {};
+          if (data2.uid !== uid) throw collision();
+          return number;
+        });
       });
     });
   }
+  function profileClaimError(err) {
+    var code = err && err.code ? String(err.code) : "unknown";
+    return profileText().unavailable + " (" + code + ")";
+  }
   function ensurePlayerNumber() {
-    if (!profileFirestoreReady() || profileNumberBusy) {
+    if (profileNumberBusy) return Promise.resolve(false);
+    if (!profileFirestoreReady()) {
+      if (stats.profile.numberClaimed && stats.profile.number) {
+        return Promise.resolve(false); // already claimed: publish is
+        // best-effort only when Firestore is ready, never an error
+      }
+      // Signed-in account but Firestore not loaded yet: load it, then
+      // claim (instead of silently leaving the number unclaimed).
+      if (!TRIAL_ALL_UNLOCKED &&
+          typeof cloudEnsureFirebase === "function" &&
+          (storeGet("hagora-cloud-signed-in") === "1" ||
+           (typeof cloudUser !== "undefined" && cloudUser))) {
+        return cloudEnsureFirebase().then(function () {
+          return profileFirestoreReady() ? ensurePlayerNumber()
+            : Promise.resolve(false);
+        }).catch(function (err) {
+          profileCloudMsg = profileClaimError(err);
+          if (profileModalOpen()) renderProfile();
+          return false;
+        });
+      }
       return Promise.resolve(false);
     }
     if (stats.profile.numberClaimed && stats.profile.number) {
@@ -739,7 +807,8 @@
     function tryNext(i) {
       if (i >= candidates.length) {
         profileNumberBusy = false;
-        profileCloudMsg = profileText().unavailable;
+        profileCloudMsg = profileClaimError({ code: "number-collision" });
+        if (profileModalOpen()) renderProfile();
         return Promise.resolve(false);
       }
       return claimPlayerNumberCandidate(candidates[i])
@@ -772,7 +841,7 @@
           // working, friendly message, retry on next open/sign-in.
           profileNumberBusy = false;
           cloudWarn("player-number", err);
-          profileCloudMsg = profileText().unavailable;
+          profileCloudMsg = profileClaimError(err);
           if (profileModalOpen()) renderProfile();
           return false;
         });
@@ -801,7 +870,7 @@
     ensurePlayerNumber().then(function () {
       maybeShowProfileSetup();
       if (!profileModalOpen()) maybeShowGoogleReward();
-      if (!document.getElementById("friends-screen")
+      if (!document.getElementById("friend-screen")
             .classList.contains("hidden")) renderFriends(true);
     });
   }
@@ -906,19 +975,44 @@
             friendsStatus(pt.unavailable, false);
           });
       })).then(function () {
-        if (!document.getElementById("friends-screen")
+        if (!document.getElementById("friend-screen")
               .classList.contains("hidden")) renderFriends(false);
       });
     }
   }
+  var friendTab = "challenge";
+  function setFriendTab(tab) {
+    friendTab = tab === "friends" ? "friends" : "challenge";
+    var pt = profileText();
+    var pf = document.getElementById("friend-panel-friends");
+    var pc = document.getElementById("friend-panel-challenge");
+    if (pf) pf.hidden = friendTab !== "friends";
+    if (pc) pc.hidden = friendTab !== "challenge";
+    var bf = document.getElementById("friend-tab-friends");
+    var bc = document.getElementById("friend-tab-challenge");
+    if (bf) bf.classList.toggle("active", friendTab === "friends");
+    if (bc) bc.classList.toggle("active", friendTab === "challenge");
+    setText("friend-tab-friends-label", pt.friends);
+    setText("friend-tab-challenge-label", pt.tabChallenge);
+    var fi = document.getElementById("friend-tab-friends-img");
+    if (fi) fi.src = START_ICONS.friend;
+    var ci = document.getElementById("friend-tab-challenge-img");
+    if (ci) ci.src = START_ICONS.friend;
+    var title = document.getElementById("friend-title");
+    if (title) title.textContent = friendTab === "friends"
+      ? pt.friends : t("friendTile");
+    if (friendTab === "friends") {
+      friendsStatus("", true);
+      renderFriends(true);
+      ensurePlayerNumber();
+    }
+  }
   function openFriends() {
-    document.getElementById("friends-screen").classList.remove("hidden");
-    friendsStatus("", true);
-    renderFriends(true);
-    ensurePlayerNumber();
+    document.getElementById("friend-screen").classList.remove("hidden");
+    setFriendTab("friends");
   }
   function closeFriends() {
-    document.getElementById("friends-screen").classList.add("hidden");
+    document.getElementById("friend-screen").classList.add("hidden");
   }
   function addFriend() {
     var pt = profileText();
@@ -979,8 +1073,11 @@
       readDraftInputs("prof-");
       renderProfile();
     }
-    if (!document.getElementById("friends-screen")
-          .classList.contains("hidden")) renderFriends(false);
+    if (!document.getElementById("friend-screen")
+          .classList.contains("hidden") && friendTab === "friends") {
+      renderFriends(false);
+    }
+    setFriendTab(friendTab);
   }
   function initProfile() {
     // Baseline for the red dot: shapes reached before v8.2 are seen.
@@ -988,8 +1085,7 @@
     ensureGuestNumber();
     saveStats();
     document.querySelectorAll(
-      "#profile-screen img[data-v78-close-icon]," +
-      "#friends-screen img[data-v78-close-icon]").forEach(function (img) {
+      "#profile-screen img[data-v78-close-icon]").forEach(function (img) {
         img.src = UI_ICONS.close;
       });
     var start = document.getElementById("prof-setup-start");
@@ -1054,9 +1150,10 @@
     });
     var closeP = document.getElementById("close-profile");
     if (closeP) closeP.addEventListener("click", closeProfile);
-    var friendsEntry = document.getElementById("prof-friends-entry");
-    if (friendsEntry) friendsEntry.addEventListener("click", function () {
-      closeProfile(); openFriends();
+    var profRetry = document.getElementById("prof-retry");
+    if (profRetry) profRetry.addEventListener("click", function () {
+      profileCloudMsg = "";
+      ensurePlayerNumber();
     });
     var reward = document.getElementById("prof-reward");
     if (reward) reward.addEventListener("click", function () {
@@ -1068,8 +1165,14 @@
         closeProfile(); cloudSignIn();
       }
     });
-    var closeF = document.getElementById("close-friends");
-    if (closeF) closeF.addEventListener("click", closeFriends);
+    var tabF = document.getElementById("friend-tab-friends");
+    if (tabF) tabF.addEventListener("click", function () {
+      setFriendTab("friends");
+    });
+    var tabC = document.getElementById("friend-tab-challenge");
+    if (tabC) tabC.addEventListener("click", function () {
+      setFriendTab("challenge");
+    });
     var add = document.getElementById("friends-add");
     if (add) add.addEventListener("click", addFriend);
     var finput = document.getElementById("friends-input");
@@ -1112,121 +1215,3 @@
   }
   function burst(x, y, color, n) {
     for (var i = 0; i < n; i++) {
-      var ang = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 220;
-      particles.push({ x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 80, life: 0.8, color: color });
-    }
-  }
-  function useToolAt(x, y) {
-    if (toolMode === "hammer") {
-      var target = null, bestDist = 1e9;
-      balls.forEach(function (b) {
-        if (b.level >= MAX_LEVEL) return; // never waste a hammer on the biggest shape
-        var d = Math.hypot(b.x - x, b.y - y);
-        if (d < b.r + 14 && d < bestDist) { bestDist = d; target = b; }
-      });
-      if (!target) return false;
-      balls = balls.filter(function (b) { return b !== target; });
-      burst(target.x, target.y, FRUITS[target.level].color, 22);
-      bubblePop(220, 0.3); vibrate(50);
-      consumeTool("hammer");
-    } else if (toolMode === "bomb") {
-      var radius = 78;
-      var destroys = balls.some(function (b) {
-        return b.level <= 8 && Math.hypot(b.x - x, b.y - y) < radius;
-      });
-      if (!destroys) return false; // nothing would be destroyed: keep the bomb
-      balls = balls.filter(function (b) {
-        var d = Math.hypot(b.x - x, b.y - y);
-        if (d < radius && b.level <= 8) { burst(b.x, b.y, FRUITS[b.level].color, 10); return false; }
-        if (d < radius + b.r) { // big fruit gets shoved, not destroyed
-          var ang = Math.atan2(b.y - y, b.x - x);
-          b.vx += Math.cos(ang) * 260; b.vy += Math.sin(ang) * 260 - 120;
-        }
-        return true;
-      });
-      burst(x, y, "#ffa94d", 34);
-      tone(140, 0.4, "triangle", 0.3, 45);
-      vibrate([70, 40, 70]);
-      consumeTool("bomb");
-    } else {
-      return false;
-    }
-    toolMode = null;
-    refreshTools();
-    saveRun();
-    return true;
-  }
-  function vibrate(pattern) {
-    if (settings.vibrate && navigator.vibrate) navigator.vibrate(pattern);
-  }
-  function renderEvolution() {
-    var set = (typeof currentSet === "function") ? currentSet() : null;
-    var icons = FRUITS.map(function (f, i) {
-      var nm = set ? set[i].name : f.name;
-      if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm]) return '<img class="evo-sprite" src="' + ANIMAL_SPRITES[nm].base + '" alt="" style="--s:' + spriteBoost(nm) + ';--g:' + (0.62 + i * 0.038).toFixed(3) + '">';
-      return set ? set[i].emoji : f.icon;
-    });
-    var el = document.getElementById("evolution");
-    el.innerHTML = icons.map(function (icon, i) {
-      var cls = "evo" + (i <= maxLevelReached ? " reached" : "") + (i === maxLevelReached ? " max" : "");
-      return '<span class="' + cls + '">' + icon + "</span>" +
-        (i < icons.length - 1 ? '<span class="arrow">›</span>' : "");
-    }).join("");
-    document.getElementById("pause-evolution").innerHTML = chainSprites(FRUITS.map(function (f, i) { return set ? set[i].name : f.name; }));
-  }
-
-  // ---- cartoon sounds, one pitch per fruit colour ---------------------
-  // Pentatonic ladder: bigger fruit = higher, happier note.
-  var NOTE_RATIOS = [1, 9/8, 5/4, 3/2, 5/3, 2, 9/4, 5/2, 3, 10/3, 4];
-  function fruitFreq(level) { return 262 * NOTE_RATIOS[level]; }
-  var audioCtx = null;
-  // ---- settings (persisted) -------------------------------------------
-  var settings = sanitizeSettingsData(safeStoredJSON("suika-settings", null));
-  if (!safeStoredJSON("suika-settings", null)) settings.lang = LANG;
-  var _qlang = new URLSearchParams(location.search).get("lang");
-  if (["ar", "en", "fr", "de", "tr"].indexOf(_qlang) >= 0) settings.lang = _qlang;
-  LANG = settings.lang;
-  function saveSettings() {
-    settings = sanitizeSettingsData(settings);
-    LANG = settings.lang;
-    settingsUpdatedAt = Date.now();
-    storeSet("suika-settings", JSON.stringify(settings));
-    storeSet("hagora-settings-updated-at", String(settingsUpdatedAt));
-  }
-  var soundOn = settings.sfx;
-  // ---- background music: "Monkeys Spinning Monkeys" Kevin MacLeod, CC BY 4.0
-  var music = null;
-  function ensureMusic() {
-    if (!music && typeof MUSIC_CHUNKS !== "undefined") {
-      music = new Audio();
-      music.loop = true;
-      music.preload = "auto";
-      music.preservesPitch = false; // let pitch rise with tempo when tense
-      music.webkitPreservesPitch = false;
-      var urls = [];
-      for (var i = 0; i < MUSIC_CHUNKS; i++) {
-        urls.push("assets/music/" + (i < 10 ? "0" : "") + i + ".bin");
-      }
-      Promise.all(urls.map(function (u) {
-        return fetch(u).then(function (r) {
-          if (!r.ok) throw new Error(u + " " + r.status);
-          return r.arrayBuffer();
-        });
-      })).then(function (parts) {
-        music.src = URL.createObjectURL(new Blob(parts, { type: "audio/mpeg" }));
-        applyMusic();
-      }).catch(function () { music = null; });
-      // if the blob arrives after the tap that started play, the first
-      // play() may be blocked by autoplay policy; retry on next input
-      var retry = function () { applyMusic(); };
-      document.addEventListener("pointerdown", retry);
-      document.addEventListener("keydown", retry);
-    }
-    return music;
-  }
-  function applyMusic() {
-    var m = ensureMusic();
-    if (!m) return;
-    m.volume = settings.musicVol;
-    if (settings.music && playing && !paused && !over) {
-      var p = m.play();

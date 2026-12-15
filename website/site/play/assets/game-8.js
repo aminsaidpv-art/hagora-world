@@ -1,3 +1,121 @@
+      var ang = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 220;
+      particles.push({ x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 80, life: 0.8, color: color });
+    }
+  }
+  function useToolAt(x, y) {
+    if (toolMode === "hammer") {
+      var target = null, bestDist = 1e9;
+      balls.forEach(function (b) {
+        if (b.level >= MAX_LEVEL) return; // never waste a hammer on the biggest shape
+        var d = Math.hypot(b.x - x, b.y - y);
+        if (d < b.r + 14 && d < bestDist) { bestDist = d; target = b; }
+      });
+      if (!target) return false;
+      balls = balls.filter(function (b) { return b !== target; });
+      burst(target.x, target.y, FRUITS[target.level].color, 22);
+      bubblePop(220, 0.3); vibrate(50);
+      consumeTool("hammer");
+    } else if (toolMode === "bomb") {
+      var radius = 78;
+      var destroys = balls.some(function (b) {
+        return b.level <= 8 && Math.hypot(b.x - x, b.y - y) < radius;
+      });
+      if (!destroys) return false; // nothing would be destroyed: keep the bomb
+      balls = balls.filter(function (b) {
+        var d = Math.hypot(b.x - x, b.y - y);
+        if (d < radius && b.level <= 8) { burst(b.x, b.y, FRUITS[b.level].color, 10); return false; }
+        if (d < radius + b.r) { // big fruit gets shoved, not destroyed
+          var ang = Math.atan2(b.y - y, b.x - x);
+          b.vx += Math.cos(ang) * 260; b.vy += Math.sin(ang) * 260 - 120;
+        }
+        return true;
+      });
+      burst(x, y, "#ffa94d", 34);
+      tone(140, 0.4, "triangle", 0.3, 45);
+      vibrate([70, 40, 70]);
+      consumeTool("bomb");
+    } else {
+      return false;
+    }
+    toolMode = null;
+    refreshTools();
+    saveRun();
+    return true;
+  }
+  function vibrate(pattern) {
+    if (settings.vibrate && navigator.vibrate) navigator.vibrate(pattern);
+  }
+  function renderEvolution() {
+    var set = (typeof currentSet === "function") ? currentSet() : null;
+    var icons = FRUITS.map(function (f, i) {
+      var nm = set ? set[i].name : f.name;
+      if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm]) return '<img class="evo-sprite" src="' + ANIMAL_SPRITES[nm].base + '" alt="" style="--s:' + spriteBoost(nm) + ';--g:' + (0.62 + i * 0.038).toFixed(3) + '">';
+      return set ? set[i].emoji : f.icon;
+    });
+    var el = document.getElementById("evolution");
+    el.innerHTML = icons.map(function (icon, i) {
+      var cls = "evo" + (i <= maxLevelReached ? " reached" : "") + (i === maxLevelReached ? " max" : "");
+      return '<span class="' + cls + '">' + icon + "</span>" +
+        (i < icons.length - 1 ? '<span class="arrow">›</span>' : "");
+    }).join("");
+    document.getElementById("pause-evolution").innerHTML = chainSprites(FRUITS.map(function (f, i) { return set ? set[i].name : f.name; }));
+  }
+
+  // ---- cartoon sounds, one pitch per fruit colour ---------------------
+  // Pentatonic ladder: bigger fruit = higher, happier note.
+  var NOTE_RATIOS = [1, 9/8, 5/4, 3/2, 5/3, 2, 9/4, 5/2, 3, 10/3, 4];
+  function fruitFreq(level) { return 262 * NOTE_RATIOS[level]; }
+  var audioCtx = null;
+  // ---- settings (persisted) -------------------------------------------
+  var settings = sanitizeSettingsData(safeStoredJSON("suika-settings", null));
+  if (!safeStoredJSON("suika-settings", null)) settings.lang = LANG;
+  var _qlang = new URLSearchParams(location.search).get("lang");
+  if (["ar", "en", "fr", "de", "tr"].indexOf(_qlang) >= 0) settings.lang = _qlang;
+  LANG = settings.lang;
+  function saveSettings() {
+    settings = sanitizeSettingsData(settings);
+    LANG = settings.lang;
+    settingsUpdatedAt = Date.now();
+    storeSet("suika-settings", JSON.stringify(settings));
+    storeSet("hagora-settings-updated-at", String(settingsUpdatedAt));
+  }
+  var soundOn = settings.sfx;
+  // ---- background music: "Monkeys Spinning Monkeys" Kevin MacLeod, CC BY 4.0
+  var music = null;
+  function ensureMusic() {
+    if (!music && typeof MUSIC_CHUNKS !== "undefined") {
+      music = new Audio();
+      music.loop = true;
+      music.preload = "auto";
+      music.preservesPitch = false; // let pitch rise with tempo when tense
+      music.webkitPreservesPitch = false;
+      var urls = [];
+      for (var i = 0; i < MUSIC_CHUNKS; i++) {
+        urls.push("assets/music/" + (i < 10 ? "0" : "") + i + ".bin");
+      }
+      Promise.all(urls.map(function (u) {
+        return fetch(u).then(function (r) {
+          if (!r.ok) throw new Error(u + " " + r.status);
+          return r.arrayBuffer();
+        });
+      })).then(function (parts) {
+        music.src = URL.createObjectURL(new Blob(parts, { type: "audio/mpeg" }));
+        applyMusic();
+      }).catch(function () { music = null; });
+      // if the blob arrives after the tap that started play, the first
+      // play() may be blocked by autoplay policy; retry on next input
+      var retry = function () { applyMusic(); };
+      document.addEventListener("pointerdown", retry);
+      document.addEventListener("keydown", retry);
+    }
+    return music;
+  }
+  function applyMusic() {
+    var m = ensureMusic();
+    if (!m) return;
+    m.volume = settings.musicVol;
+    if (settings.music && playing && !paused && !over) {
+      var p = m.play();
       if (p && p.catch) p.catch(function () { /* needs a tap first */ });
     } else {
       m.pause();

@@ -93,6 +93,26 @@
         });
     } catch (e) {}
     var total = urls.length + audioJobs.length, done = 0, finished = false;
+    // v8.3: if an account was signed in last time, keep the loading
+    // screen up until Firebase Auth reports the real state, so the
+    // start screen opens ready (no guest->signed-in flicker). Hard
+    // timeout below still guarantees entry.
+    var authPending = !TRIAL_ALL_UNLOCKED &&
+      typeof storeGet === "function" &&
+      (storeGet("hagora-cloud-signed-in") === "1" ||
+       storeGet("hagora-cloud-pending-signin") === "1");
+    if (authPending && typeof cloudEnsureFirebase === "function") {
+      cloudEnsureFirebase().catch(function () {});
+      if (window.__hagoraAuthReady) {
+        window.__hagoraAuthReady.then(function () {
+          authPending = false;
+          if (typeof refreshProfileChip === "function") {
+            refreshProfileChip();
+          }
+          if (done >= total) finish();
+        });
+      } else authPending = false;
+    } else authPending = false;
     var bar = document.getElementById("loading-bar");
     var pct = document.getElementById("loading-pct");
     function finish() {
@@ -110,11 +130,11 @@
       var p = total ? Math.min(100, Math.round(done / total * 100)) : 100;
       if (bar) bar.style.width = Math.max(4, p) + "%";
       if (pct) pct.textContent = p + "%";
-      if (done >= total) finish();
+      if (done >= total && !authPending) finish();
     }
-    // Never hang entry on a slow decode.
-    setTimeout(finish, 3500);
-    if (!total) { finish(); return; }
+    // Never hang entry on a slow decode or slow auth.
+    setTimeout(finish, 4000);
+    if (!total && !authPending) { finish(); return; }
     urls.forEach(function (u) {
       var img = new Image(), called = false;
       function once() { if (!called) { called = true; tick(); } }
@@ -1168,17 +1188,8 @@
       save: "حفظ", saved: "حُفظ ملفك الشخصي", copied: "نُسخ رقم اللاعب!",
       copyHint: "اضغط رقم اللاعب لنسخه",
       numberPending: "رقمك محفوظ على هذا الجهاز، وسيُثبَّت لحسابك عند تسجيل الدخول",
+      numberLinking: "جارٍ تثبيت رقمك على حسابك…", retry: "حاول مرة أخرى", tabChallenge: "التحدي",
       friendsTitle: "أصدقائي", friendsSub: "نتائج أصدقائك في عالم هجورة",
       addFriend: "أضف صديقًا برقم اللاعب", add: "إضافة",
       addHint: "رقم اللاعب موجود في ملف كل لاعب الشخصي",
       emptyFriends: "لا أصدقاء بعد. أضف صديقًا برقم اللاعب لترى نتيجته هنا.",
-      you: "أنت", remove: "إزالة الصديق",
-      inviteTitle: "ادعُ صديقًا واكسبا معًا",
-      inviteSub: "كود دعوتك في الإعدادات: كلاكما يأخذ 3000 عملة",
-      guestFriends: "سجّل الدخول بحساب Google لإضافة الأصدقاء ورؤية نتائجهم.",
-      trialNote: "في النسخة التجريبية الملف الشخصي محلي فقط، ولا أصدقاء ولا مكافأة تسجيل.",
-      invalidNumber: "رقم اللاعب غير صحيح. اكتبه هكذا: HG-123456",
-      selfFriend: "هذا رقمك أنت!", alreadyFriend: "هذا الصديق مضاف من قبل.",
-      friendFull: "قائمة الأصدقاء ممتلئة.", friendNotFound: "لم نجد لاعبًا بهذا الرقم.",
-      friendAdded: "أُضيف الصديق!", friendRemoved: "أُزيل الصديق.",
-      unavailable: "هذه الميزة غير متاحة الآن، حاول مرة أخرى لاحقًا. ملفك المحلي يعمل كالمعتاد.",

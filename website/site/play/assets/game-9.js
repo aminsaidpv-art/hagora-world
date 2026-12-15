@@ -856,7 +856,7 @@
     document.getElementById("leaderboard-screen").classList.add("hidden");
     document.getElementById("friend-screen").classList.add("hidden");
     document.getElementById("profile-screen").classList.add("hidden");
-    document.getElementById("friends-screen").classList.add("hidden");
+    document.getElementById("friend-screen").classList.add("hidden");
     showGameUI(false);
     refreshStartScreen();
     startScreen.classList.remove("hidden");

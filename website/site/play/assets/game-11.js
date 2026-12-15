@@ -1,3 +1,14 @@
+  }
+  function maybeShowRunConflict() {
+    if (!runConflictPending) return;
+    if (playing && !over) return; // never interrupt a live run
+    if (overlay.classList.contains("show")) return; // after game over
+    var cloudRun = runConflictPending.cloudRun;
+    var localRun = sanitizeRunData(safeStoredJSON("suika-run", null),
+                                   { toolCap: 10 });
+    if (!localRun || localRun.deleted) { runConflictPending = null; return; }
+    renderLeaderboard(); // refreshes conflict strings for the language
+    document.getElementById("run-conflict-cloud").innerHTML =
       uiIcon("cloud") + escText(
         t("runConflictCloud")(cloudRun.score, stageName(cloudRun.theme)).trim());
     document.getElementById("run-conflict-local").innerHTML =
@@ -242,6 +253,7 @@
   function openFriendScreen() {
     renderFriendScreen();
     document.getElementById("friend-screen").classList.remove("hidden");
+    if (typeof setFriendTab === "function") setFriendTab("challenge");
   }
   function startFriendChallenge(ch, creator) {
     if (!friendMode) friendPrevTheme = currentTheme;
