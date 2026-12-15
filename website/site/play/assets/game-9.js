@@ -307,7 +307,7 @@
             awardCoins(COIN_RATES.biggestShape, m.x, m.y - 52);
           }
           var bonus = combo > 1 ? (combo - 1) * 5 : 0;
-          score += m.points + bonus;
+          score += (m.popped ? LEGENDARY_SCORE : m.points) + bonus;
           if (!friendMode) {
             if (score > stats.bestScoreRun) stats.bestScoreRun = score;
             saveStats();
@@ -317,7 +317,7 @@
             comboBanner = { text: t("combo")(combo), bonus: bonus, until: nowSec + 1.4, born: nowSec };
             comboSound(combo);
           }
-          if (m.popped) watermelonPopSound(); else { mergeSound(m.level); bigShapeSound(m.level); }
+          if (!m.popped) { mergeSound(m.level); bigShapeSound(m.level); }
           if (m.level === MAX_LEVEL && !m.popped) {
             comboBanner = { text: t("reachedBiggest"), bonus: 0, until: nowSec + 2.2, born: nowSec };
             yaaySound(); vibrate(120);
@@ -326,11 +326,12 @@
               particles.push({ x: m.x, y: m.y, vx: Math.cos(bang) * bsp, vy: Math.sin(bang) * bsp - 170, life: 1.4, color: ["#ffd43b", "#ff5d8f", "#4dabf7", "#51cf66"][bp % 4] });
             }
           }
+          if (m.popped) celebrateLegendary(m);
           if (m.level > maxLevelReached) { maxLevelReached = m.level; renderEvolution(); }
           if (m.popped || combo >= 3) vibrate(70);
           else if (m.level >= 5) vibrate(30);
           // YAAY moments: big combo, big fruit, score milestone
-          if (combo >= 3 || m.level >= 7 || score >= nextMilestone) {
+          if (!m.popped && (combo >= 3 || m.level >= 7 || score >= nextMilestone)) {
             if (score >= nextMilestone) nextMilestone += 300;
             comboBanner = { text: "Yaaay!", bonus: bonus, until: nowSec + 1.6, born: nowSec };
             yaaySound();
@@ -352,7 +353,9 @@
               b.heartsUntil = 0;
             }
           });
-          popups.push({ x: m.x, y: m.y - 10, text: "+" + m.points, life: 1 });
+          if (!m.popped) {
+            popups.push({ x: m.x, y: m.y - 10, text: "+" + m.points, life: 1 });
+          }
           for (var p = 0; p < 14; p++) {
             var ang = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 160;
             particles.push({ x: m.x, y: m.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 60, life: 0.7, color: FRUITS[m.level].color });
@@ -476,10 +479,21 @@
     particles = particles.filter(function (p) { return p.life > 0; });
     particles.forEach(function (p) {
       p.life -= gameDt; p.x += p.vx * gameDt; p.y += p.vy * gameDt; p.vy += 500 * gameDt;
-      ctx.globalAlpha = Math.max(p.life, 0);
+      ctx.globalAlpha = Math.max(Math.min(p.life, 1), 0);
       ctx.fillStyle = p.color;
       if (p.heart) drawHeart(p.x, p.y, 7);
-      else { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill(); }
+      else if (p.star) {
+        p.rot = (p.rot || 0) + (p.vr || 0) * gameDt;
+        drawStar(p.x, p.y, p.size || 8, p.rot);
+      } else if (p.confetti) {
+        p.rot = (p.rot || 0) + (p.vr || 0) * gameDt;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillRect(-(p.size || 6) / 2, -(p.size || 6) / 4,
+          p.size || 6, (p.size || 6) / 2);
+        ctx.restore();
+      } else { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill(); }
       ctx.globalAlpha = 1;
     });
     // falling styles per colour: 0 = arms up, 1 = spins, 2 = blows kisses
@@ -500,6 +514,7 @@
       var age = nowSec - comboBanner.born;
       var scale = age < 0.18 ? 0.5 + (age / 0.18) * 0.7 : 1.2 - Math.min((age - 0.18) * 0.35, 0.2);
       ctx.save();
+      ctx.direction = LANG === "ar" ? "rtl" : "ltr";
       ctx.translate(W / 2, 190);
       ctx.scale(scale, scale);
       ctx.globalAlpha = Math.min(1, (comboBanner.until - nowSec) / 0.35);
@@ -516,11 +531,19 @@
       ctx.strokeText(comboBanner.text, 0, 0);
       ctx.fillStyle = "#ffd43b";
       ctx.fillText(comboBanner.text, 0, 0);
-      if (comboBanner.bonus > 0) {
-        ctx.font = "800 20px Tahoma, Arial";
+      if (comboBanner.sub || comboBanner.bonus > 0) {
+        var subText = comboBanner.sub ||
+          ("+" + fmtNum(comboBanner.bonus) + " " + t("bonus"));
+        var subSize = 20;
+        ctx.font = "800 " + subSize + "px Tahoma, Arial";
+        while (subSize > 12 &&
+               ctx.measureText(subText).width * scale > W - 24) {
+          subSize -= 1;
+          ctx.font = "800 " + subSize + "px Tahoma, Arial";
+        }
         ctx.fillStyle = "#fff";
-        ctx.strokeText("+" + fmtNum(comboBanner.bonus) + " " + t("bonus"), 0, 32);
-        ctx.fillText("+" + fmtNum(comboBanner.bonus) + " " + t("bonus"), 0, 32);
+        ctx.strokeText(subText, 0, 32);
+        ctx.fillText(subText, 0, 32);
       }
       ctx.restore();
       ctx.globalAlpha = 1;
@@ -531,6 +554,7 @@
       p.life -= gameDt; p.y -= 42 * gameDt;
       ctx.globalAlpha = Math.max(p.life, 0);
       ctx.fillStyle = "#8a5a2b";
+      ctx.direction = LANG === "ar" ? "rtl" : "ltr";
       ctx.textAlign = "center";
       // Wrap + shrink long texts (daily goal sentence) to the board.
       var size = 20;
@@ -1046,7 +1070,11 @@
         '<div class="a-emoji">' + (locked ? uiIcon("mystery") : emoji) + "</div>" +
         '<div class="a-name">' + (locked ? (LANG === "ar" ? "؟؟؟" : "???") : name) + "</div>" +
         '<div class="a-count">' + (c > 0 ? (i <= 4 ? t("droppedTimes")(c) : t("madeTimes")(c)) : ((locked || reachedBefore < i) ? t("notReachedYet") : t("reachedBefore"))) + "</div></div>";
-    }).join("") + '<div class="screen-sub" style="grid-column:1/-1; margin-top:2px; font-size:12px;">' + t("albumNote") + '</div>';
+    }).join("") + '<div class="screen-sub" style="grid-column:1/-1; margin-top:2px; font-size:12px;">' +
+      t("albumNote") + " · " +
+      escText(t("legendaryCount")(
+        (stats.stageStats[stageStatsKey(albumTheme)] || {}).legendary || 0
+      ).trim()) + '</div>';
   }
   document.getElementById("album-btn").addEventListener("click", function () {
     albumTheme = currentTheme;

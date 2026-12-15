@@ -314,6 +314,17 @@
     [0, 4, 7, 10].forEach(function (lv, i) { xylo(fruitFreq(lv) * 2, 0.2, i * 0.09); });
     yaaySound();
   }
+  function legendarySound() {
+    // Victory fanfare from the stage's own real recorded sample plus
+    // a rising arpeggio; no spoken voice.
+    [0.62, 0.82, 1.02, 1.28, 1.55].forEach(function (rate, i) {
+      playStageSample(MAX_LEVEL, rate, i * 0.13);
+    });
+    [523, 659, 784, 1046, 1318, 1568].forEach(function (f, i) {
+      xylo(f, 0.22, i * 0.11);
+    });
+    giggle(1100, 0.4);
+  }
   function dangerBeep() { tone(990, 0.1, "sine", 0.06, 1180); }
   function gameOverSound() { // sad trombone, but soft and silly
     tone(392, 0.3, "triangle", 0.12, 370);
@@ -374,6 +385,11 @@
     setIconText("again", "play", t("playAgain"));
     document.getElementById("new-record").classList.add("hidden");
     runBestCombo = 0; runCoins = 0; comboCoinMask = 0;
+    if (!keepSavedRun) {
+      runId = "r" + Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 8);
+      runLegendary = 0;
+    }
     runEarnedTools = { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 };
     tools = friendMode
       ? { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 }
@@ -488,6 +504,22 @@
     ctx.bezierCurveTo(x - s * 1.5, y - s * 0.2, x - s * 0.7, y - s * 1.3, x, y - s * 0.45);
     ctx.bezierCurveTo(x + s * 0.7, y - s * 1.3, x + s * 1.5, y - s * 0.2, x, y + s * 0.9);
     ctx.fill();
+  }
+
+  function drawStar(x, y, s, rot) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot || 0);
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var r = i % 2 === 0 ? s : s * 0.45;
+      var a = -Math.PI / 2 + i * Math.PI / 5;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   function drawFace(b) {

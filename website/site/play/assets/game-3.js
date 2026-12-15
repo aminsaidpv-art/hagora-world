@@ -1,3 +1,234 @@
+      var localKey = String(localDeviceId || "local").slice(0, 64);
+      // Both sides legacy: local totals are the baseline and the cloud
+      // side adds only its excess (per-counter max). One side legacy:
+      // that side adds only its excess over the known totals.
+      var localBucket = bContrib
+        ? contribDelta(contribBucketFromTotals(a), b)
+        : contribBucketFromTotals(a);
+      contrib[localKey] = contrib[localKey]
+        ? mergeContribBuckets(contrib[localKey], localBucket) : localBucket;
+    }
+    if (!bContrib && (b.games || b.watermelons || b.peachCount || b.dailyDone ||
+        b.fruitCounts.some(function (n) { return n > 0; }) ||
+        Object.keys(b.stageStats).some(function (k) {
+          return (b.stageStats[k].legendary || 0) > 0;
+        }))) {
+      var legacyBucket = contribDelta(contribBucketFromTotals(b), a);
+      contrib["legacy-cloud"] = contrib["legacy-cloud"]
+        ? mergeContribBuckets(contrib["legacy-cloud"], legacyBucket) : legacyBucket;
+    }
+    var totals = contribTotals(contrib);
+    ADDITIVE_COUNTERS.forEach(function (k) { out[k] = totals[k]; });
+    out.fruitCounts = totals.fruitCounts;
+    out.dropCounts = totals.dropCounts;
+    out.album = totals.album;
+    Object.keys(totals.stageRuns).forEach(function (k) {
+      if (!out.stageStats[k]) {
+        out.stageStats[k] = { best: 0, runs: 0, legendary: 0 };
+      }
+      out.stageStats[k].runs = totals.stageRuns[k];
+    });
+    // Same legendary run event granted on two devices counts once:
+    // the contrib buckets each recorded it, so drop the duplicate.
+    Object.keys(a.legendaryEvents).forEach(function (id) {
+      var ea = a.legendaryEvents[id], eb = b.legendaryEvents[id];
+      if (!eb || ea.dev === eb.dev) return;
+      var dup = (ea.at && eb.at) ? (ea.at <= eb.at ? eb : ea)
+        : (ea.dev <= eb.dev ? eb : ea);
+      var dkey = stageStatsKey(dup.stage);
+      if (totals.stageLegendary[dkey] > 0) {
+        totals.stageLegendary[dkey]--;
+      }
+      if (contrib[dup.dev] && contrib[dup.dev].stageLegendary &&
+          contrib[dup.dev].stageLegendary[dkey] > 0) {
+        contrib[dup.dev].stageLegendary[dkey]--;
+      }
+    });
+    Object.keys(totals.stageLegendary).forEach(function (k) {
+      if (!out.stageStats[k]) {
+        out.stageStats[k] = { best: 0, runs: 0, legendary: 0 };
+      }
+      out.stageStats[k].legendary = totals.stageLegendary[k];
+    });
+    out._contrib = contrib;
+    return out;
+  }
+  function cloudMergeDailyBest(a, b, nowMs) {
+    a = sanitizeDailyBestData(a);
+    b = sanitizeDailyBestData(b);
+    // A daily-best dated in the future (wrong clock) must not win.
+    var limit = new Date((isFinite(nowMs) ? nowMs : Date.now()) + 36 * 3600 * 1000);
+    var limitStr = limit.getFullYear() + "-" + String(limit.getMonth() + 1).padStart(2, "0") +
+      "-" + String(limit.getDate()).padStart(2, "0");
+    if (a && a.date > limitStr) a = null;
+    if (b && b.date > limitStr) b = null;
+    if (!a) return b;
+    if (!b) return a;
+    if (a.date === b.date) {
+      return { date: a.date, score: Math.max(a.score, b.score), won: !!(a.won || b.won) };
+    }
+    return a.date > b.date ? a : b;
+  }
+  function cloudMergeHistory(a, b, nowMs) {
+    var seen = {}, out = [];
+    [sanitizeHistoryData(a, nowMs), sanitizeHistoryData(b, nowMs)].forEach(function (src) {
+      src.forEach(function (e) {
+        var key = [e.score, e.maxLevel, e.theme, e.date, e.ts].join("|");
+        if (seen[key]) return;
+        seen[key] = true;
+        out.push(e);
+      });
+    });
+    out = out.map(function (e, i) { return { e: e, i: i }; })
+      .sort(function (x, y) {
+        var d = y.e.ts - x.e.ts;
+        return d !== 0 ? d : x.i - y.i;
+      })
+      .map(function (x) { return x.e; });
+    return out.slice(0, 5);
+  }
+  function cloudMergeRun(a, b, nowMs) {
+    a = sanitizeRunData(a, { nowMs: nowMs, toolCap: 10 });
+    b = sanitizeRunData(b, { nowMs: nowMs, toolCap: 10 });
+    // Friends-challenge runs are local-only: they never enter or leave
+    // the cloud run slot, so they cannot overwrite a normal cloud run.
+    if (a && a.friendMode) a = null;
+    if (b && b.friendMode) b = null;
+    if (!a) return b;
+    if (!b) return a;
+    // Newer wins, including a deletion tombstone over an older live run
+    // and a live run over an older tombstone. Ties keep this device's.
+    return b.savedAt > a.savedAt ? b : a;
+  }
+
+  // ---- v7.0 leaderboard (pure helpers, exposed for tests) -------------
+  // One Firestore doc per opted-in player: leaderboard/{uid}. The client
+  // payload is a strict whitelist mirroring firestore.rules. Scores are
+  // client-reported, so this is friendly competition, not cheat-proof:
+  // sanity caps (best/stageBest <= 10,000,000, maxLevel <= 10) and
+  // monotonic-best rules limit abuse, nothing more is claimed.
+  var LB_STAGE_KEYS = STAGE_IDS.map(stageStatsKey);
+  var LB_SCORE_CAP = 10000000;
+  var LB_SUBMIT_THROTTLE_MS = 60000;
+  function sanitizeLeaderboardEntry(v) {
+    if (!isPlainObj(v)) return null;
+    var stageBest = {};
+    if (isPlainObj(v.stageBest)) {
+      LB_STAGE_KEYS.forEach(function (key) {
+        var raw = v.stageBest[key];
+        if (key === "garden" && raw === undefined) raw = v.stageBest[""];
+        var entryBest = isPlainObj(raw) ? raw.best : raw;
+        var n = clampInt(entryBest, 0, LB_SCORE_CAP, 0);
+        if (n > 0) stageBest[key] = n;
+      });
+    }
+    var name = typeof v.name === "string" ? v.name.trim().slice(0, 60) : "";
+    if (name && /[\uD800-\uDBFF]$/.test(name)) name = name.slice(0, -1);
+    var photo = typeof v.photo === "string" && v.photo.length <= 500 &&
+      /^https:\/\//.test(v.photo) ? v.photo : "";
+    var lbAvatar = hagoraAvatarParse(v.avatar);
+    return {
+      name: name, photo: photo,
+      playerNumber: hagoraPlayerNumberNormalize(v.playerNumber),
+      avatar: lbAvatar ? lbAvatar.id : "",
+      avatarKind: v.avatarKind === "google" ? "google" : "shape",
+      best: clampInt(v.best, 0, LB_SCORE_CAP, 0),
+      stageBest: stageBest,
+      maxLevel: clampInt(v.maxLevel, 0, MAX_LEVEL, 0),
+      updatedAt: clampInt(v.updatedAt, 0, 4102444800000, 0)
+    };
+  }
+  // Build the exact wire payload (whitelist only, capped, no email ever).
+  function hagoraLeaderboardPayload(input) {
+    input = isPlainObj(input) ? input : {};
+    var entry = sanitizeLeaderboardEntry({
+      name: input.name, photo: input.photo,
+      playerNumber: input.playerNumber, avatar: input.avatar,
+      avatarKind: input.avatarKind, best: input.best,
+      stageBest: input.stageBest, maxLevel: input.maxLevel,
+      updatedAt: input.updatedAt
+    });
+    if (!entry.name) entry.name = "Player";
+    return entry;
+  }
+  function hagoraLeaderboardImproved(prev, next) {
+    if (!next) return false;
+    if (!prev) return true;
+    prev = sanitizeLeaderboardEntry(prev);
+    next = sanitizeLeaderboardEntry(next);
+    if (!prev) return true;
+    if (next.best > prev.best) return true;
+    if (next.maxLevel > prev.maxLevel) return true;
+    if (next.name !== prev.name || next.photo !== prev.photo ||
+        next.playerNumber !== prev.playerNumber ||
+        next.avatar !== prev.avatar ||
+        next.avatarKind !== prev.avatarKind) return true;
+    return LB_STAGE_KEYS.some(function (key) {
+      return (next.stageBest[key] || 0) > (prev.stageBest[key] || 0);
+    });
+  }
+  // Max-merge so a submit can never lower an existing entry (e.g. a
+  // fresh device that has not synced its best yet). Name/photo are the
+  // freshest (from `next`); updatedAt is the newest.
+  function hagoraLeaderboardMerge(prev, next) {
+    var a = sanitizeLeaderboardEntry(prev);
+    var b = hagoraLeaderboardPayload(next);
+    if (!a) return b;
+    var stageBest = {};
+    LB_STAGE_KEYS.forEach(function (key) {
+      var n = Math.max(a.stageBest[key] || 0, b.stageBest[key] || 0);
+      if (n > 0) stageBest[key] = n;
+    });
+    return {
+      name: b.name, photo: b.photo, playerNumber: b.playerNumber,
+      avatar: b.avatar, avatarKind: b.avatarKind,
+      best: Math.max(a.best, b.best), stageBest: stageBest,
+      maxLevel: Math.max(a.maxLevel, b.maxLevel),
+      updatedAt: Math.max(a.updatedAt, b.updatedAt)
+    };
+  }
+  // Submit decision (v8.2, no opt-in): signed-in + not trial + improvement +
+  // >=60s throttle. Returns a reason string for tests/UI.
+  function hagoraLeaderboardShouldSubmit(state) {
+    state = isPlainObj(state) ? state : {};
+    if (state.trial) return "trial";
+    if (!state.signedIn) return "guest";
+    if (!hagoraLeaderboardImproved(state.prev, state.next)) {
+      return "not-improved";
+    }
+    var now = isFinite(state.now) ? state.now : Date.now();
+    var last = clampInt(state.lastSubmitAt, 0, 4102444800000, 0);
+    if (last && now - last < LB_SUBMIT_THROTTLE_MS) return "throttled";
+    return "submit";
+  }
+  function leaderboardScoreOf(entry, stageKey) {
+    if (!entry) return 0;
+    if (!stageKey || stageKey === "overall") return entry.best || 0;
+    return (entry.stageBest && entry.stageBest[stageKey]) || 0;
+  }
+  // Ranking view over already-fetched rows: score desc, earlier
+  // updatedAt wins ties, competition ranks (ties share a rank), top 50,
+  // and the own row+rank even when outside the top 50 of `rows`.
+  function hagoraLeaderboardView(rows, uid, stageKey) {
+    var clean = (Array.isArray(rows) ? rows : []).map(function (r) {
+      var e = sanitizeLeaderboardEntry(r);
+      if (!e) return null;
+      e.uid = typeof r.uid === "string" ? r.uid : "";
+      e.score = leaderboardScoreOf(e, stageKey);
+      return e.score > 0 ? e : null;
+    }).filter(Boolean);
+    clean.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return (a.updatedAt || 0) - (b.updatedAt || 0);
+    });
+    clean.forEach(function (e) {
+      e.rank = 1 + clean.filter(function (o) {
+        return o.score > e.score;
+      }).length;
+    });
+    var own = null;
+    clean.forEach(function (e) { if (uid && e.uid === uid) own = e; });
+    return { top: clean.slice(0, 50), own: own,
              ownInTop: !!(own && clean.slice(0, 50).indexOf(own) >= 0) };
   }
   // ---- v7.0 cloud-run conflict decision (pure, exposed for tests) -----
@@ -218,6 +449,11 @@ if (typeof module !== "undefined" && module.exports) {
     sanitizeGoogleReward: sanitizeGoogleReward,
     hagoraGoogleRewardClaim: hagoraGoogleRewardClaim,
     mergeGoogleReward: mergeGoogleReward,
+    LEGENDARY_COINS: LEGENDARY_COINS, LEGENDARY_SCORE: LEGENDARY_SCORE,
+    LEGENDARY_TOOLS: LEGENDARY_TOOLS,
+    sanitizeLegendaryEvents: sanitizeLegendaryEvents,
+    hagoraLegendaryMerge: hagoraLegendaryMerge,
+    mergeLegendaryEvents: mergeLegendaryEvents,
     hagoraHighestReached: hagoraHighestReached,
     hagoraHighestGridState: hagoraHighestGridState,
     FRIEND_STAGE_SLUGS: FRIEND_STAGE_SLUGS,
@@ -242,6 +478,7 @@ if (typeof module !== "undefined" && module.exports) {
   var playing = false, paused = false;
   var maxLevelReached = 0, bestAtRunStart = 0;
   var runBestCombo = 0, runCoins = 0, comboCoinMask = 0;
+  var runId = "", runLegendary = 0;
   var runEarnedTools = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
   var dailyEndSeq = 0;        // cancels a pending daily win/lose
   var dailyEndPending = null; // "win" | "lose" | null (win beats lose)
@@ -303,6 +540,62 @@ if (typeof module !== "undefined" && module.exports) {
     if (typeof refreshShopTile === "function") refreshShopTile();
     return amount;
   }
+
+  // Legendary merge celebration (v8.4): star/confetti burst, banner,
+  // victory sound, +1000 coins and hammer+bomb (normal/daily only;
+  // friend = celebration+score, trial = no coins/tools).
+  function celebrateLegendary(m) {
+    if (!runId) {
+      runId = "r" + Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 8);
+    }
+    runLegendary++;
+    var res = hagoraLegendaryMerge(stats, currentTheme,
+      walletDeviceId(), runId + "-" + runLegendary,
+      { trial: TRIAL_ALL_UNLOCKED, friend: friendMode });
+    stats = res.stats;
+    if (res.coins > 0) runCoins += res.coins;
+    res.tools.forEach(function (name) {
+      tools[name] = Math.min(toolRunCap(), (tools[name] || 0) + 1);
+    });
+    saveStats();
+    refreshTools();
+    if (typeof refreshShopTile === "function") refreshShopTile();
+    var sub = res.coins > 0
+      ? "+" + fmtNum(res.coins) + " " + t("coinsShort") +
+        (res.tools.length
+          ? " + " + res.tools.map(function (n) { return t(n); })
+              .join(" + ")
+          : "")
+      : "+" + fmtNum(LEGENDARY_SCORE) + " " + t("bonus");
+    comboBanner = { text: t("legendary"), bonus: 0, sub: sub,
+      until: nowSec + 2.8, born: nowSec };
+    legendarySound();
+    vibrate([90, 50, 90, 50, 180]);
+    var colors = ["#ffd43b", "#ff5d8f", "#4dabf7", "#51cf66",
+      "#9775fa", "#ffa94d"];
+    for (var i = 0; i < 130; i++) {
+      var ang = Math.random() * Math.PI * 2;
+      var sp = 120 + Math.random() * 380;
+      particles.push({ x: m.x, y: m.y,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 260,
+        life: 1.5 + Math.random() * 0.9,
+        color: colors[i % colors.length],
+        star: i % 3 === 0, confetti: i % 3 !== 0,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 14,
+        size: 5 + Math.random() * 6 });
+    }
+    popups.push({ x: m.x, y: m.y - 30,
+      text: "+" + fmtNum(LEGENDARY_SCORE), life: 1.6 });
+    if (res.coins > 0) {
+      popups.push({ x: m.x, y: m.y + 6,
+        text: "+" + fmtNum(res.coins) + " " + t("coinsShort"),
+        life: 1.6 });
+    }
+    saveRun();
+    return res;
+  }
   function awardRunEndCoins() {
     var amount = Math.min(COIN_RATES.scoreCap,
       Math.floor(Math.max(0, score) / COIN_RATES.scorePerCoin));
@@ -311,7 +604,7 @@ if (typeof module !== "undefined" && module.exports) {
   function recordStageRun() {
     if (friendMode) return; // challenge runs never touch stage stats
     var key = stageStatsKey(currentTheme);
-    if (!isPlainObj(stats.stageStats[key])) stats.stageStats[key] = { best: 0, runs: 0 };
+    if (!isPlainObj(stats.stageStats[key])) stats.stageStats[key] = { best: 0, runs: 0, legendary: 0 };
     stats.stageStats[key].runs = Math.min(1000000, stats.stageStats[key].runs + 1);
     if (score > stats.stageStats[key].best) stats.stageStats[key].best = score;
   }
@@ -546,7 +839,8 @@ if (typeof module !== "undefined" && module.exports) {
         var c = Math.max(album.drop[i] || 0, album.made[i] || 0);
         if (c > 0 || (reached > 0 && i <= reached)) discovered++;
       }
-      var ss = stats.stageStats[stageStatsKey(id)] || { best: 0, runs: 0 };
+      var ss = stats.stageStats[stageStatsKey(id)] ||
+        { best: 0, runs: 0, legendary: 0 };
       var goal = stageItem(id, 10);
       var art = spriteTag(goal.name, 52);
       var biggest = reached > 0
@@ -559,7 +853,9 @@ if (typeof module !== "undefined" && module.exports) {
               uiIcon("gamepad", "inline-icon") +
               escText(t("stageRuns")(ss.runs).trim())
                        : "<br>" + uiIcon("gamepad", "inline-icon") +
-              escText(t("stageRuns")(0).trim()))
+              escText(t("stageRuns")(0).trim())) +
+          "<br>" + uiIcon("star", "inline-icon") +
+          escText(t("legendaryCount")(ss.legendary || 0).trim())
         : uiIcon("lock", "inline-icon") + escText(t("stageLocked").trim());
       return '<div class="stage-stat' + (unlocked ? "" : " locked") + '">' +
         '<span class="stage-stat-art">' +
@@ -593,6 +889,7 @@ if (typeof module !== "undefined" && module.exports) {
       friendCreator: friendCreator,
       runBestCombo: runBestCombo, runCoins: runCoins,
       comboCoinMask: comboCoinMask, earnedTools: runEarnedTools,
+      runId: runId, runLegendary: runLegendary,
       v: 2, deviceId: walletDeviceId(),
       balls: balls.map(function (b) {
         return { level: b.level, x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.r),

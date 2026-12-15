@@ -559,7 +559,7 @@
     refreshProfileChip();
     publishPublicProfile();
     if (typeof maybeSubmitLeaderboard === "function") {
-      maybeSubmitLeaderboard();
+      maybeSubmitLeaderboard(true);
     }
     return true;
   }
@@ -721,9 +721,10 @@
     return cloudDb.collection("playerNumbers").doc(number).set(payload)
       .then(function () { profileCloudMsg = ""; return true; })
       .catch(function (err) {
+        // v8.4: already claimed — refresh is best-effort, silent retry
+        // on next open/sign-in/reconnect, never a scary profile error.
         cloudWarn("public-profile", err);
-        profileCloudMsg = profileClaimError(err);
-        if (profileModalOpen()) renderProfile();
+        profileCloudMsg = "";
         return false;
       });
   }
@@ -747,12 +748,11 @@
       if (snap && snap.exists) {
         var data = snap.data() || {};
         if (data.uid !== uid) throw collision();
-        if (data.name === payload.name &&
-            data.avatarKind === payload.avatarKind &&
-            data.avatar === payload.avatar &&
-            data.photo === payload.photo &&
-            data.best === payload.best &&
-            data.maxLevel === payload.maxLevel) return number;
+        // v8.4: doc already ours (claim succeeded server-side earlier,
+        // e.g. Amin HG-740520) = claimed now, even if fields differ.
+        // Never re-set here: a refresh failure must not resurrect the
+        // scary error. publishPublicProfile refreshes silently later.
+        return number;
       }
       return ref.set(payload).then(function () {
         return ref.get().then(function (snap2) {
@@ -792,6 +792,7 @@
       return Promise.resolve(false);
     }
     if (stats.profile.numberClaimed && stats.profile.number) {
+      profileCloudMsg = "";
       return publishPublicProfile();
     }
     profileNumberBusy = true;
@@ -828,7 +829,7 @@
               cloudScheduleSync();
             }
             if (typeof maybeSubmitLeaderboard === "function") {
-              maybeSubmitLeaderboard();
+              maybeSubmitLeaderboard(true);
             }
           }
           return true;

@@ -140,7 +140,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.3";
+  var GAME_VERSION = "8.4";
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }
@@ -194,6 +194,8 @@ function isDanger(balls) {
       missionProg: function (v, g) { return "التقدم: " + fmtNum(v) + " من " + fmtNum(g); },
       combo: function (n) { return "مجموعة متتالية ×" + fmtNum(n) + "!"; },
       reachedBiggest: "وصلت إلى الأكبر! ", bonus: "مكافأة",
+      legendary: "إنجاز أسطوري!",
+      legendaryCount: function (n) { return "إنجازات أسطورية: " + fmtNum(n); },
       hammerHint: " انقر عنصرًا لتحطيمه", bombHint: " انقر المكان الذي تريد إخلاءه",
       tiltOn: "حساس الميل يعمل انقر مرة أخرى للمعايرة على طريقة إمساكك",
       tiltNative: "يعمل الميل من التطبيق نفسه ",
@@ -419,6 +421,8 @@ function isDanger(balls) {
       missionProg: function (v, g) { return "Progress: " + fmtNum(v) + " of " + fmtNum(g); },
       combo: function (n) { return "Combo ×" + fmtNum(n) + "!"; },
       reachedBiggest: "You reached the biggest! ", bonus: "bonus",
+      legendary: "Legendary achievement!",
+      legendaryCount: function (n) { return "Legendary achievements: " + fmtNum(n); },
       hammerHint: " Tap an item to break it", bombHint: " Tap the spot to clear",
       tiltOn: "Tilt sensor is on Tap again to recalibrate to your grip",
       tiltNative: "Tilt works from the app itself ",
@@ -646,7 +650,8 @@ function isDanger(balls) {
       missionProg: function (v, g) { return "Progression : " + fmtNum(v) + " sur " + fmtNum(g); },
       combo: function (n) { return "Combo ×" + fmtNum(n) + " !"; },
       reachedBiggest: "Tu as atteint le plus grand ! ",
-      bonus: "bonus",
+      bonus: "bonus", legendary: "Exploit légendaire !",
+      legendaryCount: function (n) { return "Exploits légendaires : " + fmtNum(n); },
       hammerHint: " Touche un élément pour le casser",
       bombHint: " Touche l'endroit à dégager",
       tiltOn: "Le capteur d'inclinaison est actif Touche encore pour le recalibrer selon ta prise",
@@ -889,7 +894,8 @@ function isDanger(balls) {
       missionProg: function (v, g) { return "Fortschritt: " + fmtNum(v) + " von " + fmtNum(g); },
       combo: function (n) { return "Combo ×" + fmtNum(n) + "!"; },
       reachedBiggest: "Du hast die größte erreicht! ",
-      bonus: "Bonus",
+      bonus: "Bonus", legendary: "Legendäre Leistung!",
+      legendaryCount: function (n) { return "Legendäre Leistungen: " + fmtNum(n); },
       hammerHint: " Tippe auf ein Teil, um es zu zerbrechen",
       bombHint: " Tippe auf die Stelle, die frei werden soll",
       tiltOn: "Neigungssensor ist an Tippe noch einmal, um ihn auf deine Hand einzustellen",
@@ -1157,7 +1163,8 @@ function isDanger(balls) {
       missionProg: function (v, g) { return "İlerleme: " + fmtNum(v) + " / " + fmtNum(g); },
       combo: function (n) { return "Kombo ×" + fmtNum(n) + "!"; },
       reachedBiggest: "En büyüğe ulaştın! ",
-      bonus: "bonus",
+      bonus: "bonus", legendary: "Efsanevi başarı!",
+      legendaryCount: function (n) { return "Efsanevi başarılar: " + fmtNum(n); },
       hammerHint: " Kırmak için bir öğeye dokun",
       bombHint: " Temizlemek için bir yere dokun",
       tiltOn: "Eğim sensörü açık Tutuşuna göre ayarlamak için tekrar dokun",

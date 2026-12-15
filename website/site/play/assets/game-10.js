@@ -99,6 +99,8 @@
     runBestCombo = run.runBestCombo || 0;
     runCoins = run.runCoins || 0;
     comboCoinMask = run.comboCoinMask || 0;
+    runId = run.runId || "";
+    runLegendary = run.runLegendary || 0;
     runEarnedTools = sanitizeToolsData(run.earnedTools, 10);
     tools = sanitizeToolsData(run.tools, toolRunCap());
     topUpRunTools();
@@ -1118,7 +1120,7 @@
   // Submit only on improvement, throttled; failure (offline, rules not
   // yet published, ...) never blocks play and is retried on the next
   // run finish / board open / reconnect.
-  function maybeSubmitLeaderboard() {
+  function maybeSubmitLeaderboard(force) {
     if (!cloudEnabled() || !cloudUser || cloudDeleting) {
       return Promise.resolve(false);
     }
@@ -1140,7 +1142,10 @@
       }
       return Promise.resolve(false);
     }
-    if (decision !== "submit") return Promise.resolve(false);
+    if (decision !== "submit" && !force) return Promise.resolve(false);
+    // v8.4 force: after number claim / profile save, always reconcile
+    // with the server doc (it may lack playerNumber/avatar fields even
+    // when the local submitted-cache already matches the next payload).
     var uid = cloudUser.uid;
     return cloudEnsureFirebase().then(function () {
       if (!cloudUser || cloudUser.uid !== uid || cloudDeleting) {
@@ -1364,12 +1369,3 @@
     if (!cloudEnabled()) return; // trial: hidden/disabled cleanly
     document.getElementById("leaderboard-screen")
       .classList.remove("hidden");
-    renderLeaderboard();
-    lbAutoJoinMigrate();
-    maybeSubmitLeaderboard();
-    fetchLeaderboard();
-  }
-  // ---- cloud-run conflict prompt ---------------------------------------
-  function runConflictDismissedAt() {
-    return clampInt(+(storeGet("hagora-run-conflict-dismissed") || 0),
-                    0, 4102444800000, 0);

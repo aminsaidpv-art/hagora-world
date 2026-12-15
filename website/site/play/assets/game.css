@@ -2721,6 +2721,18 @@
     border-radius:50%;background:#e5484d;border:2.5px solid #fff;z-index:2;
     box-shadow:0 2px 5px rgba(0,0,0,.25)}
   #account-chip-photo.prof-shape{object-fit:contain;padding:3px;box-sizing:border-box;background:#fff8e8}
+   /* v8.4: start chip avatar circular gold frame like profile screen.
+      Wrap keeps overflow visible for red dot, so clip on img itself. */
+   #account-chip .account-avatar{border:2.5px solid #ffd166;border-radius:50%;
+     background:#fff8e8;box-shadow:0 3px 8px rgba(120,80,20,.22);box-sizing:border-box}
+   #account-chip-photo{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+   #account-chip-photo.prof-shape{object-fit:contain;padding:3px}
+   #account-chip .account-fallback{width:100%;height:100%;border-radius:50%;
+     object-fit:contain;padding:2px;box-sizing:border-box;background:#fff8e8}
+   #account-chip-initial{border-radius:50%}
+   #account-chip-photo[hidden],#account-chip .account-fallback[hidden]{display:none}
+   .lb-avatar{border:2.5px solid #ffd166;box-sizing:border-box;
+     box-shadow:0 3px 8px rgba(120,80,20,.18)}
   .lb-meta .lb-number{direction:ltr;unicode-bidi:embed;font-weight:900;color:#7a4416}
   .lb-avatar img.lb-shape{object-fit:contain;background:#fff8e8;padding:4px;box-sizing:border-box}
   .friend-tabs{display:flex;gap:8px;width:100%;max-width:352px}

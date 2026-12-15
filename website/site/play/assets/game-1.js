@@ -692,7 +692,8 @@ function randomDropLevel() {
         : (id === "" && isPlainObj(v[""]) ? v[""] : null);
       if (!entry) return;
       out[key] = { best: clampInt(entry.best, 0, 10000000, 0),
-                   runs: clampInt(entry.runs, 0, 1000000, 0) };
+                   runs: clampInt(entry.runs, 0, 1000000, 0),
+                   legendary: clampInt(entry.legendary, 0, 1000000, 0) };
     });
     return out;
   }
@@ -767,7 +768,8 @@ function randomDropLevel() {
     var out = { fruitCounts: sanitizeCountArr(v.fruitCounts, 11),
                 dropCounts: sanitizeCountArr(v.dropCounts, 11),
                 album: sanitizeAlbumData(v.album),
-                stageRuns: sanitizeStageRuns(v.stageRuns) };
+                stageRuns: sanitizeStageRuns(v.stageRuns),
+                stageLegendary: sanitizeStageRuns(v.stageLegendary) };
     ADDITIVE_COUNTERS.forEach(function (k) { out[k] = clampInt(v[k], 0, 1000000, 0); });
     return out;
   }
@@ -783,9 +785,13 @@ function randomDropLevel() {
   function contribBucketFromTotals(stats) {
     var bucket = { fruitCounts: sanitizeCountArr(stats.fruitCounts, 11),
                    dropCounts: sanitizeCountArr(stats.dropCounts, 11),
-                   album: sanitizeAlbumData(stats.album), stageRuns: {} };
+                   album: sanitizeAlbumData(stats.album), stageRuns: {},
+                   stageLegendary: {} };
     var ss = sanitizeStageStatsData(stats.stageStats);
-    Object.keys(ss).forEach(function (k) { bucket.stageRuns[k] = ss[k].runs; });
+    Object.keys(ss).forEach(function (k) {
+      bucket.stageRuns[k] = ss[k].runs;
+      bucket.stageLegendary[k] = ss[k].legendary;
+    });
     ADDITIVE_COUNTERS.forEach(function (k) { bucket[k] = clampInt(stats[k], 0, 1000000, 0); });
     return bucket;
   }
@@ -809,10 +815,15 @@ function randomDropLevel() {
     Object.keys(out.stageRuns).forEach(function (k) {
       out.stageRuns[k] = Math.max(0, out.stageRuns[k] - (baseRuns[k] || 0));
     });
+    var baseSs = sanitizeStageStatsData(base.stageStats);
+    Object.keys(out.stageLegendary).forEach(function (k) {
+      out.stageLegendary[k] = Math.max(0,
+        out.stageLegendary[k] - ((baseSs[k] || {}).legendary || 0));
+    });
     return out;
   }
   function contribTotals(contrib) {
-    var totals = { fruitCounts: sanitizeCountArr(null, 11), dropCounts: sanitizeCountArr(null, 11), album: {}, stageRuns: {} };
+    var totals = { fruitCounts: sanitizeCountArr(null, 11), dropCounts: sanitizeCountArr(null, 11), album: {}, stageRuns: {}, stageLegendary: {} };
     ADDITIVE_COUNTERS.forEach(function (k) { totals[k] = 0; });
     Object.keys(contrib || {}).forEach(function (dev) {
       var b = contrib[dev];
@@ -822,6 +833,10 @@ function randomDropLevel() {
       });
       Object.keys(b.stageRuns || {}).forEach(function (k) {
         totals.stageRuns[k] = Math.min(1000000, (totals.stageRuns[k] || 0) + (b.stageRuns[k] || 0));
+      });
+      Object.keys(b.stageLegendary || {}).forEach(function (k) {
+        totals.stageLegendary[k] = Math.min(1000000,
+          (totals.stageLegendary[k] || 0) + (b.stageLegendary[k] || 0));
       });
       Object.keys(b.album || {}).forEach(function (theme) {
         if (!totals.album[theme]) totals.album[theme] = { drop: sanitizeCountArr(null, 11), made: sanitizeCountArr(null, 11) };
@@ -843,6 +858,10 @@ function randomDropLevel() {
     });
     Object.keys(b.stageRuns).forEach(function (k) {
       out.stageRuns[k] = Math.max(out.stageRuns[k] || 0, b.stageRuns[k] || 0);
+    });
+    Object.keys(b.stageLegendary).forEach(function (k) {
+      out.stageLegendary[k] = Math.max(out.stageLegendary[k] || 0,
+        b.stageLegendary[k] || 0);
     });
     Object.keys(b.album).forEach(function (theme) {
       if (!out.album[theme]) out.album[theme] = { drop: sanitizeCountArr(null, 11), made: sanitizeCountArr(null, 11) };
@@ -1244,21 +1263,3 @@ function randomDropLevel() {
     }
     var dev = String(deviceId || "device").slice(0, 64) || "device";
     out.wallet.earned[DODO_GIFT_KEY] = Math.max(
-      out.wallet.earned[DODO_GIFT_KEY] || 0, DODO_GIFT_COINS);
-    out.dodoGift = { claimed: true, dev: dev,
-      at: clampInt(opts && opts.now, 0, 4102444800000, 0) || Date.now() };
-    return { ok: true, reason: "claimed", coins: DODO_GIFT_COINS,
-      balance: walletBalance(out.wallet), stats: out };
-  }
-  function mergeDodoGift(a, b, wallet) {
-    a = sanitizeDodoGift(a); b = sanitizeDodoGift(b);
-    var out = a.claimed ? a : b;
-    if (a.claimed && b.claimed) {
-      // Claimed on two devices: keep the earlier claim record; the
-      // duplicate grant is compensated by construction because both
-      // devices wrote the same synthetic earned key, which the wallet
-      // merge takes by max, paying the gift exactly once.
-      out = (a.at && b.at) ? (a.at <= b.at ? a : b)
-        : (a.dev <= b.dev ? a : b);
-    }
-    if (out.claimed && wallet) {

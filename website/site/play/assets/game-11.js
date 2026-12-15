@@ -1,3 +1,12 @@
+    renderLeaderboard();
+    lbAutoJoinMigrate();
+    maybeSubmitLeaderboard();
+    fetchLeaderboard();
+  }
+  // ---- cloud-run conflict prompt ---------------------------------------
+  function runConflictDismissedAt() {
+    return clampInt(+(storeGet("hagora-run-conflict-dismissed") || 0),
+                    0, 4102444800000, 0);
   }
   function maybeShowRunConflict() {
     if (!runConflictPending) return;
@@ -315,6 +324,7 @@
     maxLevelReached = run.maxLevel;
     runBestCombo = run.runBestCombo || 0;
     runCoins = 0; comboCoinMask = 0;
+    runId = run.runId || ""; runLegendary = run.runLegendary || 0;
     runEarnedTools = { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 };
     tools = sanitizeToolsData(run.tools, toolRunCap());
     balls = run.balls.map(function (sb) {
