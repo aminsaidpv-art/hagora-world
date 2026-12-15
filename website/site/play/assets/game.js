@@ -185,7 +185,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.9";
+  var GAME_VERSION = "8.10";
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }
@@ -4057,6 +4057,31 @@ function randomDropLevel() {
     }
     return "none";
   }
+  // ---- v8.10 score tool milestones (pure) -----------------------------
+  // Amin order: 1000 swap, 2000 hammer, 3000 bomb, 4000 shake,
+  // 5000 shrink; once each per run (mask bits), combo points count.
+  var SCORE_TOOL_MILESTONES = [
+    { at: 1000, tool: "swap" }, { at: 2000, tool: "hammer" },
+    { at: 3000, tool: "bomb" }, { at: 4000, tool: "shake" },
+    { at: 5000, tool: "shrink" }
+  ];
+  function hagoraScoreToolDue(score, mask) {
+    score = clampInt(score, 0, 10000000, 0);
+    mask = clampInt(mask, 0, 31, 0);
+    var due = [];
+    SCORE_TOOL_MILESTONES.forEach(function (m, i) {
+      if (score >= m.at && !(mask & (1 << i)))
+        due.push({ at: m.at, tool: m.tool, index: i });
+    });
+    return due;
+  }
+  function hagoraScoreToolMaskForScore(score) {
+    var mask = 0;
+    SCORE_TOOL_MILESTONES.forEach(function (m, i) {
+      if (score >= m.at) mask |= (1 << i);
+    });
+    return mask;
+  }
   // ---- v8.9 notifications (pure decision logic) -----------------------
   // Friend events worth a phone notification: an incoming pending
   // request, and my outgoing request becoming accepted (the sender is
@@ -4106,8 +4131,10 @@ function randomDropLevel() {
   // while viewing friends would be noise.
   function hagoraNotifyShouldShow(opts) {
     opts = isPlainObj(opts) ? opts : {};
-    return !!(opts.enabled && opts.hidden && !opts.friendsOpen &&
-              !opts.trial);
+    // v8.10: foreground counts too (Amin tested with the game open
+    // and got nothing; the event was then marked seen forever).
+    // Only the open friends screen suppresses, since he sees it there.
+    return !!(opts.enabled && !opts.friendsOpen && !opts.trial);
   }
   // ---- Google sign-in reward: 500 coins + 1 hammer, once per account.
   // Coins ride a synthetic earned key (max-merge pays once); the tool
@@ -4710,6 +4737,9 @@ function randomDropLevel() {
         ? STAGE_IDS.filter(function (id) {
             return v.topStages.indexOf(id) >= 0; }) : [],
       earnedTools: sanitizeToolsData(v.earnedTools, 10),
+      toolMilestoneMask: v.toolMilestoneMask === undefined
+        ? hagoraScoreToolMaskForScore(clampInt(v.score, 0, 10000000, 0))
+        : clampInt(v.toolMilestoneMask, 0, 31, 0),
       balls: balls
     };
   }
@@ -4837,6 +4867,10 @@ function randomDropLevel() {
     // re-expands defaults via sanitizeRunData. Normal run: 24 keys,
     // daily: 31, friend: 30 (incl. farmChain) -- inside the old cap.
     if (isPlainObj(out.run) && !out.run.deleted) {
+      // v8.10: milestone mask is derivable from score (granted the
+      // moment score crosses), so it need not travel; restore
+      // re-derives it (friend runs grant none, mask unused there).
+      delete out.run.toolMilestoneMask;
       if (!out.run.dailyMode) {
         ["dailySeed", "dailyIndex", "dailyGoalLevel", "dailyDropsLeft",
          "dailyStageId", "dailyCard", "dailyDate"].forEach(function (k) {
@@ -5458,6 +5492,10 @@ if (typeof module !== "undefined" && module.exports) {
     mergeLegendaryEvents: mergeLegendaryEvents,
     hagoraHighestReached: hagoraHighestReached,
     hagoraHighestGridState: hagoraHighestGridState,
+    SCORE_TOOL_MILESTONES: SCORE_TOOL_MILESTONES,
+    hagoraScoreToolDue: hagoraScoreToolDue,
+    hagoraScoreToolMaskForScore: hagoraScoreToolMaskForScore,
+    sanitizeRunData: sanitizeRunData,
     FRIEND_STAGE_SLUGS: FRIEND_STAGE_SLUGS,
     FRIEND_TARGET_MAX: FRIEND_TARGET_MAX
   };
@@ -5486,6 +5524,12 @@ if (typeof module !== "undefined" && module.exports) {
   var topChoiceNextId = null;
   var topChoiceTimers = [];
   var runEarnedTools = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
+  var runToolMilestoneMask = 0;
+  var toolFx = []; // {kind,x,y,r,born,dur} hammer/bomb effects
+  var boardShakeAt = -10;
+  var reduceMotionFx = false;
+  try { reduceMotionFx = !!(window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
   var dailyEndSeq = 0;        // cancels a pending daily win/lose
   var dailyEndPending = null; // "win" | "lose" | null (win beats lose)
   var dailyGoalReached = false;
@@ -6062,6 +6106,7 @@ if (typeof module !== "undefined" && module.exports) {
       friendCreator: friendCreator,
       runBestCombo: runBestCombo, runCoins: runCoins,
       comboCoinMask: comboCoinMask, earnedTools: runEarnedTools,
+      toolMilestoneMask: runToolMilestoneMask,
       runId: runId, runLegendary: runLegendary,
       topStages: Object.keys(runTopStages), farmChain: 2,
       v: 2, deviceId: walletDeviceId(),
@@ -8987,9 +9032,21 @@ if (typeof module !== "undefined" && module.exports) {
     if (TRIAL_ALL_UNLOCKED) return;
     if (typeof cloudUser === "undefined" || !cloudUser) return;
     var uid = cloudUser.uid;
-    var store = safeStoredJSON("hagora-notify-seen-v1", {});
+    var store = safeStoredJSON("hagora-notify-seen-v2", {});
     if (!isPlainObj(store)) store = {};
     var seen = Array.isArray(store[uid]) ? store[uid] : null;
+    if (seen === null) {
+      var old = safeStoredJSON("hagora-notify-seen-v1", {});
+      if (isPlainObj(old) && Array.isArray(old[uid])) {
+        // v8.9 marked events seen without posting (foreground /
+        // closed app). Re-notify still-pending incoming requests
+        // and acceptances once on the v8.10 update.
+        var currentKeys = {};
+        hagoraFriendNotifyEvents(out, uid, []).events
+          .forEach(function (e) { currentKeys[e.key] = true; });
+        seen = old[uid].filter(function (k) { return !currentKeys[k]; });
+      }
+    }
     var result = hagoraFriendNotifyEvents(out, uid, seen);
     store[uid] = result.seen;
     // Keep only the most recent few accounts on this device.
@@ -8999,7 +9056,7 @@ if (typeof module !== "undefined" && module.exports) {
       delete store[drop];
       uids = Object.keys(store);
     }
-    storeSet("hagora-notify-seen-v1", JSON.stringify(store));
+    storeSet("hagora-notify-seen-v2", JSON.stringify(store));
     if (!result.events.length) return;
     var screen = document.getElementById("friend-screen");
     var show = hagoraNotifyShouldShow({
@@ -9009,19 +9066,29 @@ if (typeof module !== "undefined" && module.exports) {
                       friendTab === "friends"),
       trial: TRIAL_ALL_UNLOCKED });
     if (!show) return;
-    result.events.slice(0, 3).forEach(showFriendNotify);
+    result.events.slice(0, 3).forEach(function (ev) {
+      showFriendNotify(ev).then(function (posted) {
+        if (posted) return;
+        // Permission missing / bridge refused: do not swallow the
+        // event; retry on next fetch or after permission is granted.
+        var st = safeStoredJSON("hagora-notify-seen-v2", {});
+        if (isPlainObj(st) && Array.isArray(st[uid])) {
+          st[uid] = st[uid].filter(function (k) { return k !== ev.key; });
+          storeSet("hagora-notify-seen-v2", JSON.stringify(st));
+        }
+      });
+    });
   }
   function postFriendNotify(ev, name) {
     if (window.Android && Android.showFriendNotification) {
       try {
-        Android.showFriendNotification(ev.kind, name || "",
+        return !!Android.showFriendNotification(ev.kind, name || "",
           ev.number || "", LANG, ev.key);
-      } catch (e) {}
-      return;
+      } catch (e) { return false; }
     }
-    // Web/PWA: only while this tab is alive in the background.
+    // Web/PWA: only while this tab is alive.
     if (typeof Notification === "undefined" ||
-        Notification.permission !== "granted") return;
+        Notification.permission !== "granted") return false;
     var body = ev.kind === "accepted"
       ? t("notifyFriendAccepted")(name) : t("notifyFriendRequest")(name);
     try {
@@ -9038,26 +9105,27 @@ if (typeof module !== "undefined" && module.exports) {
       } else {
         new Notification(t("title"), { body: body, tag: ev.key });
       }
-    } catch (e) {}
+      return true;
+    } catch (e) { return false; }
   }
   function showFriendNotify(ev) {
     var cached = profileFriendsCache[ev.number];
     if (cached && cached.entry && cached.entry.name &&
         cached.entry.name !== ev.number) {
-      postFriendNotify(ev, cached.entry.name);
-      return;
+      return Promise.resolve(postFriendNotify(ev, cached.entry.name));
     }
     if (!profileFirestoreReady() || !ev.number) {
-      postFriendNotify(ev, "");
-      return;
+      return Promise.resolve(postFriendNotify(ev, ""));
     }
     // Resolve the sender name from the public player-number doc, but
     // never lose the notification to a slow lookup: generic text
     // after 4s, name if it arrives first.
+    return new Promise(function (resolve) {
     var posted = false;
-    var timer = setTimeout(function () {
-      if (!posted) { posted = true; postFriendNotify(ev, ""); }
-    }, 4000);
+    function finish(name) {
+      if (!posted) { posted = true; resolve(postFriendNotify(ev, name)); }
+    }
+    var timer = setTimeout(function () { finish(""); }, 4000);
     cloudDb.collection("playerNumbers").doc(ev.number).get()
       .then(function (snap) {
         var entry = snap && snap.exists
@@ -9066,20 +9134,14 @@ if (typeof module !== "undefined" && module.exports) {
           profileFriendsCache[ev.number] = { at: Date.now(),
             entry: entry };
         }
-        if (!posted) {
-          posted = true;
-          clearTimeout(timer);
-          postFriendNotify(ev,
-            entry && entry.name !== ev.number ? entry.name : "");
-        }
+        clearTimeout(timer);
+        finish(entry && entry.name !== ev.number ? entry.name : "");
       })
       .catch(function () {
-        if (!posted) {
-          posted = true;
-          clearTimeout(timer);
-          postFriendNotify(ev, "");
-        }
+        clearTimeout(timer);
+        finish("");
       });
+    });
   }
   function stopFriendRequestListener() {
     friendListenerUnsubs.forEach(function (u) {
@@ -9630,6 +9692,28 @@ if (typeof module !== "undefined" && module.exports) {
     popups.push({ x: W / 2, y: 210, text: t("newTool") + t(name), life: 1.4 });
     return true;
   }
+  function earnSpecificTool(name, atScore) {
+    if (friendMode) return false;
+    if (tools[name] < toolCap()) {
+      tools[name]++; runEarnedTools[name]++;
+    } else if (!dailyMode && addToolBank(1) > 0) {
+      // at cap: banked for a future run, never lost
+    } else {
+      awardCoins(SHOP_PRICES[name] || 30, W / 2, 210);
+    }
+    refreshTools();
+    popups.push({ x: W / 2, y: 210,
+      text: t("newTool") + t(name) +
+        (atScore ? " · " + fmtNum(atScore) : ""), life: 1.6 });
+    return true;
+  }
+  function checkScoreToolMilestones() {
+    if (friendMode || !playing || over) return;
+    hagoraScoreToolDue(score, runToolMilestoneMask).forEach(function (m) {
+      runToolMilestoneMask |= (1 << m.index);
+      earnSpecificTool(m.tool, m.at);
+    });
+  }
   function burst(x, y, color, n) {
     for (var i = 0; i < n; i++) {
       var ang = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 220;
@@ -9647,6 +9731,8 @@ if (typeof module !== "undefined" && module.exports) {
       });
       if (!target) return false;
       balls = balls.filter(function (b) { return b !== target; });
+      toolFx.push({ kind: "hammer", x: target.x, y: target.y,
+        r: target.r, born: nowSec, dur: 0.45 });
       burst(target.x, target.y, FRUITS[target.level].color, 22);
       bubblePop(220, 0.3); vibrate(50);
       consumeTool("hammer");
@@ -9665,7 +9751,10 @@ if (typeof module !== "undefined" && module.exports) {
         }
         return true;
       });
+      toolFx.push({ kind: "bomb", x: x, y: y, r: radius,
+        born: nowSec, dur: 0.55 });
       burst(x, y, "#ffa94d", 34);
+      burst(x, y, "#868e96", 16);
       tone(140, 0.4, "triangle", 0.3, 45);
       vibrate([70, 40, 70]);
       consumeTool("bomb");
@@ -10027,6 +10116,7 @@ if (typeof module !== "undefined" && module.exports) {
         Math.random().toString(36).slice(2, 8);
       runLegendary = 0;
       runTopStages = {};
+      runToolMilestoneMask = 0;
     }
     topChoicePending = false;
     runEarnedTools = { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 };
@@ -11042,6 +11132,15 @@ function chainSprites(names) {
     updateMusicTension(dt);
 
     if (playing && !paused && !over) {
+      balls.forEach(function (b) {
+        if (b.shrinkTo === undefined) return;
+        var k = Math.min(1, (nowSec - b.shrinkAt) / 0.45);
+        var e = 1 - Math.pow(1 - k, 3);
+        b.r = b.shrinkFrom + (b.shrinkTo - b.shrinkFrom) * e;
+        b.sleeping = false; b.sleep = 0;
+        if (k >= 1) { delete b.shrinkFrom; delete b.shrinkTo;
+          delete b.shrinkAt; saveRun(); }
+      });
       if (nowSec - (frame.lastSave || 0) > 2) { frame.lastSave = nowSec; saveRun(); }
       var sub = 3;
       for (var s = 0; s < sub; s++) {
@@ -11064,7 +11163,6 @@ function chainSprites(names) {
             comboCoinMask |= (1 << comboCoinAt);
             awardCoins(COIN_RATES.combo[combo], m.x, m.y - 34);
           }
-          if (combo === 6 || m.level === 9) earnTool();
           if (!friendMode && m.level === MAX_LEVEL && !m.popped) { stats.watermelons++; saveStats(); }
           if (dailyMode && !over && m.level >= dailyGoalLevel) scheduleDailyEnd(true, 350);
           if (!friendMode && m.level === 7) { stats.peachCount++; }
@@ -11085,6 +11183,7 @@ function chainSprites(names) {
           }
           var bonus = combo > 1 ? (combo - 1) * 5 : 0;
           score += (m.popped ? LEGENDARY_SCORE : m.points) + bonus;
+          checkScoreToolMilestones();
           if (!friendMode) {
             if (score > stats.bestScoreRun) stats.bestScoreRun = score;
             saveStats();
@@ -11196,6 +11295,13 @@ function chainSprites(names) {
     // draw
     ctx.clearRect(0, 0, W, H);
     drawThemeBackground();
+    ctx.save();
+    var shakeAge = nowSec - boardShakeAt;
+    if (shakeAge >= 0 && shakeAge < 0.5) {
+      var amp = (reduceMotionFx ? 2 : 9) * (1 - shakeAge / 0.5);
+      ctx.translate(Math.sin(shakeAge * 70) * amp,
+                    Math.cos(shakeAge * 57) * amp * 0.6);
+    }
     ctx.strokeStyle = dangerTimer > 0 ? "#e03131" : "rgba(224,49,49,.45)";
     ctx.lineWidth = dangerTimer > 0 ? 3 : 2;
     ctx.setLineDash([8, 7]);
@@ -11357,6 +11463,63 @@ function chainSprites(names) {
       });
       ctx.globalAlpha = 1;
     });
+    toolFx = toolFx.filter(function (f) {
+      return nowSec - f.born < f.dur;
+    });
+    toolFx.forEach(function (f) {
+      var k = Math.min(1, Math.max(0, (nowSec - f.born) / f.dur));
+      ctx.save();
+      if (f.kind === "bomb") {
+        ctx.globalAlpha = 0.55 * (1 - k);
+        ctx.fillStyle = "#ffd43b";
+        ctx.beginPath(); ctx.arc(f.x, f.y, 12 + f.r * k, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.9 * (1 - k);
+        ctx.strokeStyle = "#e8590c"; ctx.lineWidth = 5 * (1 - k) + 1;
+        ctx.beginPath(); ctx.arc(f.x, f.y, 8 + f.r * 1.15 * k, 0,
+          Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#ffa94d"; ctx.lineWidth = 3;
+        for (var i = 0; i < 8; i++) {
+          var a = i * Math.PI / 4 + k;
+          ctx.beginPath();
+          ctx.moveTo(f.x + Math.cos(a) * f.r * 0.5 * k,
+                     f.y + Math.sin(a) * f.r * 0.5 * k);
+          ctx.lineTo(f.x + Math.cos(a) * f.r * 1.3 * k,
+                     f.y + Math.sin(a) * f.r * 1.3 * k);
+          ctx.stroke();
+        }
+      } else { // hammer hit: swinging hammer + impact starburst
+        var swing = -0.9 + Math.min(1, k * 2.2) * 1.15;
+        ctx.translate(f.x, f.y - f.r * 0.4);
+        ctx.rotate(swing);
+        ctx.fillStyle = "#b07a45";
+        ctx.fillRect(-4, -f.r - 26, 8, f.r + 22);
+        ctx.fillStyle = "#868e96";
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(-20, -f.r - 42, 40, 20, 6);
+        else ctx.rect(-20, -f.r - 42, 40, 20);
+        ctx.fill();
+        ctx.rotate(-swing);
+        ctx.globalAlpha = 1 - k;
+        ctx.strokeStyle = "#ffd43b"; ctx.lineWidth = 4;
+        for (var j = 0; j < 8; j++) {
+          var a2 = j * Math.PI / 4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a2) * f.r * 0.5,
+                     Math.sin(a2) * f.r * 0.5 + f.r * 0.4);
+          ctx.lineTo(Math.cos(a2) * (f.r + 18 * k),
+                     Math.sin(a2) * (f.r + 18 * k) + f.r * 0.4);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(0, f.r * 0.4, f.r * (0.5 + k), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    });
+    ctx.restore();
   }
 
   function pointerX(e) {
@@ -11610,6 +11773,7 @@ function chainSprites(names) {
     if (!balls.length) return;
     ensureAudio();
     consumeTool("shake");
+    boardShakeAt = nowSec;
     balls.forEach(function (b) {
       b.sleeping = false; b.sleep = 0;
       b.vx += (Math.random() - 0.5) * 520;
@@ -11627,7 +11791,11 @@ function chainSprites(names) {
     if (!balls.some(function (b) { return b.r > 10.01; })) return;
     ensureAudio();
     consumeTool("shrink");
-    balls.forEach(function (b) { b.r = Math.max(10, b.r * 0.84); });
+    balls.forEach(function (b) {
+      b.shrinkFrom = b.r;
+      b.shrinkTo = Math.max(10, b.r * 0.84);
+      b.shrinkAt = nowSec;
+    });
     tone(1200, 0.35, "sine", 0.16, 500);
     vibrate(45);
     refreshTools();
@@ -11727,6 +11895,9 @@ function chainSprites(names) {
   };
   window.__onShow = function () {
     window.__hagoraAppHidden = false;
+    if (typeof fetchFriendRequests === "function") {
+      fetchFriendRequests(true);
+    }
     ensureAudio();
     if (hiddenPause) {
       hiddenPause = false;
@@ -12285,6 +12456,7 @@ function chainSprites(names) {
     runLegendary = run.runLegendary || 0;
     runTopStages = {};
     (run.topStages || []).forEach(function (id) { runTopStages[id] = true; });
+    runToolMilestoneMask = run.toolMilestoneMask || 0;
     runEarnedTools = sanitizeToolsData(run.earnedTools, 10);
     tools = sanitizeToolsData(run.tools, toolRunCap());
     topUpRunTools();
@@ -14104,6 +14276,7 @@ function chalShapeSrc(stageId, level) {
     runId = run.runId || ""; runLegendary = run.runLegendary || 0;
     runTopStages = {};
     (run.topStages || []).forEach(function (id) { runTopStages[id] = true; });
+    runToolMilestoneMask = run.toolMilestoneMask || 0;
     runEarnedTools = { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 };
     tools = sanitizeToolsData(run.tools, toolRunCap());
     balls = run.balls.map(function (sb) {
@@ -14463,6 +14636,10 @@ function chalShapeSrc(stageId, level) {
         saveSettings();
         notifyStatusKey = null;
         var state = syncNotifyPrefs();
+        if (state === "permission_needed" && window.Android &&
+            Android.requestNotifyPermission) {
+          try { Android.requestNotifyPermission(); } catch (e) {}
+        }
         if (state === "permission_needed") notifyStatusKey = "denied";
         if ((settings.notifyFriends || settings.notifyUpdates) &&
             !(window.Android && Android.setNotifyPrefs)) {
