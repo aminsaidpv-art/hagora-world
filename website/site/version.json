@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-15T08:32:46Z",
+  "generatedAt": "2026-12-15T10:24:23Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.3",
-      "versionCode": 74,
+      "versionName": "8.4",
+      "versionCode": 75,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.3/hagora-world-v8.3.apk",
-      "size": 30725985,
-      "sha256": "7c40ca903a7552f74631cca14226355532dc2784cb54ce0bff083e80ad51b4d3",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.4/hagora-world-v8.4.apk",
+      "size": 30730081,
+      "sha256": "2f47bc4eb63c10917404fd27a64be99550d23d2d8dcc321aa1819ca18e2d0e2a",
       "notes": {
-        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. إصلاحات للملف الشخصي: صور الأشكال الآن مظبوطة داخل الإطار، ورقم اللاعب يرتبط بحسابك بشكل صحيح حتى يعمل البحث عن الأصدقاء، وشريط مكافأة تسجيل Google يختفي بعد استلامها، والأصدقاء أصبحوا مع تحدي الأصدقاء في الشاشة الرئيسية، واللعبة تفتح وحسابك جاهز من شاشة التحميل. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
-        "en": "Mandatory update: install this update to continue playing. Profile fixes: shape pictures now fit their frames, your player number links to your account correctly so friend lookup works, the Google sign-in reward banner disappears once claimed, friends now sit together with the friend challenge on the start screen, and the game opens with your account ready from the loading screen. Installs in place and keeps your progress and settings.",
-        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Corrections du profil : les images des formes tiennent maintenant dans leur cadre, ton numéro de joueur se lie correctement à ton compte pour que la recherche d'amis fonctionne, la bannière de récompense Google disparaît une fois réclamée, les amis sont maintenant avec le défi entre amis sur l'écran d'accueil, et le jeu s'ouvre avec ton compte prêt dès l'écran de chargement. S'installe par-dessus et garde ta progression et tes réglages.",
-        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Profil-Korrekturen: Formenbilder passen jetzt in ihre Rahmen, deine Spielernummer wird korrekt mit deinem Konto verknüpft, damit die Freundessuche funktioniert, das Google-Belohnungsbanner verschwindet nach dem Abholen, Freunde sind jetzt zusammen mit der Freunde-Herausforderung auf dem Startbildschirm, und das Spiel öffnet mit deinem Konto bereit ab dem Ladebildschirm. Installiert sich darüber und behält Fortschritt und Einstellungen.",
-        "tr": "Zorunlu güncelleme: oynamaya devam etmek için bu güncellemeyi kur. Profil düzeltmeleri: şekil resimleri artık çerçevelerine sığıyor, oyuncu numaran hesabına doğru bağlanıyor böylece arkadaş arama çalışıyor, Google giriş ödülü şeridi alındıktan sonra kayboluyor, arkadaşlar artık ana ekranda arkadaş meydan okumasıyla birlikte, ve oyun yükleme ekranından hesabın hazır şekilde açılıyor. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
+        "ar": "تحديث إلزامي: صورة الملف في الشاشة الرئيسية دائرية بإطار ذهبي مثل داخل الملف، ورقم اللاعب المثبّت على حسابك لم يعد يُظهر خطأ، ولوحة الصدارة تعرض رقمك وصورتك. ودمج أكبر شكلين أصبح إنجازًا أسطوريًا: احتفال كبير و1000 عملة ومطرقة وقنبلة و5000 نقطة. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
+        "en": "Mandatory update: the start-screen profile picture is circular with a gold frame like inside the profile, a player number already linked to your account no longer shows an error, and the leaderboard shows your number and picture. Merging the two biggest shapes is now a legendary achievement: a grand celebration, 1000 coins, a hammer and a bomb, and 5000 points. Installs in place and keeps your progress and settings.",
+        "fr": "Mise à jour obligatoire : la photo de profil de l'écran d'accueil est ronde avec un cadre doré comme dans le profil, un numéro déjà lié à ton compte n'affiche plus d'erreur, et le classement montre ton numéro et ta photo. Fusionner les deux plus grandes formes est maintenant un exploit légendaire : grande célébration, 1000 pièces, un marteau et une bombe, et 5000 points. S'installe par-dessus et garde ta progression et tes réglages.",
+        "de": "Pflicht-Update: Das Profilbild auf dem Startbildschirm ist rund mit goldenem Rahmen wie im Profil, eine bereits verknüpfte Spielernummer zeigt keinen Fehler mehr, und die Bestenliste zeigt Nummer und Bild. Die zwei größten Formen zu verschmelzen ist jetzt eine legendäre Leistung: große Feier, 1000 Münzen, Hammer und Bombe und 5000 Punkte. Installiert sich darüber und behält Fortschritt und Einstellungen.",
+        "tr": "Zorunlu güncelleme: ana ekrandaki profil resmi profildeki gibi altın çerçeveli yuvarlak, hesabına zaten bağlı oyuncu numarası artık hata göstermiyor ve liderlik tablosu numaranı ve resmini gösteriyor. En büyük iki şekli birleştirmek artık efsanevi bir başarı: büyük kutlama, 1000 para, çekiç ve bomba ve 5000 puan. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-8.3",
-      "versionCode": 42,
+      "versionName": "trial-8.4",
+      "versionCode": 43,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
