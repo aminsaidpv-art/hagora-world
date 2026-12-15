@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Hagora World («عالم هجورة») — Firestore security rules (v8.2 profile update).
+// Hagora World («عالم هجورة») — Firestore security rules (v8.5 friend requests).
 //
 // Data model (Firebase project hagora-world, Spark free tier only):
 //   players/{uid}      one private doc per signed-in account holding
@@ -29,6 +29,14 @@ rules_version = '2';
 //                      it) to that player's uid. Created by the owner
 //                      on sign-in; readable by any signed-in player who
 //                      knows the code (no listing).
+//   friendRequests/{fromUid_toUid}
+//                      one doc per ordered pair (v8.5): adding by
+//                      player number sends a request; the recipient
+//                      accepts (status pending -> accepted = mutual
+//                      friends for both) or declines (doc deleted).
+//                      Holds ONLY fromUid, toUid, fromNumber,
+//                      toNumber, status, createdAt, updatedAt —
+//                      never age, gender or email.
 //   referrals/{refereeUid}  one doc per account that claimed an invite
 //                      gift: who referred them. Created once by the
 //                      referee (doc id = referee uid, so a second
@@ -41,6 +49,13 @@ rules_version = '2';
 //                one's own doc.
 //   playerNumbers: signed-in get by exact number (friends lookup), no
 //                listing; owner create/update/delete only, uid fixed.
+//   friendRequests: get/list only for the two parties (list queries
+//                must filter by toUid or fromUid = own uid); create
+//                only by the sender as pending; update only by the
+//                recipient accepting (pending -> accepted, every
+//                other field immutable); delete by either party
+//                (decline / cancel / remove friend / account
+//                deletion).
 //   referralCodes: signed-in get (know the code), owner create only,
 //                no list/update; the owner may delete their own code
 //                mapping (account deletion, v8.0).
@@ -262,6 +277,74 @@ service cloud.firestore {
         && validPlayerNumberDoc(request.resource.data);
       allow delete: if request.auth != null
         && resource.data.uid == request.auth.uid;
+
+      match /{document=**} {
+        allow read, write: if false;
+      }
+    }
+
+    // --- friend requests (v8.5) ---
+    function validFriendRequestDoc(d) {
+      return d.keys().hasOnly(['fromUid', 'toUid', 'fromNumber',
+                               'toNumber', 'status', 'createdAt',
+                               'updatedAt'])
+        && d.keys().hasAll(['fromUid', 'toUid', 'fromNumber',
+                            'toNumber', 'status', 'createdAt',
+                            'updatedAt'])
+        && d.fromUid is string && d.fromUid.size() >= 1
+        && d.fromUid.size() <= 128
+        && d.toUid is string && d.toUid.size() >= 1
+        && d.toUid.size() <= 128
+        && d.fromUid != d.toUid
+        && d.fromNumber is string
+        && d.fromNumber.matches('HG-[1-9][0-9]{5}')
+        && d.toNumber is string
+        && d.toNumber.matches('HG-[1-9][0-9]{5}')
+        && d.fromNumber != d.toNumber
+        && (d.status == 'pending' || d.status == 'accepted')
+        && d.createdAt is int
+        && d.createdAt >= 0 && d.createdAt <= 4102444800000
+        && d.updatedAt is int
+        && d.updatedAt >= 0 && d.updatedAt <= 4102444800000;
+    }
+    match /friendRequests/{requestId} {
+      // only the two parties may read; list queries filter by
+      // toUid == own uid (incoming/accepted) or fromUid == own uid
+      // (outgoing/accepted)
+      allow get: if request.auth != null
+        && (resource.data.fromUid == request.auth.uid
+            || resource.data.toUid == request.auth.uid);
+      allow list: if request.auth != null
+        && (resource.data.fromUid == request.auth.uid
+            || resource.data.toUid == request.auth.uid);
+
+      // send: sender creates their own pending request; the doc id
+      // is the ordered pair, so a duplicate send cannot overwrite
+      allow create: if request.auth != null
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && requestId == request.resource.data.fromUid + '_'
+                        + request.resource.data.toUid
+        && validFriendRequestDoc(request.resource.data);
+
+      // accept: recipient only, pending -> accepted, all other
+      // fields immutable (updatedAt may move forward)
+      allow update: if request.auth != null
+        && resource.data.toUid == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.fromUid == resource.data.fromUid
+        && request.resource.data.toUid == resource.data.toUid
+        && request.resource.data.fromNumber == resource.data.fromNumber
+        && request.resource.data.toNumber == resource.data.toNumber
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt >= resource.data.updatedAt
+        && validFriendRequestDoc(request.resource.data);
+
+      // decline / cancel / remove friend / account deletion
+      allow delete: if request.auth != null
+        && (resource.data.fromUid == request.auth.uid
+            || resource.data.toUid == request.auth.uid);
 
       match /{document=**} {
         allow read, write: if false;
