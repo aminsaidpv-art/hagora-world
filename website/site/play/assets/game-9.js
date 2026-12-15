@@ -176,6 +176,12 @@
     if (playing && !over) paused = true; // start screen keeps animating
     settingsScreen.classList.remove("hidden");
     applyMusic();
+    // v8.1: opening Settings retries invite-code registration when
+    // signed in and unconfirmed (was: masked forever after one
+    // silent failure at sign-in).
+    if (typeof referralRetryIfNeeded === "function") {
+      referralRetryIfNeeded();
+    }
   }
   function closeSettings() {
     settingsScreen.classList.add("hidden");
@@ -280,6 +286,8 @@
     document.getElementById("daily-best-line").textContent =
       dailyBest && dailyBest.date === todayStr
         ? t("dailyBestToday")(dailyBest.score) : t("dailyNotPlayed");
+    var prizeEl = document.getElementById("daily-prize-line");
+    if (prizeEl) prizeEl.textContent = dailyPrizeLine(todayStr);
   }
 
   /* Feedback: set Amin's Web3Forms access key here when provided.
@@ -711,6 +719,9 @@
             storeRemove("hagora-cloud-signed-in");
             referralEnsuredForUid = ""; referralConfirmedCode = "";
             referralRewardCheckedForUid = "";
+            if (typeof referralEnsurer !== "undefined" && referralEnsurer) {
+              referralEnsurer.reset();
+            }
             refreshCloudUI();
             if (typeof renderReferralSetting === "function") {
               renderReferralSetting();
@@ -718,6 +729,10 @@
             lbCache = {}; lbOwn = null;
             lbOwnRank = null; refreshLeaderboardUI();
             return;
+          }
+          if (typeof referralEnsurer !== "undefined" && referralEnsurer &&
+              referralEnsurer.uid() && referralEnsurer.uid() !== user.uid) {
+            referralEnsurer.reset(); // never carry a code across accounts
           }
           cloudBindOwner(user.uid);
           storeSet("hagora-cloud-signed-in", "1");
@@ -1348,42 +1363,3 @@
       setTimeout(fetchLeaderboard, 800);
     });
     var joinNo = document.getElementById("lb-join-no");
-    if (joinNo) joinNo.addEventListener("click", function () {
-      setLeaderboardOptIn(false);
-    });
-    var leave = document.getElementById("lb-leave");
-    if (leave) leave.addEventListener("click", function () {
-      setLeaderboardOptIn(false);
-      setTimeout(fetchLeaderboard, 800);
-    });
-    var list = document.getElementById("lb-list");
-    if (lbState === "loading") {
-      list.innerHTML = '<div class="lb-state">' + uiIcon("hourglass") +
-        escHtml(t("lbLoading").trim()) + "</div>";
-    } else if (lbState === "offline") {
-      list.innerHTML = '<div class="lb-state">' +
-        escHtml(t("lbOffline")) + "</div>";
-    } else if (lbState === "unavailable") {
-      list.innerHTML = '<div class="lb-state">' +
-        escHtml(t("lbUnavailable")) + "</div>";
-    } else if (lbState === "empty") {
-      list.innerHTML = '<div class="lb-state">' + uiIcon("star") +
-        escHtml(t("lbEmpty").trim()) + "</div>";
-    } else if (lbState === "ready") {
-      var view = hagoraLeaderboardView(lbRows,
-        cloudUser ? cloudUser.uid : "", lbTab);
-      var html = view.top.map(function (e) {
-        return lbRowHtml(e, lbTab);
-      }).join("");
-      if (cloudUser && lbOwn && !view.ownInTop &&
-          leaderboardScoreOf(lbOwn, lbTab) > 0) {
-        var ownRow = sanitizeLeaderboardEntry(lbOwn);
-        ownRow.uid = lbOwn.uid;
-        ownRow.score = leaderboardScoreOf(lbOwn, lbTab);
-        ownRow.rank = lbOwnRank || "—";
-        html += lbRowHtml(ownRow, lbTab);
-      }
-      list.innerHTML = html;
-    } else {
-      list.innerHTML = "";
-    }

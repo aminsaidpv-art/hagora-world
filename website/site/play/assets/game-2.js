@@ -1,3 +1,50 @@
+      return { ok: false, reason: "trial", coins: 0, stats: out };
+    }
+    if (opts && opts.requireUid && !opts.uid) {
+      return { ok: false, reason: "guest", coins: 0, stats: out };
+    }
+    if (!amount) {
+      return { ok: false, reason: "invalid", coins: 0, stats: out };
+    }
+    if (out.coupons.claimed[coupon.id]) {
+      return { ok: false, reason: "already", coins: 0, stats: out };
+    }
+    var dev = String(deviceId || "device").slice(0, 64) || "device";
+    var key = couponKeyForAmount(amount);
+    out.wallet.earned[key] = Math.max(out.wallet.earned[key] || 0, amount);
+    out.coupons.claimed[coupon.id] = { dev: dev,
+      at: clampInt(opts && opts.now, 0, 4102444800000, 0) || Date.now() };
+    return { ok: true, reason: "claimed", coins: amount,
+      balance: walletBalance(out.wallet), stats: out };
+  }
+  function mergeCoupons(a, b, wallet) {
+    a = sanitizeCoupons(a); b = sanitizeCoupons(b);
+    var out = { claimed: {} };
+    COUPON_AMOUNTS.forEach(function (amount) {
+      var id = couponIdForAmount(amount);
+      var ca = a.claimed[id], cb = b.claimed[id];
+      if (!ca && !cb) return;
+      // Same coupon claimed on two devices: union the claim and let
+      // the shared synthetic earned key merge by max, so the coupon
+      // pays exactly once (duplicate compensated by construction).
+      out.claimed[id] = (ca && cb)
+        ? ((ca.at && cb.at) ? (ca.at <= cb.at ? ca : cb)
+                             : (ca.dev <= cb.dev ? ca : cb))
+        : (ca || cb);
+      if (wallet) {
+        var key = couponKeyForAmount(amount);
+        wallet.earned[key] = Math.max(wallet.earned[key] || 0, amount);
+      }
+    });
+    return out;
+  }
+  // Gentle rate limit: 5 wrong tries lock redemption for a minute.
+  function hagoraCouponAttempt(state, now, ok) {
+    var s = isPlainObj(state) ? state : {};
+    var fails = clampInt(s.fails, 0, 100, 0);
+    var lockedUntil = clampInt(s.lockedUntil, 0, 4102444800000, 0);
+    now = clampInt(now, 0, 4102444800000, 0) || Date.now();
+    if (lockedUntil > now) {
       return { locked: true, fails: fails, lockedUntil: lockedUntil,
         retryAfterSec: Math.ceil((lockedUntil - now) / 1000) };
     }
@@ -197,6 +244,147 @@
     }
     return out;
   }
+
+  // ---- v8.1 referral registration retry/state -----------------------
+  // v8.0 bug: registration ran once after sign-in and swallowed any
+  // failure, leaving the code masked with dead copy/share buttons and
+  // no explanation until the next cold sign-in cycle. Registration is
+  // now a state machine (idle -> pending -> confirmed | error) that
+  // Settings-open, foreground/online return and a manual retry button
+  // can re-enter; concurrent calls for one uid share one attempt, and
+  // a timeout keeps pending from hanging forever. The code is still
+  // shown/shared only once its doc is confirmed owned by this uid.
+  var REFERRAL_ENSURE_TIMEOUT_MS = 15000;
+  function referralErrorCode(err) {
+    return String((err && (err.code || err.message)) || err || "unknown")
+      .slice(0, 80);
+  }
+  // Register referralCodes/{code} -> uid via injected get/set (each
+  // takes a code, returns a Promise; get resolves a Firestore-like
+  // snapshot). A stored ownCode whose doc is missing is re-created
+  // (friends may already hold it); a code owned by someone else falls
+  // through to the next derived attempt. Never rejects: failures come
+  // back as { ok:false, error:<code> } for the UI to surface.
+  function hagoraReferralRegister(opts) {
+    opts = isPlainObj(opts) ? opts : {};
+    var uid = String(opts.uid || "");
+    var stored = hagoraReferralNormalize(opts.storedCode) || "";
+    var timeoutMs = clampInt(opts.timeoutMs, 1, 120000,
+      REFERRAL_ENSURE_TIMEOUT_MS);
+    if (!uid || typeof opts.get !== "function" ||
+        typeof opts.set !== "function") {
+      return Promise.resolve({ ok: false, code: "", error: "not-ready" });
+    }
+    function withTimeout(p) {
+      if (typeof setTimeout !== "function") return p;
+      var timer = null;
+      return Promise.race([p, new Promise(function (_, reject) {
+        timer = setTimeout(function () {
+          var err = new Error("timeout"); err.code = "timeout";
+          reject(err);
+        }, timeoutMs);
+      })]).then(function (v) {
+        if (timer && typeof clearTimeout === "function") clearTimeout(timer);
+        return v;
+      }, function (err) {
+        if (timer && typeof clearTimeout === "function") clearTimeout(timer);
+        throw err;
+      });
+    }
+    function snapOwner(snap) {
+      if (!snap || !snap.exists) return null;
+      var data = (typeof snap.data === "function" ? snap.data()
+        : snap.data) || {};
+      return data.uid || "";
+    }
+    var attempt = 0;
+    function tryAttempt() {
+      var code = stored && attempt === 0 ? stored
+        : hagoraReferralCodeForUid(uid, attempt);
+      return withTimeout(Promise.resolve().then(function () {
+        return opts.get(code);
+      })).then(function (snap) {
+        var owner = snapOwner(snap);
+        if (owner !== null) {
+          if (owner === uid) return { ok: true, code: code, created: false };
+          attempt++; stored = "";
+          if (attempt > 5) {
+            return { ok: false, code: "", error: "collision" };
+          }
+          return tryAttempt();
+        }
+        return withTimeout(Promise.resolve().then(function () {
+          return opts.set(code);
+        })).then(function () {
+          return { ok: true, code: code, created: true };
+        }, function (setErr) {
+          // Another device may have created our doc between get and
+          // set (create-only rules then deny the second write):
+          // re-read once and confirm if it is ours.
+          return withTimeout(Promise.resolve().then(function () {
+            return opts.get(code);
+          })).then(function (snap2) {
+            if (snapOwner(snap2) === uid) {
+              return { ok: true, code: code, created: false };
+            }
+            throw setErr;
+          });
+        });
+      });
+    }
+    return tryAttempt().catch(function (err) {
+      return { ok: false, code: "", error: referralErrorCode(err) };
+    });
+  }
+  // Stateful wrapper: pending/error/confirmed + concurrent-ensure
+  // guard + stale-result drop when the account changes mid-flight.
+  function hagoraReferralEnsurer(deps) {
+    deps = isPlainObj(deps) ? deps : {};
+    var state = "idle", uid = "", code = "", error = "";
+    var inflight = null, seq = 0;
+    function emit() {
+      if (typeof deps.onState === "function") {
+        try { deps.onState(state, code, error); } catch (e) {}
+      }
+    }
+    function ensure(nextUid, storedCode) {
+      nextUid = String(nextUid || "");
+      if (!nextUid) {
+        return Promise.resolve({ ok: false, code: "",
+          error: "not-ready", state: state });
+      }
+      if (state === "confirmed" && uid === nextUid && code) {
+        return Promise.resolve({ ok: true, code: code, error: "",
+          state: state });
+      }
+      if (inflight && uid === nextUid) return inflight; // shared attempt
+      uid = nextUid; code = ""; error = ""; state = "pending";
+      var token = ++seq;
+      emit();
+      inflight = hagoraReferralRegister({ uid: uid,
+        storedCode: storedCode, get: deps.get, set: deps.set,
+        timeoutMs: deps.timeoutMs }).then(function (r) {
+        if (token !== seq) { // signed out / switched mid-flight
+          return { ok: false, code: "", error: "stale", state: state };
+        }
+        inflight = null;
+        if (r.ok) { code = r.code; state = "confirmed"; error = ""; }
+        else { state = "error"; error = r.error || "unknown"; }
+        emit();
+        return { ok: r.ok, code: code, error: error, state: state };
+      });
+      return inflight;
+    }
+    function reset() {
+      seq++; state = "idle"; uid = ""; code = ""; error = "";
+      inflight = null; emit();
+    }
+    return { ensure: ensure, reset: reset,
+      state: function () { return state; },
+      code: function () { return code; },
+      error: function () { return error; },
+      uid: function () { return uid; } };
+  }
   function sanitizeStatsData(v) {
     v = isPlainObj(v) ? v : {};
     var out = {
@@ -310,7 +498,7 @@
       theme: sanitizeThemeId(v.theme),
       bestAtRunStart: clampInt(v.bestAtRunStart, 0, 10000000, 0),
       nextMilestone: clampInt(v.nextMilestone, 300, 10000000, 300),
-      dangerTimer: clampNum(v.dangerTimer, 0, 1.5, 0),
+      dangerTimer: clampNum(v.dangerTimer, 0, DANGER_SECONDS, 0),
       aimX: clampNum(v.aimX, 0, W, W / 2),
       savedAt: savedAt,
       v: 2,
@@ -845,7 +1033,7 @@ if (typeof module !== "undefined" && module.exports) {
     FRUITS: FRUITS, makeBall: makeBall, stepPhysics: stepPhysics,
     randomDropLevel: randomDropLevel, dropLevelForRoll: dropLevelForRoll,
     seededDropLevel: seededDropLevel, dailyChallengeFor: dailyChallengeFor,
-    dailySeedFor: dailySeedFor, isDanger: isDanger, W: W, H: H, LINE_Y: LINE_Y,
+    dailySeedFor: dailySeedFor, isDanger: isDanger, W: W, H: H, LINE_Y: LINE_Y, DANGER_SECONDS: DANGER_SECONDS,
     STAGE_IDS: STAGE_IDS, LEGACY_STAGE_IDS: LEGACY_STAGE_IDS,
     stageUnlockedFor: stageUnlockedFor,
     STAGE_UNLOCK_PRICES: STAGE_UNLOCK_PRICES,
@@ -877,7 +1065,14 @@ if (typeof module !== "undefined" && module.exports) {
     hagoraReferralClaim: hagoraReferralClaim,
     hagoraReferralReward: hagoraReferralReward,
     mergeReferral: mergeReferral,
+    hagoraReferralRegister: hagoraReferralRegister,
+    hagoraReferralEnsurer: hagoraReferralEnsurer,
+    REFERRAL_ENSURE_TIMEOUT_MS: REFERRAL_ENSURE_TIMEOUT_MS,
     dailyChallengeForStages: dailyChallengeForStages,
+    DAILY_PRIZE_COINS: DAILY_PRIZE_COINS,
+    DAILY_PRIZE_TOOLS: DAILY_PRIZE_TOOLS,
+    hagoraDailyPrizeFor: hagoraDailyPrizeFor,
+    hagoraDailyPrizeClaim: hagoraDailyPrizeClaim,
     hagoraCairoDateStr: hagoraCairoDateStr,
     TOOL_CAP: TOOL_CAP, TOOL_BANK_CAP: TOOL_BANK_CAP,
     sanitizeStatsData: sanitizeStatsData, sanitizeRunData: sanitizeRunData,
@@ -1141,162 +1336,3 @@ if (typeof module !== "undefined" && module.exports) {
     var price = shopPrice(tool, qty);
     shopMessageGood = false;
     if (ownedTools(tool) + qty > SHOP_OWNED_CAP) {
-      shopMessage = t("shopFull"); pendingPurchase = null; renderShop(); return;
-    }
-    if (coinBalance() < price) {
-      shopMessage = t("insufficient")(price, coinBalance());
-      pendingPurchase = null; renderShop(); return;
-    }
-    shopMessage = "";
-    pendingPurchase = { tool: tool, qty: qty, price: price };
-    renderShop();
-    var box = document.getElementById("shop-confirm");
-    if (box && box.scrollIntoView) {
-      try { box.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
-    }
-  }
-  function confirmPurchase() {
-    if (!pendingPurchase || TRIAL_ALL_UNLOCKED) return;
-    var p = pendingPurchase;
-    pendingPurchase = null;
-    // Re-validate at confirm time: balance/owned may have changed.
-    if (coinBalance() < p.price) {
-      shopMessage = t("insufficient")(p.price, coinBalance());
-      shopMessageGood = false; renderShop(); return;
-    }
-    if (ownedTools(p.tool) + p.qty > SHOP_OWNED_CAP) {
-      shopMessage = t("shopFull"); shopMessageGood = false; renderShop(); return;
-    }
-    var dev = walletDeviceId();
-    stats.wallet.spent[dev] = (stats.wallet.spent[dev] || 0) + p.price;
-    if (!isPlainObj(stats.wallet.bought[dev])) {
-      stats.wallet.bought[dev] = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
-    }
-    stats.wallet.bought[dev][p.tool] += p.qty;
-    saveStats();
-    if (shopFromGame && playing && !over && typeof tools !== "undefined") {
-      tools[p.tool] = Math.min(toolRunCap(), tools[p.tool] + p.qty);
-      refreshTools(); saveRun();
-    }
-    shopMessage = t("bought")(t(p.tool), p.qty);
-    shopMessageGood = true;
-    renderShop();
-    refreshStartScreen();
-  }
-  function openShop(highlightTool, fromGame) {
-    shopHighlightTool = highlightTool || null;
-    shopFromGame = !!fromGame;
-    shopMessage = ""; shopMessageGood = false; pendingPurchase = null;
-    if (shopFromGame && playing && !over) { paused = true; applyMusic(); }
-    renderShop();
-    document.getElementById("shop-screen").classList.remove("hidden");
-  }
-  function closeShop() {
-    document.getElementById("shop-screen").classList.add("hidden");
-    pendingPurchase = null;
-    if (shopFromGame && playing && !over) { paused = false; applyMusic(); }
-    shopFromGame = false; shopHighlightTool = null;
-    refreshStartScreen();
-  }
-  // Consume one tool from the run: free/earned tools first (including
-  // the starting swap), then purchased inventory, so unused purchased
-  // tools are never lost when a run ends or is abandoned.
-  function consumeTool(name) {
-    tools[name]--;
-    if (TRIAL_ALL_UNLOCKED || friendMode) return; // never spend inventory
-    if (runEarnedTools[name] > 0) { runEarnedTools[name]--; return; }
-    if (ownedTools(name) > 0) {
-      var dev = walletDeviceId();
-      if (!isPlainObj(stats.wallet.used[dev])) {
-        stats.wallet.used[dev] = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
-      }
-      stats.wallet.used[dev][name]++;
-      saveStats();
-      refreshShopTile();
-    }
-  }
-  // After restoring a saved run, surface purchases made since the
-  // snapshot (start-screen shop) in that run too.
-  function topUpRunTools() {
-    if (TRIAL_ALL_UNLOCKED || friendMode) return;
-    tools = hagoraRunToolsTopUp(tools, runEarnedTools, stats.wallet);
-  }
-  function renderStatsPage() {
-    var list = document.getElementById("stats-list");
-    if (!list) return;
-    setIconText("stats-title", "stats", t("statsTitle"));
-    setText("stats-note", t("statsNote"));
-    setText("close-stats", t("done"));
-    document.getElementById("stats-summary").innerHTML =
-      '<div class="mini-stat"><b>' + fmtNum(best) + "</b><span>" + t("shareBestLabel") + "</span></div>" +
-      '<div class="mini-stat"><b>' + fmtNum(stats.games) + "</b><span>" + t("gamesShort") + "</span></div>" +
-      '<div class="mini-stat"><b>' + uiIcon("coin", "inline-icon") +
-        fmtNum(coinBalance()) + "</b><span>" +
-        t("coinsShort") + "</span></div>";
-    list.innerHTML = STAGE_IDS.map(function (id, idx) {
-      var unlocked = TRIAL_ALL_UNLOCKED || stageUnlocked(idx);
-      var reached = stats.stageMax[id] || 0;
-      var album = albumFor(id);
-      var discovered = 0;
-      for (var i = 0; i < 11; i++) {
-        var c = Math.max(album.drop[i] || 0, album.made[i] || 0);
-        if (c > 0 || (reached > 0 && i <= reached)) discovered++;
-      }
-      var ss = stats.stageStats[stageStatsKey(id)] || { best: 0, runs: 0 };
-      var goal = stageItem(id, 10);
-      var art = spriteTag(goal.name, 52);
-      var biggest = reached > 0
-        ? t("biggestReached")(shapeName(stageItem(id, reached).name))
-        : t("stageNotPlayed");
-      var lines = unlocked
-        ? biggest + "<br>" + uiIcon("album", "inline-icon") +
-          escText(t("albumProgress")(discovered).trim()) +
-          (ss.runs > 0 ? "<br>" + t("stageBest")(ss.best) + " · " +
-              uiIcon("gamepad", "inline-icon") +
-              escText(t("stageRuns")(ss.runs).trim())
-                       : "<br>" + uiIcon("gamepad", "inline-icon") +
-              escText(t("stageRuns")(0).trim()))
-        : uiIcon("lock", "inline-icon") + escText(t("stageLocked").trim());
-      return '<div class="stage-stat' + (unlocked ? "" : " locked") + '">' +
-        '<span class="stage-stat-art">' +
-          (unlocked ? art : uiIcon("lock")) + "</span>" +
-        '<span class="stage-stat-info"><span class="stage-stat-name">' +
-          escText(stageName(id)) +
-          (unlocked ? ' <span style="color:#1e7a34;font-size:12px">' + t("stageUnlocked") + "</span>" : "") +
-          '</span><br><span class="stage-stat-line">' + lines + "</span>" +
-          '<span class="bar-track" style="display:block"><span class="bar-fill" style="display:block;width:' +
-          Math.round((unlocked ? discovered : 0) / 11 * 100) + '%"></span></span></span></div>';
-    }).join("");
-  }
-  window.__hagoraSaveRun = function () { try { saveRun(); } catch (e) {} };
-  function saveRun() {
-    if (!playing || over) return;
-    // Friends-challenge runs live in their own local slot: the normal
-    // saved run (and therefore the cloud run) is never overwritten.
-    var runKey = friendMode ? "hagora-friend-run" : "suika-run";
-    // An empty board is still a live run (score/tools/daily drops left):
-    // saving it keeps Continue instead of wiping it mid-run.
-    var run = sanitizeRunData({
-      score: score, current: current, next: next, maxLevel: maxLevelReached, tools: tools,
-      theme: currentTheme, bestAtRunStart: bestAtRunStart, nextMilestone: nextMilestone,
-      dangerTimer: dangerTimer, aimX: aimX, savedAt: Date.now(),
-      dailyMode: dailyMode, dailySeed: dailySeed, dailyIndex: dailyIndex,
-      dailyGoalLevel: dailyGoalLevel, dailyDropsLeft: dailyDropsLeft,
-      dailyStageId: dailyStageId, dailyDate: dailyDateStr,
-      friendMode: friendMode, friendSeed: friendSeed,
-      friendIndex: friendIndex, friendTarget: friendTarget,
-      friendStageId: friendStageId, friendName: friendName,
-      friendCreator: friendCreator,
-      runBestCombo: runBestCombo, runCoins: runCoins,
-      comboCoinMask: comboCoinMask, earnedTools: runEarnedTools,
-      v: 2, deviceId: walletDeviceId(),
-      balls: balls.map(function (b) {
-        return { level: b.level, x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.r),
-                 vx: Math.round(b.vx), vy: Math.round(b.vy), age: Math.round(b.age * 10) / 10 };
-      })
-    }, { toolCap: toolRunCap() });
-    if (run) storeSet(runKey, JSON.stringify(run));
-  }
-  function clearFriendRun() { storeRemove("hagora-friend-run"); }
-  function loadFriendRun() {
-    var run = sanitizeRunData(safeStoredJSON("hagora-friend-run", null),

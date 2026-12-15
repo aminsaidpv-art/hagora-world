@@ -1,3 +1,112 @@
+      music.loop = true;
+      music.preload = "auto";
+      music.preservesPitch = false; // let pitch rise with tempo when tense
+      music.webkitPreservesPitch = false;
+      var urls = [];
+      for (var i = 0; i < MUSIC_CHUNKS; i++) {
+        urls.push("assets/music/" + (i < 10 ? "0" : "") + i + ".bin");
+      }
+      Promise.all(urls.map(function (u) {
+        return fetch(u).then(function (r) {
+          if (!r.ok) throw new Error(u + " " + r.status);
+          return r.arrayBuffer();
+        });
+      })).then(function (parts) {
+        music.src = URL.createObjectURL(new Blob(parts, { type: "audio/mpeg" }));
+        applyMusic();
+      }).catch(function () { music = null; });
+      // if the blob arrives after the tap that started play, the first
+      // play() may be blocked by autoplay policy; retry on next input
+      var retry = function () { applyMusic(); };
+      document.addEventListener("pointerdown", retry);
+      document.addEventListener("keydown", retry);
+    }
+    return music;
+  }
+  function applyMusic() {
+    var m = ensureMusic();
+    if (!m) return;
+    m.volume = settings.musicVol;
+    if (settings.music && playing && !paused && !over) {
+      var p = m.play();
+      if (p && p.catch) p.catch(function () { /* needs a tap first */ });
+    } else {
+      m.pause();
+    }
+  }
+  var musicTension = 0;
+  function updateMusicTension(dt) {
+    if (!music) return;
+    var target = 0;
+    if (playing && !paused && !over && balls) {
+      var top = 1e9;
+      balls.forEach(function (b) {
+        if (b.age > 1.2) top = Math.min(top, b.y - b.r);
+      });
+      if (top < LINE_Y + 110) {
+        target = Math.max(target, Math.min(1, (LINE_Y + 110 - top) / 110) * 0.55);
+      }
+      if (dangerTimer > 0) {
+        target = Math.max(target, 0.55 + Math.min(dangerTimer / DANGER_SECONDS, 1) * 0.45);
+      }
+    }
+    musicTension += (target - musicTension) * Math.min(1, dt * 3);
+    music.playbackRate = 1 + musicTension * 0.38;
+    music.volume = Math.min(1, settings.musicVol * (1 + musicTension * 0.25));
+  }
+  var masterGain = null;
+  function masterDest() {
+    if (!audioCtx) return null;
+    if (!masterGain) {
+      // Master gain + compressor limiter: stacked merge/combo/big-shape
+      // sounds can no longer clip past 0 dBFS.
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.9;
+      var comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -12; comp.knee.value = 18;
+      comp.ratio.value = 12; comp.attack.value = 0.003;
+      comp.release.value = 0.18;
+      masterGain.connect(comp); comp.connect(audioCtx.destination);
+    }
+    return masterGain;
+  }
+  function ensureAudio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { try { audioCtx = new AC(); } catch (e) { audioCtx = null; } }
+    }
+    if (audioCtx && audioCtx.state !== "running" && audioCtx.state !== "closed") {
+      try {
+        var p = audioCtx.resume();
+        if (p && p.catch) p.catch(function () { /* next gesture retries */ });
+      } catch (e) {}
+    }
+    preloadStageSamples();
+  }
+  function tone(freq, dur, type, vol, sweepTo, delay) {
+    if (!soundOn || !audioCtx) return;
+    var t0 = audioCtx.currentTime + (delay || 0);
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, t0);
+    if (sweepTo) osc.frequency.exponentialRampToValueAtTime(Math.max(sweepTo, 1), t0 + dur);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime((vol || 0.18) * settings.sfxVol, t0 + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(gain); gain.connect(masterDest());
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+  }
+  // childish cheerful cartoon voices: xylophone, bubble pops, giggles
+  function xylo(freq, vol, delay) {
+    tone(freq, 0.35, "sine", vol || 0.18, null, delay);
+    tone(freq * 3, 0.12, "sine", (vol || 0.18) * 0.35, null, delay);
+  }
+  function bubblePop(freq, vol, delay) {
+    tone(freq * 0.6, 0.1, "sine", vol || 0.2, freq * 1.8, delay);
+  }
+  function giggle(base, delay) {
+    for (var i = 0; i < 4; i++) {
       tone(base * (1 + i * 0.18), 0.09, "sine", 0.09, base * (1.25 + i * 0.18), (delay || 0) + i * 0.085);
     }
   }
@@ -244,7 +353,7 @@
     if (dailyMode && !over) {
       dailyDropsLeft--;
       updateScoreLabel();
-      if (dailyDropsLeft <= 0) scheduleDailyEnd(false, 1600);
+      if (dailyDropsLeft <= 0) scheduleDailyEnd(false, 2500);
     }
   }
 

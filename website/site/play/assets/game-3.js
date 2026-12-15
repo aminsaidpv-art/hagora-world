@@ -1,3 +1,162 @@
+      shopMessage = t("shopFull"); pendingPurchase = null; renderShop(); return;
+    }
+    if (coinBalance() < price) {
+      shopMessage = t("insufficient")(price, coinBalance());
+      pendingPurchase = null; renderShop(); return;
+    }
+    shopMessage = "";
+    pendingPurchase = { tool: tool, qty: qty, price: price };
+    renderShop();
+    var box = document.getElementById("shop-confirm");
+    if (box && box.scrollIntoView) {
+      try { box.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+    }
+  }
+  function confirmPurchase() {
+    if (!pendingPurchase || TRIAL_ALL_UNLOCKED) return;
+    var p = pendingPurchase;
+    pendingPurchase = null;
+    // Re-validate at confirm time: balance/owned may have changed.
+    if (coinBalance() < p.price) {
+      shopMessage = t("insufficient")(p.price, coinBalance());
+      shopMessageGood = false; renderShop(); return;
+    }
+    if (ownedTools(p.tool) + p.qty > SHOP_OWNED_CAP) {
+      shopMessage = t("shopFull"); shopMessageGood = false; renderShop(); return;
+    }
+    var dev = walletDeviceId();
+    stats.wallet.spent[dev] = (stats.wallet.spent[dev] || 0) + p.price;
+    if (!isPlainObj(stats.wallet.bought[dev])) {
+      stats.wallet.bought[dev] = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
+    }
+    stats.wallet.bought[dev][p.tool] += p.qty;
+    saveStats();
+    if (shopFromGame && playing && !over && typeof tools !== "undefined") {
+      tools[p.tool] = Math.min(toolRunCap(), tools[p.tool] + p.qty);
+      refreshTools(); saveRun();
+    }
+    shopMessage = t("bought")(t(p.tool), p.qty);
+    shopMessageGood = true;
+    renderShop();
+    refreshStartScreen();
+  }
+  function openShop(highlightTool, fromGame) {
+    shopHighlightTool = highlightTool || null;
+    shopFromGame = !!fromGame;
+    shopMessage = ""; shopMessageGood = false; pendingPurchase = null;
+    if (shopFromGame && playing && !over) { paused = true; applyMusic(); }
+    renderShop();
+    document.getElementById("shop-screen").classList.remove("hidden");
+  }
+  function closeShop() {
+    document.getElementById("shop-screen").classList.add("hidden");
+    pendingPurchase = null;
+    if (shopFromGame && playing && !over) { paused = false; applyMusic(); }
+    shopFromGame = false; shopHighlightTool = null;
+    refreshStartScreen();
+  }
+  // Consume one tool from the run: free/earned tools first (including
+  // the starting swap), then purchased inventory, so unused purchased
+  // tools are never lost when a run ends or is abandoned.
+  function consumeTool(name) {
+    tools[name]--;
+    if (TRIAL_ALL_UNLOCKED || friendMode) return; // never spend inventory
+    if (runEarnedTools[name] > 0) { runEarnedTools[name]--; return; }
+    if (ownedTools(name) > 0) {
+      var dev = walletDeviceId();
+      if (!isPlainObj(stats.wallet.used[dev])) {
+        stats.wallet.used[dev] = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
+      }
+      stats.wallet.used[dev][name]++;
+      saveStats();
+      refreshShopTile();
+    }
+  }
+  // After restoring a saved run, surface purchases made since the
+  // snapshot (start-screen shop) in that run too.
+  function topUpRunTools() {
+    if (TRIAL_ALL_UNLOCKED || friendMode) return;
+    tools = hagoraRunToolsTopUp(tools, runEarnedTools, stats.wallet);
+  }
+  function renderStatsPage() {
+    var list = document.getElementById("stats-list");
+    if (!list) return;
+    setIconText("stats-title", "stats", t("statsTitle"));
+    setText("stats-note", t("statsNote"));
+    setText("close-stats", t("done"));
+    document.getElementById("stats-summary").innerHTML =
+      '<div class="mini-stat"><b>' + fmtNum(best) + "</b><span>" + t("shareBestLabel") + "</span></div>" +
+      '<div class="mini-stat"><b>' + fmtNum(stats.games) + "</b><span>" + t("gamesShort") + "</span></div>" +
+      '<div class="mini-stat"><b>' + uiIcon("coin", "inline-icon") +
+        fmtNum(coinBalance()) + "</b><span>" +
+        t("coinsShort") + "</span></div>";
+    list.innerHTML = STAGE_IDS.map(function (id, idx) {
+      var unlocked = TRIAL_ALL_UNLOCKED || stageUnlocked(idx);
+      var reached = stats.stageMax[id] || 0;
+      var album = albumFor(id);
+      var discovered = 0;
+      for (var i = 0; i < 11; i++) {
+        var c = Math.max(album.drop[i] || 0, album.made[i] || 0);
+        if (c > 0 || (reached > 0 && i <= reached)) discovered++;
+      }
+      var ss = stats.stageStats[stageStatsKey(id)] || { best: 0, runs: 0 };
+      var goal = stageItem(id, 10);
+      var art = spriteTag(goal.name, 52);
+      var biggest = reached > 0
+        ? t("biggestReached")(shapeName(stageItem(id, reached).name))
+        : t("stageNotPlayed");
+      var lines = unlocked
+        ? biggest + "<br>" + uiIcon("album", "inline-icon") +
+          escText(t("albumProgress")(discovered).trim()) +
+          (ss.runs > 0 ? "<br>" + t("stageBest")(ss.best) + " · " +
+              uiIcon("gamepad", "inline-icon") +
+              escText(t("stageRuns")(ss.runs).trim())
+                       : "<br>" + uiIcon("gamepad", "inline-icon") +
+              escText(t("stageRuns")(0).trim()))
+        : uiIcon("lock", "inline-icon") + escText(t("stageLocked").trim());
+      return '<div class="stage-stat' + (unlocked ? "" : " locked") + '">' +
+        '<span class="stage-stat-art">' +
+          (unlocked ? art : uiIcon("lock")) + "</span>" +
+        '<span class="stage-stat-info"><span class="stage-stat-name">' +
+          escText(stageName(id)) +
+          (unlocked ? ' <span style="color:#1e7a34;font-size:12px">' + t("stageUnlocked") + "</span>" : "") +
+          '</span><br><span class="stage-stat-line">' + lines + "</span>" +
+          '<span class="bar-track" style="display:block"><span class="bar-fill" style="display:block;width:' +
+          Math.round((unlocked ? discovered : 0) / 11 * 100) + '%"></span></span></span></div>';
+    }).join("");
+  }
+  window.__hagoraSaveRun = function () { try { saveRun(); } catch (e) {} };
+  function saveRun() {
+    if (!playing || over) return;
+    // Friends-challenge runs live in their own local slot: the normal
+    // saved run (and therefore the cloud run) is never overwritten.
+    var runKey = friendMode ? "hagora-friend-run" : "suika-run";
+    // An empty board is still a live run (score/tools/daily drops left):
+    // saving it keeps Continue instead of wiping it mid-run.
+    var run = sanitizeRunData({
+      score: score, current: current, next: next, maxLevel: maxLevelReached, tools: tools,
+      theme: currentTheme, bestAtRunStart: bestAtRunStart, nextMilestone: nextMilestone,
+      dangerTimer: dangerTimer, aimX: aimX, savedAt: Date.now(),
+      dailyMode: dailyMode, dailySeed: dailySeed, dailyIndex: dailyIndex,
+      dailyGoalLevel: dailyGoalLevel, dailyDropsLeft: dailyDropsLeft,
+      dailyStageId: dailyStageId, dailyDate: dailyDateStr,
+      friendMode: friendMode, friendSeed: friendSeed,
+      friendIndex: friendIndex, friendTarget: friendTarget,
+      friendStageId: friendStageId, friendName: friendName,
+      friendCreator: friendCreator,
+      runBestCombo: runBestCombo, runCoins: runCoins,
+      comboCoinMask: comboCoinMask, earnedTools: runEarnedTools,
+      v: 2, deviceId: walletDeviceId(),
+      balls: balls.map(function (b) {
+        return { level: b.level, x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.r),
+                 vx: Math.round(b.vx), vy: Math.round(b.vy), age: Math.round(b.age * 10) / 10 };
+      })
+    }, { toolCap: toolRunCap() });
+    if (run) storeSet(runKey, JSON.stringify(run));
+  }
+  function clearFriendRun() { storeRemove("hagora-friend-run"); }
+  function loadFriendRun() {
+    var run = sanitizeRunData(safeStoredJSON("hagora-friend-run", null),
                               { toolCap: toolRunCap() });
     return run && !run.deleted && run.friendMode ? run : null;
   }
@@ -21,6 +180,47 @@
     h.unshift({ score: score, maxLevel: maxLevelReached, theme: currentTheme, date: new Date().toLocaleDateString("ar-EG"), ts: Date.now() });
     storeSet("suika-history", JSON.stringify(sanitizeHistoryData(h)));
   }
+
+  // ---- v8.1 daily fail-continue + prize texts (x5) ------------------
+  var DAILY81_TEXT = {
+    ar: {
+      prize: function (coins, tool) { return "جائزة إتمام التحدي: " + fmtNum(coins) + " عملة + أداة " + tool + " (مرة واحدة في اليوم)"; },
+      claimed: "جائزة تحدي اليوم استُلمت بالفعل اليوم، والفوز مرة أخرى بلا جائزة إضافية.",
+      failed: "انتهى التحدي، لكن جولتك تكمل عادي!",
+      prizeWon: function (coins, tool) { return tool ? "جائزتك: " + fmtNum(coins) + " عملة + أداة " + tool : "جائزتك: " + fmtNum(coins) + " عملة"; } },
+    en: {
+      prize: function (coins, tool) { return "Completion prize: " + fmtNum(coins) + " coins + a " + tool + " tool (once a day)"; },
+      claimed: "Today's challenge prize is already claimed; winning again gives no extra prize.",
+      failed: "Challenge over, but your run continues!",
+      prizeWon: function (coins, tool) { return tool ? "Your prize: " + fmtNum(coins) + " coins + a " + tool + " tool" : "Your prize: " + fmtNum(coins) + " coins"; } },
+    fr: {
+      prize: function (coins, tool) { return "Prix de réussite : " + fmtNum(coins) + " pièces + un outil " + tool + " (une fois par jour)"; },
+      claimed: "Le prix du défi du jour est déjà réclamé ; gagner encore ne donne pas de prix en plus.",
+      failed: "Défi terminé, mais ta partie continue !",
+      prizeWon: function (coins, tool) { return tool ? "Ton prix : " + fmtNum(coins) + " pièces + un outil " + tool : "Ton prix : " + fmtNum(coins) + " pièces"; } },
+    de: {
+      prize: function (coins, tool) { return "Abschluss-Preis: " + fmtNum(coins) + " Münzen + ein Werkzeug " + tool + " (einmal am Tag)"; },
+      claimed: "Der Preis der heutigen Aufgabe ist schon abgeholt; ein weiterer Sieg gibt keinen Extra-Preis.",
+      failed: "Aufgabe vorbei, aber dein Lauf geht weiter!",
+      prizeWon: function (coins, tool) { return tool ? "Dein Preis: " + fmtNum(coins) + " Münzen + ein Werkzeug " + tool : "Dein Preis: " + fmtNum(coins) + " Münzen"; } },
+    tr: {
+      prize: function (coins, tool) { return "Tamamlama ödülü: " + fmtNum(coins) + " para + " + tool + " aracı (günde bir kez)"; },
+      claimed: "Bugünün görev ödülü zaten alındı; tekrar kazanmak ek ödül vermez.",
+      failed: "Görev bitti ama oyunun devam ediyor!",
+      prizeWon: function (coins, tool) { return tool ? "Ödülün: " + fmtNum(coins) + " para + " + tool + " aracı" : "Ödülün: " + fmtNum(coins) + " para"; } }
+  };
+  function daily81Text() { return DAILY81_TEXT[LANG] || DAILY81_TEXT.ar; }
+  function dailyWonOn(dateStr) {
+    var db = sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null));
+    return !!(db && db.date === dateStr && db.won);
+  }
+  function dailyPrizeLine(dateStr) {
+    if (TRIAL_ALL_UNLOCKED) return "";
+    var dt = daily81Text();
+    if (dailyWonOn(dateStr)) return dt.claimed;
+    var prize = hagoraDailyPrizeFor(dateStr);
+    return dt.prize(prize.coins, t(prize.tool).trim());
+  }
   function renderDailyEndOverlay() {
     if (!lastEndState || lastEndState.type !== "daily") return;
     var won = lastEndState.won;
@@ -28,8 +228,16 @@
       ? uiIcon("trophy") + "<span>" + escText(t("wonChallenge").trim()) + "</span>"
       : escText(t("outOfDrops").trim());
     document.getElementById("new-record").classList.add("hidden");
+    var prizeLine = "";
+    if (won && lastEndState.prize && lastEndState.prize.granted) {
+      prizeLine = "\n" + daily81Text().prizeWon(lastEndState.prize.coins,
+        lastEndState.prize.tool ? t(lastEndState.prize.tool).trim() : "");
+    } else if (won && lastEndState.prize && lastEndState.prize.repeat) {
+      prizeLine = "\n" + daily81Text().claimed;
+    }
     document.getElementById("overlay-text").textContent = (won
       ? t("wonText")(lastEndState.dropsLeft, lastEndState.score) : t("lostText")(lastEndState.score)) +
+      prizeLine +
       (lastEndState.coins > 0 ? "\n" + t("coinsEarned")(lastEndState.coins) : "");
     setIconText("again", won ? "play" : "refresh",
       won ? t("playAgain") : t("tryAgain"));
@@ -44,12 +252,30 @@
     var challengeDate = dailyDateStr || localDateStr();
     var db = sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null));
     var alreadyWonThatDay = !!(db && db.date === challengeDate && db.won);
+    var dailyPrize = null;
     if (won) {
-      // Reward/count only the first win of that day: replaying today's
-      // challenge must not farm banked tools or daily completions.
+      // Prize/count only the first completion of that day (v8.1:
+      // 100 coins + rotating tool, cap converts to shop-price coins);
+      // replaying today's challenge pays no duplicate prize.
       if (!alreadyWonThatDay) {
-        stats.dailyDone++; addToolBank(1);
-        awardCoins(COIN_RATES.dailyWin, W / 2, 150);
+        stats.dailyDone++;
+        var claim = hagoraDailyPrizeClaim(stats, challengeDate,
+          walletDeviceId(), { trial: TRIAL_ALL_UNLOCKED });
+        if (claim.ok) {
+          stats = claim.stats;
+          runCoins += claim.coins;
+          dailyPrize = { granted: true, coins: claim.coins,
+            tool: claim.tool, overflowCoins: claim.overflowCoins };
+          popups.push({ x: W / 2, y: 150, text: "+" +
+            fmtNum(claim.coins) + " " + t("coinsShort"), life: 1.6 });
+          if (claim.tool) {
+            popups.push({ x: W / 2, y: 196, text: t("newTool") +
+              t(claim.tool), life: 1.6 });
+          }
+          if (typeof refreshShopTile === "function") refreshShopTile();
+        }
+      } else if (!TRIAL_ALL_UNLOCKED) {
+        dailyPrize = { repeat: true };
       }
       yaaySound(); vibrate([80, 50, 80, 50, 140]);
       for (var cp = 0; cp < 70; cp++) {
@@ -71,12 +297,43 @@
     saveStats(); checkMissions(); recordHistory(); clearRun();
     lastEndState = { type: "daily", won: won, dropsLeft: dailyDropsLeft, score: score,
       best: best, maxLevel: maxLevelReached, combo: runBestCombo,
-      coins: runCoins, stage: currentTheme };
+      coins: runCoins, stage: currentTheme, prize: dailyPrize };
     renderDailyEndOverlay();
     overlay.classList.add("show");
     applyMusic();
     if (typeof syncDailyReminder === "function") syncDailyReminder();
     if (window.__hagoraOnRunFinished) window.__hagoraOnRunFinished();
+  }
+  // v8.1 (Amin): drops exhausted without the goal does NOT end the
+  // run. Brief notice, then the same board/score/tools continue as a
+  // normal run: challenge HUD off, no daily prize for the continued
+  // run, normal game-over/coins at its natural end, and a fresh
+  // daily attempt stays available from the daily entry (the day is
+  // not marked completed). Saved/cloud run becomes normal mode.
+  function failDailyChallenge() {
+    if (over || !playing || !dailyMode || dailyGoalReached) return;
+    if (maxLevelReached >= dailyGoalLevel) { endChallenge(true); return; }
+    var challengeDate = dailyDateStr || localDateStr();
+    var db = sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null));
+    var alreadyWonThatDay = !!(db && db.date === challengeDate && db.won);
+    if (!db || challengeDate >= db.date) {
+      var bestScore = db && db.date === challengeDate
+        ? Math.max(db.score, score) : score;
+      storeSet("suika-daily-best", JSON.stringify({
+        date: challengeDate, score: bestScore, won: alreadyWonThatDay
+      }));
+    }
+    dailyMode = false;
+    dailyEndPending = null;
+    dailyEndSeq++;
+    dailyGoalReached = false;
+    comboBanner = { text: daily81Text().failed, bonus: 0,
+      until: nowSec + 2.6, born: nowSec };
+    vibrate([70, 40, 70]);
+    updateScoreLabel(); // drops counter off, back to the score label
+    saveRun(); // pause/save/cloud state is a normal run from here
+    if (typeof syncDailyReminder === "function") syncDailyReminder();
+    if (typeof refreshStartScreen === "function") refreshStartScreen();
   }
   function cancelDailyEnd() {
     dailyEndSeq++;
@@ -96,7 +353,7 @@
         if (seq !== dailyEndSeq || !dailyMode || over || !playing) return;
         if (forDate && dailyDateStr !== forDate) return;
         if (paused) { wait(250); return; }
-        endChallenge(won);
+        if (won) endChallenge(true); else failDailyChallenge();
       }, ms);
     })(delay);
   }

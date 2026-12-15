@@ -4,6 +4,7 @@
    11-fruit chain, only the 5 smallest drop, triangular merge points,
    danger line near the top, two watermelons pop for a bonus. */
 var W = 400, H = 700, LINE_Y = 118, GRAVITY = 1500;
+var DANGER_SECONDS = 5; // danger/death countdown (Amin 2026-12-15, was 1.5)
 var TILT_X = 0; // gentle sideways gravity from phone tilt, set by the UI
 var FRUITS = [
   { name: "كرز",    icon: "", r: 15,  color: "#e63950", dark: "#b31b34", points: 0 },
@@ -139,7 +140,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.0";
+  var GAME_VERSION = "8.1";
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }
@@ -178,7 +179,7 @@ function isDanger(balls) {
       album: "الألبوم", albumTitle: " ألبوم المجموعات", done: "حسنًا ",
       stages: " المراحل", startPlay: " ابدأ اللعب", back: "رجوع",
       dailyTitle: " تحدي اليوم", startChallenge: " ابدأ التحدي",
-      dailyIntro: "إذا نجحت فستحصل على أداة هدية <br>وإذا انتهت مرات الإسقاط قبل بلوغ الهدف، فيمكنك المحاولة مرة أخرى.",
+      dailyIntro: "أكمل التحدي لتحصل على جائزة اليوم <br>وإذا انتهت مرات الإسقاط قبل بلوغ الهدف، تكمل جولتك عادي ويمكنك محاولة التحدي مرة أخرى.",
       missionsTitle: " المهام والإنجازات",
       confirmTitle: " هل تخرج من الجولة؟",
       confirmText: "سيُحفظ تقدمك، ويمكنك متابعة هذه الجولة لاحقًا من شاشة البداية.",
@@ -212,7 +213,7 @@ function isDanger(balls) {
       dailyNotPlayed: "لم تلعب تحدي اليوم بعد، هذه محاولتك الأولى!",
       goalText: function (icon, name, stage, drops) { return "صِل إلى " + name + " في مرحلة " + stage + " قبل انتهاء " + fmtNum(drops) + " إسقاطة!"; },
       wonChallenge: "فزت بالتحدي! ", outOfDrops: "انتهت مرات الإسقاط! ",
-      wonText: function (left, score) { return "أحسنت! أكملت التحدي ويتبقى " + fmtNum(left) + " إسقاطة، وحصلت على أداة هدية نقاطك " + fmtNum(score); },
+      wonText: function (left, score) { return "أحسنت! أكملت التحدي ويتبقى " + fmtNum(left) + " إسقاطة. نقاطك " + fmtNum(score); },
       lostText: function (score) { return "لم تصل إلى الهدف هذه المرة، نقاطك " + fmtNum(score) + ". حاول مرة أخرى، فالتحدي ما يزال متاحًا اليوم!"; },
       tryAgain: "حاول مرة أخرى ",
       overText: function (score, best, icon, name) { return "نقاطك " + fmtNum(score) + " وأفضل نتيجة " + fmtNum(best) + " — أكبر ما وصلت إليه: " + name; },
@@ -408,7 +409,7 @@ function isDanger(balls) {
       album: "Album", albumTitle: " Collection album", done: "Done ",
       stages: " Stages", startPlay: " Start playing", back: "Back",
       dailyTitle: " Daily challenge", startChallenge: " Start challenge",
-      dailyIntro: "Win to earn a bonus tool <br>If your drops run out before the goal, you can try again.",
+      dailyIntro: "Complete the challenge to earn today's prize <br>If your drops run out before the goal, your run continues as normal and you can try the challenge again.",
       missionsTitle: " Missions & achievements",
       confirmTitle: " Leave this run?",
       confirmText: "Your progress will be saved, and you can continue this run later from the start screen.",
@@ -442,7 +443,7 @@ function isDanger(balls) {
       dailyNotPlayed: "You haven't played today's challenge yet — this is your first try!",
       goalText: function (icon, name, stage, drops) { return "Reach " + name + " in the " + stage + " stage within " + fmtNum(drops) + " drops!"; },
       wonChallenge: "You won the challenge! ", outOfDrops: "Out of drops! ",
-      wonText: function (left, score) { return "Well done! You completed the challenge with " + fmtNum(left) + " drops to spare and earned a bonus tool Your score: " + fmtNum(score); },
+      wonText: function (left, score) { return "Well done! You completed the challenge with " + fmtNum(left) + " drops to spare. Your score: " + fmtNum(score); },
       lostText: function (score) { return "You didn't reach the goal this time. Your score: " + fmtNum(score) + ". Try again — the challenge is still on today!"; },
       tryAgain: "Try again ",
       overText: function (score, best, icon, name) { return "Your score: " + fmtNum(score) + " · Best: " + fmtNum(best) + " — Biggest reached: " + name; },
@@ -639,7 +640,7 @@ function isDanger(balls) {
       album: "Album", albumTitle: " Album des collections", done: "Terminé ",
       stages: " Niveaux", startPlay: " Commencer à jouer", back: "Retour",
       dailyTitle: " Défi du jour", startChallenge: " Commencer le défi",
-      dailyIntro: "Gagne pour recevoir un outil en cadeau <br>Si tes lancers se terminent avant l'objectif, tu pourras réessayer.",
+      dailyIntro: "Termine le défi pour gagner le prix du jour <br>Si tes lancers se terminent avant l'objectif, ta partie continue normalement et tu pourras réessayer le défi.",
       missionsTitle: " Missions et réussites",
       confirmTitle: " Quitter cette partie ?",
       confirmText: "Ta progression sera sauvegardée, et tu pourras continuer cette partie plus tard depuis l'écran d'accueil.",
@@ -677,7 +678,7 @@ function isDanger(balls) {
       goalText: function (icon, name, stage, drops) { return "Atteins " + name + " dans le niveau " + stage + " en " + fmtNum(drops) + " lancers !"; },
       wonChallenge: "Tu as gagné le défi ! ",
       outOfDrops: "Plus de lancers ! ",
-      wonText: function (left, score) { return "Bravo ! Tu as terminé le défi avec " + fmtNum(left) + (left === 1 ? " lancer" : " lancers") + " d'avance et gagné un outil en cadeau Ton score : " + fmtNum(score); },
+      wonText: function (left, score) { return "Bravo ! Tu as terminé le défi avec " + fmtNum(left) + (left === 1 ? " lancer" : " lancers") + " d'avance. Ton score : " + fmtNum(score); },
       lostText: function (score) { return "Tu n'as pas atteint l'objectif cette fois. Ton score : " + fmtNum(score) + ". Réessaie — le défi est encore là aujourd'hui !"; },
       tryAgain: "Réessayer ",
       overText: function (score, best, icon, name) { return "Ton score : " + fmtNum(score) + " · Record : " + fmtNum(best) + " — Plus grande forme atteinte : " + name; },
@@ -888,7 +889,7 @@ function isDanger(balls) {
       album: "Album", albumTitle: " Sammlungsalbum", done: "Fertig ",
       stages: " Welten", startPlay: " Spiel starten", back: "Zurück",
       dailyTitle: " Tagesaufgabe", startChallenge: " Aufgabe starten",
-      dailyIntro: "Gewinne und erhalte ein Werkzeug als Geschenk <br>Wenn deine Würfe vor dem Ziel enden, kannst du es noch einmal versuchen.",
+      dailyIntro: "Schaffe die Aufgabe und hol dir den Tagespreis <br>Wenn deine Würfe vor dem Ziel enden, geht dein Lauf normal weiter und du kannst die Aufgabe noch einmal versuchen.",
       missionsTitle: " Aufgaben und Erfolge",
       confirmTitle: " Diese Runde verlassen?",
       confirmText: "Dein Fortschritt wird gespeichert, und du kannst diese Runde später vom Startbildschirm aus fortsetzen.",
@@ -926,7 +927,7 @@ function isDanger(balls) {
       goalText: function (icon, name, stage, drops) { return "Erreiche " + name + " in der Welt " + stage + " mit " + fmtNum(drops) + " Würfen!"; },
       wonChallenge: "Du hast die Aufgabe gewonnen! ",
       outOfDrops: "Keine Würfe mehr! ",
-      wonText: function (left, score) { return "Gut gemacht! Du hast die Aufgabe mit " + fmtNum(left) + (left === 1 ? " Wurf" : " Würfen") + " übrig geschafft und ein Werkzeug als Geschenk erhalten Deine Punkte: " + fmtNum(score); },
+      wonText: function (left, score) { return "Gut gemacht! Du hast die Aufgabe mit " + fmtNum(left) + (left === 1 ? " Wurf" : " Würfen") + " übrig geschafft. Deine Punkte: " + fmtNum(score); },
       lostText: function (score) { return "Du hast das Ziel diesmal nicht erreicht. Deine Punkte: " + fmtNum(score) + ". Versuch es noch einmal — die Aufgabe gilt noch heute!"; },
       tryAgain: "Noch einmal ",
       overText: function (score, best, icon, name) { return "Deine Punkte: " + fmtNum(score) + " · Rekord: " + fmtNum(best) + " — Größte erreicht: " + name; },
@@ -1157,7 +1158,7 @@ function isDanger(balls) {
       back: "Geri",
       dailyTitle: " Günün görevi",
       startChallenge: " Göreve başla",
-      dailyIntro: "Kazanırsan hediye bir araç alırsın <br>Bırakma hakkın hedefe ulaşmadan biterse tekrar deneyebilirsin.",
+      dailyIntro: "Görevi tamamla, günün ödülünü al <br>Bırakma hakkın hedefe ulaşmadan biterse oyunun normal devam eder ve görevi tekrar deneyebilirsin.",
       missionsTitle: " Görevler ve başarılar",
       confirmTitle: " Bu oyundan çıkılsın mı?",
       confirmText: "İlerlemen kaydedilir; bu oyuna daha sonra başlangıç ekranından devam edebilirsin.",
@@ -1200,7 +1201,7 @@ function isDanger(balls) {
       goalText: function (icon, name, stage, drops) { return stage + " bölümünde, " + fmtNum(drops) + " bırakma hakkı dolmadan " + name + " şekline ulaş!"; },
       wonChallenge: "Görevi kazandın! ",
       outOfDrops: "Bırakma hakkın bitti! ",
-      wonText: function (left, score) { return "Aferin! Görevi " + fmtNum(left) + " bırakma hakkın artarak tamamladın ve hediye bir araç kazandın Puanın: " + fmtNum(score); },
+      wonText: function (left, score) { return "Aferin! Görevi " + fmtNum(left) + " bırakma hakkın artarak tamamladın. Puanın: " + fmtNum(score); },
       lostText: function (score) { return "Bu sefer hedefe ulaşamadın. Puanın: " + fmtNum(score) + ". Tekrar dene — görev bugün hâlâ açık!"; },
       tryAgain: "Tekrar dene ",
       overText: function (score, best, icon, name) { return "Puanın: " + fmtNum(score) + " · En iyi: " + fmtNum(best) + " — Ulaştığın en büyük: " + name; },

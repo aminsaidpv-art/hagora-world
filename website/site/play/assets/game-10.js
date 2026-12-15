@@ -1,3 +1,42 @@
+    if (joinNo) joinNo.addEventListener("click", function () {
+      setLeaderboardOptIn(false);
+    });
+    var leave = document.getElementById("lb-leave");
+    if (leave) leave.addEventListener("click", function () {
+      setLeaderboardOptIn(false);
+      setTimeout(fetchLeaderboard, 800);
+    });
+    var list = document.getElementById("lb-list");
+    if (lbState === "loading") {
+      list.innerHTML = '<div class="lb-state">' + uiIcon("hourglass") +
+        escHtml(t("lbLoading").trim()) + "</div>";
+    } else if (lbState === "offline") {
+      list.innerHTML = '<div class="lb-state">' +
+        escHtml(t("lbOffline")) + "</div>";
+    } else if (lbState === "unavailable") {
+      list.innerHTML = '<div class="lb-state">' +
+        escHtml(t("lbUnavailable")) + "</div>";
+    } else if (lbState === "empty") {
+      list.innerHTML = '<div class="lb-state">' + uiIcon("star") +
+        escHtml(t("lbEmpty").trim()) + "</div>";
+    } else if (lbState === "ready") {
+      var view = hagoraLeaderboardView(lbRows,
+        cloudUser ? cloudUser.uid : "", lbTab);
+      var html = view.top.map(function (e) {
+        return lbRowHtml(e, lbTab);
+      }).join("");
+      if (cloudUser && lbOwn && !view.ownInTop &&
+          leaderboardScoreOf(lbOwn, lbTab) > 0) {
+        var ownRow = sanitizeLeaderboardEntry(lbOwn);
+        ownRow.uid = lbOwn.uid;
+        ownRow.score = leaderboardScoreOf(lbOwn, lbTab);
+        ownRow.rank = lbOwnRank || "—";
+        html += lbRowHtml(ownRow, lbTab);
+      }
+      list.innerHTML = html;
+    } else {
+      list.innerHTML = "";
+    }
     setText("lb-own-note", cloudUser && lbOwnRank
       ? t("lbYourRank")(lbOwnRank) : "");
     // Opt-in modal + conflict screen text follow the language too.
@@ -756,51 +795,3 @@
     setIconText("daily-start", "play", t("startChallenge")); setText("daily-cancel", t("back"));
     setIconText("missions-title", "missions", t("missionsTitle")); setText("close-missions", t("done"));
     setIconText("confirm-title", "home", t("confirmTitle")); setText("confirm-text", t("confirmText"));
-    setText("cancel-exit", t("keepPlaying")); setText("confirm-exit", t("yesExit"));
-    setIconText("settings-title", "settings", t("settings"));
-    setIconText("set-sfx-label", "speaker", t("sfx"));
-    setIconText("set-music-label", "music", t("music"));
-    setIconText("set-tilt-label", "tilt", t("tilt"));
-    setText("tilt-enable", t("tiltEnable"));
-    setIconText("set-vibrate-label", "vibration", t("vibrate"));
-    setIconText("lang-label", "globe", t("language"));
-    setText("close-settings", t("done"));
-    if (typeof refreshV78Text === "function") refreshV78Text();
-    document.querySelectorAll(".credit").forEach(function (el) { el.innerHTML = t("credit"); });
-    document.getElementById("evolution").title = t("evolution");
-    ["ar", "en", "fr", "de", "tr"].forEach(function (l) {
-      document.getElementById("lang-" + l).classList.toggle("active", LANG === l);
-    });
-    if (tiltStatusKey) tiltStatus.textContent = t(tiltStatusKey);
-    updateScoreLabel();
-    refreshStartScreen();
-    refreshCloudUI();
-    refreshFeedbackText();
-    renderThemes();
-    renderAlbum();
-    renderMissions();
-    shopMessage = ""; shopMessageGood = false; pendingPurchase = null;
-    renderShop();
-    renderStatsPage();
-    renderLeaderboard();
-    maybeShowRunConflict();
-    renderFriendScreen();
-    refreshNotifyUI();
-    syncDailyReminder(); // notification language follows the game
-    refreshDailyScreen();
-    renderEvolution();
-    lastBarKey = ""; updateBar();
-    fitCanvas();
-  }
-  ["ar", "en", "fr", "de", "tr"].forEach(function (l) {
-    document.getElementById("lang-" + l).addEventListener("click", function () {
-      if (LANG === l) return;
-      LANG = l; settings.lang = l; saveSettings(); applyLanguage();
-    });
-  });
-
-  fitCanvas();
-  start();
-  applyLanguage();
-  requestAnimationFrame(frame);
-

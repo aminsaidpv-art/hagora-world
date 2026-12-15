@@ -367,7 +367,7 @@
       dangerTimer = danger
         ? dangerTimer + dt
         : Math.max(0, dangerTimer - dt * 2);
-      if (danger && nowSec - (frame.lastBeep || 0) > 0.45) {
+      if (danger && nowSec - (frame.lastBeep || 0) > 0.95) {
         frame.lastBeep = nowSec;
         dangerBeep();
       }
@@ -378,11 +378,11 @@
         if (lonely) { frame.lastAmbient = nowSec; winkSound(); }
         else if (bored) { frame.lastAmbient = nowSec; yawnSound(); }
       }
-      if (dangerTimer > 1.5 && dailyMode && !dailyGoalReached) {
+      if (dangerTimer > DANGER_SECONDS && dailyMode && !dailyGoalReached) {
         endChallenge(false);
-      } else if (dangerTimer > 1.5 && friendMode) {
+      } else if (dangerTimer > DANGER_SECONDS && friendMode) {
         endFriendChallenge();
-      } else if (dangerTimer > 1.5 && !dailyMode) {
+      } else if (dangerTimer > DANGER_SECONDS && !dailyMode) {
         over = true;
         stats.games++;
         if (score > stats.bestScoreRun) stats.bestScoreRun = score;
@@ -444,7 +444,7 @@
       ctx.fillStyle = "#e03131";
       ctx.font = "900 54px Tahoma, Arial";
       ctx.textAlign = "center";
-      ctx.fillText(String(Math.max(1, Math.ceil(1.5 - dangerTimer))), W / 2, 92);
+      ctx.fillText(String(Math.max(1, Math.ceil(DANGER_SECONDS - dangerTimer))), W / 2, 92);
     }
     // tool aiming hint
     if (toolMode && playing && !over) {
@@ -988,6 +988,10 @@
     start();
     updateScoreLabel();
     popups.push({ x: W / 2, y: 200, text: challengeGoalText(ch), life: 2.4 });
+    var prizeLine = dailyPrizeLine(ch.date);
+    if (prizeLine) {
+      popups.push({ x: W / 2, y: 248, text: prizeLine, life: 2.4 });
+    }
     applyMusic();
   });
   document.getElementById("missions-btn").addEventListener("click", function () {

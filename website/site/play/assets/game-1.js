@@ -267,12 +267,62 @@ var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
       : [""];
     if (!ids.length) ids = [""];
     var stageId = ids[seed % ids.length];
-    var level = 7 + ((seed >>> 3) % 3); // 7, 8 or 9 (unsigned shift: seed can exceed 2^31)
-    return { seed: seed, stageId: stageId, level: level, drops: 40 + level * 4, date: String(dateStr || "") };
+    // v8.1 easier (Amin): target one level lower and drops +25%.
+    // Old: level 7/8/9, drops 68/72/76. New: level 6/7/8 (floor 6),
+    // drops round((40 + 4*level) * 1.25) = 80/85/90. Seed, stage
+    // rotation and drop sequence are unchanged, so the same date
+    // gives the same challenge on every device.
+    var level = 6 + ((seed >>> 3) % 3); // 6, 7 or 8 (unsigned shift: seed can exceed 2^31)
+    return { seed: seed, stageId: stageId, level: level,
+      drops: Math.round((40 + level * 4) * 1.25),
+      date: String(dateStr || "") };
   }
   function dailyChallengeFor(dateStr, unlockedCount) {
     var count = Math.max(1, Math.min(STAGE_IDS.length, Math.floor(unlockedCount) || 1));
     return dailyChallengeForStages(dateStr, STAGE_IDS.slice(0, count));
+  }
+
+  // ---- v8.1 daily prize (pure) --------------------------------------
+  // First completion of the day pays 100 coins + 1 tool rotating
+  // deterministically by date; repeat same-day completions pay no
+  // duplicate prize. A tool already at the owned cap converts to its
+  // shop price in coins (same rule as login rewards). Trial: no grant.
+  var DAILY_PRIZE_COINS = 100;
+  var DAILY_PRIZE_TOOLS = ["hammer", "bomb", "swap", "shake", "shrink"];
+  function hagoraDailyPrizeFor(dateStr) {
+    return { coins: DAILY_PRIZE_COINS,
+      tool: DAILY_PRIZE_TOOLS[dailySeedFor(dateStr) %
+        DAILY_PRIZE_TOOLS.length] };
+  }
+  function hagoraDailyPrizeClaim(statsData, dateStr, deviceId, opts) {
+    var out = sanitizeStatsData(statsData);
+    var prize = hagoraDailyPrizeFor(dateStr);
+    if (opts && opts.trial) {
+      return { ok: false, reason: "trial", coins: 0, tool: "",
+        overflowCoins: 0, prize: prize, stats: out };
+    }
+    if (opts && opts.alreadyWon) {
+      return { ok: false, reason: "already", coins: 0, tool: "",
+        overflowCoins: 0, prize: prize, stats: out };
+    }
+    var dev = String(deviceId || "device").slice(0, 64) || "device";
+    var coins = prize.coins, toolGranted = "", overflowCoins = 0;
+    if (walletOwned(out.wallet, prize.tool) >= SHOP_OWNED_CAP) {
+      overflowCoins = (SHOP_PRICES && SHOP_PRICES[prize.tool]) || 0;
+      coins += overflowCoins;
+    } else {
+      toolGranted = prize.tool;
+      if (!isPlainObj(out.wallet.bought[dev])) {
+        out.wallet.bought[dev] = { hammer: 0, bomb: 0, swap: 0,
+          shake: 0, shrink: 0 };
+      }
+      out.wallet.bought[dev][prize.tool] =
+        (out.wallet.bought[dev][prize.tool] || 0) + 1;
+    }
+    out.wallet.earned[dev] = (out.wallet.earned[dev] || 0) + coins;
+    return { ok: true, reason: "claimed", coins: coins,
+      tool: toolGranted, overflowCoins: overflowCoins, prize: prize,
+      balance: walletBalance(out.wallet), stats: out };
   }
   function todaysChallenge() {
     if (TRIAL_ALL_UNLOCKED) return dailyChallengeForStages(localDateStr(), STAGE_IDS);
@@ -502,7 +552,7 @@ function randomDropLevel() {
   var SHOP_PRICES = { swap: 30, shake: 45, shrink: 60, hammer: 80, bomb: 100 };
   var SHOP_BUNDLE_PRICES = { swap: 75, shake: 110, shrink: 150, hammer: 200, bomb: 250 };
   var SHOP_OWNED_CAP = 9;
-  var COIN_RATES = { starterGift: 50, mission: 40, dailyWin: 50,
+  var COIN_RATES = { starterGift: 50, mission: 40, dailyWin: 100,
     biggestShape: 15, scorePerCoin: 100, scoreCap: 30,
     combo: { 3: 2, 5: 3, 8: 5 } };
   function shopPrice(tool, qty) {
@@ -1247,50 +1297,3 @@ function randomDropLevel() {
     var amount = coupon && COUPON_AMOUNTS.indexOf(coupon.amount) >= 0 &&
       coupon.id === couponIdForAmount(coupon.amount) ? coupon.amount : 0;
     if (opts && opts.trial) {
-      return { ok: false, reason: "trial", coins: 0, stats: out };
-    }
-    if (opts && opts.requireUid && !opts.uid) {
-      return { ok: false, reason: "guest", coins: 0, stats: out };
-    }
-    if (!amount) {
-      return { ok: false, reason: "invalid", coins: 0, stats: out };
-    }
-    if (out.coupons.claimed[coupon.id]) {
-      return { ok: false, reason: "already", coins: 0, stats: out };
-    }
-    var dev = String(deviceId || "device").slice(0, 64) || "device";
-    var key = couponKeyForAmount(amount);
-    out.wallet.earned[key] = Math.max(out.wallet.earned[key] || 0, amount);
-    out.coupons.claimed[coupon.id] = { dev: dev,
-      at: clampInt(opts && opts.now, 0, 4102444800000, 0) || Date.now() };
-    return { ok: true, reason: "claimed", coins: amount,
-      balance: walletBalance(out.wallet), stats: out };
-  }
-  function mergeCoupons(a, b, wallet) {
-    a = sanitizeCoupons(a); b = sanitizeCoupons(b);
-    var out = { claimed: {} };
-    COUPON_AMOUNTS.forEach(function (amount) {
-      var id = couponIdForAmount(amount);
-      var ca = a.claimed[id], cb = b.claimed[id];
-      if (!ca && !cb) return;
-      // Same coupon claimed on two devices: union the claim and let
-      // the shared synthetic earned key merge by max, so the coupon
-      // pays exactly once (duplicate compensated by construction).
-      out.claimed[id] = (ca && cb)
-        ? ((ca.at && cb.at) ? (ca.at <= cb.at ? ca : cb)
-                             : (ca.dev <= cb.dev ? ca : cb))
-        : (ca || cb);
-      if (wallet) {
-        var key = couponKeyForAmount(amount);
-        wallet.earned[key] = Math.max(wallet.earned[key] || 0, amount);
-      }
-    });
-    return out;
-  }
-  // Gentle rate limit: 5 wrong tries lock redemption for a minute.
-  function hagoraCouponAttempt(state, now, ok) {
-    var s = isPlainObj(state) ? state : {};
-    var fails = clampInt(s.fails, 0, 100, 0);
-    var lockedUntil = clampInt(s.lockedUntil, 0, 4102444800000, 0);
-    now = clampInt(now, 0, 4102444800000, 0) || Date.now();
-    if (lockedUntil > now) {

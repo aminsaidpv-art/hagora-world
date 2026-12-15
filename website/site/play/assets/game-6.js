@@ -622,7 +622,10 @@
       self: "ده كودك انت! ابعته لصاحبك وهو يكتبه عنده.",
       already: "لقد استلمت هدية دعوة من قبل، مرة واحدة لكل حساب.",
       unavailable: "هدايا الدعوة مش متاحة دلوقتي، حاول مرة أخرى بعد شوية.",
-      trial: "أكواد الدعوة لا تُستلم في النسخة التجريبية؛ استلمها في النسخة الأساسية." },
+      trial: "أكواد الدعوة لا تُستلم في النسخة التجريبية؛ استلمها في النسخة الأساسية.",
+      pending: "جارٍ تجهيز كود الدعوة…",
+      failed: "تعذّر تجهيز كود الدعوة. تأكد من الاتصال وحاول مرة أخرى.",
+      retry: "حاول مرة أخرى" },
     en: { label: "Your invite code",
       hint: "Send it to a friend to enter in the coupon field, and you both get 3000 coins.",
       guest: "Sign in with your account to get your own invite code.",
@@ -637,7 +640,10 @@
       self: "That is your own code! Send it to a friend to enter on their account.",
       already: "You have already claimed an invite gift, once per account.",
       unavailable: "Invite gifts are not available right now, please try again later.",
-      trial: "Invite codes cannot be claimed in the trial; claim yours in the main version." },
+      trial: "Invite codes cannot be claimed in the trial; claim yours in the main version.",
+      pending: "Preparing your invite code…",
+      failed: "Your invite code could not be prepared. Check your connection and try again.",
+      retry: "Try again" },
     fr: { label: "Ton code d'invitation",
       hint: "Envoie-le à un ami pour l'écrire dans le champ coupon, et vous recevez tous les deux 3000 pièces.",
       guest: "Connecte-toi avec ton compte pour avoir ton propre code d'invitation.",
@@ -652,7 +658,10 @@
       self: "C'est ton propre code ! Envoie-le à un ami pour l'écrire sur son compte.",
       already: "Tu as déjà reçu un cadeau d'invitation, une fois par compte.",
       unavailable: "Les cadeaux d'invitation ne sont pas disponibles pour le moment, réessaie plus tard.",
-      trial: "Les codes d'invitation ne se reçoivent pas dans la démo ; reçois le tien dans la version principale." },
+      trial: "Les codes d'invitation ne se reçoivent pas dans la démo ; reçois le tien dans la version principale.",
+      pending: "Préparation de ton code d'invitation…",
+      failed: "Ton code d'invitation n'a pas pu être préparé. Vérifie ta connexion et réessaie.",
+      retry: "Réessayer" },
     de: { label: "Dein Einladungscode",
       hint: "Schick ihn einem Freund, der ihn ins Coupon-Feld einträgt, und ihr bekommt beide 3000 Münzen.",
       guest: "Melde dich mit deinem Konto an, um deinen eigenen Einladungscode zu bekommen.",
@@ -667,7 +676,10 @@
       self: "Das ist dein eigener Code! Schick ihn einem Freund, der ihn bei sich einträgt.",
       already: "Du hast schon ein Einladungs-Geschenk abgeholt, einmal pro Konto.",
       unavailable: "Einladungs-Geschenke sind gerade nicht verfügbar, versuch es später noch einmal.",
-      trial: "Einladungscodes können in der Testversion nicht eingelöst werden; löse deinen in der Hauptversion ein." },
+      trial: "Einladungscodes können in der Testversion nicht eingelöst werden; löse deinen in der Hauptversion ein.",
+      pending: "Dein Einladungscode wird vorbereitet…",
+      failed: "Dein Einladungscode konnte nicht vorbereitet werden. Prüfe deine Verbindung und versuch es noch einmal.",
+      retry: "Noch einmal versuchen" },
     tr: { label: "Davet kodun",
       hint: "Bir arkadaşına gönder, kupon alanına yazsın, ikiniz de 3000 para alın.",
       guest: "Kendi davet kodunu almak için hesabınla giriş yap.",
@@ -682,7 +694,10 @@
       self: "Bu senin kendi kodun! Bir arkadaşına gönder, o kendi hesabında yazsın.",
       already: "Davet hediyesini zaten aldın, hesap başına bir kez.",
       unavailable: "Davet hediyeleri şu an kullanılamıyor, lütfen sonra tekrar dene.",
-      trial: "Davet kodları deneme sürümünde alınamaz; kodunu ana sürümde al." }
+      trial: "Davet kodları deneme sürümünde alınamaz; kodunu ana sürümde al.",
+      pending: "Davet kodun hazırlanıyor…",
+      failed: "Davet kodun hazırlanamadı. Bağlantını kontrol edip tekrar dene.",
+      retry: "Tekrar dene" }
   };
   function v79Text() { return V79_TEXT[LANG] || V79_TEXT.ar; }
   var referralEnsuredForUid = "";
@@ -702,6 +717,7 @@
     return typeof cloudUser !== "undefined" && cloudUser
       ? hagoraReferralCodeForUid(cloudUser.uid, 0) : "";
   }
+  var referralStatusIsEnsure = false; // status line owned by ensure state
   function renderReferralSetting() {
     var vt = v79Text();
     setIconText("referral-label", "friend", vt.label);
@@ -726,63 +742,118 @@
       ? referralRewardCount(stats.referral) : 0;
     setText("referral-count", signedIn ? vt.count(fmtNum(n),
       fmtNum(REFERRAL_CAP)) : "");
+    // Never silently dead (v8.1): while registration is pending or has
+    // failed, say so in the status line and offer a manual retry.
+    var ensureState = referralEnsurer.state();
+    var statusEl = document.getElementById("referral-status");
+    if (signedIn && !referralOwnCode() && ensureState === "pending") {
+      referralStatusIsEnsure = true;
+      if (statusEl) statusEl.classList.remove("error");
+      setText("referral-status", vt.pending);
+    } else if (signedIn && !referralOwnCode() && ensureState === "error") {
+      referralStatusIsEnsure = true;
+      if (statusEl) statusEl.classList.add("error");
+      setText("referral-status", vt.failed +
+        (referralEnsurer.error() ? " [" + referralEnsurer.error() + "]" : ""));
+    } else if (referralStatusIsEnsure) {
+      referralStatusIsEnsure = false;
+      if (statusEl) statusEl.classList.remove("error");
+      setText("referral-status", "");
+    }
+    var retryBtn = document.getElementById("referral-retry");
+    if (retryBtn) {
+      var showRetry = signedIn && !referralOwnCode() &&
+        ensureState === "error";
+      retryBtn.classList.toggle("hidden", !showRetry);
+      retryBtn.disabled = !showRetry;
+    }
+    setText("referral-retry-label", vt.retry);
   }
   function referralStatus(text) {
+    referralStatusIsEnsure = false;
+    var statusEl = document.getElementById("referral-status");
+    if (statusEl) statusEl.classList.remove("error");
     setText("referral-status", text || "");
   }
   // Register referralCodes/{code} -> uid so friends can address the
-  // reward. Collision (another uid owns the derived code): derive the
-  // next attempt and remember it in synced stats. Rules not yet
-  // published: fail quietly, retry on next sign-in/entry.
-  function ensureReferralCode() {
+  // reward (v8.1 state machine; see hagoraReferralEnsurer). Retried
+  // on Settings open, foreground/online return and the retry button,
+  // so one transient failure can no longer leave the code masked
+  // with dead buttons and no explanation.
+  var referralEnsurer = hagoraReferralEnsurer({
+    get: function (code) {
+      return cloudDb.collection("referralCodes").doc(code).get();
+    },
+    set: function (code) {
+      return cloudDb.collection("referralCodes").doc(code)
+        .set({ uid: cloudUser.uid, createdAt: Date.now() });
+    },
+    onState: function (state, code, error) {
+      if (state === "confirmed" && code) {
+        referralEnsuredForUid = referralEnsurer.uid();
+        referralConfirmedCode = code;
+        if (!stats.referral || typeof stats.referral !== "object") {
+          stats.referral = sanitizeReferral(null);
+        }
+        if (stats.referral.ownCode !== code) {
+          stats.referral.ownCode = code;
+          saveStats();
+          if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+        }
+      } else {
+        // Pending/error/idle: nothing confirmed to show or share, and
+        // a previous account's code must never leak into this one.
+        referralEnsuredForUid = "";
+        referralConfirmedCode = "";
+        if (state === "error") {
+          try {
+            console.warn("[hagora] referral code registration failed:",
+              error);
+          } catch (e) {}
+        }
+      }
+      renderReferralSetting();
+    }
+  });
+  function ensureReferralCode() { return ensureReferralCodeInner(false); }
+  function ensureReferralCodeInner(dbRetried) {
     if (TRIAL_ALL_UNLOCKED || typeof cloudUser === "undefined" ||
-        !cloudUser || typeof cloudDb === "undefined" || !cloudDb) {
+        !cloudUser) {
       return Promise.resolve(false);
     }
-    var uid = cloudUser.uid;
-    if (referralEnsuredForUid === uid && referralConfirmedCode) {
-      return Promise.resolve(true);
+    if ((typeof cloudDb === "undefined" || !cloudDb) && !dbRetried) {
+      // Signed in but Firestore not ready yet: load it, then register
+      // (instead of silently leaving the code masked).
+      if (typeof cloudEnsureFirebase === "function") {
+        return cloudEnsureFirebase().then(function () {
+          return ensureReferralCodeInner(true);
+        }).catch(function (err) {
+          try {
+            console.warn("[hagora] referral code registration failed:",
+              referralErrorCode(err));
+          } catch (e) {}
+          return false;
+        });
+      }
+      return Promise.resolve(false);
     }
-    var attempt = 0;
-    var stored = stats && stats.referral && stats.referral.ownCode;
-    function tryAttempt() {
-      var code = stored && attempt === 0 ? stored
-        : hagoraReferralCodeForUid(uid, attempt);
-      var ref = cloudDb.collection("referralCodes").doc(code);
-      return ref.get().then(function (snap) {
-        if (snap && snap.exists) {
-          var data = snap.data() || {};
-          if (data.uid === uid) {
-            referralEnsuredForUid = uid;
-            referralConfirmedCode = code;
-            if (stats.referral.ownCode !== code) {
-              stats.referral.ownCode = code;
-              saveStats();
-              if (typeof cloudScheduleSync === "function") cloudScheduleSync();
-            }
-            renderReferralSetting();
-            return true;
-          }
-          attempt++;
-          stored = "";
-          if (attempt > 5) return false;
-          return tryAttempt();
-        }
-        return ref.set({ uid: uid, createdAt: Date.now() })
-          .then(function () {
-            referralEnsuredForUid = uid;
-            referralConfirmedCode = code;
-            if (stats.referral.ownCode !== code) {
-              stats.referral.ownCode = code;
-              saveStats();
-              if (typeof cloudScheduleSync === "function") cloudScheduleSync();
-            }
-            renderReferralSetting();
-            return true;
-          });
-      });
+    if (typeof cloudDb === "undefined" || !cloudDb) {
+      return Promise.resolve(false);
     }
-    return tryAttempt().catch(function () { return false; });
+    if (!stats.referral || typeof stats.referral !== "object") {
+      stats.referral = sanitizeReferral(null);
+    }
+    return referralEnsurer.ensure(cloudUser.uid,
+      stats.referral.ownCode || "").then(function (r) { return r.ok; });
+  }
+  // Retry hook for Settings open / foreground / online return: only
+  // when signed in and not yet confirmed (pending shares the attempt).
+  function referralRetryIfNeeded() {
+    if (TRIAL_ALL_UNLOCKED || typeof cloudUser === "undefined" ||
+        !cloudUser || referralOwnCode()) {
+      return;
+    }
+    ensureReferralCode();
   }
   // Referrer discovery: referrals addressed to me, self-grant once
   // per friend (cap 10), gift window for the new coins.
@@ -1013,8 +1084,22 @@
         referralStatus(code);
       }
     });
+    var retry = document.getElementById("referral-retry");
+    if (retry) retry.addEventListener("click", function () {
+      ensureReferralCode();
+    });
+    if (!referralListenersBound) {
+      referralListenersBound = true;
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) referralRetryIfNeeded();
+      });
+      window.addEventListener("online", function () {
+        referralRetryIfNeeded();
+      });
+    }
     renderReferralSetting();
   }
+  var referralListenersBound = false;
   function escText(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;")
       .replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -1137,112 +1222,3 @@
   function ensureMusic() {
     if (!music && typeof MUSIC_CHUNKS !== "undefined") {
       music = new Audio();
-      music.loop = true;
-      music.preload = "auto";
-      music.preservesPitch = false; // let pitch rise with tempo when tense
-      music.webkitPreservesPitch = false;
-      var urls = [];
-      for (var i = 0; i < MUSIC_CHUNKS; i++) {
-        urls.push("assets/music/" + (i < 10 ? "0" : "") + i + ".bin");
-      }
-      Promise.all(urls.map(function (u) {
-        return fetch(u).then(function (r) {
-          if (!r.ok) throw new Error(u + " " + r.status);
-          return r.arrayBuffer();
-        });
-      })).then(function (parts) {
-        music.src = URL.createObjectURL(new Blob(parts, { type: "audio/mpeg" }));
-        applyMusic();
-      }).catch(function () { music = null; });
-      // if the blob arrives after the tap that started play, the first
-      // play() may be blocked by autoplay policy; retry on next input
-      var retry = function () { applyMusic(); };
-      document.addEventListener("pointerdown", retry);
-      document.addEventListener("keydown", retry);
-    }
-    return music;
-  }
-  function applyMusic() {
-    var m = ensureMusic();
-    if (!m) return;
-    m.volume = settings.musicVol;
-    if (settings.music && playing && !paused && !over) {
-      var p = m.play();
-      if (p && p.catch) p.catch(function () { /* needs a tap first */ });
-    } else {
-      m.pause();
-    }
-  }
-  var musicTension = 0;
-  function updateMusicTension(dt) {
-    if (!music) return;
-    var target = 0;
-    if (playing && !paused && !over && balls) {
-      var top = 1e9;
-      balls.forEach(function (b) {
-        if (b.age > 1.2) top = Math.min(top, b.y - b.r);
-      });
-      if (top < LINE_Y + 110) {
-        target = Math.max(target, Math.min(1, (LINE_Y + 110 - top) / 110) * 0.55);
-      }
-      if (dangerTimer > 0) {
-        target = Math.max(target, 0.55 + Math.min(dangerTimer / 1.5, 1) * 0.45);
-      }
-    }
-    musicTension += (target - musicTension) * Math.min(1, dt * 3);
-    music.playbackRate = 1 + musicTension * 0.38;
-    music.volume = Math.min(1, settings.musicVol * (1 + musicTension * 0.25));
-  }
-  var masterGain = null;
-  function masterDest() {
-    if (!audioCtx) return null;
-    if (!masterGain) {
-      // Master gain + compressor limiter: stacked merge/combo/big-shape
-      // sounds can no longer clip past 0 dBFS.
-      masterGain = audioCtx.createGain();
-      masterGain.gain.value = 0.9;
-      var comp = audioCtx.createDynamicsCompressor();
-      comp.threshold.value = -12; comp.knee.value = 18;
-      comp.ratio.value = 12; comp.attack.value = 0.003;
-      comp.release.value = 0.18;
-      masterGain.connect(comp); comp.connect(audioCtx.destination);
-    }
-    return masterGain;
-  }
-  function ensureAudio() {
-    if (!audioCtx) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) { try { audioCtx = new AC(); } catch (e) { audioCtx = null; } }
-    }
-    if (audioCtx && audioCtx.state !== "running" && audioCtx.state !== "closed") {
-      try {
-        var p = audioCtx.resume();
-        if (p && p.catch) p.catch(function () { /* next gesture retries */ });
-      } catch (e) {}
-    }
-    preloadStageSamples();
-  }
-  function tone(freq, dur, type, vol, sweepTo, delay) {
-    if (!soundOn || !audioCtx) return;
-    var t0 = audioCtx.currentTime + (delay || 0);
-    var osc = audioCtx.createOscillator();
-    var gain = audioCtx.createGain();
-    osc.type = type || "sine";
-    osc.frequency.setValueAtTime(freq, t0);
-    if (sweepTo) osc.frequency.exponentialRampToValueAtTime(Math.max(sweepTo, 1), t0 + dur);
-    gain.gain.setValueAtTime(0, t0);
-    gain.gain.linearRampToValueAtTime((vol || 0.18) * settings.sfxVol, t0 + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    osc.connect(gain); gain.connect(masterDest());
-    osc.start(t0); osc.stop(t0 + dur + 0.05);
-  }
-  // childish cheerful cartoon voices: xylophone, bubble pops, giggles
-  function xylo(freq, vol, delay) {
-    tone(freq, 0.35, "sine", vol || 0.18, null, delay);
-    tone(freq * 3, 0.12, "sine", (vol || 0.18) * 0.35, null, delay);
-  }
-  function bubblePop(freq, vol, delay) {
-    tone(freq * 0.6, 0.1, "sine", vol || 0.2, freq * 1.8, delay);
-  }
-  function giggle(base, delay) {
-    for (var i = 0; i < 4; i++) {
