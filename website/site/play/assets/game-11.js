@@ -1,3 +1,15 @@
+    setStartLabel("missions-btn", t("missions")); setStartLabel("album-btn", t("album"));
+    refreshShopTile();
+    setStartLabel("start-settings", t("settings"));
+    setIconText("album-title", "album", t("albumTitle")); setText("close-album", t("done"));
+    setIconText("themes-title", "map", t("stages"));
+    setText("close-themes", t("back"));
+    setIconText("daily-title", "daily", t("dailyTitle"));
+    document.getElementById("daily-intro").innerHTML =
+      uiIcon("gift") + t("dailyIntro").trim();
+    setIconText("daily-start", "play", t("startChallenge")); setText("daily-cancel", t("back"));
+    setIconText("missions-title", "missions", t("missionsTitle")); setText("close-missions", t("done"));
+    setIconText("confirm-title", "home", t("confirmTitle")); setText("confirm-text", t("confirmText"));
     setText("cancel-exit", t("keepPlaying")); setText("confirm-exit", t("yesExit"));
     setIconText("settings-title", "settings", t("settings"));
     setIconText("set-sfx-label", "speaker", t("sfx"));
