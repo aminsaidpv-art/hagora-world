@@ -1,21 +1,3 @@
-  var LOADING_TEXT = {
-    ar: "جارٍ تجهيز اللعبة…", en: "Getting the game ready…",
-    fr: "Préparation du jeu…", de: "Spiel wird vorbereitet…",
-    tr: "Oyun hazırlanıyor…"
-  };
-  function logoSrcForLang() {
-    return LANG === "ar" ? LOGO_SRC.ar : LOGO_SRC.latin;
-  }
-  function refreshStartLogo() {
-    var logo = document.getElementById("start-logo");
-    if (logo && logo.src !== logoSrcForLang()) logo.src = logoSrcForLang();
-    var loadLogo = document.getElementById("loading-logo");
-    if (loadLogo && loadLogo.src !== logoSrcForLang())
-      loadLogo.src = logoSrcForLang();
-    var label = document.getElementById("loading-label");
-    if (label) label.textContent = LOADING_TEXT[LANG] || LOADING_TEXT.ar;
-    var scr = document.getElementById("loading-screen");
-    if (scr) scr.setAttribute("aria-label",
       LOADING_TEXT[LANG] || LOADING_TEXT.ar);
   }
   function initStartBgShapes() {
@@ -288,6 +270,7 @@
     renderLoginReward();
   }
   function maybeShowLoginReward() {
+    if (TRIAL_ALL_UNLOCKED) return; // trial never grants: no daily popup
     if (typeof stats === "undefined" || !stats) return;
     var start = document.getElementById("start-screen");
     if (!start || start.classList.contains("hidden")) return;
@@ -495,7 +478,9 @@
             ? cloudUser.uid : "", walletDeviceId(),
           { trial: TRIAL_ALL_UNLOCKED })
       : hagoraCouponClaim(stats, pending.coupon, walletDeviceId(),
-          { trial: TRIAL_ALL_UNLOCKED });
+          { trial: TRIAL_ALL_UNLOCKED, requireUid: true,
+            uid: typeof cloudUser !== "undefined" && cloudUser
+              ? cloudUser.uid : "" });
     var vt = v78Text();
     if (!result.ok) {
       document.getElementById("gift-note").textContent =
@@ -535,6 +520,12 @@
       return;
     }
     if (TRIAL_ALL_UNLOCKED) { couponStatus(vt.couponTrial, false); return; }
+    if (typeof cloudUser === "undefined" || !cloudUser) {
+      // Coupons are once per account: guests must sign in first, so
+      // clearing storage cannot farm them into paid unlocks.
+      couponStatus(v79Text().needSignIn, false);
+      return;
+    }
     var now = Date.now();
     var guard = hagoraCouponAttempt(couponGuardState(), now, true);
     if (guard.locked) {
@@ -695,8 +686,16 @@
   };
   function v79Text() { return V79_TEXT[LANG] || V79_TEXT.ar; }
   var referralEnsuredForUid = "";
+  var referralConfirmedCode = ""; // only shown/shared once registered
+  var referralClaimBusy = false;
   var referralRewardCheckedForUid = "";
   function referralOwnCode() {
+    // Only a code confirmed registered to this uid may be shown or
+    // shared; an unconfirmed derivation could belong to a squatter
+    // or collision owner and would reward them instead.
+    return referralConfirmedCode || "";
+  }
+  function referralDerivedCode() {
     if (stats && stats.referral && stats.referral.ownCode) {
       return stats.referral.ownCode;
     }
@@ -710,11 +709,12 @@
       !TRIAL_ALL_UNLOCKED;
     setText("referral-hint", signedIn ? vt.hint : vt.guest);
     var codeEl = document.getElementById("referral-own-code");
-    if (codeEl) codeEl.textContent = signedIn ? referralOwnCode() : "HAG-·····-·····";
+    if (codeEl) codeEl.textContent = signedIn && referralOwnCode()
+      ? referralOwnCode() : "HAG-·····-·····";
     ["referral-copy", "referral-share"].forEach(function (id) {
       var btn = document.getElementById(id);
       if (!btn) return;
-      btn.disabled = !signedIn;
+      btn.disabled = !signedIn || !referralOwnCode();
       var img = btn.querySelector("img");
       var friendIcon = (typeof UI_ICONS !== "undefined" && UI_ICONS.friend) ||
         (typeof START_ICONS !== "undefined" && START_ICONS.friend);
@@ -740,7 +740,9 @@
       return Promise.resolve(false);
     }
     var uid = cloudUser.uid;
-    if (referralEnsuredForUid === uid) return Promise.resolve(true);
+    if (referralEnsuredForUid === uid && referralConfirmedCode) {
+      return Promise.resolve(true);
+    }
     var attempt = 0;
     var stored = stats && stats.referral && stats.referral.ownCode;
     function tryAttempt() {
@@ -752,6 +754,7 @@
           var data = snap.data() || {};
           if (data.uid === uid) {
             referralEnsuredForUid = uid;
+            referralConfirmedCode = code;
             if (stats.referral.ownCode !== code) {
               stats.referral.ownCode = code;
               saveStats();
@@ -768,6 +771,7 @@
         return ref.set({ uid: uid, createdAt: Date.now() })
           .then(function () {
             referralEnsuredForUid = uid;
+            referralConfirmedCode = code;
             if (stats.referral.ownCode !== code) {
               stats.referral.ownCode = code;
               saveStats();
@@ -788,8 +792,11 @@
       return Promise.resolve(false);
     }
     var uid = cloudUser.uid;
-    if (referralRewardCheckedForUid === uid) return Promise.resolve(false);
-    referralRewardCheckedForUid = uid;
+    var lastCheck = referralRewardCheckedForUid.split("|");
+    if (lastCheck[0] === uid && Date.now() - (+lastCheck[1] || 0) < 60000) {
+      return Promise.resolve(false);
+    }
+    referralRewardCheckedForUid = uid + "|" + Date.now();
     return cloudDb.collection("referrals")
       .where("referrerUid", "==", uid).limit(50).get()
       .then(function (snap) {
@@ -818,9 +825,35 @@
         return false;
       });
   }
+  function recoverReferralClaim() {
+    // Crash between creating referrals/{uid} and the local grant:
+    // the server record exists, so grant locally from it (once).
+    if (TRIAL_ALL_UNLOCKED || typeof cloudUser === "undefined" ||
+        !cloudUser || typeof cloudDb === "undefined" || !cloudDb ||
+        (stats.referral && stats.referral.claimed)) {
+      return Promise.resolve(false);
+    }
+    var uid = cloudUser.uid;
+    return cloudDb.collection("referrals").doc(uid).get()
+      .then(function (snap) {
+        if (!snap || !snap.exists) return false;
+        var data = snap.data() || {};
+        if (!data.referrerUid || data.referrerUid === uid) return false;
+        var result = hagoraReferralClaim(stats,
+          { code: data.code, referrerUid: data.referrerUid, uid: uid },
+          walletDeviceId(), { trial: TRIAL_ALL_UNLOCKED });
+        if (!result.ok) return false;
+        stats = result.stats; saveStats();
+        if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+        refreshStartScreen(); renderThemes();
+        return true;
+      }).catch(function () { return false; });
+  }
   function referralOnSignedIn() {
     renderReferralSetting();
     ensureReferralCode().then(function () {
+      return recoverReferralClaim();
+    }).then(function () {
       return checkReferralRewards();
     });
   }
@@ -846,7 +879,7 @@
       couponStatus(vt.already, false);
       return true;
     }
-    if (code === referralOwnCode() ||
+    if (code === referralOwnCode() || code === referralDerivedCode() ||
         code === hagoraReferralCodeForUid(cloudUser.uid, 0)) {
       couponStatus(vt.self, false);
       return true;
@@ -887,10 +920,15 @@
     return true;
   }
   function claimReferralGift(pending) {
+    if (referralClaimBusy) return;
+    referralClaimBusy = true;
+    document.getElementById("gift-claim").disabled = true;
     var vt = v79Text();
     var uid = typeof cloudUser !== "undefined" && cloudUser
       ? cloudUser.uid : "";
     if (!uid || typeof cloudDb === "undefined" || !cloudDb) {
+      referralClaimBusy = false;
+      document.getElementById("gift-claim").disabled = false;
       document.getElementById("gift-note").textContent = vt.unavailable;
       return;
     }
@@ -908,6 +946,7 @@
         tx.set(ref, record);
       });
     }).then(function () {
+      referralClaimBusy = false;
       var result = hagoraReferralClaim(stats,
         { code: pending.code, referrerUid: pending.referrerUid,
           uid: uid }, walletDeviceId(), { trial: TRIAL_ALL_UNLOCKED });
@@ -927,12 +966,20 @@
       renderThemes();
       setTimeout(closeGiftWindow, 1600);
     }).catch(function (err) {
-      document.getElementById("gift-note").textContent =
-        err && err.code === "hagora-already" ? vt.already
-          : vt.unavailable;
+      referralClaimBusy = false;
       if (err && err.code === "hagora-already") {
-        document.getElementById("gift-claim").disabled = true;
+        // Server record exists: recover the local grant if missing
+        // (crash between create and grant), else truly already.
+        recoverReferralClaim().then(function (granted) {
+          document.getElementById("gift-note").textContent = granted
+            ? v78Text().claimed(fmtNum(REFERRAL_COINS)) : vt.already;
+          document.getElementById("gift-claim").disabled = true;
+          if (granted) { refreshStartScreen(); renderThemes(); }
+        });
+        return;
       }
+      document.getElementById("gift-note").textContent = vt.unavailable;
+      document.getElementById("gift-claim").disabled = false;
     });
   }
   function initV79() {
@@ -1199,46 +1246,3 @@
   }
   function giggle(base, delay) {
     for (var i = 0; i < 4; i++) {
-      tone(base * (1 + i * 0.18), 0.09, "sine", 0.09, base * (1.25 + i * 0.18), (delay || 0) + i * 0.085);
-    }
-  }
-  function dropSound(level) { // cute slide-whistle "whee!"
-    var f = fruitFreq(level);
-    tone(f * 2.2, 0.22, "sine", 0.07, f * 1.1);
-    bubblePop(f * 1.4, 0.1, 0.05);
-  }
-  function landSound(level, strength) { // springy boing
-    var f = fruitFreq(level);
-    tone(f * 0.9, 0.14, "triangle", 0.05 + strength * 0.1, f * 0.45);
-    tone(f * 0.45, 0.16, "triangle", 0.04 + strength * 0.07, f * 0.75, 0.1);
-  }
-  // real recorded merge sounds per stage (not synthesized):
-  // garden: bubble-wrap pop (CoolGuy198, Freesound, CC0)
-  // sea: water plop (junggle, Freesound, CC BY-NC)
-  // desert: bottle plopp (Moehre1992, Wikimedia Commons)
-  // night: wind chimes (Wikimedia Commons, public domain)
-  // snow: sleigh bells hit (Selector, Freesound, CC0)
-  // candy: hard candy crunch (clif_creates, Freesound, CC0)
-  // farm: chicken clucking (MBPL, Freesound, CC0)
-  // jungle: monkey calls (Archeos, Freesound, CC0)
-  var SFX_URLS = { garden: "assets/sfx/garden.mp3", sea: "assets/sfx/sea.mp3", desert: "assets/sfx/desert.mp3", night: "assets/sfx/night.mp3", snow: "assets/sfx/snow.mp3", candy: "assets/sfx/candy.mp3", farm: "assets/sfx/farm.mp3", jungle: "assets/sfx/jungle.mp3" };
-  var sfxBuffers = {}, sfxPending = {};
-  function decodeStageSample(key, done) {
-    if (sfxBuffers[key]) { if (done) done(sfxBuffers[key]); return; }
-    if (!audioCtx || typeof SFX_URLS === "undefined" || !SFX_URLS[key]) return;
-    if (sfxPending[key]) { if (done) sfxPending[key].push(done); return; }
-    sfxPending[key] = done ? [done] : [];
-    function finish(buf) {
-      var waiters = sfxPending[key] || [];
-      delete sfxPending[key];
-      if (buf) {
-        sfxBuffers[key] = buf;
-        waiters.forEach(function (cb) { try { cb(buf); } catch (e) {} });
-      }
-    }
-    fetch(SFX_URLS[key]).then(function (r) {
-        if (!r.ok) throw new Error(SFX_URLS[key] + " " + r.status);
-        return r.arrayBuffer();
-      }).then(function (buf) { return audioCtx.decodeAudioData(buf); })
-      .then(finish).catch(function () { finish(null); });
-  }

@@ -267,7 +267,7 @@ var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
       : [""];
     if (!ids.length) ids = [""];
     var stageId = ids[seed % ids.length];
-    var level = 7 + ((seed >> 3) % 3); // 7, 8 or 9
+    var level = 7 + ((seed >>> 3) % 3); // 7, 8 or 9 (unsigned shift: seed can exceed 2^31)
     return { seed: seed, stageId: stageId, level: level, drops: 40 + level * 4, date: String(dateStr || "") };
   }
   function dailyChallengeFor(dateStr, unlockedCount) {
@@ -449,7 +449,7 @@ function randomDropLevel() {
       ch = hagoraFriendDecode(m[0]);
       if (!ch) return null;
     }
-    ch.name = hagoraFriendSanitizeName(friendParam(s, "n") || "");
+    ch.name = hagoraFriendSanitizeName((friendParam(s, "n") || "").replace(/[).,;:!?\]]+$/, ""));
     return ch;
   }
   function hagoraFriendLinkAttempted(input) {
@@ -476,10 +476,11 @@ function randomDropLevel() {
       var d = new Date(now.getFullYear(), now.getMonth(),
                        now.getDate() + add, hour, 0, 0, 0);
       if (d.getTime() <= nowMs) continue;
-      var dateStr = d.getFullYear() + "-" +
-        String(d.getMonth() + 1).padStart(2, "0") + "-" +
-        String(d.getDate()).padStart(2, "0");
-      if (add === 0 && dailyDoneDate === dateStr) continue;
+      // Daily dates are Africa/Cairo dates (native does the same):
+      // compare the Cairo calendar date of the fire instant, not the
+      // device-local date, so web reminders outside Cairo skip right.
+      var dateStr = hagoraCairoDateStr(d.getTime());
+      if (dailyDoneDate === dateStr) continue;
       return d.getTime();
     }
     return null;
@@ -496,7 +497,7 @@ function randomDropLevel() {
   var TOOL_BANK_CAP = 2;  // banked bonus tools, main build
   var MISSION_IDS = ["combo5", "peach3", "watermelon1", "score1000", "games10", "daily1"];
   // ---- v6.9 tools shop economy (pure; in-game coins only, no real
-  // money, no ads). Prices by tool power: swap cheapest, bomb dearest.
+  // money for now). Prices by tool power: swap cheapest, bomb dearest.
   // Bundle of 3 is discounted (e.g. bomb 3x100 -> 250).
   var SHOP_PRICES = { swap: 30, shake: 45, shrink: 60, hammer: 80, bomb: 100 };
   var SHOP_BUNDLE_PRICES = { swap: 75, shake: 110, shrink: 150, hammer: 200, bomb: 250 };
@@ -520,10 +521,30 @@ function randomDropLevel() {
   // future earnings repay the deficit first. Owned tools work the
   // same way (bought minus used, summed over devices, clamped 0..cap
   // for display/buying).
+  // Ledger key cap (v8.0): 24 was reachable by reinstalls/new
+  // profiles and silently dropped money (a paid unlock became free
+  // when its spent key was the 25th). 128 keys is far beyond any
+  // real account; keys are sorted deterministically and synthetic
+  // grant keys (coupon/gift/referral) are always kept first, so a
+  // grant can never be truncated away. Balance uses this same
+  // sanitized view, so what is written is what is counted.
+  var LEDGER_KEY_CAP = 128;
+  function ledgerKeys(v) {
+    var keys = Object.keys(v).filter(function (k) {
+      return k !== "__proto__" && k !== "constructor" && k !== "prototype";
+    });
+    var synthetic = keys.filter(function (k) {
+      return /^(coupon-|grant-|referral-)/.test(k);
+    }).sort();
+    var rest = keys.filter(function (k) {
+      return synthetic.indexOf(k) < 0;
+    }).sort();
+    return synthetic.concat(rest).slice(0, LEDGER_KEY_CAP);
+  }
   function sanitizeDeviceTotals(v, cap) {
     var out = {};
     if (!isPlainObj(v)) return out;
-    Object.keys(v).slice(0, 24).forEach(function (k) {
+    ledgerKeys(v).forEach(function (k) {
       if (k === "__proto__" || k === "constructor" || k === "prototype") return;
       out[String(k).slice(0, 64)] = clampInt(v[k], 0, cap || 100000000, 0);
     });
@@ -532,7 +553,7 @@ function randomDropLevel() {
   function sanitizeDeviceTools(v) {
     var out = {};
     if (!isPlainObj(v)) return out;
-    Object.keys(v).slice(0, 24).forEach(function (k) {
+    ledgerKeys(v).forEach(function (k) {
       if (k === "__proto__" || k === "constructor" || k === "prototype") return;
       out[String(k).slice(0, 64)] = sanitizeToolsData(v[k], 100000);
     });
@@ -701,7 +722,7 @@ function randomDropLevel() {
   function sanitizeContrib(v) {
     var out = {};
     if (!isPlainObj(v)) return out;
-    Object.keys(v).slice(0, 24).forEach(function (k) {
+    ledgerKeys(v).forEach(function (k) {
       if (k === "__proto__" || k === "constructor" || k === "prototype") return;
       out[String(k).slice(0, 64)] = sanitizeContribBucket(v[k]);
     });
@@ -867,6 +888,7 @@ function randomDropLevel() {
     }
     var dev = String(deviceId || "device").slice(0, 64) || "device";
     out.wallet.spent[dev] = (out.wallet.spent[dev] || 0) + price;
+    out.wallet = sanitizeWalletData(out.wallet);
     out.unlockedStages.push(STAGE_IDS[idx]);
     out.unlockedStages = STAGE_IDS.filter(function (id) {
       return out.unlockedStages.indexOf(id) >= 0;
@@ -921,7 +943,7 @@ function randomDropLevel() {
       day: clampInt(v.day, 0, 7, 0),
       cycle: clampInt(v.cycle, 0, 100000, 0),
       lastDate: (typeof v.lastDate === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test(v.lastDate)) ? v.lastDate : "",
+        /^\d{4}-\d{2}-\d{2}$/.test(v.lastDate)) ? v.lastDate : "", // calendar-checked in hagoraLoginState
       claims: {}
     };
     if (isPlainObj(v.claims)) {
@@ -940,6 +962,13 @@ function randomDropLevel() {
     }
     return out;
   }
+  function hagoraValidDateStr(s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ""))) return false;
+    var p = String(s).split("-").map(Number);
+    var d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+    return d.getUTCFullYear() === p[0] && d.getUTCMonth() === p[1] - 1 &&
+      d.getUTCDate() === p[2];
+  }
   function hagoraLoginState(statsData, dateStr) {
     var st = sanitizeStatsData(statsData);
     var lr = st.loginRewards;
@@ -950,7 +979,8 @@ function randomDropLevel() {
       nextDay: (lr.day % 7) + 1,
       nextCycle: lr.day >= 7 ? lr.cycle + 1 : lr.cycle,
       claimedToday: claimedToday,
-      claimable: !claimedToday && /^\d{4}-\d{2}-\d{2}$/.test(today)
+      claimable: !claimedToday && hagoraValidDateStr(today) &&
+        !(lr.lastDate && lr.lastDate > today)
     };
   }
   function hagoraLoginClaim(statsData, dateStr, deviceId, opts) {
@@ -1037,7 +1067,11 @@ function randomDropLevel() {
       delete claims[d];
     });
     var out = { day: 0, cycle: 0, lastDate: "", claims: claims };
-    var last = dates.length ? dates[dates.length - 1] : "";
+    // A future-dated claim (wrong clock) keeps its grant record but
+    // must not drag day/lastDate into the future and skew the cycle.
+    var cairoToday = hagoraCairoDateStr(Date.now());
+    var pastDates = dates.filter(function (d) { return d <= cairoToday; });
+    var last = pastDates.length ? pastDates[pastDates.length - 1] : "";
     if (last && claims[last]) {
       out.day = claims[last].d;
       out.cycle = claims[last].c;
@@ -1215,6 +1249,9 @@ function randomDropLevel() {
     if (opts && opts.trial) {
       return { ok: false, reason: "trial", coins: 0, stats: out };
     }
+    if (opts && opts.requireUid && !opts.uid) {
+      return { ok: false, reason: "guest", coins: 0, stats: out };
+    }
     if (!amount) {
       return { ok: false, reason: "invalid", coins: 0, stats: out };
     }
@@ -1257,20 +1294,3 @@ function randomDropLevel() {
     var lockedUntil = clampInt(s.lockedUntil, 0, 4102444800000, 0);
     now = clampInt(now, 0, 4102444800000, 0) || Date.now();
     if (lockedUntil > now) {
-      return { locked: true, fails: fails, lockedUntil: lockedUntil,
-        retryAfterSec: Math.ceil((lockedUntil - now) / 1000) };
-    }
-    if (ok) return { locked: false, fails: 0, lockedUntil: 0,
-      retryAfterSec: 0 };
-    fails += 1;
-    if (fails >= 5) lockedUntil = now + 60000;
-    return { locked: lockedUntil > now, fails: fails,
-      lockedUntil: lockedUntil,
-      retryAfterSec: lockedUntil > now ? 60 : 0 };
-  }
-
-  // ---- v7.9 referral codes (pure) -----------------------------------
-  // Every signed-in account has a personal code HAG-XXXXX-XXXXX
-  // derived from a salted hash of its uid (8 payload chars + 2
-  // checksum chars, base32). The code itself never exposes the uid:
-  // a referralCodes/{code} Firestore doc (created by the owner on

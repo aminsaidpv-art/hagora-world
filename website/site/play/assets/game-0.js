@@ -139,7 +139,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "7.9";
+  var GAME_VERSION = "8.0";
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }
@@ -275,7 +275,7 @@ function isDanger(balls) {
       biggestShort: "أكبر شكل صنعته", comboShort: "أكبر مجموعة", gamesShort: "عدد الجولات",
       shopTile: "المتجر", statsTile: "إحصائياتي",
       shopTitle: " متجر المساعدات",
-      shopSub: "اشترِ الأدوات بعملات تكسبها من اللعب فقط. لا مال حقيقي ولا إعلانات، واللعبة مجانية بالكامل.",
+      shopSub: "اشترِ الأدوات بعملات تكسبها من اللعب. اللعبة مجانية حاليًا، وقد تُضاف مشتريات أو إعلانات لاحقًا.",
       coinsBalance: function (n) { return " عملاتك: " + fmtNum(n); },
       ownedTools: function (n) { return "عندك: " + fmtNum(n); },
       buyOne: "اشترِ واحدة", buyBundle: "اشترِ 3",
@@ -506,7 +506,7 @@ function isDanger(balls) {
       biggestShort: "Biggest shape made", comboShort: "Best combo", gamesShort: "Games played",
       shopTile: "Tools shop", statsTile: "My stats",
       shopTitle: " Tools shop",
-      shopSub: "Buy tools with coins you earn by playing only. No real money, no ads — the game is completely free.",
+      shopSub: "Buy tools with coins you earn by playing. The game is free for now; purchases or ads may be added later.",
       coinsBalance: function (n) { return " Your coins: " + fmtNum(n); },
       ownedTools: function (n) { return "You have: " + fmtNum(n); },
       buyOne: "Buy 1", buyBundle: "Buy 3",
@@ -751,7 +751,7 @@ function isDanger(balls) {
       shopTile: "Boutique d'outils",
       statsTile: "Mes statistiques",
       shopTitle: " Boutique d'outils",
-      shopSub: "Achète des outils avec des pièces gagnées uniquement en jouant. Pas d'argent réel, pas de publicité — le jeu est entièrement gratuit.",
+      shopSub: "Achète des outils avec des pièces gagnées en jouant. Le jeu est gratuit pour le moment ; des achats ou de la publicité pourront être ajoutés plus tard.",
       coinsBalance: function (n) { return " Tes pièces : " + fmtNum(n); },
       ownedTools: function (n) { return "Tu en as : " + fmtNum(n); },
       buyOne: "Acheter 1",
@@ -1000,7 +1000,7 @@ function isDanger(balls) {
       shopTile: "Werkzeug-Shop",
       statsTile: "Meine Statistik",
       shopTitle: " Werkzeugladen",
-      shopSub: "Kaufe Werkzeuge mit Münzen, die du nur durch Spielen verdienst. Kein echtes Geld, keine Werbung — das Spiel ist komplett kostenlos.",
+      shopSub: "Kaufe Werkzeuge mit Münzen, die du durch Spielen verdienst. Das Spiel ist derzeit kostenlos; Käufe oder Werbung können später hinzukommen.",
       coinsBalance: function (n) { return " Deine Münzen: " + fmtNum(n); },
       ownedTools: function (n) { return "Du hast: " + fmtNum(n); },
       buyOne: "1 kaufen",
@@ -1269,7 +1269,7 @@ function isDanger(balls) {
       shopTile: "Araç dükkânı",
       statsTile: "İstatistiklerim",
       shopTitle: " Araç dükkânı",
-      shopSub: "Araçları yalnızca oynayarak kazandığın paralarla al. Gerçek para yok, reklam yok — oyun tamamen ücretsiz.",
+      shopSub: "Araçları oynayarak kazandığın paralarla al. Oyun şimdilik ücretsiz; ileride satın alma veya reklam eklenebilir.",
       coinsBalance: function (n) { return " Paran: " + fmtNum(n); },
       ownedTools: function (n) { return "Sende var: " + fmtNum(n); },
       buyOne: "1 al",

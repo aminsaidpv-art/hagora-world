@@ -1,6 +1,6 @@
-// عالم هجورة service worker — version 2b8659319587
+// عالم هجورة service worker — version e258300d8006
 "use strict";
-var VERSION = "2b8659319587";
+var VERSION = "e258300d8006";
 var SHELL = "hagora-shell-" + VERSION;
 // Runtime cache is versioned too: activating a new SW deletes the old
 // runtime cache, so runtime entries expire with each release instead
@@ -10,7 +10,7 @@ var RUNTIME_MAX = 400;
 var PRECACHE = [
  "/",
  "/assets/site.css?v=ff905f3dec",
- "/assets/site.js?v=1792a2a250",
+ "/assets/site.js?v=ebd465fc63",
  "/favicon.png",
  "/img/apple-touch-icon.png",
  "/img/icon-192.png",
@@ -943,7 +943,13 @@ var PRECACHE = [
  "/play/assets/sprites/87-right.webp",
  "/play/assets/sprites/87-up.webp",
  "/privacy",
- "/pwa.js"
+ "/pwa.js",
+ "/video/captions-ar.vtt",
+ "/video/captions-de.vtt",
+ "/video/captions-en.vtt",
+ "/video/captions-fr.vtt",
+ "/video/captions-tr.vtt",
+ "/video/poster.jpg"
 ];
 
 self.addEventListener("install", function (e) {
@@ -955,15 +961,28 @@ self.addEventListener("install", function (e) {
   e.waitUntil(
     caches.open(SHELL).then(function (cache) {
       var i = 0;
-      function batch() {
+      var failed = [];
+      function batch2() {
         var slice = PRECACHE.slice(i, i + 24);
         i += 24;
         if (!slice.length) return Promise.resolve();
         return Promise.all(slice.map(function (url) {
-          return cache.add(url).catch(function () {});
-        })).then(batch);
+          return cache.add(url).catch(function () { failed.push(url); });
+        })).then(batch2);
       }
-      return batch();
+      return batch2().then(function () {
+        if (!failed.length) return null;
+        // Surface + retry once (v8.0): failures are no longer
+        // silently swallowed; a second pass fixes transient drops.
+        console.warn("Hagora precache failed, retrying:", failed);
+        var retry = failed.slice(); failed = [];
+        return Promise.all(retry.map(function (url) {
+          return cache.add(url).catch(function () { failed.push(url); });
+        })).then(function () {
+          if (failed.length)
+            console.warn("Hagora precache still missing:", failed);
+        });
+      });
     })
   );
 });
@@ -978,7 +997,7 @@ self.addEventListener("notificationclick", function (e) {
             return list[i].focus();
           }
         }
-        return clients.openWindow("/play/");
+        return clients.openWindow("/play/?daily=1");
       })
   );
 });
@@ -1028,9 +1047,19 @@ self.addEventListener("fetch", function (e) {
   if (url.origin !== self.location.origin) return;
 
   // The update feed and the SW itself: network only, never cached.
-  // Video: network only (range requests must not enter the cache).
+  // Video: poster/captions are precached; the mp4 itself is
+  // runtime-cached after a full (non-range) watch so it replays
+  // offline, while range requests always go to the network
+  // (partial responses must not enter the cache).
   if (url.pathname.indexOf("/video/") === 0) {
-    e.respondWith(fetch(req));
+    if (req.headers.get("range")) { e.respondWith(fetch(req)); return; }
+    e.respondWith(
+      caches.match(req, { ignoreSearch: true }).then(function (cached) {
+        return cached || fetch(req).then(function (res) {
+          return cachePut(RUNTIME, req, res);
+        });
+      })
+    );
     return;
   }
   if (url.pathname === "/version.json" || url.pathname === "/sw.js") {

@@ -2491,3 +2491,79 @@
   .referral-btn:disabled{opacity:.55;cursor:default}
   #referral-status{min-height:20px;margin-top:6px;font-size:13px;
     font-weight:800;color:#1e7a34;line-height:1.45}
+
+  /* ===== v8.0 audit layout fixes ===== */
+  /* L-02: top-bar labels must not touch: label width = button width,
+     long words wrap instead of colliding with the neighbour label */
+  #start-screen .start-topbar{gap:6px}
+  html #start-screen .start-topbar .v77-bare .btn-label,
+  html #start-screen .start-topbar #login-gift-label{
+    display:block;width:60px !important;max-width:60px !important;margin:0 auto;
+    white-space:normal;overflow-wrap:anywhere;hyphens:auto;
+    font-size:11.5px;line-height:1.15;text-align:center;
+    min-width:0;flex:0 1 60px;word-break:break-word}
+  @media (max-width:400px){
+    #start-screen .start-topbar #start-settings,
+    #start-screen .start-topbar #login-gift-btn{
+      width:60px;min-width:60px}
+    #start-screen .start-topbar button.v77-bare{
+      margin-inline-start:2px}
+    #start-screen .start-topbar #login-gift-btn{
+      margin-inline-start:0}
+  }
+  html[lang="ar"] #start-screen .v77-bare .btn-label,
+  html[lang="ar"] #login-gift-label{white-space:normal}
+  html[lang="de"] #start-screen .v77-bare .btn-label,
+  html[lang="fr"] #start-screen .v77-bare .btn-label{
+    overflow-wrap:anywhere}
+  /* L-06: account chip flexes, coin pill shrinks; short names fit */
+  #start-coin-pill{width:auto !important;min-width:62px !important;
+    padding:6px 10px;flex:none}
+  #start-screen #account-chip{width:auto !important;
+    max-width:168px !important;flex:0 1 auto;min-width:0}
+  #account-chip .account-chip-name{max-width:none !important}
+  #account-chip .account-chip-text{min-width:0}
+  /* L-04: sticky Done/close never sit unreadably on rows: solid
+     backing + scroll padding so rows can clear them */
+  .screen{scroll-padding-top:64px;scroll-padding-bottom:84px}
+  #settings-screen,#missions-screen,#album-screen,#shop-screen,
+  #stats-screen,#leaderboard-screen,#friend-screen,#feedback-screen{
+    padding-bottom:84px}
+  #close-settings,#close-album,#close-missions{
+    box-shadow:0 6px 0 #1e6b2e,0 -14px 18px 10px rgba(255,243,214,.96)}
+  #settings-screen>.v78-close-btn,#album-screen>.v78-close-btn,
+  #missions-screen>.v78-close-btn,#shop-screen>.v78-close-btn,
+  #stats-screen>.v78-close-btn,#leaderboard-screen>.v78-close-btn,
+  #friend-screen>.v78-close-btn,#feedback-screen>.v78-close-btn{
+    background:radial-gradient(circle,rgba(255,243,214,.97) 62%,
+      rgba(255,243,214,0) 72%)}
+  /* L-07: album tabs >=44px, tabs clear of the close X */
+  .album-tab{min-width:44px;min-height:44px}
+  #album-screen{padding-top:60px}
+  /* L-05/L-09: stage status readable, not clipped; badge contrast */
+  .theme-btn .t-status{font-size:11.5px;line-height:1.25}
+  .stage-state.sel{background:#1e7a34}
+  .stage-state.done{background:#1e7a34}
+  body.theme-night .theme-btn .t-status{color:#3d2c5e}
+  @media (max-height:680px){
+    .theme-btn{height:clamp(80px,13.5dvh,98px);padding:6px 6px 5px}
+    .theme-btn .t-status{font-size:11.5px;line-height:1.22}
+    .stage-art{width:32px;height:32px}
+    .stage-name{font-size:15.5px}
+  }
+  /* L-08/L-09: login card fits 360x640 fr/de; label contrast */
+  .login-day .dnum{color:#7a5518}
+  .login-day .dcheck{color:#1e7a34}
+  .login-note{color:#7a5518}
+  @media (max-height:700px){
+    .login-card{padding:10px 12px 10px;max-height:97%}
+    .login-hero{width:46px;height:46px}
+    .login-card h2{font-size:20px}
+    .login-sub{font-size:12.5px;margin-bottom:6px}
+    .login-week{gap:5px;margin:5px 0 8px}
+    .login-day{min-height:62px;padding:4px 2px 3px}
+    .login-day img{width:27px;height:27px}
+    #login-claim{min-height:48px;font-size:16px}
+    #login-later{min-height:40px;margin-top:4px}
+    .login-note{font-size:11.5px;margin-top:5px}
+  }

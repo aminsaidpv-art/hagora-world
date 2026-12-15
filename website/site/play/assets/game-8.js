@@ -1,19 +1,3 @@
-var SPRITE_BOOST = {"سلطعون": 1.16, "جمبري": 1.18, "سمكة": 1.027, "أخطبوط": 1.0, "سمكة منتفخة": 1.028, "حبار": 1.046, "سلحفاة": 1.098, "قرش": 1.145, "دولفين": 1.103, "حوت": 1.08, "عقرب": 1.038, "سحلية": 1.02, "ثعبان": 1.031, "جمل": 1.135, "رائد فضاء": 1.18, "صدفة": 1.18, "صبار صغير": 1.046, "نخلة": 1.085, "واحة": 1.003, "شمس": 1.007, "الشمس": 1.007, "نجمة صغيرة": 1.02, "صاروخ": 1.043, "طبق طائر": 1.18, "كوكب الأرض": 1.025, "زحل": 1.18, "مجرة": 1.09, "ندفة تلج": 1.053, "بطريق": 1.106, "فقمة": 1.053, "بومة": 1.081, "رنة": 1.18, "جبل تلج": 1.135, "رجل التلج": 1.084, "بونبوني": 1.18, "مصاصة": 1.18, "كب كيك": 1.116, "بان كيك": 1.067, "آيس كريم": 1.18, "كوكيز": 1.01, "شوكولاتة": 1.165, "تورتة": 1.013, "كريم كراميل": 1.18, "كيكة فراولة": 1.007, "تاج الحلويات": 1.107, "بيضة": 1.112, "كتكوت": 1.155, "بطة": 1.135, "أرنب": 1.18, "خروف": 1.038, "ماعز": 1.09, "بقرة": 1.073, "حصان": 1.18, "جرار": 1.035, "عباد الشمس": 1.103, "دودة": 1.18, "فراشة": 1.081, "ضفدع": 1.053, "قرد": 1.106, "ببغاء": 1.18, "حمار وحشي": 1.18, "زرافة": 1.18, "فرس النهر": 1.155, "نمر": 1.135, "فيل": 1.065, "أسد": 1.075, "زلاجة بابا نويل": 1.135, "بابا نويل": 1.18, "بيت إسكيمو": 1.18, "تمرة": 1.18, "هرم": 1.103, "كوكب صغير": 1.003, "كرز": 1.035, "فراولة": 1.107, "عنب": 1.09, "يوسفي": 1.0, "كاكا": 1.003, "تفاح": 1.013, "كمثرى": 1.121, "خوخ": 1.038, "أناناس": 1.18, "شمام": 1.069, "بطيخ": 1.027, "هلال": 1.057, "قمر كامل": 1.035, "حمار": 1.135, "خيمة": 1.075, "دب قطبي": 1.16};
-function spriteBoost(nm) { return (typeof SPRITE_BOOST !== "undefined" && SPRITE_BOOST[nm]) || 1; }
-function chainSprites(names) {
-  return names.map(function (nm, i) {
-    var g = (0.62 + i * 0.038).toFixed(3);
-    if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm])
-      return '<img class="chain-sprite" src="' + ANIMAL_SPRITES[nm].base +
-        '" alt="" style="--s:' + spriteBoost(nm) + ';--g:' + g + '">';
-    return nm;
-  }).join("");
-}
-var SPRITE_NORM = {"سلطعون": {"base": [1.0, 0.0, 0.0], "left": [1.009, 0.0, -0.0063], "right": [1.0229, 0.0, -0.0031], "up": [1.0277, 0.0, 0.0001], "blink": [1.0229, 0.0, -0.0031], "happy": [1.0, 0.0, 0.0], "bored": [1.0045, 0.0, -0.0031], "fear": [1.0135, 0.0, -0.0031], "dead": [1.009, 0.0, 0.0]}, "جمبري": {"base": [1.0, 0.0, 0.0], "left": [1.0403, 0.0001, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9815, -0.0031, 0.0], "blink": [0.9876, -0.0, 0.0], "happy": [0.9815, -0.0031, 0.0], "bored": [0.9876, -0.0, 0.0], "fear": [0.9876, -0.0, 0.0], "dead": [0.9815, -0.0031, 0.0]}, "سمكة": {"base": [1.0, 0.0, 0.0], "left": [1.0215, 0.0, 0.0], "right": [1.029, 0.0, 0.0], "up": [0.9965, 0.0031, 0.0], "blink": [0.9931, 0.0, 0.0], "happy": [0.9864, 0.0, 0.0], "bored": [0.9931, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9864, 0.0, 0.0]}, "أخطبوط": {"base": [1.0, 0.0, 0.0], "left": [0.8855, 0.0, 0.0028], "right": [0.889, 0.0, 0.0], "up": [0.889, 0.0, 0.0], "blink": [0.889, 0.0, 0.0], "happy": [0.8821, 0.0, 0.0], "bored": [0.8821, 0.0, 0.0], "fear": [0.889, 0.0, 0.0], "dead": [0.8855, 0.0, -0.0028]}, "سمكة منتفخة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9929, 0.0, 0.0], "up": [0.9929, 0.0, 0.0], "blink": [0.9929, 0.0, 0.0], "happy": [0.9929, 0.0, 0.0], "bored": [0.9929, 0.0, 0.0], "fear": [0.986, 0.0, 0.0], "dead": [0.9929, 0.0, 0.0]}, "حبار": {"base": [1.0, 0.0, 0.0], "left": [1.0036, 0.0031, 0.0], "right": [1.011, 0.0031, 0.0], "up": [0.9929, 0.0062, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9964, 0.0031, 0.0], "bored": [0.9964, 0.0031, 0.0], "fear": [1.0, 0.0063, 0.0], "dead": [0.9964, 0.0031, 0.0]}, "سلحفاة": {"base": [1.0, 0.0, 0.0], "left": [1.008, 0.0, 0.0], "right": [0.9922, 0.0, 0.0], "up": [1.008, 0.0, 0.0], "blink": [1.0163, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.008, 0.0, 0.0], "fear": [1.0163, 0.0, 0.0], "dead": [1.0121, 0.0, 0.0032]}, "قرش": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0]}, "دولفين": {"base": [1.0, 0.0, 0.0], "left": [1.0612, 0.0002, 0.0], "right": [1.0, -0.0063, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [1.004, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0081, 0.0, 0.0], "fear": [1.0081, 0.0, 0.0], "dead": [1.004, -0.0031, 0.0]}, "حوت": {"base": [1.0, 0.0, 0.0], "left": [1.0555, -0.0031, 0.0], "right": [1.012, -0.0031, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [0.9961, -0.0031, 0.0], "happy": [1.0, -0.0063, 0.0], "bored": [0.9961, -0.0031, 0.0], "fear": [0.9961, -0.0031, 0.0], "dead": [0.9961, -0.0031, 0.0]}, "عقرب": {"base": [1.0, 0.0, 0.0], "left": [0.9959, -0.0031, 0.0], "right": [0.9761, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.993, -0.0, 0.0], "happy": [0.9965, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9965, -0.0031, 0.0]}, "سحلية": {"base": [1.0, 0.0, 0.0], "left": [0.9801, 0.0, 0.0], "right": [0.9932, 0.0, 0.0], "up": [0.9932, 0.0, 0.0], "blink": [0.9932, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9899, 0.0031, 0.0], "fear": [0.9801, 0.0, 0.0], "dead": [0.9866, 0.0, 0.0]}, "ثعبان": {"base": [1.0, 0.0, 0.0], "left": [1.0071, 0.0, 0.0], "right": [1.0107, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.9965, -0.0031, 0.0], "happy": [0.9897, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9897, -0.0031, 0.0]}, "جمل": {"base": [1.0, 0.0, 0.0], "left": [1.0756, 0.0, 0.0], "right": [1.031, 0.0032, 0.0], "up": [0.9916, 0.0, 0.0], "blink": [0.9916, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [0.9958, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "رائد فضاء": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9905, 0.0, 0.0], "happy": [0.9905, 0.0, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صدفة": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0049, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9903, 0.0, 0.0], "fear": [1.01, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صبار صغير": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, -0.0031, 0.0], "up": [1.0137, 0.0, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0278, -0.0031, 0.0]}, "نخلة": {"base": [1.0, 0.0, 0.0], "left": [0.9961, -0.0031, 0.0], "right": [0.9886, -0.0031, 0.0], "up": [0.9775, -0.0001, 0.0], "blink": [0.9812, -0.0031, 0.0], "happy": [0.9961, -0.0031, 0.0], "bored": [0.9812, -0.0031, 0.0], "fear": [0.9812, -0.0031, 0.0], "dead": [0.9775, -0.0001, 0.0]}, "واحة": {"base": [1.0, 0.0, 0.0], "left": [1.0104, 0.0, -0.0031], "right": [1.0104, 0.0, -0.0031], "up": [1.0104, 0.0, -0.0031], "blink": [1.0104, 0.0, -0.0031], "happy": [1.0104, 0.0, -0.0031], "bored": [1.0104, 0.0, -0.0031], "fear": [1.0104, 0.0, -0.0031], "dead": [1.0069, 0.0, 0.0]}, "شمس": {"base": [1.0, 0.0, 0.0], "left": [1.0067, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0136, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [1.0136, 0.0, 0.0], "bored": [1.0136, 0.0, 0.0], "fear": [1.0102, 0.0, 0.0032], "dead": [1.0067, 0.0, 0.0]}, "الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.9934, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0067, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0034, 0.0, 0.0031], "dead": [1.0067, 0.0, 0.0]}, "نجمة صغيرة": {"base": [1.0, 0.0, 0.0], "left": [0.9932, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.014, 0.0, 0.0], "blink": [1.0069, 0.0, 0.0], "happy": [1.014, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0032], "fear": [1.0069, 0.0, 0.0], "dead": [1.0104, 0.0, 0.0032]}, "صاروخ": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [0.9927, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9963, -0.0031, 0.0], "dead": [0.9963, 0.0031, 0.0]}, "طبق طائر": {"base": [1.0, 0.0, 0.0], "left": [1.0157, 0.0, 0.0032], "right": [1.0104, 0.0, 0.0], "up": [1.0104, 0.0, 0.0], "blink": [1.0157, 0.0, -0.0032], "happy": [1.0211, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0], "fear": [1.0051, 0.0, 0.0031], "dead": [1.0157, 0.0, 0.0032]}, "كوكب الأرض": {"base": [1.0, 0.0, 0.0], "left": [0.9861, 0.0, -0.0], "right": [0.9827, 0.0, -0.0031], "up": [0.9861, 0.0, -0.0], "blink": [0.9827, 0.0, -0.0031], "happy": [0.9827, 0.0, -0.0031], "bored": [0.9827, 0.0, -0.0031], "fear": [0.9895, 0.0, -0.0031], "dead": [0.9827, 0.0, -0.0031]}, "زحل": {"base": [1.0, 0.0, 0.0], "left": [1.0106, 0.0, 0.0], "right": [1.0215, 0.0, 0.0], "up": [1.0215, 0.0, 0.0], "blink": [1.0106, 0.0, 0.0], "happy": [1.0106, 0.0, 0.0], "bored": [1.0106, 0.0, 0.0], "fear": [1.0106, 0.0, 0.0], "dead": [1.0106, 0.0, 0.0]}, "مجرة": {"base": [1.0, 0.0, 0.0], "left": [1.0039, 0.0, 0.0031], "right": [0.9774, 0.0, 0.0], "up": [1.0039, 0.0, 0.0031], "blink": [1.0079, 0.0, 0.0], "happy": [1.0243, 0.0, 0.0], "bored": [1.0079, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0039, 0.0, 0.0031]}, "ندفة تلج": {"base": [1.0, 0.0, 0.0], "left": [0.9857, -0.0, 0.0], "right": [0.9857, -0.0, 0.0], "up": [0.9928, -0.0, 0.0], "blink": [0.9857, -0.0, 0.0], "happy": [0.9857, -0.0, 0.0], "bored": [0.9892, -0.0031, 0.0], "fear": [0.9857, -0.0, 0.0], "dead": [0.9857, -0.0, 0.0]}, "بطريق": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [0.9932, -0.0031, -0.0031], "up": [0.9932, -0.0031, -0.0031], "blink": [1.0, -0.0031, 0.0], "happy": [0.9865, -0.0031, -0.0062], "bored": [1.0657, -0.0065, -0.0029], "fear": [0.9865, -0.0155, -0.0062], "dead": [1.0, -0.075, 0.0]}, "فقمة": {"base": [1.0, 0.0, 0.0], "left": [1.0324, -0.0031, 0.0], "right": [1.0134, 0.0, 0.0], "up": [1.0171, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0037, -0.0031, 0.0], "fear": [1.0037, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "بومة": {"base": [1.0, 0.0, 0.0], "left": [0.9887, 0.0031, 0.0], "right": [0.9962, 0.0031, 0.0], "up": [0.9924, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9962, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "رنة": {"base": [1.0, 0.0, 0.0], "left": [0.9905, 0.0, 0.0], "right": [1.0198, 0.0, 0.0], "up": [0.9952, 0.0031, 0.0], "blink": [0.9952, 0.0031, 0.0], "happy": [0.9952, -0.0031, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [0.9859, 0.0031, 0.0], "dead": [0.9859, 0.0031, 0.0]}, "جبل تلج": {"base": [1.0, 0.0, 0.0], "left": [1.0138, -0.0064, 0.0063], "right": [0.9932, 0.0031, 0.0], "up": [1.0, 0.0, 0.0063], "blink": [1.0208, -0.0096, 0.0031], "happy": [1.0, 0.0, 0.0063], "bored": [1.0138, 0.0126, 0.0063], "fear": [1.0138, -0.0064, 0.0031], "dead": [1.0, 0.0, 0.0031]}, "رجل التلج": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "بونبوني": {"base": [1.0, 0.0, 0.0], "left": [1.023, 0.0, 0.0], "right": [1.0171, 0.0, 0.0032], "up": [1.0113, 0.0, 0.0], "blink": [1.0351, 0.0, 0.0], "happy": [1.023, 0.0, 0.0], "bored": [1.023, 0.0, 0.0], "fear": [1.0171, 0.0, 0.0032], "dead": [1.0171, 0.0, 0.0032]}, "مصاصة": {"base": [1.0, 0.0, 0.0], "left": [0.9865, -0.0031, 0.0], "right": [0.9865, -0.0031, 0.0], "up": [0.991, -0.0, 0.0], "blink": [0.9865, -0.0031, 0.0], "happy": [0.9865, -0.0031, 0.0], "bored": [0.9865, -0.0031, 0.0], "fear": [0.9821, -0.0001, 0.0], "dead": [0.9821, -0.0001, 0.0]}, "كب كيك": {"base": [1.0, 0.0, 0.0], "left": [0.9919, 0.0, 0.0], "right": [0.9879, 0.0031, 0.0], "up": [0.9919, 0.0, 0.0], "blink": [0.9879, 0.0031, 0.0], "happy": [0.9959, 0.0031, 0.0], "bored": [0.9959, -0.0031, 0.0], "fear": [0.9879, -0.0031, 0.0], "dead": [0.984, 0.0, 0.0]}, "بان كيك": {"base": [1.0, 0.0, 0.0], "left": [1.0023, 0.0, 0.0], "right": [1.0357, 0.0, 0.0], "up": [1.0551, -0.0099, 0.0], "blink": [0.9944, 0.0, 0.0], "happy": [0.9906, 0.0, 0.0031], "bored": [1.0103, 0.0, 0.0], "fear": [0.9944, 0.0, 0.0], "dead": [0.9944, 0.0, 0.0]}, "آيس كريم": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0051, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كوكيز": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, -0.0031], "right": [1.0068, 0.0, 0.0], "up": [1.0102, 0.0, -0.0031], "blink": [1.0034, 0.0, -0.0031], "happy": [1.0102, 0.0, -0.0031], "bored": [1.0034, 0.0, -0.0031], "fear": [1.0068, 0.0, 0.0], "dead": [1.0102, 0.0, -0.0031]}, "شوكولاتة": {"base": [1.0, 0.0, 0.0], "left": [1.0045, 0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9956, 0.0031, 0.0], "blink": [0.9826, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9956, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.009, 0.0, 0.0]}, "تورتة": {"base": [1.0, 0.0, 0.0], "left": [0.9933, 0.0, 0.0], "right": [1.0138, 0.0, 0.0], "up": [1.047, 0.0, -0.0033], "blink": [1.0282, 0.0, 0.0], "happy": [1.0138, 0.0, 0.0], "bored": [1.0, 0.0, 0.0063], "fear": [1.0509, 0.0, 0.0], "dead": [1.0209, 0.0, 0.0]}, "كريم كراميل": {"base": [1.0, 0.0, 0.0], "left": [1.0047, 0.0, -0.0031], "right": [1.0095, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0378, -0.0032, -0.0031], "happy": [1.0192, 0.0, 0.0001], "bored": [1.0, 0.0, 0.0], "fear": [0.9954, 0.0, -0.0031], "dead": [1.0143, 0.0, -0.0031]}, "كيكة فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0032, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [0.9934, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0102, 0.0032, 0.0], "dead": [0.9934, 0.0, 0.0]}, "تاج الحلويات": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0041, 0.0, 0.0031], "up": [0.996, 0.0, 0.0031], "blink": [1.0041, 0.0, 0.0031], "happy": [0.996, 0.0, 0.0031], "bored": [0.992, 0.0, 0.0], "fear": [1.0082, 0.0, 0.0], "dead": [0.996, 0.0, 0.0031]}, "بيضة": {"base": [1.0, 0.0, 0.0], "left": [1.0082, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0041, -0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.996, -0.0031, 0.0], "bored": [1.0082, 0.0, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "كتكوت": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0068, 0.0031, 0.0031]}, "بطة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9958, 0.0031, 0.0], "happy": [0.9958, 0.0031, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0043, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "أرنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0031, 0.0], "up": [1.0, -0.0969, 0.0], "blink": [1.0, -0.0438, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خروف": {"base": [1.0, 0.0, 0.0], "left": [1.0258, -0.0031, 0.0], "right": [1.0108, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [1.0072, 0.0, 0.0], "happy": [0.9895, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.022, -0.0063, 0.0], "dead": [1.0, 0.0, 0.0]}, "ماعز": {"base": [1.0, 0.0, 0.0], "left": [1.0278, -0.0031, 0.0], "right": [1.0, -0.0031, 0.0], "up": [1.0068, -0.0031, 0.0031], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "بقرة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0155, 0.0, 0.0], "up": [0.9925, 0.0, 0.0], "blink": [0.9852, 0.0, 0.0], "happy": [0.9888, -0.0031, 0.0], "bored": [0.9852, 0.0, 0.0], "fear": [0.9925, 0.0, 0.0], "dead": [0.9888, 0.0031, 0.0]}, "حصان": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9948, -0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.039, -0.0031, 0.0], "bored": [1.039, -0.0031, 0.0], "fear": [0.9948, -0.0031, 0.0], "dead": [1.045, 0.0001, 0.0]}, "جرار": {"base": [1.0, 0.0, 0.0], "left": [0.993, 0.0, 0.0], "right": [0.9862, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9896, 0.0031, 0.0], "happy": [0.993, 0.0, 0.0], "bored": [0.993, 0.0, 0.0], "fear": [0.993, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "عباد الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.996, -0.0031, 0.0], "right": [0.996, -0.0031, 0.0], "up": [0.9882, -0.0031, 0.0], "blink": [0.996, -0.0031, 0.0], "happy": [0.9921, -0.0, 0.0], "bored": [0.9921, -0.0, 0.0], "fear": [0.9882, -0.0031, 0.0], "dead": [0.9882, -0.0031, 0.0]}, "دودة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9931, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "فراشة": {"base": [1.0, 0.0, 0.0], "left": [0.985, 0.0, 0.0], "right": [0.985, 0.0, 0.0], "up": [0.985, 0.0, 0.0], "blink": [0.9777, 0.0, 0.0], "happy": [0.985, 0.0, 0.0], "bored": [0.985, 0.0, 0.0], "fear": [0.9777, 0.0, 0.0], "dead": [0.9777, 0.0, 0.0]}, "ضفدع": {"base": [1.0, 0.0, 0.0], "left": [0.9964, -0.0031, 0.0], "right": [0.9964, -0.0031, 0.0], "up": [0.9892, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0037, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9928, -0.0, 0.0]}, "قرد": {"base": [1.0, 0.0, 0.0], "left": [0.9827, -0.0031, 0.0], "right": [0.9787, -0.0001, 0.0], "up": [0.9868, -0.0, 0.0], "blink": [0.9868, -0.0, 0.0], "happy": [0.9909, -0.0031, 0.0], "bored": [0.9447, -0.0031, 0.0], "fear": [0.9868, -0.0, 0.0], "dead": [0.9868, -0.0, 0.0]}, "ببغاء": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9856, 0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9856, 0.0031, 0.0], "dead": [0.9903, 0.0, 0.0]}, "حمار وحشي": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0882, 0.0139, 0.0272], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, -0.0031, 0.0]}, "زرافة": {"base": [1.0, 0.0, 0.0], "left": [0.9794, 0.0, 0.0], "right": [1.0773, -0.0034, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0108, 0.0, 0.0], "happy": [0.9844, 0.0031, 0.0], "bored": [0.9121, 0.0029, 0.0], "fear": [0.9373, 0.0029, 0.0], "dead": [0.9844, 0.0031, 0.0]}, "فرس النهر": {"base": [1.0, 0.0, 0.0], "left": [0.9913, 0.0, 0.0], "right": [0.9913, 0.0, 0.0], "up": [0.9913, 0.0, 0.0], "blink": [0.9913, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9913, 0.0, 0.0], "fear": [0.9913, 0.0, 0.0], "dead": [0.9913, 0.0, 0.0]}, "نمر": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9916, 0.0, 0.0], "up": [0.9916, 0.0, 0.0], "blink": [0.9455, 0.0, 0.0], "happy": [0.9835, 0.0, 0.0], "bored": [0.9084, 0.0028, 0.0], "fear": [0.9875, 0.0031, 0.0], "dead": [0.9875, 0.0031, 0.0]}, "فيل": {"base": [1.0, 0.0, 0.0], "left": [1.0075, 0.0, 0.0], "right": [1.0114, 0.0, 0.0032], "up": [1.0114, 0.0, 0.0032], "blink": [1.0075, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0075, 0.0, 0.0], "fear": [1.0038, 0.0, 0.0031], "dead": [1.0075, 0.0, 0.0]}, "أسد": {"base": [1.0, 0.0, 0.0], "left": [0.9717, 0.0, 0.0], "right": [0.9868, 0.0, 0.0], "up": [0.9868, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [0.9868, 0.0, 0.0], "bored": [0.9791, 0.0, 0.0], "fear": [0.9791, 0.0, 0.0], "dead": [0.9868, 0.0, 0.0]}, "زلاجة بابا نويل": {"base": [1.0, 0.0, 0.0], "left": [1.0219, 0.0, 0.0032], "right": [1.0174, 0.0, 0.0], "up": [1.0174, 0.0, 0.0], "blink": [1.0174, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0086, 0.0, 0.0], "fear": [1.0086, 0.0, 0.0], "dead": [1.0264, 0.0, 0.0]}, "بابا نويل": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0594, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0, 0.0031, 0.0], "happy": [1.0, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0031, 0.0]}, "بيت إسكيمو": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9953, 0.0, -0.0031], "up": [0.9953, 0.0, -0.0031], "blink": [1.0048, 0.0, -0.0031], "happy": [1.0048, 0.0, -0.0031], "bored": [1.0048, 0.0, -0.0031], "fear": [1.0, 0.0, 0.0], "dead": [1.0048, 0.0, -0.0031]}, "تمرة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9901, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "هرم": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0344, -0.0031], "right": [1.0, 0.0344, -0.0094], "up": [1.0, 0.0188, -0.0062], "blink": [1.0, 0.0, -0.0031], "happy": [1.0, 0.0, 0.0], "bored": [1.0, -0.0031, -0.0062], "fear": [1.0, 0.0125, -0.0031], "dead": [1.0, 0.0, -0.0031]}, "كوكب صغير": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [0.9967, -0.0031, 0.0], "up": [1.0, -0.0031, 0.0031], "blink": [1.0236, -0.0031, 0.0], "happy": [1.0236, -0.0031, 0.0], "bored": [1.0236, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0031]}, "كرز": {"base": [1.0, 0.0, 0.0], "left": [1.0107, 0.0, 0.0032], "right": [1.0107, 0.0, 0.0032], "up": [1.0181, 0.0, 0.0032], "blink": [1.0218, 0.0, 0.0], "happy": [1.0181, 0.0, 0.0032], "bored": [1.0071, 0.0, 0.0], "fear": [1.0035, 0.0, 0.0031], "dead": [1.0218, 0.0, 0.0]}, "فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0123, 0.0032, 0.0], "right": [1.0123, 0.0032, 0.0], "up": [0.996, 0.0031, 0.0], "blink": [0.9881, 0.0031, 0.0], "happy": [0.996, 0.0031, 0.0], "bored": [0.9881, 0.0031, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "عنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9885, 0.0031, 0.0], "blink": [0.9774, 0.0, 0.0], "happy": [0.9847, 0.0, 0.0], "bored": [0.9847, 0.0, 0.0], "fear": [0.9885, 0.0031, 0.0], "dead": [0.9923, 0.0, 0.0]}, "يوسفي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0066, 0.0, 0.0], "up": [1.0066, 0.0, 0.0], "blink": [1.0134, 0.0, 0.0], "happy": [1.01, 0.0, 0.0032], "bored": [1.0134, 0.0, 0.0], "fear": [1.0134, 0.0, 0.0], "dead": [1.0033, 0.0, -0.0031]}, "كاكا": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [1.0033, -0.0031, 0.0], "up": [0.9967, -0.0031, 0.0], "blink": [0.9967, -0.0031, 0.0], "happy": [0.9967, -0.0031, 0.0], "bored": [0.9967, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0033, -0.0031, 0.0]}, "تفاح": {"base": [1.0, 0.0, 0.0], "left": [1.0173, 0.0032, 0.0], "right": [1.0245, 0.0032, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0068, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كمثرى": {"base": [1.0, 0.0, 0.0], "left": [1.0126, -0.0031, 0.0], "right": [1.0126, -0.0031, 0.0], "up": [0.9918, -0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0126, -0.0031, 0.0], "bored": [1.0042, -0.0031, 0.0], "fear": [1.0042, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خوخ": {"base": [1.0, 0.0, 0.0], "left": [0.9895, -0.0031, 0.0], "right": [0.9794, -0.0001, 0.0], "up": [0.9761, -0.0031, 0.0], "blink": [0.9761, -0.0031, 0.0], "happy": [0.9794, -0.0001, 0.0], "bored": [0.9827, -0.0031, 0.0], "fear": [0.9827, -0.0031, 0.0], "dead": [0.9827, -0.0031, 0.0]}, "أناناس": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9903, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [0.9951, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9903, 0.0, 0.0], "dead": [0.9951, 0.0031, 0.0]}, "شمام": {"base": [1.0, 0.0, 0.0], "left": [0.9712, -0.0001, 0.0], "right": [0.9817, -0.0031, 0.0], "up": [0.9817, -0.0031, 0.0], "blink": [0.9817, -0.0031, 0.0], "happy": [0.9712, -0.0001, 0.0], "bored": [0.9889, -0.0031, 0.0], "fear": [0.9853, -0.0, 0.0], "dead": [0.9817, -0.0031, 0.0]}, "بطيخ": {"base": [1.0, 0.0, 0.0], "left": [1.0328, -0.0032, 0.0], "right": [1.0328, 0.0032, 0.0], "up": [1.029, 0.0, 0.0], "blink": [1.0178, -0.0032, 0.0], "happy": [1.029, 0.0, 0.0], "bored": [1.0252, 0.0032, 0.0], "fear": [1.0142, 0.0, 0.0], "dead": [1.0352, 0.0, 0.0]}, "هلال": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [1.0037, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9963, 0.0031, 0.0], "fear": [0.9963, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "قمر كامل": {"base": [1.0, 0.0, 0.0], "left": [0.9896, 0.0031, 0.0], "right": [0.993, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9896, 0.0031, 0.0], "happy": [0.993, 0.0, 0.0], "bored": [0.993, 0.0, 0.0], "fear": [0.993, 0.0, 0.0], "dead": [0.9896, 0.0031, 0.0]}, "حمار": {"base": [1.0, 0.0, 0.0], "left": [0.9916, 0.0, 0.0], "right": [0.9916, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9916, 0.0, 0.0]}, "خيمة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "دب قطبي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0046, 0.0031, 0.0], "bored": [1.0046, 0.0031, 0.0], "fear": [1.0092, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}};
-  var spriteImgs = {};
-  function spriteImg(name, v) {
-    if (!spriteImgs[name]) spriteImgs[name] = {};
-    if (!spriteImgs[name][v]) {
       var img = new Image();
       img.src = ANIMAL_SPRITES[name][v];
       spriteImgs[name][v] = img;
@@ -788,3 +772,595 @@ var SPRITE_NORM = {"سلطعون": {"base": [1.0, 0.0, 0.0], "left": [1.009, 0.0
         .setAttribute("aria-label", t("continueRun")(run.score));
     }
   }
+  refreshStartScreen();
+  var hud = document.getElementById("hud");
+  var evolutionEl = document.getElementById("evolution");
+  var pauseScreen = document.getElementById("pause-screen");
+  function showGameUI(show) {
+    hud.classList.toggle("hidden", !show);
+    evolutionEl.classList.toggle("hidden", !show);
+    document.getElementById("tools").classList.toggle("hidden", !show);
+    fitCanvas();
+  }
+  ["hammer", "bomb"].forEach(function (name) {
+    document.getElementById("tool-" + name).addEventListener("click", function () {
+      if (!playing || paused || over) return;
+      if (tools[name] <= 0) { if (!friendMode) openShop(name, true); return; }
+      if (!balls.length) return;
+      ensureAudio();
+      toolMode = toolMode === name ? null : name;
+      refreshTools();
+    });
+  });
+  document.getElementById("tool-shake").addEventListener("click", function () {
+    if (!playing || paused || over) return;
+    if (tools.shake <= 0) { if (!friendMode) openShop("shake", true); return; }
+    if (!balls.length) return;
+    ensureAudio();
+    consumeTool("shake");
+    balls.forEach(function (b) {
+      b.vx += (Math.random() - 0.5) * 520;
+      b.vy -= 140 + Math.random() * 220;
+    });
+    tone(90, 0.45, "triangle", 0.25, 55);
+    vibrate([60, 40, 60, 40, 60]);
+    refreshTools();
+    saveRun();
+  });
+  document.getElementById("tool-shrink").addEventListener("click", function () {
+    if (!playing || paused || over) return;
+    if (tools.shrink <= 0) { if (!friendMode) openShop("shrink", true); return; }
+    if (!balls.length) return;
+    if (!balls.some(function (b) { return b.r > 10.01; })) return;
+    ensureAudio();
+    consumeTool("shrink");
+    balls.forEach(function (b) { b.r = Math.max(10, b.r * 0.84); });
+    tone(1200, 0.35, "sine", 0.16, 500);
+    vibrate(45);
+    refreshTools();
+    saveRun();
+  });
+  document.getElementById("tool-swap").addEventListener("click", function () {
+    if (!playing || paused || over) return;
+    if (tools.swap <= 0) { if (!friendMode) openShop("swap", true); return; }
+    if (current === next) return;
+    ensureAudio();
+    var tmp = current; current = next; next = tmp;
+    consumeTool("swap");
+    toolMode = null;
+    refreshTools();
+    updateBar();
+    bubblePop(900, 0.16);
+    saveRun();
+  });
+  function exitToStart() {
+    saveRun(); // keep the run so it can be continued (friend slot if any)
+    cancelDailyEnd();
+    dailyMode = false;
+    if (friendMode) {
+      friendMode = false;
+      if (friendPrevTheme !== null) {
+        applyTheme(friendPrevTheme, { keepTs: true });
+      }
+      friendPrevTheme = null;
+    }
+    playing = false;
+    paused = false;
+    overlay.classList.remove("show");
+    pauseScreen.classList.add("hidden");
+    settingsScreen.classList.add("hidden");
+    confirmScreen.classList.add("hidden");
+    document.getElementById("shop-screen").classList.add("hidden");
+    document.getElementById("stats-screen").classList.add("hidden");
+    document.getElementById("leaderboard-screen").classList.add("hidden");
+    document.getElementById("lb-optin-screen").classList.add("hidden");
+    document.getElementById("friend-screen").classList.add("hidden");
+    showGameUI(false);
+    refreshStartScreen();
+    startScreen.classList.remove("hidden");
+    if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
+    if (window.__hagoraMaybeShowRunConflict) window.__hagoraMaybeShowRunConflict();
+    applyMusic(); // music only in gameplay
+    start();
+    if (typeof cloudPendingTheme !== "undefined" && cloudPendingTheme) {
+      applyTheme(cloudPendingTheme.id, { ts: cloudPendingTheme.ts });
+      cloudPendingTheme = null;
+      refreshStartScreen();
+    }
+    updateScoreLabel();
+    // A challenge link / reminder tap that arrived mid-run is shown
+    // only now: it never interrupts a run or overwrites a saved run.
+    if (typeof friendPendingChallenge !== "undefined" &&
+        friendPendingChallenge) {
+      openFriendScreen();
+    } else if (typeof openDailyPending !== "undefined" && openDailyPending) {
+      openDailyPending = false;
+      refreshDailyScreen();
+      document.getElementById("daily-screen").classList.remove("hidden");
+    }
+  }
+  var confirmReturnToPause = false;
+  function askExit() {
+    if (!playing || over) { exitToStart(); return; }
+    confirmReturnToPause = !pauseScreen.classList.contains("hidden");
+    paused = true;
+    pauseScreen.classList.add("hidden");
+    confirmScreen.classList.remove("hidden");
+    applyMusic();
+  }
+  function cancelExit() {
+    confirmScreen.classList.add("hidden");
+    if (confirmReturnToPause && playing && !over) {
+      pauseScreen.classList.remove("hidden");
+      paused = true;
+    } else {
+      paused = false;
+    }
+    confirmReturnToPause = false;
+    applyMusic();
+  }
+  // leaving the app pauses music (and the run); coming back resumes music
+  var hiddenPause = false;
+  window.__onHide = function () {
+    if (music) music.pause();
+    if (playing && !over && !paused) { paused = true; hiddenPause = true; saveRun(); }
+    if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
+  };
+  window.__onShow = function () {
+    ensureAudio();
+    if (hiddenPause) {
+      hiddenPause = false;
+      pauseScreen.classList.remove("hidden");
+    }
+    applyMusic();
+  };
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) window.__onHide();
+    else window.__onShow();
+  });
+  // Android back gesture/button: never quit mid-game by accident
+  window.__onBack = function () {
+    if (!document.getElementById("gift-screen").classList.contains("hidden")) {
+      closeGiftWindow();
+    } else if (!document.getElementById("login-screen").classList.contains("hidden")) {
+      closeLoginReward();
+    } else if (!confirmScreen.classList.contains("hidden")) {
+      cancelExit();
+    } else if (!settingsScreen.classList.contains("hidden")) {
+      closeSettings();
+    } else if (!document.getElementById("feedback-screen").classList.contains("hidden")) {
+      document.getElementById("feedback-screen").classList.add("hidden");
+    } else if (!document.getElementById("shop-screen").classList.contains("hidden")) {
+      closeShop();
+    } else if (!document.getElementById("leaderboard-screen").classList.contains("hidden")) {
+      document.getElementById("leaderboard-screen").classList.add("hidden");
+    } else if (!document.getElementById("lb-optin-screen").classList.contains("hidden")) {
+      document.getElementById("lb-optin-screen").classList.add("hidden");
+    } else if (!document.getElementById("stats-screen").classList.contains("hidden")) {
+      document.getElementById("stats-screen").classList.add("hidden");
+    } else if (!document.getElementById("missions-screen").classList.contains("hidden")) {
+      document.getElementById("missions-screen").classList.add("hidden");
+    } else if (!document.getElementById("friend-screen").classList.contains("hidden")) {
+      document.getElementById("friend-screen").classList.add("hidden");
+    } else if (!document.getElementById("daily-screen").classList.contains("hidden")) {
+      document.getElementById("daily-screen").classList.add("hidden");
+    } else if (!document.getElementById("album-screen").classList.contains("hidden")) {
+      document.getElementById("album-screen").classList.add("hidden");
+    } else if (!document.getElementById("themes-screen").classList.contains("hidden")) {
+      document.getElementById("themes-screen").classList.add("hidden");
+    } else if (!pauseScreen.classList.contains("hidden")) {
+      pauseScreen.classList.add("hidden");
+      paused = false;
+      applyMusic();
+    } else if (playing && over) {
+      exitToStart();
+    } else if (playing && !over) {
+      askExit();
+    } else if (window.Android && Android.exitApp) {
+      saveRun();
+      Android.exitApp();
+    }
+  };
+  document.getElementById("confirm-exit").addEventListener("click", exitToStart);
+  document.getElementById("cancel-exit").addEventListener("click", cancelExit);
+  document.getElementById("play").addEventListener("click", function () {
+    selectedTheme = currentTheme;
+    renderThemes();
+    document.getElementById("themes-screen").classList.remove("hidden");
+  });
+  document.getElementById("daily-btn").addEventListener("click", function () {
+    refreshDailyScreen();
+    document.getElementById("daily-screen").classList.remove("hidden");
+  });
+  document.getElementById("daily-cancel").addEventListener("click", function () {
+    document.getElementById("daily-screen").classList.add("hidden");
+  });
+  document.getElementById("daily-start").addEventListener("click", function () {
+    ensureAudio();
+    friendMode = false; friendPrevTheme = null;
+    document.getElementById("daily-screen").classList.add("hidden");
+    clearRun();
+    playing = true;
+    paused = false;
+    startScreen.classList.add("hidden");
+    showGameUI(true);
+    var ch = resetDailyChallenge();
+    start();
+    updateScoreLabel();
+    popups.push({ x: W / 2, y: 200, text: challengeGoalText(ch), life: 2.4 });
+    applyMusic();
+  });
+  document.getElementById("missions-btn").addEventListener("click", function () {
+    renderMissions();
+    document.getElementById("missions-screen").classList.remove("hidden");
+  });
+  document.getElementById("close-missions").addEventListener("click", function () {
+    document.getElementById("missions-screen").classList.add("hidden");
+  });
+  document.getElementById("shop-btn").addEventListener("click", function () {
+    openShop(null, false);
+  });
+  document.getElementById("close-shop").addEventListener("click", closeShop);
+  document.getElementById("shop-confirm-yes").addEventListener("click", confirmPurchase);
+  document.getElementById("shop-confirm-no").addEventListener("click", function () {
+    pendingPurchase = null; renderShop();
+  });
+  document.getElementById("stats-btn").addEventListener("click", function () {
+    renderStatsPage();
+    document.getElementById("stats-screen").classList.remove("hidden");
+  });
+  document.getElementById("close-stats").addEventListener("click", function () {
+    document.getElementById("stats-screen").classList.add("hidden");
+  });
+  var albumTheme = null;
+  function renderAlbum() {
+    if (albumTheme === null) albumTheme = currentTheme;
+    var tabs = STAGE_IDS.map(function (id) {
+      return { id: id, label: stageName(id) };
+    });
+    document.getElementById("album-tabs").innerHTML = tabs.map(function (t) {
+      return '<button type="button" class="album-tab' + (albumTheme === t.id ? " active" : "") +
+        '" data-album-theme="' + t.id + '">' + t.label + "</button>";
+    }).join("");
+    document.querySelectorAll(".album-tab").forEach(function (btn) {
+      btn.addEventListener("click", function () { albumTheme = btn.dataset.albumTheme; renderAlbum(); });
+    });
+    if (STAGE_IDS.indexOf(albumTheme) < 0) albumTheme = currentTheme;
+    var set = THEME_SETS[albumTheme] || null;
+    var album = albumFor(albumTheme);
+    var reachedBefore = stats.stageMax[albumTheme] || 0;
+    var albumHasAny = album.drop.concat(album.made).some(function (n) { return n > 0; });
+    document.getElementById("album-grid").innerHTML = FRUITS.map(function (f, i) {
+      var c = Math.max(album.drop[i] || 0, album.made[i] || 0);
+      var locked = c === 0 && (reachedBefore < i || (i === 0 && !albumHasAny && reachedBefore === 0));
+      var emoji = set ? set[i].emoji : "";
+      var nm = set ? set[i].name : f.name;
+      if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm]) emoji = '<img class="a-sprite" src="' + ANIMAL_SPRITES[nm].base + '" alt="" style="--s:' + spriteBoost(nm) + '">';
+      var name = shapeName(set ? set[i].name : f.name);
+      return '<div class="album-item' + (locked ? " locked" : "") + '">' +
+        '<div class="a-emoji">' + (locked ? uiIcon("mystery") : emoji) + "</div>" +
+        '<div class="a-name">' + (locked ? (LANG === "ar" ? "؟؟؟" : "???") : name) + "</div>" +
+        '<div class="a-count">' + (c > 0 ? (i <= 4 ? t("droppedTimes")(c) : t("madeTimes")(c)) : ((locked || reachedBefore < i) ? t("notReachedYet") : t("reachedBefore"))) + "</div></div>";
+    }).join("") + '<div class="screen-sub" style="grid-column:1/-1; margin-top:2px; font-size:12px;">' + t("albumNote") + '</div>';
+  }
+  document.getElementById("album-btn").addEventListener("click", function () {
+    albumTheme = currentTheme;
+    renderAlbum();
+    document.getElementById("album-screen").classList.remove("hidden");
+  });
+  document.getElementById("close-album").addEventListener("click", function () {
+    document.getElementById("album-screen").classList.add("hidden");
+  });
+  var THEMES = STAGE_IDS.map(function (id) { return { id: id }; });
+  function stageUnlocked(idx) {
+    if (idx === 0) return true;
+    // v7.3 order; migrated/played stages stay unlocked (see
+    // stageUnlockedFor), the next locked stage opens by completing
+    // its predecessor in the new order.
+    return stageUnlockedFor(stats, idx);
+  }
+  function applyTheme(id, opts) {
+    id = sanitizeThemeId(id);
+    var changed = id !== currentTheme;
+    currentTheme = id;
+    document.body.className = id;
+    // Transient (friends challenge in a possibly locked stage): the
+    // stage is shown for this run only and is never saved/synced as
+    // the player's selected theme.
+    if (opts && opts.transient) { lastBarKey = ""; return; }
+    storeSet("suika-theme", id);
+    if (opts && opts.ts !== undefined) {
+      themeUpdatedAt = clampTs(opts.ts);
+      storeSet("hagora-theme-updated-at", String(themeUpdatedAt));
+    } else if (changed && !(opts && opts.keepTs)) {
+      themeUpdatedAt = Date.now();
+      storeSet("hagora-theme-updated-at", String(themeUpdatedAt));
+    }
+    lastBarKey = "";
+  }
+  applyTheme(currentTheme);
+  function stageItem(themeId, level) {
+    var set = THEME_SETS[themeId];
+    return set ? set[level] : { name: FRUITS[level].name, emoji: FRUITS[level].icon };
+  }
+  var selectedTheme = null;
+  var pendingStageUnlock = null; // stage index awaiting confirmation
+  var stageUnlockMessage = "";
+  // v7.7 mockup pastels (night is light lavender now).
+  var STAGE_COLORS = ["#c9f2cf", "#e4f5d8", "#cfe9fd", "#fdeeda", "#d8f3e4", "#e3f0fa", "#ddd8f2", "#fde0ea"];
+  // Subtle dashed path with arrowheads through the stage cards in
+  // unlock order (garden -> farm -> sea -> desert -> jungle -> snow
+  // -> night -> sweets). Card centres in the 2x4 grid; the SVG is
+  // flipped in RTL so it always follows the visual order.
+  function stagePathSvg() {
+    var pts = [[25, 12.5], [75, 12.5], [25, 37.5], [75, 37.5],
+               [25, 62.5], [75, 62.5], [25, 87.5], [75, 87.5]];
+    var d = pts.map(function (p, i) {
+      return (i ? "L" : "M") + p[0] + " " + p[1];
+    }).join(" ");
+    var heads = "";
+    for (var i = 0; i < pts.length - 1; i++) {
+      var a = pts[i], b = pts[i + 1];
+      var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      var ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+      heads += '<path d="M-2.6 -1.9 L2.2 0 L-2.6 1.9 Z" fill="#b34700" ' +
+        'opacity="0.75" transform="translate(' + mx + " " + my +
+        ") rotate(" + ang.toFixed(1) + ')"/>';
+    }
+    return '<svg class="stage-path" viewBox="0 0 100 100" ' +
+      'preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="' + d + '" fill="none" stroke="#b34700" ' +
+      'stroke-width="1.1" stroke-dasharray="2.4 1.8" opacity="0.45" ' +
+      'stroke-linejoin="round" stroke-linecap="round"/>' + heads + "</svg>";
+  }
+  function renderThemes() {
+    if (selectedTheme === null) selectedTheme = currentTheme;
+    var current = selectedTheme;
+    document.getElementById("themes-sub").textContent = t("stagesSub");
+    var _themesCoin = document.getElementById("themes-coin-pill");
+    if (_themesCoin) {
+      var _tcImg = _themesCoin.querySelector("img");
+      if (_tcImg && _tcImg.src !== COIN_ICON) _tcImg.src = COIN_ICON;
+      document.getElementById("themes-coin-label").textContent =
+        t("coinsShort");
+      document.getElementById("themes-coin-num").textContent =
+        fmtNum(coinBalance());
+      _themesCoin.setAttribute("aria-label",
+        String(t("coinsBalance")(coinBalance())).trim());
+    }
+    var unlockBox = document.getElementById("stage-unlock-box");
+    if (pendingStageUnlock !== null && !TRIAL_ALL_UNLOCKED &&
+        !stageUnlocked(pendingStageUnlock)) {
+      var pIdx = pendingStageUnlock, pPrice = stageUnlockPrice(pIdx);
+      unlockBox.hidden = false;
+      setText("stage-unlock-text", t("confirmStageUnlock")(
+        stageName(THEMES[pIdx].id), pPrice, coinBalance(),
+        coinBalance() - pPrice));
+      setIconText("stage-unlock-yes", "unlock", t("unlockStageYes"));
+      setText("stage-unlock-no", t("cancelBuy"));
+      document.getElementById("stage-unlock-no").style.display = "";
+    } else if (stageUnlockMessage) {
+      unlockBox.hidden = false;
+      setText("stage-unlock-text", stageUnlockMessage);
+      setText("stage-unlock-yes", t("done"));
+      document.getElementById("stage-unlock-no").style.display = "none";
+    } else {
+      unlockBox.hidden = true;
+    }
+    document.getElementById("themes-list").innerHTML = THEMES.map(function (th, idx) {
+      var un = stageUnlocked(idx);
+      var goal = stageItem(th.id, 10);
+      var reached = stats.stageMax[th.id] || 0;
+      var prevGoal = idx > 0 ? stageItem(THEMES[idx - 1].id, 10) : goal;
+      var status = !un
+        ? escText(
+            t("lockedStatus")("", shapeName(prevGoal.name)).trim())
+        : escText((reached >= 10
+            ? t("completedGoal")("", shapeName(goal.name))
+            : t("goalStatus")("", shapeName(goal.name),
+                reached > 0 ? shapeName(stageItem(th.id, reached).name)
+                            : "")).trim());
+      var art = spriteTag(goal.name, 54);
+      var state = !un
+        ? '<span class="stage-state">' + uiIcon("lock") + "</span>"
+        : current === th.id
+          ? '<span class="stage-state sel">' +
+            escText(t("selected").trim()) + "</span>"
+          : reached >= 10
+            ? '<span class="stage-state done">' +
+              '<span class="done-check" aria-hidden="true"></span></span>'
+            : "";
+      return '<button type="button" class="theme-btn' + (current === th.id ? " active" : "") + (un ? "" : " locked") +
+        '" data-theme="' + th.id + '" style="background:' + STAGE_COLORS[idx] + '">' +
+        state +
+        (art ? '<img class="stage-art" src="' + ANIMAL_SPRITES[goal.name].base + '" alt="">' : "") +
+        '<span class="stage-name">' + escText(stageName(th.id)) + "</span>" +
+        '<span class="t-status">' + status + "</span>" +
+        (!un && !TRIAL_ALL_UNLOCKED
+          ? '<span class="stage-price">' + uiIcon("coin") +
+            escText(t("unlockStagePrice")(stageUnlockPrice(idx)).trim()) +
+            "</span>" : "") +
+        "</button>";
+    }).join(""); // v7.7: no arrows/path between stage cards
+    setIconText("start-stage", "play", t("startStageNamed")(stageName(current)));
+    document.querySelectorAll(".theme-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var idx = THEMES.findIndex(function (x) { return x.id === btn.dataset.theme; });
+        if (!stageUnlocked(idx)) { requestStageUnlock(idx); return; }
+        pendingStageUnlock = null; stageUnlockMessage = "";
+        selectedTheme = btn.dataset.theme;
+        renderThemes();
+      });
+    });
+  }
+  function requestStageUnlock(idx) {
+    if (TRIAL_ALL_UNLOCKED || stageUnlocked(idx)) return;
+    var price = stageUnlockPrice(idx);
+    if (coinBalance() < price) {
+      pendingStageUnlock = null;
+      stageUnlockMessage = t("stageUnlockInsufficient")(
+        stageName(THEMES[idx].id), price, coinBalance());
+    } else {
+      pendingStageUnlock = idx;
+      stageUnlockMessage = "";
+    }
+    renderThemes();
+  }
+  function confirmStageUnlock() {
+    if (pendingStageUnlock === null) {
+      stageUnlockMessage = ""; renderThemes(); return;
+    }
+    var idx = pendingStageUnlock;
+    pendingStageUnlock = null; // double-tap guard: consume first
+    var result = hagoraPaidStageUnlock(stats, idx, walletDeviceId(),
+      { trial: TRIAL_ALL_UNLOCKED });
+    if (result.ok) {
+      stats.wallet = result.stats.wallet;
+      stats.unlockedStages = result.stats.unlockedStages;
+      saveStats();
+      selectedTheme = THEMES[idx].id;
+      stageUnlockMessage = t("stageUnlockedToast")(stageName(THEMES[idx].id));
+      refreshShopTile();
+      renderThemes();
+      refreshStartScreen();
+    } else if (result.reason === "insufficient") {
+      stageUnlockMessage = t("stageUnlockInsufficient")(
+        stageName(THEMES[idx].id), result.price, result.balance);
+      renderThemes();
+    } else {
+      // Already unlocked (e.g. completed meanwhile): never charge.
+      stageUnlockMessage = "";
+      if (stageUnlocked(idx)) selectedTheme = THEMES[idx].id;
+      renderThemes();
+    }
+  }
+  document.getElementById("stage-unlock-yes")
+    .addEventListener("click", confirmStageUnlock);
+  document.getElementById("stage-unlock-no")
+    .addEventListener("click", function () {
+      pendingStageUnlock = null; stageUnlockMessage = ""; renderThemes();
+    });
+  document.getElementById("start-stage").addEventListener("click", function () {
+    var themeId = selectedTheme === null ? currentTheme : selectedTheme;
+    var idx = THEMES.findIndex(function (x) { return x.id === themeId; });
+    if (!stageUnlocked(idx)) return;
+    applyTheme(themeId);
+    document.getElementById("themes-screen").classList.add("hidden");
+    ensureAudio();
+    dailyMode = false;
+    friendMode = false; friendPrevTheme = null;
+    cancelDailyEnd();
+    updateScoreLabel();
+    clearRun();
+    playing = true;
+    paused = false;
+    startScreen.classList.add("hidden");
+    showGameUI(true);
+    start();
+    refreshStartScreen();
+    renderEvolution();
+    applyMusic();
+  });
+  document.getElementById("close-themes").addEventListener("click", function () {
+    document.getElementById("themes-screen").classList.add("hidden");
+  });
+  // ---- v6.9 share-result image (1080x1350 portrait PNG) ---------------
+  function shareRoundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+  function loadShareImage(src) {
+    return new Promise(function (resolve) {
+      if (!src) { resolve(null); return; }
+      var img = new Image();
+      var done = false;
+      var finish = function (v) { if (!done) { done = true; resolve(v); } };
+      img.onload = function () { finish(img); };
+      img.onerror = function () { finish(null); };
+      setTimeout(function () { finish(null); }, 2500);
+      img.src = src;
+    });
+  }
+  function makeShareImage() {
+    var item = setItem(maxLevelReached);
+    var spriteSrc = (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[item.name])
+      ? ANIMAL_SPRITES[item.name].base : null;
+    return Promise.all([
+      loadShareImage(SHARE_PLANET_SRC),
+      loadShareImage(spriteSrc),
+      loadShareImage(START_ICONS.trophy),
+      loadShareImage(UI_ICONS.flame)
+    ]).then(function (imgs) {
+      var c = document.createElement("canvas");
+      c.width = 1080; c.height = 1350;
+      var g = c.getContext("2d");
+      var grad = g.createLinearGradient(0, 0, 0, 1350);
+      grad.addColorStop(0, "#fff6de"); grad.addColorStop(1, "#ffe3b3");
+      g.fillStyle = grad; g.fillRect(0, 0, 1080, 1350);
+      // soft decorative circles
+      [["#ffd8a8", 90, 120, 130], ["#b2f2bb", 990, 210, 150],
+       ["#a5d8ff", 60, 1180, 140], ["#ffd6e7", 1010, 1120, 120]].forEach(function (d) {
+        g.globalAlpha = 0.45; g.fillStyle = d[0];
+        g.beginPath(); g.arc(d[1], d[2], d[3], 0, Math.PI * 2); g.fill();
+      });
+      g.globalAlpha = 1;
+      g.direction = LANG === "ar" ? "rtl" : "ltr";
+      g.textAlign = "center"; g.textBaseline = "middle";
+      var titleX = LANG === "ar" ? 490 : 590;
+      if (imgs[0]) g.drawImage(imgs[0], LANG === "ar" ? 820 : 70, 56, 190, 190);
+      g.fillStyle = "#4e3013";
+      g.font = "900 92px Tahoma, Arial, sans-serif";
+      g.fillText(t("title"), titleX, 132);
+      g.font = "800 40px Tahoma, Arial, sans-serif";
+      g.fillStyle = "#6e4e28";
+      g.fillText((friendMode ? t("shareFriend")
+        : dailyMode ? t("shareDaily") : t("shareNormal")) + " · " +
+        t("shareStageLabel") + ": " + stageName(currentTheme), titleX, 208);
+      // biggest shape artwork on a soft disc
+      g.fillStyle = "rgba(255,253,247,.92)";
+      g.beginPath(); g.arc(540, 520, 238, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "rgba(122,74,0,.16)"; g.lineWidth = 4; g.stroke();
+      if (imgs[1]) {
+        g.drawImage(imgs[1], 540 - 205, 520 - 205, 410, 410);
+      } else if (imgs[0]) {
+        g.drawImage(imgs[0], 540 - 180, 520 - 180, 360, 360);
+      }
+      g.fillStyle = "#4e3013";
+      g.font = "900 52px Tahoma, Arial, sans-serif";
+      g.fillText(t("shareBiggestLabel") + ": " + shapeName(item.name), 540, 812);
+      // score
+      g.font = "800 40px Tahoma, Arial, sans-serif"; g.fillStyle = "#6e4e28";
+      g.fillText(t("shareScoreLabel"), 540, 884);
+      g.font = "900 118px Tahoma, Arial, sans-serif"; g.fillStyle = "#1e7a34";
+      g.fillText(fmtNum(score), 540, 972);
+      // best + combo boxes
+      [[90, t("shareBestLabel"), fmtNum(Math.max(best, score)), imgs[2]],
+       [560, t("shareComboLabel"), "×" + fmtNum(Math.max(runBestCombo, 1)), imgs[3]]].forEach(function (b) {
+        g.fillStyle = "rgba(255,253,247,.94)";
+        shareRoundRect(g, b[0], 1052, 430, 132, 34); g.fill();
+        g.strokeStyle = "rgba(122,74,0,.14)"; g.lineWidth = 3; g.stroke();
+        g.fillStyle = "#6e4e28"; g.font = "800 34px Tahoma, Arial, sans-serif";
+        g.fillText(b[1], b[0] + 215, 1092);
+        g.fillStyle = "#4e3013"; g.font = "900 52px Tahoma, Arial, sans-serif";
+        var tw = g.measureText(b[2]).width;
+        if (b[3]) g.drawImage(b[3], b[0] + 215 - tw / 2 - 66, 1118, 58, 58);
+        g.fillText(b[2], b[0] + 215 + (b[3] ? 30 : 0), 1148);
+      });
+      g.fillStyle = "#6e4e28"; g.font = "800 36px Tahoma, Arial, sans-serif";
+      g.fillText(t("shareChallenge"), 540, 1232);
+      g.direction = "ltr";
+      g.fillStyle = "#145a8a"; g.font = "900 40px Tahoma, Arial, sans-serif";
+      g.fillText("https://hagora-world.pages.dev/", 540, 1292);
+      return c;
+    });
+  }
+  window.__hagoraMakeShareImage = function () {
+    return makeShareImage().then(function (c) { return c.toDataURL("image/png"); });
+  };
+  function shareTextOnly(text, btn) {
+    if (window.Android && Android.shareText) {

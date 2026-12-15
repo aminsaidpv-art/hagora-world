@@ -1,3 +1,25 @@
+      return { locked: true, fails: fails, lockedUntil: lockedUntil,
+        retryAfterSec: Math.ceil((lockedUntil - now) / 1000) };
+    }
+    if (ok) return { locked: false, fails: 0, lockedUntil: 0,
+      retryAfterSec: 0 };
+    // Decay: once a lock has expired (or an hour passed since it was
+    // set), old fails no longer count — one typo after a lock must
+    // not instantly re-lock. lastFailAt is recorded by callers via
+    // lockedUntil/fails only, so expiry itself is the decay signal.
+    if (lockedUntil && lockedUntil <= now) { fails = 0; lockedUntil = 0; }
+    fails += 1;
+    if (fails >= 5) lockedUntil = now + 60000;
+    return { locked: lockedUntil > now, fails: fails,
+      lockedUntil: lockedUntil,
+      retryAfterSec: lockedUntil > now ? 60 : 0 };
+  }
+
+  // ---- v7.9 referral codes (pure) -----------------------------------
+  // Every signed-in account has a personal code HAG-XXXXX-XXXXX
+  // derived from a salted hash of its uid (8 payload chars + 2
+  // checksum chars, base32). The code itself never exposes the uid:
+  // a referralCodes/{code} Firestore doc (created by the owner on
   // sign-in) maps code -> uid, so a friend entering the code can
   // address the reward record to the referrer. The referee creates
   // referrals/{refereeUid} exactly once (doc id = referee uid, so a
@@ -40,7 +62,9 @@
   // HAG prefix optional when the 10-char body is entered alone.
   function hagoraReferralNormalize(code) {
     var s = String(code || "").toUpperCase().replace(/[^A-Z2-7]/g, "");
-    if (s.indexOf("HAG") === 0) s = s.slice(3);
+    // Full form HAG+10; body-only form is exactly 10 chars and may
+    // itself start with HAG (stripping it broke ~1/32768 of codes).
+    if (s.length === 13 && s.indexOf("HAG") === 0) s = s.slice(3);
     if (s.length !== 10) return null;
     for (var i = 0; i < s.length; i++) {
       if (REFERRAL_ALPHABET.indexOf(s[i]) < 0) return null;
@@ -607,6 +631,7 @@
       });
     }
     var name = typeof v.name === "string" ? v.name.trim().slice(0, 60) : "";
+    if (name && /[\uD800-\uDBFF]$/.test(name)) name = name.slice(0, -1);
     var photo = typeof v.photo === "string" && v.photo.length <= 500 &&
       /^https:\/\//.test(v.photo) ? v.photo : "";
     return {
@@ -635,6 +660,8 @@
     next = sanitizeLeaderboardEntry(next);
     if (!prev) return true;
     if (next.best > prev.best) return true;
+    if (next.maxLevel > prev.maxLevel) return true;
+    if (next.name !== prev.name || next.photo !== prev.photo) return true;
     return LB_STAGE_KEYS.some(function (key) {
       return (next.stageBest[key] || 0) > (prev.stageBest[key] || 0);
     });
@@ -792,7 +819,18 @@
       // Garden ("") is a real choice: the newer theme wins, ties stay local.
       theme: sanitizeThemeId(themeFromCloud ? cloud.theme : local.theme),
       themeUpdatedAt: Math.max(localThemeTs, cloudThemeTs),
-      toolbank: clampInt(Math.max(cloudNum(local.toolbank), cloudNum(cloud.toolbank)), 0, TOOL_BANK_CAP, 0),
+      toolbank: (function () {
+        var lt = clampInt(local.toolbank, 0, TOOL_BANK_CAP, 0);
+        var ct = clampInt(cloud.toolbank, 0, TOOL_BANK_CAP, 0);
+        // A bank spent on this device must not resurrect from a stale
+        // cloud copy: if this device recorded a bank spend newer than
+        // the cloud doc, its (lower) bank stands. Otherwise max, so a
+        // bank earned on another device still arrives.
+        var spentAt = clampTs(local.toolbankSpentAt, now);
+        var cloudAt = clampTs(cloud.updatedAt, now);
+        if (spentAt && spentAt >= cloudAt && lt < ct) return lt;
+        return Math.max(lt, ct);
+      })(),
       run: opts && "runOverride" in opts
         ? sanitizeRunData(opts.runOverride, { nowMs: now, toolCap: 10 })
         : cloudMergeRun(local.run, cloud.run, now),
@@ -831,6 +869,7 @@ if (typeof module !== "undefined" && module.exports) {
     hagoraCouponClaim: hagoraCouponClaim,
     mergeCoupons: mergeCoupons,
     hagoraCouponAttempt: hagoraCouponAttempt,
+    hagoraValidDateStr: hagoraValidDateStr,
     REFERRAL_COINS: REFERRAL_COINS, REFERRAL_CAP: REFERRAL_CAP,
     hagoraReferralCodeForUid: hagoraReferralCodeForUid,
     hagoraReferralNormalize: hagoraReferralNormalize,
@@ -933,10 +972,15 @@ if (typeof module !== "undefined" && module.exports) {
   // Starter gift once per device (main build only; trial tools are full).
   if (!TRIAL_ALL_UNLOCKED) {
     var _giftDev = walletDeviceId();
-    if (!stats.wallet.gift[_giftDev] && walletBalanceRaw(stats.wallet) === 0 &&
+    // Starter gift under ONE synthetic key: reinstalls/new browsers
+    // signing into the same account merge by max and cannot stack
+    // +50 each time. Legacy per-device gifts still count via gift[].
+    if (!stats.wallet.gift[_giftDev] &&
+        !stats.wallet.earned["starter-gift-2026"] &&
+        walletBalanceRaw(stats.wallet) === 0 &&
         !Object.keys(stats.wallet.earned).length) {
       stats.wallet.gift[_giftDev] = 1;
-      stats.wallet.earned[_giftDev] = COIN_RATES.starterGift;
+      stats.wallet.earned["starter-gift-2026"] = COIN_RATES.starterGift;
       saveStats();
     }
   }
@@ -991,7 +1035,12 @@ if (typeof module !== "undefined" && module.exports) {
   function toolRunCap() { return TRIAL_ALL_UNLOCKED ? 99 : 10; }
   function toolBankCap() { return TRIAL_ALL_UNLOCKED ? 99 : TOOL_BANK_CAP; }
   function getToolBank() { return clampInt(parseInt(storeGet("suika-toolbank") || "0", 10), 0, toolBankCap(), 0); }
-  function setToolBank(n) { storeSet("suika-toolbank", String(clampInt(n, 0, toolBankCap(), 0))); }
+  function setToolBank(n) {
+    var before = getToolBank();
+    var after = clampInt(n, 0, toolBankCap(), 0);
+    storeSet("suika-toolbank", String(after));
+    if (after < before) storeSet("hagora-toolbank-spent-at", String(Date.now()));
+  }
   // Banked tools are capped too: no farming an unlimited stockpile.
   function addToolBank(n) {
     var before = getToolBank();
@@ -1190,7 +1239,7 @@ if (typeof module !== "undefined" && module.exports) {
       var album = albumFor(id);
       var discovered = 0;
       for (var i = 0; i < 11; i++) {
-        var c = i <= 4 ? (album.drop[i] || 0) : (album.made[i] || 0);
+        var c = Math.max(album.drop[i] || 0, album.made[i] || 0);
         if (c > 0 || (reached > 0 && i <= reached)) discovered++;
       }
       var ss = stats.stageStats[stageStatsKey(id)] || { best: 0, runs: 0 };
@@ -1251,39 +1300,3 @@ if (typeof module !== "undefined" && module.exports) {
   function clearFriendRun() { storeRemove("hagora-friend-run"); }
   function loadFriendRun() {
     var run = sanitizeRunData(safeStoredJSON("hagora-friend-run", null),
-                              { toolCap: toolRunCap() });
-    return run && !run.deleted && run.friendMode ? run : null;
-  }
-  // Deletion is a tombstone, not an absence, so cloud merge cannot
-  // resurrect a finished/deleted run from another device.
-  function clearRun() {
-    storeSet("suika-run", JSON.stringify({ deleted: true, balls: [],
-      savedAt: Date.now(), v: 2, deviceId: walletDeviceId() }));
-  }
-  function loadRun() {
-    var run = sanitizeRunData(safeStoredJSON("suika-run", null), { toolCap: toolRunCap() });
-    return run && !run.deleted ? run : null;
-  }
-  // ---- score history (last 5 runs) -------------------------------------
-  function loadHistory() {
-    return sanitizeHistoryData(safeStoredJSON("suika-history", []));
-  }
-  function recordHistory() {
-    if (friendMode) return; // challenge runs stay out of run history
-    var h = loadHistory();
-    h.unshift({ score: score, maxLevel: maxLevelReached, theme: currentTheme, date: new Date().toLocaleDateString("ar-EG"), ts: Date.now() });
-    storeSet("suika-history", JSON.stringify(sanitizeHistoryData(h)));
-  }
-  function renderDailyEndOverlay() {
-    if (!lastEndState || lastEndState.type !== "daily") return;
-    var won = lastEndState.won;
-    document.querySelector("#overlay .big").innerHTML = won
-      ? uiIcon("trophy") + "<span>" + escText(t("wonChallenge").trim()) + "</span>"
-      : escText(t("outOfDrops").trim());
-    document.getElementById("new-record").classList.add("hidden");
-    document.getElementById("overlay-text").textContent = (won
-      ? t("wonText")(lastEndState.dropsLeft, lastEndState.score) : t("lostText")(lastEndState.score)) +
-      (lastEndState.coins > 0 ? "\n" + t("coinsEarned")(lastEndState.coins) : "");
-    setIconText("again", won ? "play" : "refresh",
-      won ? t("playAgain") : t("tryAgain"));
-  }
