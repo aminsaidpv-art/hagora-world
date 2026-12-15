@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=5a84e248">
+<link rel="stylesheet" href="assets/game.css?v=bdcfcb87">
 </head>
 <body>
   <div id="loading-screen" role="status" aria-live="polite" aria-label="جارٍ تجهيز اللعبة…">
@@ -269,6 +269,21 @@
         <button id="gift-claim" type="button"><img alt="" aria-hidden="true"><span id="gift-claim-label"></span></button>
         <button id="gift-later" type="button"></button>
         <p class="login-note" id="gift-note" role="status"></p>
+      </div>
+    </div>
+    <div id="topshape-screen" class="hidden" role="dialog" aria-modal="true" aria-labelledby="topshape-title">
+      <div class="topshape-card">
+        <h2 id="topshape-title"></h2>
+        <p class="topshape-sub" id="topshape-sub"></p>
+        <div class="topshape-tools" id="topshape-tools"></div>
+        <p class="topshape-wait" id="topshape-wait" role="status"></p>
+        <button id="topshape-next" type="button"></button>
+        <button id="topshape-continue" type="button"></button>
+        <div class="topshape-confirm" id="topshape-confirm" hidden>
+          <p id="topshape-confirm-text"></p>
+          <button id="topshape-confirm-next" type="button"></button>
+          <button id="topshape-stay" type="button"></button>
+        </div>
       </div>
     </div>
     <div id="shop-screen" class="screen hidden">
@@ -1054,7 +1069,7 @@
 })();
 </script>
 <!-- UPDATE-UI-END -->
-<script src="assets/game.js?v=c8023f5e"></script>
+<script src="assets/game.js?v=d0439095"></script>
 <script src="../pwa.js" defer></script>
 
 </body>

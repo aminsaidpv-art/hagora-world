@@ -2604,6 +2604,49 @@
   #gift-later{margin-top:8px;min-height:44px;border:0;background:transparent;
     color:#8a6435;font-family:inherit;font-size:14px;font-weight:900;
     cursor:pointer;padding:6px 18px}
+  #topshape-screen{position:absolute;inset:0;z-index:46;display:flex;
+    align-items:center;justify-content:center;padding:14px;
+    background:rgba(74,44,10,.45)}
+  #topshape-screen.hidden{display:none}
+  .topshape-card{width:min(356px,100%);max-height:94%;overflow:auto;
+    background:linear-gradient(180deg,#fffaf0,#fff3d6);border-radius:26px;
+    padding:20px 18px 16px;text-align:center;color:#5b3a12;
+    box-shadow:0 18px 44px rgba(74,44,10,.35)}
+  .topshape-card h2{margin:2px 8px 6px;font-size:25px;line-height:1.25}
+  .topshape-sub{margin:2px 8px 12px;font-size:14.5px;font-weight:700;
+    line-height:1.55;color:#7a5a28}
+  .topshape-tools{display:flex;justify-content:center;gap:8px;
+    margin:0 0 14px}
+  .topshape-tool{width:52px;padding:7px 0 5px;border-radius:16px;
+    background:#fff;border:2px solid #ffe1a8;font-size:11px;
+    font-weight:900;color:#7a4814}
+  .topshape-tool img{width:34px;height:34px;object-fit:contain;
+    display:block;margin:0 auto 2px}
+  #topshape-next,#topshape-continue{width:100%;min-height:54px;border:0;
+    border-radius:999px;font-family:inherit;font-size:17px;
+    font-weight:900;cursor:pointer;padding:8px 14px}
+  #topshape-next{background:linear-gradient(180deg,#58cc02,#46a302);
+    color:#fff;box-shadow:0 5px 0 #357a02;margin-bottom:9px}
+  #topshape-continue{background:#fff;color:#7a4814;
+    border:2px solid #f0cf92}
+  #topshape-next[hidden]{display:none}
+  #topshape-next:disabled,#topshape-continue:disabled,
+  #topshape-confirm-next:disabled,#topshape-stay:disabled{opacity:.45;
+    cursor:default;box-shadow:none}
+  .topshape-wait{margin:0 8px 10px;font-size:13px;font-weight:800;
+    color:#8a6435}
+  .topshape-confirm{margin-top:4px;padding:12px;border-radius:18px;
+    background:#fff;border:2px solid #f0cf92}
+  .topshape-confirm[hidden]{display:none}
+  .topshape-confirm p{margin:0 4px 10px;font-size:14.5px;font-weight:800;
+    line-height:1.55;color:#7a4814}
+  #topshape-confirm-next,#topshape-stay{width:100%;min-height:50px;
+    border:0;border-radius:999px;font-family:inherit;font-size:16px;
+    font-weight:900;cursor:pointer;padding:8px 14px}
+  #topshape-confirm-next{background:linear-gradient(180deg,#58cc02,#46a302);
+    color:#fff;box-shadow:0 5px 0 #357a02;margin-bottom:8px}
+  #topshape-stay{background:#fff7e6;color:#7a4814;
+    border:2px solid #f0cf92}
   #gift-entry-btn{position:absolute;bottom:12px;inset-inline-end:12px;z-index:7;
     display:flex;align-items:center;gap:6px;border:2px solid #eab543;
     background:linear-gradient(180deg,#fff8ea,#ffeec9);border-radius:999px;
@@ -2966,24 +3009,25 @@
   .chal-card{box-sizing:border-box;position:relative;border-radius:22px;padding:10px 12px;text-align:start;
     background:linear-gradient(180deg,rgba(255,253,247,.97),rgba(255,248,230,.95));
     border:2px solid rgba(122,74,0,.16);box-shadow:0 6px 18px rgba(91,58,30,.13),inset 0 1px 0 #fff;
-    animation:chalIn .35s ease both}
-  .chal-card:nth-child(2){animation-delay:.06s}.chal-card:nth-child(3){animation-delay:.12s}
-  .chal-card:nth-child(4){animation-delay:.18s}.chal-card:nth-child(5){animation-delay:.24s}
-  @keyframes chalIn{from{transform:translateY(10px) scale(.99)}to{transform:none}}
+    /* v8.8: no card entrance animation. Cloud-sync re-renders rebuilt
+       the cards every couple of seconds and replayed it, so the whole
+       card jumped down/up (Amin). Cards are layout-stable; only the
+       target shape bobs gently inside its fixed circle. */
+    contain:layout}
   .chal-card.easy{border-color:rgba(43,138,62,.45);background:linear-gradient(180deg,#f2fbee,#e4f7dc)}
   .chal-card.medium{border-color:rgba(232,140,0,.5);background:linear-gradient(180deg,#fff8e6,#ffeecb)}
   .chal-card.hard{border-color:rgba(214,51,108,.45);background:linear-gradient(180deg,#fff0f5,#ffdfe9)}
   .chal-card.weekly{border-color:rgba(112,72,232,.5);background:linear-gradient(180deg,#f3f0ff,#e5dbff)}
   .chal-card.done{opacity:.92}
   .chal-top{display:flex;align-items:center;gap:12px}
-  .chal-shape{flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  .chal-shape{flex:0 0 64px;width:64px;height:64px;min-width:64px;min-height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;
     background:radial-gradient(circle at 35% 30%,#fff,#ffe9bd);border:3px solid #ffd166;
     box-shadow:0 5px 12px rgba(122,74,0,.22);overflow:hidden}
-  .chal-shape img{width:84%;height:84%;object-fit:contain;animation:chalBob 2.2s ease-in-out infinite}
+  .chal-shape img{display:block;width:54px;height:54px;object-fit:contain;transform-origin:50% 50%;will-change:transform;animation:chalBob 3.6s ease-in-out infinite}
   .chal-card.medium .chal-shape img{animation-delay:.35s}
   .chal-card.hard .chal-shape img{animation-delay:.7s}
   .chal-card.weekly .chal-shape img{animation-delay:1.05s}
-  @keyframes chalBob{0%,100%{transform:translateY(2px) rotate(-2deg) scale(1)}50%{transform:translateY(-5px) rotate(2deg) scale(1.05)}}
+  @keyframes chalBob{0%,100%{transform:translateY(1px) rotate(-1deg) scale(1)}50%{transform:translateY(-3px) rotate(1deg) scale(1.02)}}
   .chal-main{flex:1;min-width:0}
   .chal-diff{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:900;color:#fff;background:#2b8a3e}
   .medium .chal-diff{background:#e88c00}.hard .chal-diff{background:#d6336c}.weekly .chal-diff{background:#7048e8}

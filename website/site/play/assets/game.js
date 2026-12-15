@@ -30,7 +30,7 @@ function makeBall(level, x, y) {
     // Fruit arms: latched on only by drop() for the initial fall from
     // the top, latched off forever at first contact in stepPhysics.
     // Merged/restored/preview pieces never get arms.
-    arms: false
+    arms: false, sleep: 0, sleeping: false, supported: false
   };
 }
 
@@ -42,6 +42,16 @@ function stepPhysics(balls, dt, events) {
     b = balls[i];
     b.age += dt;
     if (b.pop > 0) b.pop = Math.max(0, b.pop - dt * 4);
+    b.supported = false;
+    // Sleep (v8.8 tremble fix): a settled pile kept speeds of
+    // 40-77px/s forever -- gravity pulled bodies into neighbours,
+    // positional correction pushed them back out, every substep.
+    // Sleeping bodies skip gravity/integration and act static
+    // until a real impact, merge, tool or strong tilt wakes them.
+    if (b.sleeping) {
+      if (Math.abs(TILT_X) > 70) { b.sleeping = false; b.sleep = 0; }
+      else { b.vx = 0; b.vy = 0; continue; }
+    }
     b.vy += GRAVITY * dt;
     b.vx += TILT_X * dt;
     b.vx *= 0.999; b.vy *= 0.999;
@@ -57,6 +67,7 @@ function stepPhysics(balls, dt, events) {
       if (events && b.vy > 280) events.push({ type: "land", level: b.level, strength: Math.min(b.vy / 900, 1) });
       b.vy = Math.abs(b.vy) > 60 ? -Math.abs(b.vy) * 0.25 : 0;
       b.vx *= 0.92;
+      b.supported = true;
     }
   }
   // pairwise collisions, a few relaxation passes for a stable pile
@@ -69,18 +80,32 @@ function stepPhysics(balls, dt, events) {
         var d2 = dx * dx + dy * dy;
         if (d2 === 0) { dx = i < j ? -0.01 : 0.01; dy = 0.01; d2 = dx * dx + dy * dy; }
         if (d2 >= minDist * minDist) continue;
+        if (a.sleeping && c.sleeping) continue;
         a.arms = false; c.arms = false; // first touch: arms off for good
         var d = Math.sqrt(d2);
         var nx = dx / d, ny = dy / d;
-        var overlap = (minDist - d) / 2;
-        a.x -= nx * overlap; a.y -= ny * overlap;
-        c.x += nx * overlap; c.y += ny * overlap;
+        if (ny > 0.45) a.supported = true;
+        if (ny < -0.45) c.supported = true;
         var rvx = c.vx - a.vx, rvy = c.vy - a.vy;
         var rel = rvx * nx + rvy * ny;
-        if (rel < 0) {
-          var imp = -rel * 0.55;
-          a.vx -= imp * nx; a.vy -= imp * ny;
-          c.vx += imp * nx; c.vy += imp * ny;
+        // Wake a sleeper only on a real impact, not pile pressure.
+        if (a.sleeping && rel < -150) { a.sleeping = false; a.sleep = 0; }
+        if (c.sleeping && rel < -150) { c.sleeping = false; c.sleep = 0; }
+        var overlap = (minDist - d) / 2;
+        if (a.sleeping && !c.sleeping) {
+          c.x += nx * overlap * 2; c.y += ny * overlap * 2;
+          if (rel < 0) { c.vx -= rel * 1.1 * nx; c.vy -= rel * 1.1 * ny; }
+        } else if (c.sleeping && !a.sleeping) {
+          a.x -= nx * overlap * 2; a.y -= ny * overlap * 2;
+          if (rel < 0) { a.vx += rel * 1.1 * nx; a.vy += rel * 1.1 * ny; }
+        } else {
+          a.x -= nx * overlap; a.y -= ny * overlap;
+          c.x += nx * overlap; c.y += ny * overlap;
+          if (rel < 0) {
+            var imp = -rel * 0.55;
+            a.vx -= imp * nx; a.vy -= imp * ny;
+            c.vx += imp * nx; c.vy += imp * ny;
+          }
         }
         // friction so the pile settles instead of jittering
         a.vx *= 0.995; c.vx *= 0.995;
@@ -125,6 +150,26 @@ function stepPhysics(balls, dt, events) {
     var kept = balls.filter(function (_, idx) { return !dead[idx]; });
     balls.length = 0;
     kept.concat(born).forEach(function (bb) { balls.push(bb); });
+    // Support may have vanished under sleepers near the merge.
+    merges.forEach(function (m) {
+      balls.forEach(function (bb) {
+        if (Math.hypot(bb.x - m.x, bb.y - m.y) < 190) {
+          bb.sleeping = false; bb.sleep = 0;
+        }
+      });
+    });
+  }
+  // Fall asleep when slow + supported for a while; strong extra
+  // damping in that regime so the pile truly settles first.
+  for (i = 0; i < balls.length; i++) {
+    b = balls[i];
+    if (b.sleeping) continue;
+    var sp = Math.hypot(b.vx, b.vy);
+    if (b.supported && sp < 90) { b.vx *= 0.86; b.vy *= 0.86; sp *= 0.86; }
+    if (b.supported && sp < 30 && b.age > 0.8) {
+      b.sleep = (b.sleep || 0) + dt;
+      if (b.sleep > 0.45) { b.sleeping = true; b.vx = 0; b.vy = 0; }
+    } else b.sleep = 0;
   }
   return merges;
 }
@@ -140,7 +185,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.7";
+  var GAME_VERSION = "8.8";
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }
@@ -196,6 +241,16 @@ function isDanger(balls) {
       reachedBiggest: "وصلت إلى الأكبر! ", bonus: "مكافأة",
       legendary: "إنجاز أسطوري!",
       legendaryCount: function (n) { return "إنجازات أسطورية: " + fmtNum(n); },
+      topGiftTitle: "وصلت إلى أعلى شكل!",
+      topGiftSub: function (shape, stage) { return "أحسنت! وصلت إلى " + shape + " في مرحلة " + stage + ". هديتك: وسيلة مساعدة واحدة من كل المساعدات."; },
+      topGiftContinue: "أكمل في هذه المرحلة",
+      topGiftNext: function (stage) { return "انتقل إلى مرحلة " + stage; },
+      topGiftKeep: "ستحتفظ بنتيجتك ومساعداتك في الحالتين.",
+      topGiftLast: "هذه آخر مرحلة، أكمل واستمتع!",
+      topGiftWait: "خذ لحظة للنظر إلى الهدية قبل الاختيار…",
+      topGiftConfirm: function (stage) { return "هل أنت متأكد من الانتقال إلى مرحلة " + stage + "؟ ستبدأ لوحة جديدة هناك، وستحتفظ بنتيجتك ومساعداتك."; },
+      topGiftConfirmNext: function (stage) { return "نعم، انتقل إلى " + stage; },
+      topGiftStay: "لا، ابقَ في هذه المرحلة",
       hammerHint: " انقر عنصرًا لتحطيمه", bombHint: " انقر المكان الذي تريد إخلاءه",
       tiltOn: "حساس الميل يعمل انقر مرة أخرى للمعايرة على طريقة إمساكك",
       tiltNative: "يعمل الميل من التطبيق نفسه ",
@@ -423,6 +478,16 @@ function isDanger(balls) {
       reachedBiggest: "You reached the biggest! ", bonus: "bonus",
       legendary: "Legendary achievement!",
       legendaryCount: function (n) { return "Legendary achievements: " + fmtNum(n); },
+      topGiftTitle: "You reached the top shape!",
+      topGiftSub: function (shape, stage) { return "Well done! You reached the " + shape + " in the " + stage + " stage. Your gift: one of every tool."; },
+      topGiftContinue: "Continue in this stage",
+      topGiftNext: function (stage) { return "Move to the " + stage + " stage"; },
+      topGiftKeep: "You keep your score and tools either way.",
+      topGiftLast: "This is the last stage, keep going and enjoy!",
+      topGiftWait: "Take a moment to look at your gift before choosing…",
+      topGiftConfirm: function (stage) { return "Are you sure you want to move to the " + stage + " stage? You will start a fresh board there and keep your score and tools."; },
+      topGiftConfirmNext: function (stage) { return "Yes, move to " + stage; },
+      topGiftStay: "No, stay in this stage",
       hammerHint: " Tap an item to break it", bombHint: " Tap the spot to clear",
       tiltOn: "Tilt sensor is on Tap again to recalibrate to your grip",
       tiltNative: "Tilt works from the app itself ",
@@ -652,6 +717,16 @@ function isDanger(balls) {
       reachedBiggest: "Tu as atteint le plus grand ! ",
       bonus: "bonus", legendary: "Exploit légendaire !",
       legendaryCount: function (n) { return "Exploits légendaires : " + fmtNum(n); },
+      topGiftTitle: "Tu as atteint la plus grande forme !",
+      topGiftSub: function (shape, stage) { return "Bravo ! Tu as atteint " + shape + " dans le niveau " + stage + ". Ton cadeau : un de chaque outil."; },
+      topGiftContinue: "Continuer dans ce niveau",
+      topGiftNext: function (stage) { return "Passer au niveau " + stage; },
+      topGiftKeep: "Tu gardes ton score et tes outils dans les deux cas.",
+      topGiftLast: "C'est le dernier niveau, continue et amuse-toi !",
+      topGiftWait: "Prends un moment pour regarder ton cadeau avant de choisir…",
+      topGiftConfirm: function (stage) { return "Tu es sûr de vouloir passer au niveau " + stage + " ? Tu y commenceras un nouveau plateau et garderas ton score et tes outils."; },
+      topGiftConfirmNext: function (stage) { return "Oui, passer à " + stage; },
+      topGiftStay: "Non, rester dans ce niveau",
       hammerHint: " Touche un élément pour le casser",
       bombHint: " Touche l'endroit à dégager",
       tiltOn: "Le capteur d'inclinaison est actif Touche encore pour le recalibrer selon ta prise",
@@ -896,6 +971,16 @@ function isDanger(balls) {
       reachedBiggest: "Du hast die größte erreicht! ",
       bonus: "Bonus", legendary: "Legendäre Leistung!",
       legendaryCount: function (n) { return "Legendäre Leistungen: " + fmtNum(n); },
+      topGiftTitle: "Du hast die größte Form erreicht!",
+      topGiftSub: function (shape, stage) { return "Gut gemacht! Du hast " + shape + " in der Welt " + stage + " erreicht. Dein Geschenk: je ein Hilfsmittel von allen."; },
+      topGiftContinue: "In dieser Welt weiterspielen",
+      topGiftNext: function (stage) { return "Zur Welt " + stage + " wechseln"; },
+      topGiftKeep: "Du behältst Punkte und Hilfsmittel in beiden Fällen.",
+      topGiftLast: "Das ist die letzte Welt, spiel weiter und viel Spaß!",
+      topGiftWait: "Schau dir dein Geschenk kurz an, bevor du wählst…",
+      topGiftConfirm: function (stage) { return "Möchtest du wirklich zur Welt " + stage + " wechseln? Dort beginnst du mit einem neuen Spielfeld und behältst Punkte und Hilfsmittel."; },
+      topGiftConfirmNext: function (stage) { return "Ja, zu " + stage + " wechseln"; },
+      topGiftStay: "Nein, in dieser Welt bleiben",
       hammerHint: " Tippe auf ein Teil, um es zu zerbrechen",
       bombHint: " Tippe auf die Stelle, die frei werden soll",
       tiltOn: "Neigungssensor ist an Tippe noch einmal, um ihn auf deine Hand einzustellen",
@@ -1165,6 +1250,16 @@ function isDanger(balls) {
       reachedBiggest: "En büyüğe ulaştın! ",
       bonus: "bonus", legendary: "Efsanevi başarı!",
       legendaryCount: function (n) { return "Efsanevi başarılar: " + fmtNum(n); },
+      topGiftTitle: "En büyük şekle ulaştın!",
+      topGiftSub: function (shape, stage) { return "Aferin! " + stage + " bölümünde " + shape + " şekline ulaştın. Hediyen: her yardımcıdan bir tane."; },
+      topGiftContinue: "Bu bölümde devam et",
+      topGiftNext: function (stage) { return stage + " bölümüne geç"; },
+      topGiftKeep: "Her iki durumda da puanını ve yardımcılarını korursun.",
+      topGiftLast: "Bu son bölüm, devam et ve tadını çıkar!",
+      topGiftWait: "Seçmeden önce hediyene bir an bak…",
+      topGiftConfirm: function (stage) { return stage + " bölümüne geçmek istediğinden emin misin? Orada yeni bir tahtayla başlayacak, puanını ve yardımcılarını koruyacaksın."; },
+      topGiftConfirmNext: function (stage) { return "Evet, " + stage + " bölümüne geç"; },
+      topGiftStay: "Hayır, bu bölümde kal",
       hammerHint: " Kırmak için bir öğeye dokun",
       bombHint: " Temizlemek için bir yere dokun",
       tiltOn: "Eğim sensörü açık Tutuşuna göre ayarlamak için tekrar dokun",
@@ -1397,9 +1492,9 @@ function isDanger(balls) {
     "آيس كريم": "Ice cream", "شوكولاتة": "Chocolate", "كب كيك": "Cupcake",
     "بان كيك": "Pancakes", "كيكة فراولة": "Strawberry cake",
     "كريم كراميل": "Crème caramel", "تورتة": "Cake", "تاج الحلويات": "Sweets crown",
-    "عباد الشمس": "Sunflower", "بيضة": "Egg", "كتكوت": "Chick", "بطة": "Duck",
+    "عباد الشمس": "Sunflower", "بيضة": "Egg", "كتكوت": "Chick", "فرخة": "Hen", "بطة": "Duck",
     "أرنب": "Rabbit", "ماعز": "Goat", "خروف": "Sheep", "حمار": "Donkey",
-    "بقرة": "Cow", "حصان": "Horse", "جرار": "Tractor",
+    "بقرة": "Cow", "حصان": "Horse",
     "دودة": "Caterpillar", "فراشة": "Butterfly", "ضفدع": "Frog",
     "ببغاء": "Parrot", "قرد": "Monkey", "حمار وحشي": "Zebra",
     "زرافة": "Giraffe", "فرس النهر": "Hippopotamus", "فيل": "Elephant",
@@ -1427,9 +1522,9 @@ function isDanger(balls) {
     "آيس كريم": "Glace", "شوكولاتة": "Chocolat", "كب كيك": "Cupcake",
     "بان كيك": "Pancakes", "كيكة فراولة": "Gâteau à la fraise",
     "كريم كراميل": "Crème caramel", "تورتة": "Gâteau", "تاج الحلويات": "Couronne des douceurs",
-    "عباد الشمس": "Tournesol", "بيضة": "Œuf", "كتكوت": "Poussin", "بطة": "Canard",
+    "عباد الشمس": "Tournesol", "بيضة": "Œuf", "كتكوت": "Poussin", "فرخة": "Poule", "بطة": "Canard",
     "أرنب": "Lapin", "ماعز": "Chèvre", "خروف": "Mouton", "حمار": "Âne",
-    "بقرة": "Vache", "حصان": "Cheval", "جرار": "Tracteur",
+    "بقرة": "Vache", "حصان": "Cheval",
     "دودة": "Chenille", "فراشة": "Papillon", "ضفدع": "Grenouille",
     "ببغاء": "Perroquet", "قرد": "Singe", "حمار وحشي": "Zèbre",
     "زرافة": "Girafe", "فرس النهر": "Hippopotame", "فيل": "Éléphant",
@@ -1457,9 +1552,9 @@ function isDanger(balls) {
     "آيس كريم": "Eiscreme", "شوكولاتة": "Schokolade", "كب كيك": "Cupcake",
     "بان كيك": "Pfannkuchen", "كيكة فراولة": "Erdbeerkuchen",
     "كريم كراميل": "Crème caramel", "تورتة": "Kuchen", "تاج الحلويات": "Süßigkeitenkrone",
-    "عباد الشمس": "Sonnenblume", "بيضة": "Ei", "كتكوت": "Küken", "بطة": "Ente",
+    "عباد الشمس": "Sonnenblume", "بيضة": "Ei", "كتكوت": "Küken", "فرخة": "Henne", "بطة": "Ente",
     "أرنب": "Hase", "ماعز": "Ziege", "خروف": "Schaf", "حمار": "Esel",
-    "بقرة": "Kuh", "حصان": "Pferd", "جرار": "Traktor",
+    "بقرة": "Kuh", "حصان": "Pferd",
     "دودة": "Raupe", "فراشة": "Schmetterling", "ضفدع": "Frosch",
     "ببغاء": "Papagei", "قرد": "Affe", "حمار وحشي": "Zebra",
     "زرافة": "Giraffe", "فرس النهر": "Nilpferd", "فيل": "Elefant",
@@ -1535,6 +1630,7 @@ function isDanger(balls) {
     "عباد الشمس": "Ayçiçeği",
     "بيضة": "Yumurta",
     "كتكوت": "Civciv",
+    "فرخة": "Tavuk",
     "بطة": "Ördek",
     "أرنب": "Tavşan",
     "ماعز": "Keçi",
@@ -1542,7 +1638,6 @@ function isDanger(balls) {
     "حمار": "Eşek",
     "بقرة": "İnek",
     "حصان": "At",
-    "جرار": "Traktör",
     "دودة": "Tırtıl",
     "فراشة": "Kelebek",
     "ضفدع": "Kurbağa",
@@ -2632,6 +2727,63 @@ function randomDropLevel() {
     return out;
   }
 
+  // v8.8 farm chain (Amin, option B): sunflower, egg, chick, HEN,
+  // duck, rabbit, goat, sheep, donkey, cow, HORSE (top). The tractor
+  // is removed. Old farm levels >= 3 shift up one (capped at 10), so
+  // every shape keeps its identity: old duck 3 -> 4 ... old horse
+  // 9 -> 10, old tractor 10 folds into horse 10. Hen level 3 starts
+  // with zero counters. farmChain=2 marks migrated stats/run/history
+  // so sanitizing or cloud-merging again never shifts twice.
+  var FARM_CHAIN_VERSION = 2;
+  function farmShiftLevel(level) {
+    level = clampInt(level, 0, MAX_LEVEL, 0);
+    return level >= 3 ? Math.min(MAX_LEVEL, level + 1) : level;
+  }
+  function farmShiftAlbumEntry(entry) {
+    if (!isPlainObj(entry)) return;
+    ["drop", "made"].forEach(function (kind) {
+      var old = sanitizeCountArr(entry[kind], 11);
+      entry[kind] = [old[0], old[1], old[2], 0, old[3], old[4], old[5],
+        old[6], old[7], old[8],
+        Math.min(1000000, old[9] + old[10])];
+    });
+  }
+  function farmShiftAvatarId(id) {
+    var p = hagoraAvatarParse(id);
+    if (!p || p.slug !== "farm") return id;
+    return "farm:" + farmShiftLevel(p.level);
+  }
+  function migrateFarmChain(out) {
+    if ((out.farmChain || 0) >= FARM_CHAIN_VERSION) return out;
+    if (isPlainObj(out.album)) farmShiftAlbumEntry(out.album["theme-farm"]);
+    if (isPlainObj(out._contrib)) {
+      Object.keys(out._contrib).forEach(function (dev) {
+        var bucket = out._contrib[dev];
+        if (isPlainObj(bucket) && isPlainObj(bucket.album)) {
+          farmShiftAlbumEntry(bucket.album["theme-farm"]);
+        }
+      });
+    }
+    if (isPlainObj(out.stageMax) &&
+        out.stageMax["theme-farm"] !== undefined) {
+      out.stageMax["theme-farm"] =
+        farmShiftLevel(out.stageMax["theme-farm"]);
+    }
+    if (isPlainObj(out.profile)) {
+      out.profile.avatar = farmShiftAvatarId(out.profile.avatar);
+      var seen = [];
+      (out.profile.seenAvatars || []).forEach(function (id) {
+        var shifted = farmShiftAvatarId(id);
+        if (seen.indexOf(shifted) < 0 && seen.length < 88) {
+          seen.push(shifted);
+        }
+      });
+      out.profile.seenAvatars = seen;
+    }
+    out.farmChain = FARM_CHAIN_VERSION;
+    return out;
+  }
+
   // Daily login rewards (v7.6): a friendly 7-day cycle. One claim per
   // Africa/Cairo calendar day, based on actual entry. Missing a day
   // PAUSES the sequence (kids never lose progress): the next claim is
@@ -2809,6 +2961,12 @@ function randomDropLevel() {
   var DODO_GIFT_UID = "OslKmoZCTBbYHiFuNCKVz4OXKk53";
   var DODO_GIFT_COINS = 3000;
   var DODO_GIFT_KEY = "grant-2026-12-14-dodo";
+  // v8.8 targeted gift by claimed player number (Amin): one account
+  // only, matched after the cloud profile read so a guest number on
+  // a fresh browser can never claim it.
+  var NUMBER_GIFT_NUMBER = "HG-912325";
+  var NUMBER_GIFT_COINS = 2001;
+  var NUMBER_GIFT_KEY = "grant-2026-12-15-number-gift";
   var COUPON_SALT = "hagora-coupon-v78-2026";
   var COUPON_AMOUNTS = [1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000];
   // Only salted SHA-256 hashes of the coupon codes live in the game
@@ -2925,6 +3083,49 @@ function randomDropLevel() {
     if (out.claimed && wallet) {
       wallet.earned[DODO_GIFT_KEY] = Math.max(
         wallet.earned[DODO_GIFT_KEY] || 0, DODO_GIFT_COINS);
+    }
+    return out;
+  }
+  function sanitizeNumberGift(v) { return sanitizeDodoGift(v); }
+  function hagoraNumberGiftEligible(statsData, uid, trial, cloudReady) {
+    if (trial || !uid || !cloudReady) return false;
+    var s = isPlainObj(statsData) ? statsData : {};
+    var p = isPlainObj(s.profile) ? s.profile : {};
+    if (!p.numberClaimed ||
+        hagoraPlayerNumberNormalize(p.number) !== NUMBER_GIFT_NUMBER) {
+      return false;
+    }
+    return !sanitizeNumberGift(s.numberGift).claimed;
+  }
+  function hagoraNumberGiftClaim(statsData, uid, deviceId, opts) {
+    var out = sanitizeStatsData(statsData);
+    if (opts && opts.trial) {
+      return { ok: false, reason: "trial", coins: 0, stats: out };
+    }
+    if (!hagoraNumberGiftEligible(out, uid, false,
+        !!(opts && opts.cloudReady))) {
+      return { ok: false,
+        reason: out.numberGift.claimed ? "already" : "not-target",
+        coins: 0, stats: out };
+    }
+    var dev = String(deviceId || "device").slice(0, 64) || "device";
+    out.wallet.earned[NUMBER_GIFT_KEY] = Math.max(
+      out.wallet.earned[NUMBER_GIFT_KEY] || 0, NUMBER_GIFT_COINS);
+    out.numberGift = { claimed: true, dev: dev,
+      at: clampInt(opts && opts.now, 0, 4102444800000, 0) || Date.now() };
+    return { ok: true, reason: "claimed", coins: NUMBER_GIFT_COINS,
+      balance: walletBalance(out.wallet), stats: out };
+  }
+  function mergeNumberGift(a, b, wallet) {
+    a = sanitizeNumberGift(a); b = sanitizeNumberGift(b);
+    var out = a.claimed ? a : b;
+    if (a.claimed && b.claimed) {
+      out = (a.at && b.at) ? (a.at <= b.at ? a : b)
+        : (a.dev <= b.dev ? a : b);
+    }
+    if (out.claimed && wallet) {
+      wallet.earned[NUMBER_GIFT_KEY] = Math.max(
+        wallet.earned[NUMBER_GIFT_KEY] || 0, NUMBER_GIFT_COINS);
     }
     return out;
   }
@@ -4041,6 +4242,138 @@ function randomDropLevel() {
     }
     return sanitizeLegendaryEvents(out);
   }
+  // ---- Top-shape gift (v8.8): first time reaching the highest
+  // shape (level 10) in a run/stage grants +1 of EVERY tool.
+  // Owned cap (9) converts that tool to its shop price in coins,
+  // riding a synthetic earned key per run event (max-merge pays
+  // once); duplicate-device tools compensated in mergeTopShapeEvents
+  // like legendary. Friend challenge: no gift (progression-isolated).
+  // Trial: tools into the run only, no coins/owned stock.
+  var TOP_SHAPE_TOOLS = ["hammer", "bomb", "swap", "shake", "shrink"];
+  var TOP_SHAPE_MAX_COINS = 315; // sum of all shop prices
+  function topShapeEventKey(eventId) {
+    return ("grant-top-" + String(eventId || ""))
+      .replace(/[^A-Za-z0-9-]/g, "").slice(0, 64);
+  }
+  function sanitizeTopShapeEvents(v) {
+    var out = {};
+    if (!isPlainObj(v)) return out;
+    var ids = Object.keys(v).filter(function (k) {
+      return k !== "__proto__" && k !== "constructor" &&
+        k !== "prototype" && isPlainObj(v[k]);
+    }).sort(function (x, y) {
+      return clampInt(v[x].at, 0, 4102444800000, 0) -
+        clampInt(v[y].at, 0, 4102444800000, 0);
+    }).slice(-64);
+    ids.forEach(function (id) {
+      var e = v[id];
+      out[String(id).slice(0, 48)] = {
+        stage: STAGE_IDS.indexOf(e.stage) >= 0 ? e.stage : "",
+        dev: String(e.dev || "").slice(0, 64),
+        at: clampInt(e.at, 0, 4102444800000, 0),
+        coins: clampInt(e.coins, 0, TOP_SHAPE_MAX_COINS, 0),
+        overflow: clampInt(e.overflow, 0, TOP_SHAPE_MAX_COINS, 0),
+        tools: TOP_SHAPE_TOOLS.filter(function (n) {
+          return Array.isArray(e.tools) && e.tools.indexOf(n) >= 0;
+        }),
+        comp: e.comp === true
+      };
+    });
+    return out;
+  }
+  function hagoraTopShapeGift(statsData, stageId, deviceId, eventId, opts) {
+    var out = sanitizeStatsData(statsData);
+    opts = isPlainObj(opts) ? opts : {};
+    var base = { ok: false, coins: 0, tools: [], overflowCoins: 0,
+      stats: out };
+    if (opts.friend) { base.reason = "friend"; return base; }
+    var id = String(eventId || "").replace(/[^A-Za-z0-9-]/g, "")
+      .slice(0, 48);
+    if (!id) { base.reason = "invalid"; return base; }
+    if (out.topShapeEvents[id]) { base.reason = "duplicate"; return base; }
+    var dev = String(deviceId || "device").slice(0, 64) || "device";
+    var granted = [], overflow = 0, coins = 0;
+    if (opts.trial) {
+      granted = TOP_SHAPE_TOOLS.slice();
+    } else {
+      TOP_SHAPE_TOOLS.forEach(function (name) {
+        if (walletOwned(out.wallet, name) >= SHOP_OWNED_CAP) {
+          overflow += SHOP_PRICES[name];
+        } else {
+          if (!isPlainObj(out.wallet.bought[dev])) {
+            out.wallet.bought[dev] = { hammer: 0, bomb: 0, swap: 0,
+              shake: 0, shrink: 0 };
+          }
+          out.wallet.bought[dev][name] =
+            (out.wallet.bought[dev][name] || 0) + 1;
+          granted.push(name);
+        }
+      });
+      coins = overflow;
+      if (coins > 0) {
+        var wkey = topShapeEventKey(id);
+        out.wallet.earned[wkey] = Math.max(
+          out.wallet.earned[wkey] || 0, coins);
+      }
+    }
+    out.topShapeEvents[id] = {
+      stage: STAGE_IDS.indexOf(stageId) >= 0 ? stageId : "",
+      dev: dev,
+      at: clampInt(opts.now, 0, 4102444800000, 0) || Date.now(),
+      coins: coins, overflow: overflow, tools: granted, comp: false
+    };
+    out.topShapeEvents = sanitizeTopShapeEvents(out.topShapeEvents);
+    base.ok = true; base.reason = "top-shape";
+    base.coins = coins; base.tools = granted;
+    base.overflowCoins = overflow;
+    base.balance = walletBalance(out.wallet);
+    base.stats = out;
+    return base;
+  }
+  function mergeTopShapeEvents(a, b, wallet) {
+    a = sanitizeTopShapeEvents(a); b = sanitizeTopShapeEvents(b);
+    var out = {};
+    [a, b].forEach(function (src) {
+      Object.keys(src).forEach(function (id) {
+        var e = src[id], cur = out[id];
+        if (!cur) { out[id] = e; return; }
+        if (cur.dev === e.dev) {
+          if (e.comp) cur.comp = true;
+          return;
+        }
+        var keep = (cur.at && e.at) ? (cur.at <= e.at ? cur : e)
+          : (cur.dev <= e.dev ? cur : e);
+        var dup = keep === cur ? e : cur;
+        if (wallet && !keep.comp && !dup.comp) {
+          dup.tools.forEach(function (name) {
+            if (!isPlainObj(wallet.used[dup.dev])) {
+              wallet.used[dup.dev] = { hammer: 0, bomb: 0, swap: 0,
+                shake: 0, shrink: 0 };
+            }
+            wallet.used[dup.dev][name] =
+              (wallet.used[dup.dev][name] || 0) + 1;
+          });
+          if (dup.overflow) {
+            var ckey = topShapeEventKey(id) + "-comp";
+            wallet.spent[ckey] = Math.max(wallet.spent[ckey] || 0,
+              dup.overflow);
+          }
+        }
+        keep.comp = keep.comp || dup.comp || !!wallet;
+        out[id] = keep;
+      });
+    });
+    if (wallet) {
+      Object.keys(out).forEach(function (id) {
+        if (out[id].coins > 0) {
+          var wkey = topShapeEventKey(id);
+          wallet.earned[wkey] = Math.max(wallet.earned[wkey] || 0,
+            out[id].coins);
+        }
+      });
+    }
+    return sanitizeTopShapeEvents(out);
+  }
   function sanitizeStatsData(v) {
     v = isPlainObj(v) ? v : {};
     var out = {
@@ -4061,13 +4394,16 @@ function randomDropLevel() {
       lbOptIn: v.lbOptIn === true ? true : (v.lbOptIn === false ? false : null),
       lbOptInAt: clampInt(v.lbOptInAt, 0, 4102444800000, 0),
       stageOrder: clampInt(v.stageOrder, 0, 2, 0),
+      farmChain: clampInt(v.farmChain, 0, 2, 0),
       loginRewards: sanitizeLoginRewards(v.loginRewards),
       dodoGift: sanitizeDodoGift(v.dodoGift),
+      numberGift: sanitizeNumberGift(v.numberGift),
       coupons: sanitizeCoupons(v.coupons),
       referral: sanitizeReferral(v.referral),
       profile: sanitizeProfile(v.profile),
       googleReward: sanitizeGoogleReward(v.googleReward),
       legendaryEvents: sanitizeLegendaryEvents(v.legendaryEvents),
+      topShapeEvents: sanitizeTopShapeEvents(v.topShapeEvents),
       challenges: sanitizeChallenges(v.challenges),
       updateRewards: sanitizeUpdateRewards(v.updateRewards)
     };
@@ -4077,6 +4413,10 @@ function randomDropLevel() {
     if (out.dodoGift.claimed) {
       out.wallet.earned[DODO_GIFT_KEY] = Math.max(
         out.wallet.earned[DODO_GIFT_KEY] || 0, DODO_GIFT_COINS);
+    }
+    if (out.numberGift.claimed) {
+      out.wallet.earned[NUMBER_GIFT_KEY] = Math.max(
+        out.wallet.earned[NUMBER_GIFT_KEY] || 0, NUMBER_GIFT_COINS);
     }
     COUPON_AMOUNTS.forEach(function (amount) {
       if (out.coupons.claimed[couponIdForAmount(amount)]) {
@@ -4090,6 +4430,14 @@ function randomDropLevel() {
       var ev = out.legendaryEvents[id];
       if (ev.coins > 0) {
         var wkey = legendaryEventKey(id);
+        out.wallet.earned[wkey] = Math.max(
+          out.wallet.earned[wkey] || 0, ev.coins);
+      }
+    });
+    Object.keys(out.topShapeEvents).forEach(function (id) {
+      var ev = out.topShapeEvents[id];
+      if (ev.coins > 0) {
+        var wkey = topShapeEventKey(id);
         out.wallet.earned[wkey] = Math.max(
           out.wallet.earned[wkey] || 0, ev.coins);
       }
@@ -4111,17 +4459,24 @@ function randomDropLevel() {
     if (Object.keys(contrib).length) out._contrib = contrib;
     var syncMeta = sanitizeSyncMeta(v._sync);
     if (syncMeta) out._sync = syncMeta;
-    return migrateStageOrder(out);
+    return migrateFarmChain(migrateStageOrder(out));
   }
   function sanitizeHistoryData(v, nowMs) {
     if (!Array.isArray(v)) return [];
     return v.filter(isPlainObj).map(function (e) {
+      var theme = sanitizeThemeId(e.theme);
+      var maxLevel = clampInt(e.maxLevel, 0, MAX_LEVEL, 0);
+      if (theme === "theme-farm" &&
+          clampInt(e.farmChain, 0, 2, 0) < FARM_CHAIN_VERSION) {
+        maxLevel = farmShiftLevel(maxLevel);
+      }
       return {
         score: clampInt(e.score, 0, 10000000, 0),
-        maxLevel: clampInt(e.maxLevel, 0, MAX_LEVEL, 0),
-        theme: sanitizeThemeId(e.theme),
+        maxLevel: maxLevel,
+        theme: theme,
         date: typeof e.date === "string" ? e.date.slice(0, 32) : "",
-        ts: clampTs(e.ts, nowMs)
+        ts: clampTs(e.ts, nowMs),
+        farmChain: FARM_CHAIN_VERSION
       };
     }).slice(0, 5);
   }
@@ -4144,8 +4499,14 @@ function randomDropLevel() {
     if (v.deleted) return { deleted: true, balls: [], savedAt: savedAt,
       v: 2, deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : "" };
     if (!Array.isArray(v.balls)) return null;
+    var runTheme = sanitizeThemeId(v.theme);
+    var runDailyStageId = sanitizeThemeId(v.dailyStageId);
+    var farmRunOld = clampInt(v.farmChain, 0, 2, 0) < FARM_CHAIN_VERSION;
     var balls = v.balls.filter(isPlainObj).slice(0, 160).map(function (sb) {
       var level = clampInt(sb.level, 0, MAX_LEVEL, 0);
+      if (farmRunOld && runTheme === "theme-farm") {
+        level = farmShiftLevel(level);
+      }
       var r = clampNum(sb.r, 10, FRUITS[level].r, FRUITS[level].r);
       return {
         level: level,
@@ -4158,13 +4519,31 @@ function randomDropLevel() {
       };
     });
     var dailyModeRun = !!v.dailyMode;
+    // Queued drops keep their shape identity too: an old farm duck
+    // (3) becomes 4 and an old rabbit drop (4) becomes 5, the one
+    // case a saved drop may sit above the normal 0..4 drop range.
+    var dropCap = runTheme === "theme-farm" ? 5 : 4;
+    function runDropLevel(n) {
+      n = clampInt(n, 0, dropCap, 0);
+      return farmRunOld && runTheme === "theme-farm"
+        ? farmShiftLevel(n) : n;
+    }
+    var runMaxLevel = clampInt(v.maxLevel, 0, MAX_LEVEL, 0);
+    if (farmRunOld && runTheme === "theme-farm") {
+      runMaxLevel = farmShiftLevel(runMaxLevel);
+    }
+    var runDailyGoal = clampInt(v.dailyGoalLevel, 1, MAX_LEVEL, 8);
+    if (farmRunOld && runDailyStageId === "theme-farm") {
+      runDailyGoal = farmShiftLevel(runDailyGoal);
+    }
     return {
       score: clampInt(v.score, 0, 10000000, 0),
-      current: clampInt(v.current, 0, 4, 0),
-      next: clampInt(v.next, 0, 4, 0),
-      maxLevel: clampInt(v.maxLevel, 0, MAX_LEVEL, 0),
+      current: runDropLevel(v.current),
+      next: runDropLevel(v.next),
+      maxLevel: runMaxLevel,
       tools: sanitizeToolsData(v.tools, opts.toolCap),
-      theme: sanitizeThemeId(v.theme),
+      theme: runTheme,
+      farmChain: FARM_CHAIN_VERSION,
       bestAtRunStart: clampInt(v.bestAtRunStart, 0, 10000000, 0),
       nextMilestone: clampInt(v.nextMilestone, 300, 10000000, 300),
       dangerTimer: clampNum(v.dangerTimer, 0, DANGER_SECONDS, 0),
@@ -4175,9 +4554,9 @@ function randomDropLevel() {
       dailyMode: dailyModeRun,
       dailySeed: clampInt(v.dailySeed, 0, 4294967295, 0),
       dailyIndex: clampInt(v.dailyIndex, 0, 10000, 0),
-      dailyGoalLevel: clampInt(v.dailyGoalLevel, 1, MAX_LEVEL, 8),
+      dailyGoalLevel: runDailyGoal,
       dailyDropsLeft: clampInt(v.dailyDropsLeft, 0, 1000, 0),
-      dailyStageId: sanitizeThemeId(v.dailyStageId),
+      dailyStageId: runDailyStageId,
       dailyCard: CHAL_CARDS.indexOf(v.dailyCard) >= 0 ? v.dailyCard : "medium",
       dailyDate: dailyModeRun && typeof v.dailyDate === "string" &&
         /^\d{4}-\d{2}-\d{2}$/.test(v.dailyDate) ? v.dailyDate : "",
@@ -4194,6 +4573,9 @@ function randomDropLevel() {
       runId: typeof v.runId === "string"
         ? v.runId.replace(/[^A-Za-z0-9-]/g, "").slice(0, 40) : "",
       runLegendary: clampInt(v.runLegendary, 0, 100000, 0),
+      topStages: Array.isArray(v.topStages)
+        ? STAGE_IDS.filter(function (id) {
+            return v.topStages.indexOf(id) >= 0; }) : [],
       earnedTools: sanitizeToolsData(v.earnedTools, 10),
       balls: balls
     };
@@ -4319,8 +4701,8 @@ function randomDropLevel() {
     // players/{uid} write was permission-denied whenever a run was
     // saved -- cloud progress then never merged on a fresh browser.
     // Mode-specific fields only travel in their mode; cloudRestore
-    // re-expands defaults via sanitizeRunData. Normal run: 22 keys,
-    // daily: 29, friend: 28 -- all inside the old cap too.
+    // re-expands defaults via sanitizeRunData. Normal run: 24 keys,
+    // daily: 31, friend: 30 (incl. farmChain) -- inside the old cap.
     if (isPlainObj(out.run) && !out.run.deleted) {
       if (!out.run.dailyMode) {
         ["dailySeed", "dailyIndex", "dailyGoalLevel", "dailyDropsLeft",
@@ -4378,25 +4760,31 @@ function randomDropLevel() {
       wallet: mergeWalletData(a.wallet, b.wallet), stageStats: {},
       lbOptIn: null, lbOptInAt: Math.max(a.lbOptInAt, b.lbOptInAt),
       stageOrder: Math.max(a.stageOrder || 0, b.stageOrder || 0),
+      farmChain: Math.max(a.farmChain || 0, b.farmChain || 0),
       loginRewards: { day: 0, cycle: 0, lastDate: "", claims: {} },
       dodoGift: { claimed: false, dev: "", at: 0 },
+      numberGift: { claimed: false, dev: "", at: 0 },
       coupons: { claimed: {} },
       referral: { ownCode: "", claimed: null, rewarded: {} },
       profile: sanitizeProfile(null),
       googleReward: { claimed: false, dev: "", at: 0, tool: false,
         overflow: 0, comp: false },
-      legendaryEvents: {},
+      legendaryEvents: {}, topShapeEvents: {},
       challenges: sanitizeChallenges(null),
       updateRewards: sanitizeUpdateRewards(null)
     };
     out.loginRewards = mergeLoginRewards(a.loginRewards, b.loginRewards, out.wallet);
     out.dodoGift = mergeDodoGift(a.dodoGift, b.dodoGift, out.wallet);
+    out.numberGift = mergeNumberGift(a.numberGift, b.numberGift,
+      out.wallet);
     out.coupons = mergeCoupons(a.coupons, b.coupons, out.wallet);
     out.referral = mergeReferral(a.referral, b.referral, out.wallet);
     out.profile = mergeProfile(a.profile, b.profile);
     out.googleReward = mergeGoogleReward(a.googleReward, b.googleReward, out.wallet);
     out.legendaryEvents = mergeLegendaryEvents(a.legendaryEvents,
       b.legendaryEvents, out.wallet);
+    out.topShapeEvents = mergeTopShapeEvents(a.topShapeEvents,
+      b.topShapeEvents, out.wallet);
     out.challenges = mergeChallenges(a.challenges, b.challenges);
     out.updateRewards = mergeUpdateRewards(a.updateRewards, b.updateRewards);
     if (a.lbOptInAt > b.lbOptInAt) out.lbOptIn = a.lbOptIn;
@@ -4803,6 +5191,13 @@ if (typeof module !== "undefined" && module.exports) {
     hagoraDodoGiftEligible: hagoraDodoGiftEligible,
     hagoraDodoGiftClaim: hagoraDodoGiftClaim,
     mergeDodoGift: mergeDodoGift,
+    NUMBER_GIFT_NUMBER: NUMBER_GIFT_NUMBER,
+    NUMBER_GIFT_COINS: NUMBER_GIFT_COINS,
+    NUMBER_GIFT_KEY: NUMBER_GIFT_KEY,
+    sanitizeNumberGift: sanitizeNumberGift,
+    hagoraNumberGiftEligible: hagoraNumberGiftEligible,
+    hagoraNumberGiftClaim: hagoraNumberGiftClaim,
+    mergeNumberGift: mergeNumberGift,
     sanitizeCoupons: sanitizeCoupons,
     hagoraCouponNormalize: hagoraCouponNormalize,
     hagoraCouponLookup: hagoraCouponLookup,
@@ -4843,7 +5238,14 @@ if (typeof module !== "undefined" && module.exports) {
     hagoraUpdateRewardClaim: hagoraUpdateRewardClaim,
     hagoraCairoDateStr: hagoraCairoDateStr,
     TOOL_CAP: TOOL_CAP, TOOL_BANK_CAP: TOOL_BANK_CAP,
+    TOP_SHAPE_TOOLS: TOP_SHAPE_TOOLS,
+    sanitizeTopShapeEvents: sanitizeTopShapeEvents,
+    hagoraTopShapeGift: hagoraTopShapeGift,
+    mergeTopShapeEvents: mergeTopShapeEvents,
     sanitizeStatsData: sanitizeStatsData, sanitizeRunData: sanitizeRunData,
+    FARM_CHAIN_VERSION: FARM_CHAIN_VERSION,
+    farmShiftLevel: farmShiftLevel, migrateFarmChain: migrateFarmChain,
+    SHAPE_EN: SHAPE_EN, SHAPE_FR: SHAPE_FR, SHAPE_DE: SHAPE_DE,
     sanitizeHistoryData: sanitizeHistoryData, sanitizeSettingsData: sanitizeSettingsData,
     sanitizeDailyBestData: sanitizeDailyBestData, sanitizeToolsData: sanitizeToolsData,
     hagoraMergeProgress: hagoraMergeProgress, cloudSanitize: cloudSanitize,
@@ -4939,6 +5341,10 @@ if (typeof module !== "undefined" && module.exports) {
   var maxLevelReached = 0, bestAtRunStart = 0;
   var runBestCombo = 0, runCoins = 0, comboCoinMask = 0;
   var runId = "", runLegendary = 0;
+  var runTopStages = {}; // stageId -> top-shape gift already given this run
+  var topChoicePending = false;
+  var topChoiceNextId = null;
+  var topChoiceTimers = [];
   var runEarnedTools = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
   var dailyEndSeq = 0;        // cancels a pending daily win/lose
   var dailyEndPending = null; // "win" | "lose" | null (win beats lose)
@@ -5055,6 +5461,172 @@ if (typeof module !== "undefined" && module.exports) {
     }
     saveRun();
     return res;
+  }
+  // Top-shape gift + stage choice (v8.8, Amin): first time reaching
+  // the highest shape in a run/stage: +1 of every tool, then choose
+  // continue here or move to the next stage keeping score + tools
+  // (fresh board there). Gameplay pauses while choosing, so no
+  // danger death. Daily: gift yes, no transfer choice mid-challenge
+  // (continue only). Friend: no gift, no choice (isolated loadout).
+  // Last stage (sweets): continue only.
+  function onTopShapeReached(m) {
+    if (friendMode || topChoicePending) return;
+    if (runTopStages[currentTheme]) return;
+    runTopStages[currentTheme] = true;
+    if (!runId) {
+      runId = "r" + Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 8);
+    }
+    var stageKey = currentTheme === "" ? "garden"
+      : currentTheme.replace("theme-", "");
+    var res = hagoraTopShapeGift(stats, currentTheme,
+      walletDeviceId(), runId + "-" + stageKey,
+      { trial: TRIAL_ALL_UNLOCKED, friend: friendMode });
+    stats = res.stats;
+    if (res.coins > 0) runCoins += res.coins;
+    res.tools.forEach(function (name) {
+      tools[name] = Math.min(toolRunCap(), (tools[name] || 0) + 1);
+    });
+    saveStats();
+    refreshTools();
+    if (typeof refreshShopTile === "function") refreshShopTile();
+    if (res.coins > 0) {
+      popups.push({ x: m.x, y: m.y + 6,
+        text: "+" + fmtNum(res.coins) + " " + t("coinsShort"),
+        life: 1.6 });
+    }
+    saveRun();
+    if (dailyMode) return; // gift only; challenge continues here
+    var idx = STAGE_IDS.indexOf(currentTheme);
+    var nextId = idx >= 0 && idx + 1 < STAGE_IDS.length
+      ? STAGE_IDS[idx + 1] : null;
+    topChoicePending = true;
+    paused = true;
+    dangerTimer = 0;
+    applyMusic();
+    document.getElementById("topshape-title").textContent =
+      t("topGiftTitle");
+    document.getElementById("topshape-sub").textContent =
+      t("topGiftSub")(shapeName(setItem(MAX_LEVEL).name),
+        stageName(currentTheme)) + " " +
+      (nextId ? t("topGiftKeep") : t("topGiftLast"));
+    document.getElementById("topshape-tools").innerHTML =
+      TOP_SHAPE_TOOLS.map(function (name) {
+        return '<div class="topshape-tool">' +
+          '<img data-icon="' + name + '" alt="" aria-hidden="true">' +
+          "+1 " + escText(t(name)) + "</div>";
+      }).join("");
+    document.querySelectorAll("#topshape-tools img[data-icon]")
+      .forEach(function (el) {
+        el.src = HUD_ICONS[el.getAttribute("data-icon")];
+      });
+    var nextBtn = document.getElementById("topshape-next");
+    var continueBtn = document.getElementById("topshape-continue");
+    var confirmBox = document.getElementById("topshape-confirm");
+    topChoiceNextId = nextId;
+    confirmBox.hidden = true;
+    nextBtn.hidden = !nextId;
+    nextBtn.disabled = true;
+    continueBtn.disabled = true;
+    if (nextId) nextBtn.textContent = t("topGiftNext")(stageName(nextId));
+    continueBtn.textContent = t("topGiftContinue");
+    // Accidental-tap guard (Amin): the modal appears suddenly mid-play,
+    // so both choices stay locked briefly while the player reads the
+    // gift; moving stage then needs a second explicit confirmation.
+    document.getElementById("topshape-wait").textContent =
+      t("topGiftWait");
+    document.getElementById("topshape-screen")
+      .classList.remove("hidden");
+    topChoiceTimers.forEach(clearTimeout);
+    topChoiceTimers = [setTimeout(function () {
+      if (!topChoicePending) return;
+      nextBtn.disabled = false;
+      continueBtn.disabled = false;
+      document.getElementById("topshape-wait").textContent = "";
+    }, 900)];
+    saveRun();
+  }
+  function requestTopStageTransfer() {
+    if (!topChoicePending || !topChoiceNextId) return;
+    var nextBtn = document.getElementById("topshape-next");
+    var continueBtn = document.getElementById("topshape-continue");
+    var confirmBox = document.getElementById("topshape-confirm");
+    var confirmBtn = document.getElementById("topshape-confirm-next");
+    var stayBtn = document.getElementById("topshape-stay");
+    nextBtn.hidden = true;
+    continueBtn.hidden = true;
+    document.getElementById("topshape-confirm-text").textContent =
+      t("topGiftConfirm")(stageName(topChoiceNextId));
+    confirmBtn.textContent =
+      t("topGiftConfirmNext")(stageName(topChoiceNextId));
+    stayBtn.textContent = t("topGiftStay");
+    confirmBox.hidden = false;
+    // Short lock so the same double-tap cannot confirm by accident.
+    confirmBtn.disabled = true;
+    stayBtn.disabled = true;
+    topChoiceTimers.forEach(clearTimeout);
+    topChoiceTimers = [setTimeout(function () {
+      if (!topChoicePending) return;
+      confirmBtn.disabled = false;
+      stayBtn.disabled = false;
+    }, 600)];
+  }
+  function cancelTopStageTransfer() {
+    if (!topChoicePending) return;
+    topChoiceTimers.forEach(clearTimeout);
+    topChoiceTimers = [];
+    document.getElementById("topshape-confirm").hidden = true;
+    var nextBtn = document.getElementById("topshape-next");
+    var continueBtn = document.getElementById("topshape-continue");
+    nextBtn.hidden = !topChoiceNextId;
+    continueBtn.hidden = false;
+    nextBtn.disabled = false;
+    continueBtn.disabled = false;
+  }
+  function closeTopShapeChoice() {
+    topChoiceTimers.forEach(clearTimeout);
+    topChoiceTimers = [];
+    document.getElementById("topshape-screen").classList.add("hidden");
+    document.getElementById("topshape-confirm").hidden = true;
+    document.getElementById("topshape-next").hidden = false;
+    document.getElementById("topshape-continue").hidden = false;
+    topChoicePending = false;
+    topChoiceNextId = null;
+    dangerTimer = 0;
+    paused = false;
+    applyMusic();
+    saveRun();
+  }
+  function moveToNextStageKeepingRun() {
+    var idx = STAGE_IDS.indexOf(currentTheme);
+    if (idx < 0 || idx + 1 >= STAGE_IDS.length) {
+      closeTopShapeChoice();
+      return;
+    }
+    var nextId = STAGE_IDS[idx + 1];
+    // Reaching the top shape unlocks the next stage; record it
+    // explicitly too (paid-unlock path), score/tools/coins preserved.
+    if (!TRIAL_ALL_UNLOCKED &&
+        stats.unlockedStages.indexOf(nextId) < 0) {
+      stats.unlockedStages.push(nextId);
+      stats.unlockedStages = STAGE_IDS.filter(function (id) {
+        return stats.unlockedStages.indexOf(id) >= 0;
+      });
+      saveStats();
+    }
+    balls = [];
+    particles = [];
+    combo = 0; lastMergeAt = -10; comboBanner = null;
+    maxLevelReached = 0;
+    toolMode = null;
+    applyTheme(nextId);
+    current = randomDropLevel();
+    next = randomDropLevel();
+    aimX = W / 2; cooldown = 0;
+    refreshTools();
+    renderEvolution();
+    updateBar();
+    closeTopShapeChoice();
   }
   function awardRunEndCoins() {
     var amount = Math.min(COIN_RATES.scoreCap,
@@ -5351,6 +5923,7 @@ if (typeof module !== "undefined" && module.exports) {
       runBestCombo: runBestCombo, runCoins: runCoins,
       comboCoinMask: comboCoinMask, earnedTools: runEarnedTools,
       runId: runId, runLegendary: runLegendary,
+      topStages: Object.keys(runTopStages), farmChain: 2,
       v: 2, deviceId: walletDeviceId(),
       balls: balls.map(function (b) {
         return { level: b.level, x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.r),
@@ -5382,7 +5955,7 @@ if (typeof module !== "undefined" && module.exports) {
   function recordHistory() {
     if (friendMode) return; // challenge runs stay out of run history
     var h = loadHistory();
-    h.unshift({ score: score, maxLevel: maxLevelReached, theme: currentTheme, date: new Date().toLocaleDateString("ar-EG"), ts: Date.now() });
+    h.unshift({ score: score, maxLevel: maxLevelReached, theme: currentTheme, date: new Date().toLocaleDateString("ar-EG"), ts: Date.now(), farmChain: 2 });
     storeSet("suika-history", JSON.stringify(sanitizeHistoryData(h)));
   }
 
@@ -5738,7 +6311,7 @@ if (typeof module !== "undefined" && module.exports) {
     tr: "Her bölümün en yüksek şekli"
   };
   // Centre 2x4 grid: highest shape per stage in stage order
-  // (watermelon, tractor, whale, pyramid, lion, sleigh, galaxy,
+  // (watermelon, horse, whale, pyramid, lion, sleigh, galaxy,
   // sweets crown). Silhouetted until reached, full colour after;
   // trial always full colour. Rebuilt on every start refresh, so
   // cloud-synced progress is reflected as soon as it merges.
@@ -5862,7 +6435,7 @@ if (typeof module !== "undefined" && module.exports) {
     });
     // Start-screen + first-stage shapes first; the rest decode lazily
     // in game, so entry stays fast and never waits on all 792 drawings.
-    ["بطيخ", "حوت", "أسد", "هرم", "مجرة", "تاج الحلويات", "جرار",
+    ["بطيخ", "حوت", "أسد", "هرم", "مجرة", "تاج الحلويات", "حصان",
      "زلاجة بابا نويل"].concat(FRUITS.map(function (f) { return f.name; }))
       .forEach(function (n) {
         if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[n])
@@ -5915,6 +6488,7 @@ if (typeof module !== "undefined" && module.exports) {
       setTimeout(function () { if (typeof maybeShowProfileSetup === "function") maybeShowProfileSetup(); }, 560);
       setTimeout(function () { if (typeof maybeShowLoginReward === "function") maybeShowLoginReward(); }, 900);
       setTimeout(function () { if (typeof maybeShowDodoGift === "function") maybeShowDodoGift(); }, 1500);
+      setTimeout(function () { if (typeof maybeShowNumberGift === "function") maybeShowNumberGift(); }, 1650);
       setTimeout(function () { if (typeof maybeShowUpdateReward === "function") maybeShowUpdateReward(); }, 2200);
     }
     function tick() {
@@ -6251,10 +6825,17 @@ if (typeof module !== "undefined" && module.exports) {
     return typeof cloudUser !== "undefined" && !!cloudUser &&
       hagoraDodoGiftEligible(stats, cloudUser.uid, TRIAL_ALL_UNLOCKED);
   }
+  function numberGiftEligibleNow() {
+    return typeof cloudUser !== "undefined" && !!cloudUser &&
+      hagoraNumberGiftEligible(stats, cloudUser.uid,
+        TRIAL_ALL_UNLOCKED,
+        typeof cloudProfileReadyForUid !== "undefined" &&
+          cloudProfileReadyForUid === cloudUser.uid);
+  }
   function renderGiftEntry() {
     var btn = document.getElementById("gift-entry-btn");
     if (!btn) return;
-    var show = dodoGiftEligibleNow();
+    var show = dodoGiftEligibleNow() || numberGiftEligibleNow();
     btn.hidden = !show;
     if (show) {
       var img = btn.querySelector("img");
@@ -6263,7 +6844,8 @@ if (typeof module !== "undefined" && module.exports) {
       }
       var label = document.getElementById("gift-entry-label");
       if (label) label.textContent = v78Text().entry;
-      btn.setAttribute("aria-label", v78Text().giftTitle);
+      btn.setAttribute("aria-label", dodoGiftEligibleNow()
+        ? v78Text().giftTitle : v78Text().couponGiftTitle);
     }
   }
   function openGiftWindow(pending) {
@@ -6273,6 +6855,7 @@ if (typeof module !== "undefined" && module.exports) {
     var vt = v78Text();
     var amount = pending.kind === "updateReward" ? UPDATE_REWARD_COINS
       : pending.kind === "dodo" ? DODO_GIFT_COINS
+      : pending.kind === "numberGift" ? NUMBER_GIFT_COINS
       : pending.kind === "googleReward" ? GOOGLE_REWARD_COINS
       : pending.kind === "referral" ? REFERRAL_COINS
       : pending.kind === "referralReward" ? pending.amount
@@ -6282,6 +6865,7 @@ if (typeof module !== "undefined" && module.exports) {
       pending.kind === "updateReward" ? updateText().title
       : pending.kind === "googleReward" ? profileText().rewardGiftTitle
       : pending.kind === "dodo" ? vt.giftTitle
+      : pending.kind === "numberGift" ? vt.couponGiftTitle
       : pending.kind === "referral" ? rt.giftTitle
       : pending.kind === "referralReward" ? rt.rewardTitle
       : vt.couponGiftTitle;
@@ -6289,6 +6873,7 @@ if (typeof module !== "undefined" && module.exports) {
       pending.kind === "updateReward" ? updateText().sub
       : pending.kind === "googleReward" ? profileText().rewardGiftSub
       : pending.kind === "dodo" ? vt.giftSub
+      : pending.kind === "numberGift" ? vt.giftSub
       : pending.kind === "referral" ? rt.giftSub
       : pending.kind === "referralReward" ? rt.rewardSub
       : vt.couponGiftSub;
@@ -6332,6 +6917,20 @@ if (typeof module !== "undefined" && module.exports) {
     if (!dodoGiftEligibleNow()) return;
     giftShownThisEntry = true;
     openGiftWindow({ kind: "dodo" });
+  }
+  function maybeShowNumberGift() {
+    renderGiftEntry();
+    if (giftShownThisEntry || giftPending) return;
+    var start = document.getElementById("start-screen");
+    if (!start || start.classList.contains("hidden")) return;
+    var login = document.getElementById("login-screen");
+    if (login && !login.classList.contains("hidden")) return;
+    if (typeof profileModalOpen === "function" && profileModalOpen()) return;
+    if (typeof hagoraProfileShouldShowSetup === "function" &&
+        hagoraProfileShouldShowSetup(stats)) return;
+    if (!numberGiftEligibleNow()) return;
+    giftShownThisEntry = true;
+    openGiftWindow({ kind: "numberGift" });
   }
   function claimGiftWindow() {
     if (!giftPending) return;
@@ -6391,6 +6990,15 @@ if (typeof module !== "undefined" && module.exports) {
           typeof cloudUser !== "undefined" && cloudUser
             ? cloudUser.uid : "", walletDeviceId(),
           { trial: TRIAL_ALL_UNLOCKED })
+      : pending.kind === "numberGift"
+      ? hagoraNumberGiftClaim(stats,
+          typeof cloudUser !== "undefined" && cloudUser
+            ? cloudUser.uid : "", walletDeviceId(),
+          { trial: TRIAL_ALL_UNLOCKED,
+            cloudReady: typeof cloudUser !== "undefined" &&
+              !!cloudUser &&
+              typeof cloudProfileReadyForUid !== "undefined" &&
+              cloudProfileReadyForUid === cloudUser.uid })
       : hagoraCouponClaim(stats, pending.coupon, walletDeviceId(),
           { trial: TRIAL_ALL_UNLOCKED, requireUid: true,
             uid: typeof cloudUser !== "undefined" && cloudUser
@@ -6510,6 +7118,9 @@ if (typeof module !== "undefined" && module.exports) {
     var giftEntry = document.getElementById("gift-entry-btn");
     if (giftEntry) giftEntry.addEventListener("click", function () {
       if (dodoGiftEligibleNow()) openGiftWindow({ kind: "dodo" });
+      else if (numberGiftEligibleNow()) {
+        openGiftWindow({ kind: "numberGift" });
+      }
     });
     var redeem = document.getElementById("coupon-redeem");
     if (redeem) redeem.addEventListener("click", redeemCoupon);
@@ -7604,6 +8215,7 @@ if (typeof module !== "undefined" && module.exports) {
       }
       maybeShowGoogleReward();
       if (typeof maybeShowDodoGift === "function") maybeShowDodoGift();
+      if (typeof maybeShowNumberGift === "function") maybeShowNumberGift();
     }, 350);
   }
   var profileSetupRetries = 0;
@@ -8001,6 +8613,9 @@ if (typeof module !== "undefined" && module.exports) {
     fetchFriendRequests(true);
     refreshProfileChip();
     ensurePlayerNumber().then(function () {
+      if (typeof maybeShowNumberGift === "function") {
+        maybeShowNumberGift();
+      }
       maybeShowProfileSetup();
       if (!profileModalOpen()) maybeShowGoogleReward();
       if (!document.getElementById("friend-screen")
@@ -8614,6 +9229,7 @@ if (typeof module !== "undefined" && module.exports) {
     }
   }
   function useToolAt(x, y) {
+    balls.forEach(function (b) { b.sleeping = false; b.sleep = 0; });
     if (toolMode === "hammer") {
       var target = null, bestDist = 1e9;
       balls.forEach(function (b) {
@@ -9002,7 +9618,9 @@ if (typeof module !== "undefined" && module.exports) {
       runId = "r" + Date.now().toString(36) +
         Math.random().toString(36).slice(2, 8);
       runLegendary = 0;
+      runTopStages = {};
     }
+    topChoicePending = false;
     runEarnedTools = { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 };
     tools = friendMode
       ? { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 }
@@ -9417,14 +10035,14 @@ if (typeof module !== "undefined" && module.exports) {
       { name: "عباد الشمس", emoji: "", color: "#ffe066", dark: "#e8590c" },
       { name: "بيضة", emoji: "", color: "#fff8e7", dark: "#e8b04b" },
       { name: "كتكوت", animal: true, emoji: "", color: "#ffe066", dark: "#f08c00" },
+      { name: "فرخة", animal: true, emoji: "", color: "#fff8e7", dark: "#d9480f" },
       { name: "بطة", animal: true, emoji: "", color: "#b2f2bb", dark: "#2b8a3e" },
       { name: "أرنب", animal: true, emoji: "", color: "#e9ecef", dark: "#868e96" },
       { name: "ماعز", animal: true, emoji: "", color: "#e6ccb2", dark: "#9c6644" },
       { name: "خروف", animal: true, emoji: "", color: "#f8f9fa", dark: "#495057" },
       { name: "حمار", animal: true, emoji: "", color: "#ffc2d4", dark: "#d6336c" },
       { name: "بقرة", animal: true, emoji: "", color: "#f1f3f5", dark: "#343a40" },
-      { name: "حصان", animal: true, emoji: "", color: "#ffd8a8", dark: "#d9480f" },
-      { name: "جرار", emoji: "", color: "#b2f2bb", dark: "#2b8a3e" }
+      { name: "حصان", animal: true, emoji: "", color: "#ffd8a8", dark: "#d9480f" }
     ],
     "theme-jungle": [
       { name: "دودة", emoji: "", color: "#b2f2bb", dark: "#2b8a3e" },
@@ -9697,7 +10315,7 @@ if (typeof module !== "undefined" && module.exports) {
       case "خروف": case "ماعز": ctx.translate(0, -Math.abs(Math.sin(t * 2.8 + seed)) * r * 0.07); break;
       case "حمار": ctx.rotate(Math.sin(t * 3.6 + seed) * 0.09); break;
       case "بقرة": ctx.rotate(Math.sin(t * 1.7 + seed) * 0.06); ctx.translate(0, Math.sin(t * 2.1 + seed) * r * 0.03); break;
-      case "جرار": ctx.translate(Math.sin(t * 21 + seed) * r * 0.015, Math.abs(Math.sin(t * 6 + seed)) * r * 0.03); break;
+      case "فرخة": ctx.translate(0, -Math.abs(Math.sin(t * 4.6 + seed)) * r * 0.07); ctx.rotate(Math.sin(t * 4.6 + seed) * 0.08); break;
       case "عباد الشمس": ctx.rotate(Math.sin(t * 1.6 + seed) * 0.1); break;
       case "دودة": ctx.rotate(Math.sin(t * 2.1 + seed) * 0.18); ctx.translate(Math.sin(t * 1.7 + seed) * r * 0.07, Math.sin(t * 2.4 + seed) * r * 0.05); break;
       case "فراشة": ctx.translate(Math.sin(t * 3.4 + seed) * r * 0.16, Math.sin(t * 5 + seed) * r * 0.14); { var fl = 1 + Math.sin(t * 11 + seed) * 0.09; ctx.scale(fl, 1); } ctx.rotate(Math.sin(t * 3.4 + seed) * 0.12); break;
@@ -9732,8 +10350,8 @@ if (typeof module !== "undefined" && module.exports) {
   }
   // animal sprites (Noto Emoji artwork, Apache-2.0) with the animal's OWN
   // eyes shifted/blinked per character, so eyes really move
-  var ANIMAL_SPRITES = {"سلطعون": {"base": "assets/sprites/00-base.webp", "left": "assets/sprites/00-left.webp", "right": "assets/sprites/00-right.webp", "up": "assets/sprites/00-up.webp", "blink": "assets/sprites/00-blink.webp", "happy": "assets/sprites/00-happy.webp", "bored": "assets/sprites/00-bored.webp", "fear": "assets/sprites/00-fear.webp", "dead": "assets/sprites/00-dead.webp"}, "جمبري": {"base": "assets/sprites/01-base.webp", "left": "assets/sprites/01-left.webp", "right": "assets/sprites/01-right.webp", "up": "assets/sprites/01-up.webp", "blink": "assets/sprites/01-blink.webp", "happy": "assets/sprites/01-happy.webp", "bored": "assets/sprites/01-bored.webp", "fear": "assets/sprites/01-fear.webp", "dead": "assets/sprites/01-dead.webp"}, "سمكة": {"base": "assets/sprites/02-base.webp", "left": "assets/sprites/02-left.webp", "right": "assets/sprites/02-right.webp", "up": "assets/sprites/02-up.webp", "blink": "assets/sprites/02-blink.webp", "happy": "assets/sprites/02-happy.webp", "bored": "assets/sprites/02-bored.webp", "fear": "assets/sprites/02-fear.webp", "dead": "assets/sprites/02-dead.webp"}, "أخطبوط": {"base": "assets/sprites/03-base.webp", "left": "assets/sprites/03-left.webp", "right": "assets/sprites/03-right.webp", "up": "assets/sprites/03-up.webp", "blink": "assets/sprites/03-blink.webp", "happy": "assets/sprites/03-happy.webp", "bored": "assets/sprites/03-bored.webp", "fear": "assets/sprites/03-fear.webp", "dead": "assets/sprites/03-dead.webp"}, "سمكة منتفخة": {"base": "assets/sprites/04-base.webp", "left": "assets/sprites/04-left.webp", "right": "assets/sprites/04-right.webp", "up": "assets/sprites/04-up.webp", "blink": "assets/sprites/04-blink.webp", "happy": "assets/sprites/04-happy.webp", "bored": "assets/sprites/04-bored.webp", "fear": "assets/sprites/04-fear.webp", "dead": "assets/sprites/04-dead.webp"}, "حبار": {"base": "assets/sprites/05-base.webp", "left": "assets/sprites/05-left.webp", "right": "assets/sprites/05-right.webp", "up": "assets/sprites/05-up.webp", "blink": "assets/sprites/05-blink.webp", "happy": "assets/sprites/05-happy.webp", "bored": "assets/sprites/05-bored.webp", "fear": "assets/sprites/05-fear.webp", "dead": "assets/sprites/05-dead.webp"}, "سلحفاة": {"base": "assets/sprites/06-base.webp", "left": "assets/sprites/06-left.webp", "right": "assets/sprites/06-right.webp", "up": "assets/sprites/06-up.webp", "blink": "assets/sprites/06-blink.webp", "happy": "assets/sprites/06-happy.webp", "bored": "assets/sprites/06-bored.webp", "fear": "assets/sprites/06-fear.webp", "dead": "assets/sprites/06-dead.webp"}, "قرش": {"base": "assets/sprites/07-base.webp", "left": "assets/sprites/07-left.webp", "right": "assets/sprites/07-right.webp", "up": "assets/sprites/07-up.webp", "blink": "assets/sprites/07-blink.webp", "happy": "assets/sprites/07-happy.webp", "bored": "assets/sprites/07-bored.webp", "fear": "assets/sprites/07-fear.webp", "dead": "assets/sprites/07-dead.webp"}, "دولفين": {"base": "assets/sprites/08-base.webp", "left": "assets/sprites/08-left.webp", "right": "assets/sprites/08-right.webp", "up": "assets/sprites/08-up.webp", "blink": "assets/sprites/08-blink.webp", "happy": "assets/sprites/08-happy.webp", "bored": "assets/sprites/08-bored.webp", "fear": "assets/sprites/08-fear.webp", "dead": "assets/sprites/08-dead.webp"}, "حوت": {"base": "assets/sprites/09-base.webp", "left": "assets/sprites/09-left.webp", "right": "assets/sprites/09-right.webp", "up": "assets/sprites/09-up.webp", "blink": "assets/sprites/09-blink.webp", "happy": "assets/sprites/09-happy.webp", "bored": "assets/sprites/09-bored.webp", "fear": "assets/sprites/09-fear.webp", "dead": "assets/sprites/09-dead.webp"}, "عقرب": {"base": "assets/sprites/10-base.webp", "left": "assets/sprites/10-left.webp", "right": "assets/sprites/10-right.webp", "up": "assets/sprites/10-up.webp", "blink": "assets/sprites/10-blink.webp", "happy": "assets/sprites/10-happy.webp", "bored": "assets/sprites/10-bored.webp", "fear": "assets/sprites/10-fear.webp", "dead": "assets/sprites/10-dead.webp"}, "سحلية": {"base": "assets/sprites/11-base.webp", "left": "assets/sprites/11-left.webp", "right": "assets/sprites/11-right.webp", "up": "assets/sprites/11-up.webp", "blink": "assets/sprites/11-blink.webp", "happy": "assets/sprites/11-happy.webp", "bored": "assets/sprites/11-bored.webp", "fear": "assets/sprites/11-fear.webp", "dead": "assets/sprites/11-dead.webp"}, "ثعبان": {"base": "assets/sprites/12-base.webp", "left": "assets/sprites/12-left.webp", "right": "assets/sprites/12-right.webp", "up": "assets/sprites/12-up.webp", "blink": "assets/sprites/12-blink.webp", "happy": "assets/sprites/12-happy.webp", "bored": "assets/sprites/12-bored.webp", "fear": "assets/sprites/12-fear.webp", "dead": "assets/sprites/12-dead.webp"}, "جمل": {"base": "assets/sprites/13-base.webp", "left": "assets/sprites/13-left.webp", "right": "assets/sprites/13-right.webp", "up": "assets/sprites/13-up.webp", "blink": "assets/sprites/13-blink.webp", "happy": "assets/sprites/13-happy.webp", "bored": "assets/sprites/13-bored.webp", "fear": "assets/sprites/13-fear.webp", "dead": "assets/sprites/13-dead.webp"}, "رائد فضاء": {"base": "assets/sprites/14-base.webp", "left": "assets/sprites/14-left.webp", "right": "assets/sprites/14-right.webp", "up": "assets/sprites/14-up.webp", "blink": "assets/sprites/14-blink.webp", "happy": "assets/sprites/14-happy.webp", "bored": "assets/sprites/14-bored.webp", "fear": "assets/sprites/14-fear.webp", "dead": "assets/sprites/14-dead.webp"}, "صدفة": {"base": "assets/sprites/15-base.webp", "left": "assets/sprites/15-left.webp", "right": "assets/sprites/15-right.webp", "up": "assets/sprites/15-up.webp", "blink": "assets/sprites/15-blink.webp", "happy": "assets/sprites/15-happy.webp", "bored": "assets/sprites/15-bored.webp", "fear": "assets/sprites/15-fear.webp", "dead": "assets/sprites/15-dead.webp"}, "صبار صغير": {"base": "assets/sprites/16-base.webp", "left": "assets/sprites/16-left.webp", "right": "assets/sprites/16-right.webp", "up": "assets/sprites/16-up.webp", "blink": "assets/sprites/16-blink.webp", "happy": "assets/sprites/16-happy.webp", "bored": "assets/sprites/16-bored.webp", "fear": "assets/sprites/16-fear.webp", "dead": "assets/sprites/16-dead.webp"}, "نخلة": {"base": "assets/sprites/17-base.webp", "left": "assets/sprites/17-left.webp", "right": "assets/sprites/17-right.webp", "up": "assets/sprites/17-up.webp", "blink": "assets/sprites/17-blink.webp", "happy": "assets/sprites/17-happy.webp", "bored": "assets/sprites/17-bored.webp", "fear": "assets/sprites/17-fear.webp", "dead": "assets/sprites/17-dead.webp"}, "واحة": {"base": "assets/sprites/18-base.webp", "left": "assets/sprites/18-left.webp", "right": "assets/sprites/18-right.webp", "up": "assets/sprites/18-up.webp", "blink": "assets/sprites/18-blink.webp", "happy": "assets/sprites/18-happy.webp", "bored": "assets/sprites/18-bored.webp", "fear": "assets/sprites/18-fear.webp", "dead": "assets/sprites/18-dead.webp"}, "شمس": {"base": "assets/sprites/19-base.webp", "left": "assets/sprites/19-left.webp", "right": "assets/sprites/19-right.webp", "up": "assets/sprites/19-up.webp", "blink": "assets/sprites/19-blink.webp", "happy": "assets/sprites/19-happy.webp", "bored": "assets/sprites/19-bored.webp", "fear": "assets/sprites/19-fear.webp", "dead": "assets/sprites/19-dead.webp"}, "الشمس": {"base": "assets/sprites/20-base.webp", "left": "assets/sprites/20-left.webp", "right": "assets/sprites/20-right.webp", "up": "assets/sprites/20-up.webp", "blink": "assets/sprites/20-blink.webp", "happy": "assets/sprites/20-happy.webp", "bored": "assets/sprites/20-bored.webp", "fear": "assets/sprites/20-fear.webp", "dead": "assets/sprites/20-dead.webp"}, "نجمة صغيرة": {"base": "assets/sprites/21-base.webp", "left": "assets/sprites/21-left.webp", "right": "assets/sprites/21-right.webp", "up": "assets/sprites/21-up.webp", "blink": "assets/sprites/21-blink.webp", "happy": "assets/sprites/21-happy.webp", "bored": "assets/sprites/21-bored.webp", "fear": "assets/sprites/21-fear.webp", "dead": "assets/sprites/21-dead.webp"}, "صاروخ": {"base": "assets/sprites/22-base.webp", "left": "assets/sprites/22-left.webp", "right": "assets/sprites/22-right.webp", "up": "assets/sprites/22-up.webp", "blink": "assets/sprites/22-blink.webp", "happy": "assets/sprites/22-happy.webp", "bored": "assets/sprites/22-bored.webp", "fear": "assets/sprites/22-fear.webp", "dead": "assets/sprites/22-dead.webp"}, "طبق طائر": {"base": "assets/sprites/23-base.webp", "left": "assets/sprites/23-left.webp", "right": "assets/sprites/23-right.webp", "up": "assets/sprites/23-up.webp", "blink": "assets/sprites/23-blink.webp", "happy": "assets/sprites/23-happy.webp", "bored": "assets/sprites/23-bored.webp", "fear": "assets/sprites/23-fear.webp", "dead": "assets/sprites/23-dead.webp"}, "كوكب الأرض": {"base": "assets/sprites/24-base.webp", "left": "assets/sprites/24-left.webp", "right": "assets/sprites/24-right.webp", "up": "assets/sprites/24-up.webp", "blink": "assets/sprites/24-blink.webp", "happy": "assets/sprites/24-happy.webp", "bored": "assets/sprites/24-bored.webp", "fear": "assets/sprites/24-fear.webp", "dead": "assets/sprites/24-dead.webp"}, "زحل": {"base": "assets/sprites/25-base.webp", "left": "assets/sprites/25-left.webp", "right": "assets/sprites/25-right.webp", "up": "assets/sprites/25-up.webp", "blink": "assets/sprites/25-blink.webp", "happy": "assets/sprites/25-happy.webp", "bored": "assets/sprites/25-bored.webp", "fear": "assets/sprites/25-fear.webp", "dead": "assets/sprites/25-dead.webp"}, "مجرة": {"base": "assets/sprites/26-base.webp", "left": "assets/sprites/26-left.webp", "right": "assets/sprites/26-right.webp", "up": "assets/sprites/26-up.webp", "blink": "assets/sprites/26-blink.webp", "happy": "assets/sprites/26-happy.webp", "bored": "assets/sprites/26-bored.webp", "fear": "assets/sprites/26-fear.webp", "dead": "assets/sprites/26-dead.webp"}, "ندفة تلج": {"base": "assets/sprites/27-base.webp", "left": "assets/sprites/27-left.webp", "right": "assets/sprites/27-right.webp", "up": "assets/sprites/27-up.webp", "blink": "assets/sprites/27-blink.webp", "happy": "assets/sprites/27-happy.webp", "bored": "assets/sprites/27-bored.webp", "fear": "assets/sprites/27-fear.webp", "dead": "assets/sprites/27-dead.webp"}, "بطريق": {"base": "assets/sprites/28-base.webp", "left": "assets/sprites/28-left.webp", "right": "assets/sprites/28-right.webp", "up": "assets/sprites/28-up.webp", "blink": "assets/sprites/28-blink.webp", "happy": "assets/sprites/28-happy.webp", "bored": "assets/sprites/28-bored.webp", "fear": "assets/sprites/28-fear.webp", "dead": "assets/sprites/28-dead.webp"}, "فقمة": {"base": "assets/sprites/29-base.webp", "left": "assets/sprites/29-left.webp", "right": "assets/sprites/29-right.webp", "up": "assets/sprites/29-up.webp", "blink": "assets/sprites/29-blink.webp", "happy": "assets/sprites/29-happy.webp", "bored": "assets/sprites/29-bored.webp", "fear": "assets/sprites/29-fear.webp", "dead": "assets/sprites/29-dead.webp"}, "بومة": {"base": "assets/sprites/30-base.webp", "left": "assets/sprites/30-left.webp", "right": "assets/sprites/30-right.webp", "up": "assets/sprites/30-up.webp", "blink": "assets/sprites/30-blink.webp", "happy": "assets/sprites/30-happy.webp", "bored": "assets/sprites/30-bored.webp", "fear": "assets/sprites/30-fear.webp", "dead": "assets/sprites/30-dead.webp"}, "رنة": {"base": "assets/sprites/31-base.webp", "left": "assets/sprites/31-left.webp", "right": "assets/sprites/31-right.webp", "up": "assets/sprites/31-up.webp", "blink": "assets/sprites/31-blink.webp", "happy": "assets/sprites/31-happy.webp", "bored": "assets/sprites/31-bored.webp", "fear": "assets/sprites/31-fear.webp", "dead": "assets/sprites/31-dead.webp"}, "جبل تلج": {"base": "assets/sprites/32-base.webp", "left": "assets/sprites/32-left.webp", "right": "assets/sprites/32-right.webp", "up": "assets/sprites/32-up.webp", "blink": "assets/sprites/32-blink.webp", "happy": "assets/sprites/32-happy.webp", "bored": "assets/sprites/32-bored.webp", "fear": "assets/sprites/32-fear.webp", "dead": "assets/sprites/32-dead.webp"}, "رجل التلج": {"base": "assets/sprites/33-base.webp", "left": "assets/sprites/33-left.webp", "right": "assets/sprites/33-right.webp", "up": "assets/sprites/33-up.webp", "blink": "assets/sprites/33-blink.webp", "happy": "assets/sprites/33-happy.webp", "bored": "assets/sprites/33-bored.webp", "fear": "assets/sprites/33-fear.webp", "dead": "assets/sprites/33-dead.webp"}, "بونبوني": {"base": "assets/sprites/34-base.webp", "left": "assets/sprites/34-left.webp", "right": "assets/sprites/34-right.webp", "up": "assets/sprites/34-up.webp", "blink": "assets/sprites/34-blink.webp", "happy": "assets/sprites/34-happy.webp", "bored": "assets/sprites/34-bored.webp", "fear": "assets/sprites/34-fear.webp", "dead": "assets/sprites/34-dead.webp"}, "مصاصة": {"base": "assets/sprites/35-base.webp", "left": "assets/sprites/35-left.webp", "right": "assets/sprites/35-right.webp", "up": "assets/sprites/35-up.webp", "blink": "assets/sprites/35-blink.webp", "happy": "assets/sprites/35-happy.webp", "bored": "assets/sprites/35-bored.webp", "fear": "assets/sprites/35-fear.webp", "dead": "assets/sprites/35-dead.webp"}, "كب كيك": {"base": "assets/sprites/36-base.webp", "left": "assets/sprites/36-left.webp", "right": "assets/sprites/36-right.webp", "up": "assets/sprites/36-up.webp", "blink": "assets/sprites/36-blink.webp", "happy": "assets/sprites/36-happy.webp", "bored": "assets/sprites/36-bored.webp", "fear": "assets/sprites/36-fear.webp", "dead": "assets/sprites/36-dead.webp"}, "بان كيك": {"base": "assets/sprites/37-base.webp", "left": "assets/sprites/37-left.webp", "right": "assets/sprites/37-right.webp", "up": "assets/sprites/37-up.webp", "blink": "assets/sprites/37-blink.webp", "happy": "assets/sprites/37-happy.webp", "bored": "assets/sprites/37-bored.webp", "fear": "assets/sprites/37-fear.webp", "dead": "assets/sprites/37-dead.webp"}, "آيس كريم": {"base": "assets/sprites/38-base.webp", "left": "assets/sprites/38-left.webp", "right": "assets/sprites/38-right.webp", "up": "assets/sprites/38-up.webp", "blink": "assets/sprites/38-blink.webp", "happy": "assets/sprites/38-happy.webp", "bored": "assets/sprites/38-bored.webp", "fear": "assets/sprites/38-fear.webp", "dead": "assets/sprites/38-dead.webp"}, "كوكيز": {"base": "assets/sprites/39-base.webp", "left": "assets/sprites/39-left.webp", "right": "assets/sprites/39-right.webp", "up": "assets/sprites/39-up.webp", "blink": "assets/sprites/39-blink.webp", "happy": "assets/sprites/39-happy.webp", "bored": "assets/sprites/39-bored.webp", "fear": "assets/sprites/39-fear.webp", "dead": "assets/sprites/39-dead.webp"}, "شوكولاتة": {"base": "assets/sprites/40-base.webp", "left": "assets/sprites/40-left.webp", "right": "assets/sprites/40-right.webp", "up": "assets/sprites/40-up.webp", "blink": "assets/sprites/40-blink.webp", "happy": "assets/sprites/40-happy.webp", "bored": "assets/sprites/40-bored.webp", "fear": "assets/sprites/40-fear.webp", "dead": "assets/sprites/40-dead.webp"}, "تورتة": {"base": "assets/sprites/41-base.webp", "left": "assets/sprites/41-left.webp", "right": "assets/sprites/41-right.webp", "up": "assets/sprites/41-up.webp", "blink": "assets/sprites/41-blink.webp", "happy": "assets/sprites/41-happy.webp", "bored": "assets/sprites/41-bored.webp", "fear": "assets/sprites/41-fear.webp", "dead": "assets/sprites/41-dead.webp"}, "كريم كراميل": {"base": "assets/sprites/42-base.webp", "left": "assets/sprites/42-left.webp", "right": "assets/sprites/42-right.webp", "up": "assets/sprites/42-up.webp", "blink": "assets/sprites/42-blink.webp", "happy": "assets/sprites/42-happy.webp", "bored": "assets/sprites/42-bored.webp", "fear": "assets/sprites/42-fear.webp", "dead": "assets/sprites/42-dead.webp"}, "كيكة فراولة": {"base": "assets/sprites/43-base.webp", "left": "assets/sprites/43-left.webp", "right": "assets/sprites/43-right.webp", "up": "assets/sprites/43-up.webp", "blink": "assets/sprites/43-blink.webp", "happy": "assets/sprites/43-happy.webp", "bored": "assets/sprites/43-bored.webp", "fear": "assets/sprites/43-fear.webp", "dead": "assets/sprites/43-dead.webp"}, "تاج الحلويات": {"base": "assets/sprites/44-base.webp", "left": "assets/sprites/44-left.webp", "right": "assets/sprites/44-right.webp", "up": "assets/sprites/44-up.webp", "blink": "assets/sprites/44-blink.webp", "happy": "assets/sprites/44-happy.webp", "bored": "assets/sprites/44-bored.webp", "fear": "assets/sprites/44-fear.webp", "dead": "assets/sprites/44-dead.webp"}, "بيضة": {"base": "assets/sprites/45-base.webp", "left": "assets/sprites/45-left.webp", "right": "assets/sprites/45-right.webp", "up": "assets/sprites/45-up.webp", "blink": "assets/sprites/45-blink.webp", "happy": "assets/sprites/45-happy.webp", "bored": "assets/sprites/45-bored.webp", "fear": "assets/sprites/45-fear.webp", "dead": "assets/sprites/45-dead.webp"}, "كتكوت": {"base": "assets/sprites/46-base.webp", "left": "assets/sprites/46-left.webp", "right": "assets/sprites/46-right.webp", "up": "assets/sprites/46-up.webp", "blink": "assets/sprites/46-blink.webp", "happy": "assets/sprites/46-happy.webp", "bored": "assets/sprites/46-bored.webp", "fear": "assets/sprites/46-fear.webp", "dead": "assets/sprites/46-dead.webp"}, "بطة": {"base": "assets/sprites/47-base.webp", "left": "assets/sprites/47-left.webp", "right": "assets/sprites/47-right.webp", "up": "assets/sprites/47-up.webp", "blink": "assets/sprites/47-blink.webp", "happy": "assets/sprites/47-happy.webp", "bored": "assets/sprites/47-bored.webp", "fear": "assets/sprites/47-fear.webp", "dead": "assets/sprites/47-dead.webp"}, "أرنب": {"base": "assets/sprites/48-base.webp", "left": "assets/sprites/48-left.webp", "right": "assets/sprites/48-right.webp", "up": "assets/sprites/48-up.webp", "blink": "assets/sprites/48-blink.webp", "happy": "assets/sprites/48-happy.webp", "bored": "assets/sprites/48-bored.webp", "fear": "assets/sprites/48-fear.webp", "dead": "assets/sprites/48-dead.webp"}, "خروف": {"base": "assets/sprites/49-base.webp", "left": "assets/sprites/49-left.webp", "right": "assets/sprites/49-right.webp", "up": "assets/sprites/49-up.webp", "blink": "assets/sprites/49-blink.webp", "happy": "assets/sprites/49-happy.webp", "bored": "assets/sprites/49-bored.webp", "fear": "assets/sprites/49-fear.webp", "dead": "assets/sprites/49-dead.webp"}, "ماعز": {"base": "assets/sprites/50-base.webp", "left": "assets/sprites/50-left.webp", "right": "assets/sprites/50-right.webp", "up": "assets/sprites/50-up.webp", "blink": "assets/sprites/50-blink.webp", "happy": "assets/sprites/50-happy.webp", "bored": "assets/sprites/50-bored.webp", "fear": "assets/sprites/50-fear.webp", "dead": "assets/sprites/50-dead.webp"}, "بقرة": {"base": "assets/sprites/51-base.webp", "left": "assets/sprites/51-left.webp", "right": "assets/sprites/51-right.webp", "up": "assets/sprites/51-up.webp", "blink": "assets/sprites/51-blink.webp", "happy": "assets/sprites/51-happy.webp", "bored": "assets/sprites/51-bored.webp", "fear": "assets/sprites/51-fear.webp", "dead": "assets/sprites/51-dead.webp"}, "حصان": {"base": "assets/sprites/52-base.webp", "left": "assets/sprites/52-left.webp", "right": "assets/sprites/52-right.webp", "up": "assets/sprites/52-up.webp", "blink": "assets/sprites/52-blink.webp", "happy": "assets/sprites/52-happy.webp", "bored": "assets/sprites/52-bored.webp", "fear": "assets/sprites/52-fear.webp", "dead": "assets/sprites/52-dead.webp"}, "جرار": {"base": "assets/sprites/53-base.webp", "left": "assets/sprites/53-left.webp", "right": "assets/sprites/53-right.webp", "up": "assets/sprites/53-up.webp", "blink": "assets/sprites/53-blink.webp", "happy": "assets/sprites/53-happy.webp", "bored": "assets/sprites/53-bored.webp", "fear": "assets/sprites/53-fear.webp", "dead": "assets/sprites/53-dead.webp"}, "عباد الشمس": {"base": "assets/sprites/54-base.webp", "left": "assets/sprites/54-left.webp", "right": "assets/sprites/54-right.webp", "up": "assets/sprites/54-up.webp", "blink": "assets/sprites/54-blink.webp", "happy": "assets/sprites/54-happy.webp", "bored": "assets/sprites/54-bored.webp", "fear": "assets/sprites/54-fear.webp", "dead": "assets/sprites/54-dead.webp"}, "دودة": {"base": "assets/sprites/55-base.webp", "left": "assets/sprites/55-left.webp", "right": "assets/sprites/55-right.webp", "up": "assets/sprites/55-up.webp", "blink": "assets/sprites/55-blink.webp", "happy": "assets/sprites/55-happy.webp", "bored": "assets/sprites/55-bored.webp", "fear": "assets/sprites/55-fear.webp", "dead": "assets/sprites/55-dead.webp"}, "فراشة": {"base": "assets/sprites/56-base.webp", "left": "assets/sprites/56-left.webp", "right": "assets/sprites/56-right.webp", "up": "assets/sprites/56-up.webp", "blink": "assets/sprites/56-blink.webp", "happy": "assets/sprites/56-happy.webp", "bored": "assets/sprites/56-bored.webp", "fear": "assets/sprites/56-fear.webp", "dead": "assets/sprites/56-dead.webp"}, "ضفدع": {"base": "assets/sprites/57-base.webp", "left": "assets/sprites/57-left.webp", "right": "assets/sprites/57-right.webp", "up": "assets/sprites/57-up.webp", "blink": "assets/sprites/57-blink.webp", "happy": "assets/sprites/57-happy.webp", "bored": "assets/sprites/57-bored.webp", "fear": "assets/sprites/57-fear.webp", "dead": "assets/sprites/57-dead.webp"}, "قرد": {"base": "assets/sprites/58-base.webp", "left": "assets/sprites/58-left.webp", "right": "assets/sprites/58-right.webp", "up": "assets/sprites/58-up.webp", "blink": "assets/sprites/58-blink.webp", "happy": "assets/sprites/58-happy.webp", "bored": "assets/sprites/58-bored.webp", "fear": "assets/sprites/58-fear.webp", "dead": "assets/sprites/58-dead.webp"}, "ببغاء": {"base": "assets/sprites/59-base.webp", "left": "assets/sprites/59-left.webp", "right": "assets/sprites/59-right.webp", "up": "assets/sprites/59-up.webp", "blink": "assets/sprites/59-blink.webp", "happy": "assets/sprites/59-happy.webp", "bored": "assets/sprites/59-bored.webp", "fear": "assets/sprites/59-fear.webp", "dead": "assets/sprites/59-dead.webp"}, "حمار وحشي": {"base": "assets/sprites/60-base.webp", "left": "assets/sprites/60-left.webp", "right": "assets/sprites/60-right.webp", "up": "assets/sprites/60-up.webp", "blink": "assets/sprites/60-blink.webp", "happy": "assets/sprites/60-happy.webp", "bored": "assets/sprites/60-bored.webp", "fear": "assets/sprites/60-fear.webp", "dead": "assets/sprites/60-dead.webp"}, "زرافة": {"base": "assets/sprites/61-base.webp", "left": "assets/sprites/61-left.webp", "right": "assets/sprites/61-right.webp", "up": "assets/sprites/61-up.webp", "blink": "assets/sprites/61-blink.webp", "happy": "assets/sprites/61-happy.webp", "bored": "assets/sprites/61-bored.webp", "fear": "assets/sprites/61-fear.webp", "dead": "assets/sprites/61-dead.webp"}, "فرس النهر": {"base": "assets/sprites/62-base.webp", "left": "assets/sprites/62-left.webp", "right": "assets/sprites/62-right.webp", "up": "assets/sprites/62-up.webp", "blink": "assets/sprites/62-blink.webp", "happy": "assets/sprites/62-happy.webp", "bored": "assets/sprites/62-bored.webp", "fear": "assets/sprites/62-fear.webp", "dead": "assets/sprites/62-dead.webp"}, "نمر": {"base": "assets/sprites/63-base.webp", "left": "assets/sprites/63-left.webp", "right": "assets/sprites/63-right.webp", "up": "assets/sprites/63-up.webp", "blink": "assets/sprites/63-blink.webp", "happy": "assets/sprites/63-happy.webp", "bored": "assets/sprites/63-bored.webp", "fear": "assets/sprites/63-fear.webp", "dead": "assets/sprites/63-dead.webp"}, "فيل": {"base": "assets/sprites/64-base.webp", "left": "assets/sprites/64-left.webp", "right": "assets/sprites/64-right.webp", "up": "assets/sprites/64-up.webp", "blink": "assets/sprites/64-blink.webp", "happy": "assets/sprites/64-happy.webp", "bored": "assets/sprites/64-bored.webp", "fear": "assets/sprites/64-fear.webp", "dead": "assets/sprites/64-dead.webp"}, "أسد": {"base": "assets/sprites/65-base.webp", "left": "assets/sprites/65-left.webp", "right": "assets/sprites/65-right.webp", "up": "assets/sprites/65-up.webp", "blink": "assets/sprites/65-blink.webp", "happy": "assets/sprites/65-happy.webp", "bored": "assets/sprites/65-bored.webp", "fear": "assets/sprites/65-fear.webp", "dead": "assets/sprites/65-dead.webp"}, "زلاجة بابا نويل": {"base": "assets/sprites/66-base.webp", "left": "assets/sprites/66-left.webp", "right": "assets/sprites/66-right.webp", "up": "assets/sprites/66-up.webp", "blink": "assets/sprites/66-blink.webp", "happy": "assets/sprites/66-happy.webp", "bored": "assets/sprites/66-bored.webp", "fear": "assets/sprites/66-fear.webp", "dead": "assets/sprites/66-dead.webp"}, "بابا نويل": {"base": "assets/sprites/67-base.webp", "left": "assets/sprites/67-left.webp", "right": "assets/sprites/67-right.webp", "up": "assets/sprites/67-up.webp", "blink": "assets/sprites/67-blink.webp", "happy": "assets/sprites/67-happy.webp", "bored": "assets/sprites/67-bored.webp", "fear": "assets/sprites/67-fear.webp", "dead": "assets/sprites/67-dead.webp"}, "بيت إسكيمو": {"base": "assets/sprites/68-base.webp", "left": "assets/sprites/68-left.webp", "right": "assets/sprites/68-right.webp", "up": "assets/sprites/68-up.webp", "blink": "assets/sprites/68-blink.webp", "happy": "assets/sprites/68-happy.webp", "bored": "assets/sprites/68-bored.webp", "fear": "assets/sprites/68-fear.webp", "dead": "assets/sprites/68-dead.webp"}, "تمرة": {"base": "assets/sprites/69-base.webp", "left": "assets/sprites/69-left.webp", "right": "assets/sprites/69-right.webp", "up": "assets/sprites/69-up.webp", "blink": "assets/sprites/69-blink.webp", "happy": "assets/sprites/69-happy.webp", "bored": "assets/sprites/69-bored.webp", "fear": "assets/sprites/69-fear.webp", "dead": "assets/sprites/69-dead.webp"}, "هرم": {"base": "assets/sprites/70-base.webp", "left": "assets/sprites/70-left.webp", "right": "assets/sprites/70-right.webp", "up": "assets/sprites/70-up.webp", "blink": "assets/sprites/70-blink.webp", "happy": "assets/sprites/70-happy.webp", "bored": "assets/sprites/70-bored.webp", "fear": "assets/sprites/70-fear.webp", "dead": "assets/sprites/70-dead.webp"}, "كوكب صغير": {"base": "assets/sprites/71-base.webp", "left": "assets/sprites/71-left.webp", "right": "assets/sprites/71-right.webp", "up": "assets/sprites/71-up.webp", "blink": "assets/sprites/71-blink.webp", "happy": "assets/sprites/71-happy.webp", "bored": "assets/sprites/71-bored.webp", "fear": "assets/sprites/71-fear.webp", "dead": "assets/sprites/71-dead.webp"}, "كرز": {"base": "assets/sprites/72-base.webp", "left": "assets/sprites/72-left.webp", "right": "assets/sprites/72-right.webp", "up": "assets/sprites/72-up.webp", "blink": "assets/sprites/72-blink.webp", "happy": "assets/sprites/72-happy.webp", "bored": "assets/sprites/72-bored.webp", "fear": "assets/sprites/72-fear.webp", "dead": "assets/sprites/72-dead.webp"}, "فراولة": {"base": "assets/sprites/73-base.webp", "left": "assets/sprites/73-left.webp", "right": "assets/sprites/73-right.webp", "up": "assets/sprites/73-up.webp", "blink": "assets/sprites/73-blink.webp", "happy": "assets/sprites/73-happy.webp", "bored": "assets/sprites/73-bored.webp", "fear": "assets/sprites/73-fear.webp", "dead": "assets/sprites/73-dead.webp"}, "عنب": {"base": "assets/sprites/74-base.webp", "left": "assets/sprites/74-left.webp", "right": "assets/sprites/74-right.webp", "up": "assets/sprites/74-up.webp", "blink": "assets/sprites/74-blink.webp", "happy": "assets/sprites/74-happy.webp", "bored": "assets/sprites/74-bored.webp", "fear": "assets/sprites/74-fear.webp", "dead": "assets/sprites/74-dead.webp"}, "يوسفي": {"base": "assets/sprites/75-base.webp", "left": "assets/sprites/75-left.webp", "right": "assets/sprites/75-right.webp", "up": "assets/sprites/75-up.webp", "blink": "assets/sprites/75-blink.webp", "happy": "assets/sprites/75-happy.webp", "bored": "assets/sprites/75-bored.webp", "fear": "assets/sprites/75-fear.webp", "dead": "assets/sprites/75-dead.webp"}, "كاكا": {"base": "assets/sprites/76-base.webp", "left": "assets/sprites/76-left.webp", "right": "assets/sprites/76-right.webp", "up": "assets/sprites/76-up.webp", "blink": "assets/sprites/76-blink.webp", "happy": "assets/sprites/76-happy.webp", "bored": "assets/sprites/76-bored.webp", "fear": "assets/sprites/76-fear.webp", "dead": "assets/sprites/76-dead.webp"}, "تفاح": {"base": "assets/sprites/77-base.webp", "left": "assets/sprites/77-left.webp", "right": "assets/sprites/77-right.webp", "up": "assets/sprites/77-up.webp", "blink": "assets/sprites/77-blink.webp", "happy": "assets/sprites/77-happy.webp", "bored": "assets/sprites/77-bored.webp", "fear": "assets/sprites/77-fear.webp", "dead": "assets/sprites/77-dead.webp"}, "كمثرى": {"base": "assets/sprites/78-base.webp", "left": "assets/sprites/78-left.webp", "right": "assets/sprites/78-right.webp", "up": "assets/sprites/78-up.webp", "blink": "assets/sprites/78-blink.webp", "happy": "assets/sprites/78-happy.webp", "bored": "assets/sprites/78-bored.webp", "fear": "assets/sprites/78-fear.webp", "dead": "assets/sprites/78-dead.webp"}, "خوخ": {"base": "assets/sprites/79-base.webp", "left": "assets/sprites/79-left.webp", "right": "assets/sprites/79-right.webp", "up": "assets/sprites/79-up.webp", "blink": "assets/sprites/79-blink.webp", "happy": "assets/sprites/79-happy.webp", "bored": "assets/sprites/79-bored.webp", "fear": "assets/sprites/79-fear.webp", "dead": "assets/sprites/79-dead.webp"}, "أناناس": {"base": "assets/sprites/80-base.webp", "left": "assets/sprites/80-left.webp", "right": "assets/sprites/80-right.webp", "up": "assets/sprites/80-up.webp", "blink": "assets/sprites/80-blink.webp", "happy": "assets/sprites/80-happy.webp", "bored": "assets/sprites/80-bored.webp", "fear": "assets/sprites/80-fear.webp", "dead": "assets/sprites/80-dead.webp"}, "شمام": {"base": "assets/sprites/81-base.webp", "left": "assets/sprites/81-left.webp", "right": "assets/sprites/81-right.webp", "up": "assets/sprites/81-up.webp", "blink": "assets/sprites/81-blink.webp", "happy": "assets/sprites/81-happy.webp", "bored": "assets/sprites/81-bored.webp", "fear": "assets/sprites/81-fear.webp", "dead": "assets/sprites/81-dead.webp"}, "بطيخ": {"base": "assets/sprites/82-base.webp", "left": "assets/sprites/82-left.webp", "right": "assets/sprites/82-right.webp", "up": "assets/sprites/82-up.webp", "blink": "assets/sprites/82-blink.webp", "happy": "assets/sprites/82-happy.webp", "bored": "assets/sprites/82-bored.webp", "fear": "assets/sprites/82-fear.webp", "dead": "assets/sprites/82-dead.webp"}, "هلال": {"base": "assets/sprites/83-base.webp", "left": "assets/sprites/83-left.webp", "right": "assets/sprites/83-right.webp", "up": "assets/sprites/83-up.webp", "blink": "assets/sprites/83-blink.webp", "happy": "assets/sprites/83-happy.webp", "bored": "assets/sprites/83-bored.webp", "fear": "assets/sprites/83-fear.webp", "dead": "assets/sprites/83-dead.webp"}, "قمر كامل": {"base": "assets/sprites/84-base.webp", "left": "assets/sprites/84-left.webp", "right": "assets/sprites/84-right.webp", "up": "assets/sprites/84-up.webp", "blink": "assets/sprites/84-blink.webp", "happy": "assets/sprites/84-happy.webp", "bored": "assets/sprites/84-bored.webp", "fear": "assets/sprites/84-fear.webp", "dead": "assets/sprites/84-dead.webp"}, "حمار": {"base": "assets/sprites/85-base.webp", "left": "assets/sprites/85-left.webp", "right": "assets/sprites/85-right.webp", "up": "assets/sprites/85-up.webp", "blink": "assets/sprites/85-blink.webp", "happy": "assets/sprites/85-happy.webp", "bored": "assets/sprites/85-bored.webp", "fear": "assets/sprites/85-fear.webp", "dead": "assets/sprites/85-dead.webp"}, "خيمة": {"base": "assets/sprites/86-base.webp", "left": "assets/sprites/86-left.webp", "right": "assets/sprites/86-right.webp", "up": "assets/sprites/86-up.webp", "blink": "assets/sprites/86-blink.webp", "happy": "assets/sprites/86-happy.webp", "bored": "assets/sprites/86-bored.webp", "fear": "assets/sprites/86-fear.webp", "dead": "assets/sprites/86-dead.webp"}, "دب قطبي": {"base": "assets/sprites/87-base.webp", "left": "assets/sprites/87-left.webp", "right": "assets/sprites/87-right.webp", "up": "assets/sprites/87-up.webp", "blink": "assets/sprites/87-blink.webp", "happy": "assets/sprites/87-happy.webp", "bored": "assets/sprites/87-bored.webp", "fear": "assets/sprites/87-fear.webp", "dead": "assets/sprites/87-dead.webp"}};
-var SPRITE_BOOST = {"سلطعون": 1.16, "جمبري": 1.18, "سمكة": 1.027, "أخطبوط": 1.0, "سمكة منتفخة": 1.028, "حبار": 1.046, "سلحفاة": 1.098, "قرش": 1.145, "دولفين": 1.103, "حوت": 1.08, "عقرب": 1.038, "سحلية": 1.02, "ثعبان": 1.031, "جمل": 1.135, "رائد فضاء": 1.18, "صدفة": 1.18, "صبار صغير": 1.046, "نخلة": 1.085, "واحة": 1.003, "شمس": 1.007, "الشمس": 1.007, "نجمة صغيرة": 1.02, "صاروخ": 1.043, "طبق طائر": 1.18, "كوكب الأرض": 1.025, "زحل": 1.18, "مجرة": 1.09, "ندفة تلج": 1.053, "بطريق": 1.106, "فقمة": 1.053, "بومة": 1.081, "رنة": 1.18, "جبل تلج": 1.135, "رجل التلج": 1.084, "بونبوني": 1.18, "مصاصة": 1.18, "كب كيك": 1.116, "بان كيك": 1.067, "آيس كريم": 1.18, "كوكيز": 1.01, "شوكولاتة": 1.165, "تورتة": 1.013, "كريم كراميل": 1.18, "كيكة فراولة": 1.007, "تاج الحلويات": 1.107, "بيضة": 1.112, "كتكوت": 1.155, "بطة": 1.135, "أرنب": 1.18, "خروف": 1.038, "ماعز": 1.09, "بقرة": 1.073, "حصان": 1.18, "جرار": 1.035, "عباد الشمس": 1.103, "دودة": 1.18, "فراشة": 1.081, "ضفدع": 1.053, "قرد": 1.106, "ببغاء": 1.18, "حمار وحشي": 1.18, "زرافة": 1.18, "فرس النهر": 1.155, "نمر": 1.135, "فيل": 1.065, "أسد": 1.075, "زلاجة بابا نويل": 1.135, "بابا نويل": 1.18, "بيت إسكيمو": 1.18, "تمرة": 1.18, "هرم": 1.103, "كوكب صغير": 1.003, "كرز": 1.035, "فراولة": 1.107, "عنب": 1.09, "يوسفي": 1.0, "كاكا": 1.003, "تفاح": 1.013, "كمثرى": 1.121, "خوخ": 1.038, "أناناس": 1.18, "شمام": 1.069, "بطيخ": 1.027, "هلال": 1.057, "قمر كامل": 1.035, "حمار": 1.135, "خيمة": 1.075, "دب قطبي": 1.16};
+  var ANIMAL_SPRITES = {"سلطعون": {"base": "assets/sprites/00-base.webp", "left": "assets/sprites/00-left.webp", "right": "assets/sprites/00-right.webp", "up": "assets/sprites/00-up.webp", "blink": "assets/sprites/00-blink.webp", "happy": "assets/sprites/00-happy.webp", "bored": "assets/sprites/00-bored.webp", "fear": "assets/sprites/00-fear.webp", "dead": "assets/sprites/00-dead.webp"}, "جمبري": {"base": "assets/sprites/01-base.webp", "left": "assets/sprites/01-left.webp", "right": "assets/sprites/01-right.webp", "up": "assets/sprites/01-up.webp", "blink": "assets/sprites/01-blink.webp", "happy": "assets/sprites/01-happy.webp", "bored": "assets/sprites/01-bored.webp", "fear": "assets/sprites/01-fear.webp", "dead": "assets/sprites/01-dead.webp"}, "سمكة": {"base": "assets/sprites/02-base.webp", "left": "assets/sprites/02-left.webp", "right": "assets/sprites/02-right.webp", "up": "assets/sprites/02-up.webp", "blink": "assets/sprites/02-blink.webp", "happy": "assets/sprites/02-happy.webp", "bored": "assets/sprites/02-bored.webp", "fear": "assets/sprites/02-fear.webp", "dead": "assets/sprites/02-dead.webp"}, "أخطبوط": {"base": "assets/sprites/03-base.webp", "left": "assets/sprites/03-left.webp", "right": "assets/sprites/03-right.webp", "up": "assets/sprites/03-up.webp", "blink": "assets/sprites/03-blink.webp", "happy": "assets/sprites/03-happy.webp", "bored": "assets/sprites/03-bored.webp", "fear": "assets/sprites/03-fear.webp", "dead": "assets/sprites/03-dead.webp"}, "سمكة منتفخة": {"base": "assets/sprites/04-base.webp", "left": "assets/sprites/04-left.webp", "right": "assets/sprites/04-right.webp", "up": "assets/sprites/04-up.webp", "blink": "assets/sprites/04-blink.webp", "happy": "assets/sprites/04-happy.webp", "bored": "assets/sprites/04-bored.webp", "fear": "assets/sprites/04-fear.webp", "dead": "assets/sprites/04-dead.webp"}, "حبار": {"base": "assets/sprites/05-base.webp", "left": "assets/sprites/05-left.webp", "right": "assets/sprites/05-right.webp", "up": "assets/sprites/05-up.webp", "blink": "assets/sprites/05-blink.webp", "happy": "assets/sprites/05-happy.webp", "bored": "assets/sprites/05-bored.webp", "fear": "assets/sprites/05-fear.webp", "dead": "assets/sprites/05-dead.webp"}, "سلحفاة": {"base": "assets/sprites/06-base.webp", "left": "assets/sprites/06-left.webp", "right": "assets/sprites/06-right.webp", "up": "assets/sprites/06-up.webp", "blink": "assets/sprites/06-blink.webp", "happy": "assets/sprites/06-happy.webp", "bored": "assets/sprites/06-bored.webp", "fear": "assets/sprites/06-fear.webp", "dead": "assets/sprites/06-dead.webp"}, "قرش": {"base": "assets/sprites/07-base.webp", "left": "assets/sprites/07-left.webp", "right": "assets/sprites/07-right.webp", "up": "assets/sprites/07-up.webp", "blink": "assets/sprites/07-blink.webp", "happy": "assets/sprites/07-happy.webp", "bored": "assets/sprites/07-bored.webp", "fear": "assets/sprites/07-fear.webp", "dead": "assets/sprites/07-dead.webp"}, "دولفين": {"base": "assets/sprites/08-base.webp", "left": "assets/sprites/08-left.webp", "right": "assets/sprites/08-right.webp", "up": "assets/sprites/08-up.webp", "blink": "assets/sprites/08-blink.webp", "happy": "assets/sprites/08-happy.webp", "bored": "assets/sprites/08-bored.webp", "fear": "assets/sprites/08-fear.webp", "dead": "assets/sprites/08-dead.webp"}, "حوت": {"base": "assets/sprites/09-base.webp", "left": "assets/sprites/09-left.webp", "right": "assets/sprites/09-right.webp", "up": "assets/sprites/09-up.webp", "blink": "assets/sprites/09-blink.webp", "happy": "assets/sprites/09-happy.webp", "bored": "assets/sprites/09-bored.webp", "fear": "assets/sprites/09-fear.webp", "dead": "assets/sprites/09-dead.webp"}, "عقرب": {"base": "assets/sprites/10-base.webp", "left": "assets/sprites/10-left.webp", "right": "assets/sprites/10-right.webp", "up": "assets/sprites/10-up.webp", "blink": "assets/sprites/10-blink.webp", "happy": "assets/sprites/10-happy.webp", "bored": "assets/sprites/10-bored.webp", "fear": "assets/sprites/10-fear.webp", "dead": "assets/sprites/10-dead.webp"}, "سحلية": {"base": "assets/sprites/11-base.webp", "left": "assets/sprites/11-left.webp", "right": "assets/sprites/11-right.webp", "up": "assets/sprites/11-up.webp", "blink": "assets/sprites/11-blink.webp", "happy": "assets/sprites/11-happy.webp", "bored": "assets/sprites/11-bored.webp", "fear": "assets/sprites/11-fear.webp", "dead": "assets/sprites/11-dead.webp"}, "ثعبان": {"base": "assets/sprites/12-base.webp", "left": "assets/sprites/12-left.webp", "right": "assets/sprites/12-right.webp", "up": "assets/sprites/12-up.webp", "blink": "assets/sprites/12-blink.webp", "happy": "assets/sprites/12-happy.webp", "bored": "assets/sprites/12-bored.webp", "fear": "assets/sprites/12-fear.webp", "dead": "assets/sprites/12-dead.webp"}, "جمل": {"base": "assets/sprites/13-base.webp", "left": "assets/sprites/13-left.webp", "right": "assets/sprites/13-right.webp", "up": "assets/sprites/13-up.webp", "blink": "assets/sprites/13-blink.webp", "happy": "assets/sprites/13-happy.webp", "bored": "assets/sprites/13-bored.webp", "fear": "assets/sprites/13-fear.webp", "dead": "assets/sprites/13-dead.webp"}, "رائد فضاء": {"base": "assets/sprites/14-base.webp", "left": "assets/sprites/14-left.webp", "right": "assets/sprites/14-right.webp", "up": "assets/sprites/14-up.webp", "blink": "assets/sprites/14-blink.webp", "happy": "assets/sprites/14-happy.webp", "bored": "assets/sprites/14-bored.webp", "fear": "assets/sprites/14-fear.webp", "dead": "assets/sprites/14-dead.webp"}, "صدفة": {"base": "assets/sprites/15-base.webp", "left": "assets/sprites/15-left.webp", "right": "assets/sprites/15-right.webp", "up": "assets/sprites/15-up.webp", "blink": "assets/sprites/15-blink.webp", "happy": "assets/sprites/15-happy.webp", "bored": "assets/sprites/15-bored.webp", "fear": "assets/sprites/15-fear.webp", "dead": "assets/sprites/15-dead.webp"}, "صبار صغير": {"base": "assets/sprites/16-base.webp", "left": "assets/sprites/16-left.webp", "right": "assets/sprites/16-right.webp", "up": "assets/sprites/16-up.webp", "blink": "assets/sprites/16-blink.webp", "happy": "assets/sprites/16-happy.webp", "bored": "assets/sprites/16-bored.webp", "fear": "assets/sprites/16-fear.webp", "dead": "assets/sprites/16-dead.webp"}, "نخلة": {"base": "assets/sprites/17-base.webp", "left": "assets/sprites/17-left.webp", "right": "assets/sprites/17-right.webp", "up": "assets/sprites/17-up.webp", "blink": "assets/sprites/17-blink.webp", "happy": "assets/sprites/17-happy.webp", "bored": "assets/sprites/17-bored.webp", "fear": "assets/sprites/17-fear.webp", "dead": "assets/sprites/17-dead.webp"}, "واحة": {"base": "assets/sprites/18-base.webp", "left": "assets/sprites/18-left.webp", "right": "assets/sprites/18-right.webp", "up": "assets/sprites/18-up.webp", "blink": "assets/sprites/18-blink.webp", "happy": "assets/sprites/18-happy.webp", "bored": "assets/sprites/18-bored.webp", "fear": "assets/sprites/18-fear.webp", "dead": "assets/sprites/18-dead.webp"}, "شمس": {"base": "assets/sprites/19-base.webp", "left": "assets/sprites/19-left.webp", "right": "assets/sprites/19-right.webp", "up": "assets/sprites/19-up.webp", "blink": "assets/sprites/19-blink.webp", "happy": "assets/sprites/19-happy.webp", "bored": "assets/sprites/19-bored.webp", "fear": "assets/sprites/19-fear.webp", "dead": "assets/sprites/19-dead.webp"}, "الشمس": {"base": "assets/sprites/20-base.webp", "left": "assets/sprites/20-left.webp", "right": "assets/sprites/20-right.webp", "up": "assets/sprites/20-up.webp", "blink": "assets/sprites/20-blink.webp", "happy": "assets/sprites/20-happy.webp", "bored": "assets/sprites/20-bored.webp", "fear": "assets/sprites/20-fear.webp", "dead": "assets/sprites/20-dead.webp"}, "نجمة صغيرة": {"base": "assets/sprites/21-base.webp", "left": "assets/sprites/21-left.webp", "right": "assets/sprites/21-right.webp", "up": "assets/sprites/21-up.webp", "blink": "assets/sprites/21-blink.webp", "happy": "assets/sprites/21-happy.webp", "bored": "assets/sprites/21-bored.webp", "fear": "assets/sprites/21-fear.webp", "dead": "assets/sprites/21-dead.webp"}, "صاروخ": {"base": "assets/sprites/22-base.webp", "left": "assets/sprites/22-left.webp", "right": "assets/sprites/22-right.webp", "up": "assets/sprites/22-up.webp", "blink": "assets/sprites/22-blink.webp", "happy": "assets/sprites/22-happy.webp", "bored": "assets/sprites/22-bored.webp", "fear": "assets/sprites/22-fear.webp", "dead": "assets/sprites/22-dead.webp"}, "طبق طائر": {"base": "assets/sprites/23-base.webp", "left": "assets/sprites/23-left.webp", "right": "assets/sprites/23-right.webp", "up": "assets/sprites/23-up.webp", "blink": "assets/sprites/23-blink.webp", "happy": "assets/sprites/23-happy.webp", "bored": "assets/sprites/23-bored.webp", "fear": "assets/sprites/23-fear.webp", "dead": "assets/sprites/23-dead.webp"}, "كوكب الأرض": {"base": "assets/sprites/24-base.webp", "left": "assets/sprites/24-left.webp", "right": "assets/sprites/24-right.webp", "up": "assets/sprites/24-up.webp", "blink": "assets/sprites/24-blink.webp", "happy": "assets/sprites/24-happy.webp", "bored": "assets/sprites/24-bored.webp", "fear": "assets/sprites/24-fear.webp", "dead": "assets/sprites/24-dead.webp"}, "زحل": {"base": "assets/sprites/25-base.webp", "left": "assets/sprites/25-left.webp", "right": "assets/sprites/25-right.webp", "up": "assets/sprites/25-up.webp", "blink": "assets/sprites/25-blink.webp", "happy": "assets/sprites/25-happy.webp", "bored": "assets/sprites/25-bored.webp", "fear": "assets/sprites/25-fear.webp", "dead": "assets/sprites/25-dead.webp"}, "مجرة": {"base": "assets/sprites/26-base.webp", "left": "assets/sprites/26-left.webp", "right": "assets/sprites/26-right.webp", "up": "assets/sprites/26-up.webp", "blink": "assets/sprites/26-blink.webp", "happy": "assets/sprites/26-happy.webp", "bored": "assets/sprites/26-bored.webp", "fear": "assets/sprites/26-fear.webp", "dead": "assets/sprites/26-dead.webp"}, "ندفة تلج": {"base": "assets/sprites/27-base.webp", "left": "assets/sprites/27-left.webp", "right": "assets/sprites/27-right.webp", "up": "assets/sprites/27-up.webp", "blink": "assets/sprites/27-blink.webp", "happy": "assets/sprites/27-happy.webp", "bored": "assets/sprites/27-bored.webp", "fear": "assets/sprites/27-fear.webp", "dead": "assets/sprites/27-dead.webp"}, "بطريق": {"base": "assets/sprites/28-base.webp", "left": "assets/sprites/28-left.webp", "right": "assets/sprites/28-right.webp", "up": "assets/sprites/28-up.webp", "blink": "assets/sprites/28-blink.webp", "happy": "assets/sprites/28-happy.webp", "bored": "assets/sprites/28-bored.webp", "fear": "assets/sprites/28-fear.webp", "dead": "assets/sprites/28-dead.webp"}, "فقمة": {"base": "assets/sprites/29-base.webp", "left": "assets/sprites/29-left.webp", "right": "assets/sprites/29-right.webp", "up": "assets/sprites/29-up.webp", "blink": "assets/sprites/29-blink.webp", "happy": "assets/sprites/29-happy.webp", "bored": "assets/sprites/29-bored.webp", "fear": "assets/sprites/29-fear.webp", "dead": "assets/sprites/29-dead.webp"}, "بومة": {"base": "assets/sprites/30-base.webp", "left": "assets/sprites/30-left.webp", "right": "assets/sprites/30-right.webp", "up": "assets/sprites/30-up.webp", "blink": "assets/sprites/30-blink.webp", "happy": "assets/sprites/30-happy.webp", "bored": "assets/sprites/30-bored.webp", "fear": "assets/sprites/30-fear.webp", "dead": "assets/sprites/30-dead.webp"}, "رنة": {"base": "assets/sprites/31-base.webp", "left": "assets/sprites/31-left.webp", "right": "assets/sprites/31-right.webp", "up": "assets/sprites/31-up.webp", "blink": "assets/sprites/31-blink.webp", "happy": "assets/sprites/31-happy.webp", "bored": "assets/sprites/31-bored.webp", "fear": "assets/sprites/31-fear.webp", "dead": "assets/sprites/31-dead.webp"}, "جبل تلج": {"base": "assets/sprites/32-base.webp", "left": "assets/sprites/32-left.webp", "right": "assets/sprites/32-right.webp", "up": "assets/sprites/32-up.webp", "blink": "assets/sprites/32-blink.webp", "happy": "assets/sprites/32-happy.webp", "bored": "assets/sprites/32-bored.webp", "fear": "assets/sprites/32-fear.webp", "dead": "assets/sprites/32-dead.webp"}, "رجل التلج": {"base": "assets/sprites/33-base.webp", "left": "assets/sprites/33-left.webp", "right": "assets/sprites/33-right.webp", "up": "assets/sprites/33-up.webp", "blink": "assets/sprites/33-blink.webp", "happy": "assets/sprites/33-happy.webp", "bored": "assets/sprites/33-bored.webp", "fear": "assets/sprites/33-fear.webp", "dead": "assets/sprites/33-dead.webp"}, "بونبوني": {"base": "assets/sprites/34-base.webp", "left": "assets/sprites/34-left.webp", "right": "assets/sprites/34-right.webp", "up": "assets/sprites/34-up.webp", "blink": "assets/sprites/34-blink.webp", "happy": "assets/sprites/34-happy.webp", "bored": "assets/sprites/34-bored.webp", "fear": "assets/sprites/34-fear.webp", "dead": "assets/sprites/34-dead.webp"}, "مصاصة": {"base": "assets/sprites/35-base.webp", "left": "assets/sprites/35-left.webp", "right": "assets/sprites/35-right.webp", "up": "assets/sprites/35-up.webp", "blink": "assets/sprites/35-blink.webp", "happy": "assets/sprites/35-happy.webp", "bored": "assets/sprites/35-bored.webp", "fear": "assets/sprites/35-fear.webp", "dead": "assets/sprites/35-dead.webp"}, "كب كيك": {"base": "assets/sprites/36-base.webp", "left": "assets/sprites/36-left.webp", "right": "assets/sprites/36-right.webp", "up": "assets/sprites/36-up.webp", "blink": "assets/sprites/36-blink.webp", "happy": "assets/sprites/36-happy.webp", "bored": "assets/sprites/36-bored.webp", "fear": "assets/sprites/36-fear.webp", "dead": "assets/sprites/36-dead.webp"}, "بان كيك": {"base": "assets/sprites/37-base.webp", "left": "assets/sprites/37-left.webp", "right": "assets/sprites/37-right.webp", "up": "assets/sprites/37-up.webp", "blink": "assets/sprites/37-blink.webp", "happy": "assets/sprites/37-happy.webp", "bored": "assets/sprites/37-bored.webp", "fear": "assets/sprites/37-fear.webp", "dead": "assets/sprites/37-dead.webp"}, "آيس كريم": {"base": "assets/sprites/38-base.webp", "left": "assets/sprites/38-left.webp", "right": "assets/sprites/38-right.webp", "up": "assets/sprites/38-up.webp", "blink": "assets/sprites/38-blink.webp", "happy": "assets/sprites/38-happy.webp", "bored": "assets/sprites/38-bored.webp", "fear": "assets/sprites/38-fear.webp", "dead": "assets/sprites/38-dead.webp"}, "كوكيز": {"base": "assets/sprites/39-base.webp", "left": "assets/sprites/39-left.webp", "right": "assets/sprites/39-right.webp", "up": "assets/sprites/39-up.webp", "blink": "assets/sprites/39-blink.webp", "happy": "assets/sprites/39-happy.webp", "bored": "assets/sprites/39-bored.webp", "fear": "assets/sprites/39-fear.webp", "dead": "assets/sprites/39-dead.webp"}, "شوكولاتة": {"base": "assets/sprites/40-base.webp", "left": "assets/sprites/40-left.webp", "right": "assets/sprites/40-right.webp", "up": "assets/sprites/40-up.webp", "blink": "assets/sprites/40-blink.webp", "happy": "assets/sprites/40-happy.webp", "bored": "assets/sprites/40-bored.webp", "fear": "assets/sprites/40-fear.webp", "dead": "assets/sprites/40-dead.webp"}, "تورتة": {"base": "assets/sprites/41-base.webp", "left": "assets/sprites/41-left.webp", "right": "assets/sprites/41-right.webp", "up": "assets/sprites/41-up.webp", "blink": "assets/sprites/41-blink.webp", "happy": "assets/sprites/41-happy.webp", "bored": "assets/sprites/41-bored.webp", "fear": "assets/sprites/41-fear.webp", "dead": "assets/sprites/41-dead.webp"}, "كريم كراميل": {"base": "assets/sprites/42-base.webp", "left": "assets/sprites/42-left.webp", "right": "assets/sprites/42-right.webp", "up": "assets/sprites/42-up.webp", "blink": "assets/sprites/42-blink.webp", "happy": "assets/sprites/42-happy.webp", "bored": "assets/sprites/42-bored.webp", "fear": "assets/sprites/42-fear.webp", "dead": "assets/sprites/42-dead.webp"}, "كيكة فراولة": {"base": "assets/sprites/43-base.webp", "left": "assets/sprites/43-left.webp", "right": "assets/sprites/43-right.webp", "up": "assets/sprites/43-up.webp", "blink": "assets/sprites/43-blink.webp", "happy": "assets/sprites/43-happy.webp", "bored": "assets/sprites/43-bored.webp", "fear": "assets/sprites/43-fear.webp", "dead": "assets/sprites/43-dead.webp"}, "تاج الحلويات": {"base": "assets/sprites/44-base.webp", "left": "assets/sprites/44-left.webp", "right": "assets/sprites/44-right.webp", "up": "assets/sprites/44-up.webp", "blink": "assets/sprites/44-blink.webp", "happy": "assets/sprites/44-happy.webp", "bored": "assets/sprites/44-bored.webp", "fear": "assets/sprites/44-fear.webp", "dead": "assets/sprites/44-dead.webp"}, "بيضة": {"base": "assets/sprites/45-base.webp", "left": "assets/sprites/45-left.webp", "right": "assets/sprites/45-right.webp", "up": "assets/sprites/45-up.webp", "blink": "assets/sprites/45-blink.webp", "happy": "assets/sprites/45-happy.webp", "bored": "assets/sprites/45-bored.webp", "fear": "assets/sprites/45-fear.webp", "dead": "assets/sprites/45-dead.webp"}, "كتكوت": {"base": "assets/sprites/46-base.webp", "left": "assets/sprites/46-left.webp", "right": "assets/sprites/46-right.webp", "up": "assets/sprites/46-up.webp", "blink": "assets/sprites/46-blink.webp", "happy": "assets/sprites/46-happy.webp", "bored": "assets/sprites/46-bored.webp", "fear": "assets/sprites/46-fear.webp", "dead": "assets/sprites/46-dead.webp"}, "بطة": {"base": "assets/sprites/47-base.webp", "left": "assets/sprites/47-left.webp", "right": "assets/sprites/47-right.webp", "up": "assets/sprites/47-up.webp", "blink": "assets/sprites/47-blink.webp", "happy": "assets/sprites/47-happy.webp", "bored": "assets/sprites/47-bored.webp", "fear": "assets/sprites/47-fear.webp", "dead": "assets/sprites/47-dead.webp"}, "أرنب": {"base": "assets/sprites/48-base.webp", "left": "assets/sprites/48-left.webp", "right": "assets/sprites/48-right.webp", "up": "assets/sprites/48-up.webp", "blink": "assets/sprites/48-blink.webp", "happy": "assets/sprites/48-happy.webp", "bored": "assets/sprites/48-bored.webp", "fear": "assets/sprites/48-fear.webp", "dead": "assets/sprites/48-dead.webp"}, "خروف": {"base": "assets/sprites/49-base.webp", "left": "assets/sprites/49-left.webp", "right": "assets/sprites/49-right.webp", "up": "assets/sprites/49-up.webp", "blink": "assets/sprites/49-blink.webp", "happy": "assets/sprites/49-happy.webp", "bored": "assets/sprites/49-bored.webp", "fear": "assets/sprites/49-fear.webp", "dead": "assets/sprites/49-dead.webp"}, "ماعز": {"base": "assets/sprites/50-base.webp", "left": "assets/sprites/50-left.webp", "right": "assets/sprites/50-right.webp", "up": "assets/sprites/50-up.webp", "blink": "assets/sprites/50-blink.webp", "happy": "assets/sprites/50-happy.webp", "bored": "assets/sprites/50-bored.webp", "fear": "assets/sprites/50-fear.webp", "dead": "assets/sprites/50-dead.webp"}, "بقرة": {"base": "assets/sprites/51-base.webp", "left": "assets/sprites/51-left.webp", "right": "assets/sprites/51-right.webp", "up": "assets/sprites/51-up.webp", "blink": "assets/sprites/51-blink.webp", "happy": "assets/sprites/51-happy.webp", "bored": "assets/sprites/51-bored.webp", "fear": "assets/sprites/51-fear.webp", "dead": "assets/sprites/51-dead.webp"}, "حصان": {"base": "assets/sprites/52-base.webp", "left": "assets/sprites/52-left.webp", "right": "assets/sprites/52-right.webp", "up": "assets/sprites/52-up.webp", "blink": "assets/sprites/52-blink.webp", "happy": "assets/sprites/52-happy.webp", "bored": "assets/sprites/52-bored.webp", "fear": "assets/sprites/52-fear.webp", "dead": "assets/sprites/52-dead.webp"}, "عباد الشمس": {"base": "assets/sprites/53-base.webp", "left": "assets/sprites/53-left.webp", "right": "assets/sprites/53-right.webp", "up": "assets/sprites/53-up.webp", "blink": "assets/sprites/53-blink.webp", "happy": "assets/sprites/53-happy.webp", "bored": "assets/sprites/53-bored.webp", "fear": "assets/sprites/53-fear.webp", "dead": "assets/sprites/53-dead.webp"}, "دودة": {"base": "assets/sprites/54-base.webp", "left": "assets/sprites/54-left.webp", "right": "assets/sprites/54-right.webp", "up": "assets/sprites/54-up.webp", "blink": "assets/sprites/54-blink.webp", "happy": "assets/sprites/54-happy.webp", "bored": "assets/sprites/54-bored.webp", "fear": "assets/sprites/54-fear.webp", "dead": "assets/sprites/54-dead.webp"}, "فراشة": {"base": "assets/sprites/55-base.webp", "left": "assets/sprites/55-left.webp", "right": "assets/sprites/55-right.webp", "up": "assets/sprites/55-up.webp", "blink": "assets/sprites/55-blink.webp", "happy": "assets/sprites/55-happy.webp", "bored": "assets/sprites/55-bored.webp", "fear": "assets/sprites/55-fear.webp", "dead": "assets/sprites/55-dead.webp"}, "ضفدع": {"base": "assets/sprites/56-base.webp", "left": "assets/sprites/56-left.webp", "right": "assets/sprites/56-right.webp", "up": "assets/sprites/56-up.webp", "blink": "assets/sprites/56-blink.webp", "happy": "assets/sprites/56-happy.webp", "bored": "assets/sprites/56-bored.webp", "fear": "assets/sprites/56-fear.webp", "dead": "assets/sprites/56-dead.webp"}, "قرد": {"base": "assets/sprites/57-base.webp", "left": "assets/sprites/57-left.webp", "right": "assets/sprites/57-right.webp", "up": "assets/sprites/57-up.webp", "blink": "assets/sprites/57-blink.webp", "happy": "assets/sprites/57-happy.webp", "bored": "assets/sprites/57-bored.webp", "fear": "assets/sprites/57-fear.webp", "dead": "assets/sprites/57-dead.webp"}, "ببغاء": {"base": "assets/sprites/58-base.webp", "left": "assets/sprites/58-left.webp", "right": "assets/sprites/58-right.webp", "up": "assets/sprites/58-up.webp", "blink": "assets/sprites/58-blink.webp", "happy": "assets/sprites/58-happy.webp", "bored": "assets/sprites/58-bored.webp", "fear": "assets/sprites/58-fear.webp", "dead": "assets/sprites/58-dead.webp"}, "حمار وحشي": {"base": "assets/sprites/59-base.webp", "left": "assets/sprites/59-left.webp", "right": "assets/sprites/59-right.webp", "up": "assets/sprites/59-up.webp", "blink": "assets/sprites/59-blink.webp", "happy": "assets/sprites/59-happy.webp", "bored": "assets/sprites/59-bored.webp", "fear": "assets/sprites/59-fear.webp", "dead": "assets/sprites/59-dead.webp"}, "زرافة": {"base": "assets/sprites/60-base.webp", "left": "assets/sprites/60-left.webp", "right": "assets/sprites/60-right.webp", "up": "assets/sprites/60-up.webp", "blink": "assets/sprites/60-blink.webp", "happy": "assets/sprites/60-happy.webp", "bored": "assets/sprites/60-bored.webp", "fear": "assets/sprites/60-fear.webp", "dead": "assets/sprites/60-dead.webp"}, "فرس النهر": {"base": "assets/sprites/61-base.webp", "left": "assets/sprites/61-left.webp", "right": "assets/sprites/61-right.webp", "up": "assets/sprites/61-up.webp", "blink": "assets/sprites/61-blink.webp", "happy": "assets/sprites/61-happy.webp", "bored": "assets/sprites/61-bored.webp", "fear": "assets/sprites/61-fear.webp", "dead": "assets/sprites/61-dead.webp"}, "نمر": {"base": "assets/sprites/62-base.webp", "left": "assets/sprites/62-left.webp", "right": "assets/sprites/62-right.webp", "up": "assets/sprites/62-up.webp", "blink": "assets/sprites/62-blink.webp", "happy": "assets/sprites/62-happy.webp", "bored": "assets/sprites/62-bored.webp", "fear": "assets/sprites/62-fear.webp", "dead": "assets/sprites/62-dead.webp"}, "فيل": {"base": "assets/sprites/63-base.webp", "left": "assets/sprites/63-left.webp", "right": "assets/sprites/63-right.webp", "up": "assets/sprites/63-up.webp", "blink": "assets/sprites/63-blink.webp", "happy": "assets/sprites/63-happy.webp", "bored": "assets/sprites/63-bored.webp", "fear": "assets/sprites/63-fear.webp", "dead": "assets/sprites/63-dead.webp"}, "أسد": {"base": "assets/sprites/64-base.webp", "left": "assets/sprites/64-left.webp", "right": "assets/sprites/64-right.webp", "up": "assets/sprites/64-up.webp", "blink": "assets/sprites/64-blink.webp", "happy": "assets/sprites/64-happy.webp", "bored": "assets/sprites/64-bored.webp", "fear": "assets/sprites/64-fear.webp", "dead": "assets/sprites/64-dead.webp"}, "زلاجة بابا نويل": {"base": "assets/sprites/65-base.webp", "left": "assets/sprites/65-left.webp", "right": "assets/sprites/65-right.webp", "up": "assets/sprites/65-up.webp", "blink": "assets/sprites/65-blink.webp", "happy": "assets/sprites/65-happy.webp", "bored": "assets/sprites/65-bored.webp", "fear": "assets/sprites/65-fear.webp", "dead": "assets/sprites/65-dead.webp"}, "بابا نويل": {"base": "assets/sprites/66-base.webp", "left": "assets/sprites/66-left.webp", "right": "assets/sprites/66-right.webp", "up": "assets/sprites/66-up.webp", "blink": "assets/sprites/66-blink.webp", "happy": "assets/sprites/66-happy.webp", "bored": "assets/sprites/66-bored.webp", "fear": "assets/sprites/66-fear.webp", "dead": "assets/sprites/66-dead.webp"}, "بيت إسكيمو": {"base": "assets/sprites/67-base.webp", "left": "assets/sprites/67-left.webp", "right": "assets/sprites/67-right.webp", "up": "assets/sprites/67-up.webp", "blink": "assets/sprites/67-blink.webp", "happy": "assets/sprites/67-happy.webp", "bored": "assets/sprites/67-bored.webp", "fear": "assets/sprites/67-fear.webp", "dead": "assets/sprites/67-dead.webp"}, "تمرة": {"base": "assets/sprites/68-base.webp", "left": "assets/sprites/68-left.webp", "right": "assets/sprites/68-right.webp", "up": "assets/sprites/68-up.webp", "blink": "assets/sprites/68-blink.webp", "happy": "assets/sprites/68-happy.webp", "bored": "assets/sprites/68-bored.webp", "fear": "assets/sprites/68-fear.webp", "dead": "assets/sprites/68-dead.webp"}, "هرم": {"base": "assets/sprites/69-base.webp", "left": "assets/sprites/69-left.webp", "right": "assets/sprites/69-right.webp", "up": "assets/sprites/69-up.webp", "blink": "assets/sprites/69-blink.webp", "happy": "assets/sprites/69-happy.webp", "bored": "assets/sprites/69-bored.webp", "fear": "assets/sprites/69-fear.webp", "dead": "assets/sprites/69-dead.webp"}, "كوكب صغير": {"base": "assets/sprites/70-base.webp", "left": "assets/sprites/70-left.webp", "right": "assets/sprites/70-right.webp", "up": "assets/sprites/70-up.webp", "blink": "assets/sprites/70-blink.webp", "happy": "assets/sprites/70-happy.webp", "bored": "assets/sprites/70-bored.webp", "fear": "assets/sprites/70-fear.webp", "dead": "assets/sprites/70-dead.webp"}, "كرز": {"base": "assets/sprites/71-base.webp", "left": "assets/sprites/71-left.webp", "right": "assets/sprites/71-right.webp", "up": "assets/sprites/71-up.webp", "blink": "assets/sprites/71-blink.webp", "happy": "assets/sprites/71-happy.webp", "bored": "assets/sprites/71-bored.webp", "fear": "assets/sprites/71-fear.webp", "dead": "assets/sprites/71-dead.webp"}, "فراولة": {"base": "assets/sprites/72-base.webp", "left": "assets/sprites/72-left.webp", "right": "assets/sprites/72-right.webp", "up": "assets/sprites/72-up.webp", "blink": "assets/sprites/72-blink.webp", "happy": "assets/sprites/72-happy.webp", "bored": "assets/sprites/72-bored.webp", "fear": "assets/sprites/72-fear.webp", "dead": "assets/sprites/72-dead.webp"}, "عنب": {"base": "assets/sprites/73-base.webp", "left": "assets/sprites/73-left.webp", "right": "assets/sprites/73-right.webp", "up": "assets/sprites/73-up.webp", "blink": "assets/sprites/73-blink.webp", "happy": "assets/sprites/73-happy.webp", "bored": "assets/sprites/73-bored.webp", "fear": "assets/sprites/73-fear.webp", "dead": "assets/sprites/73-dead.webp"}, "يوسفي": {"base": "assets/sprites/74-base.webp", "left": "assets/sprites/74-left.webp", "right": "assets/sprites/74-right.webp", "up": "assets/sprites/74-up.webp", "blink": "assets/sprites/74-blink.webp", "happy": "assets/sprites/74-happy.webp", "bored": "assets/sprites/74-bored.webp", "fear": "assets/sprites/74-fear.webp", "dead": "assets/sprites/74-dead.webp"}, "كاكا": {"base": "assets/sprites/75-base.webp", "left": "assets/sprites/75-left.webp", "right": "assets/sprites/75-right.webp", "up": "assets/sprites/75-up.webp", "blink": "assets/sprites/75-blink.webp", "happy": "assets/sprites/75-happy.webp", "bored": "assets/sprites/75-bored.webp", "fear": "assets/sprites/75-fear.webp", "dead": "assets/sprites/75-dead.webp"}, "تفاح": {"base": "assets/sprites/76-base.webp", "left": "assets/sprites/76-left.webp", "right": "assets/sprites/76-right.webp", "up": "assets/sprites/76-up.webp", "blink": "assets/sprites/76-blink.webp", "happy": "assets/sprites/76-happy.webp", "bored": "assets/sprites/76-bored.webp", "fear": "assets/sprites/76-fear.webp", "dead": "assets/sprites/76-dead.webp"}, "كمثرى": {"base": "assets/sprites/77-base.webp", "left": "assets/sprites/77-left.webp", "right": "assets/sprites/77-right.webp", "up": "assets/sprites/77-up.webp", "blink": "assets/sprites/77-blink.webp", "happy": "assets/sprites/77-happy.webp", "bored": "assets/sprites/77-bored.webp", "fear": "assets/sprites/77-fear.webp", "dead": "assets/sprites/77-dead.webp"}, "خوخ": {"base": "assets/sprites/78-base.webp", "left": "assets/sprites/78-left.webp", "right": "assets/sprites/78-right.webp", "up": "assets/sprites/78-up.webp", "blink": "assets/sprites/78-blink.webp", "happy": "assets/sprites/78-happy.webp", "bored": "assets/sprites/78-bored.webp", "fear": "assets/sprites/78-fear.webp", "dead": "assets/sprites/78-dead.webp"}, "أناناس": {"base": "assets/sprites/79-base.webp", "left": "assets/sprites/79-left.webp", "right": "assets/sprites/79-right.webp", "up": "assets/sprites/79-up.webp", "blink": "assets/sprites/79-blink.webp", "happy": "assets/sprites/79-happy.webp", "bored": "assets/sprites/79-bored.webp", "fear": "assets/sprites/79-fear.webp", "dead": "assets/sprites/79-dead.webp"}, "شمام": {"base": "assets/sprites/80-base.webp", "left": "assets/sprites/80-left.webp", "right": "assets/sprites/80-right.webp", "up": "assets/sprites/80-up.webp", "blink": "assets/sprites/80-blink.webp", "happy": "assets/sprites/80-happy.webp", "bored": "assets/sprites/80-bored.webp", "fear": "assets/sprites/80-fear.webp", "dead": "assets/sprites/80-dead.webp"}, "بطيخ": {"base": "assets/sprites/81-base.webp", "left": "assets/sprites/81-left.webp", "right": "assets/sprites/81-right.webp", "up": "assets/sprites/81-up.webp", "blink": "assets/sprites/81-blink.webp", "happy": "assets/sprites/81-happy.webp", "bored": "assets/sprites/81-bored.webp", "fear": "assets/sprites/81-fear.webp", "dead": "assets/sprites/81-dead.webp"}, "هلال": {"base": "assets/sprites/82-base.webp", "left": "assets/sprites/82-left.webp", "right": "assets/sprites/82-right.webp", "up": "assets/sprites/82-up.webp", "blink": "assets/sprites/82-blink.webp", "happy": "assets/sprites/82-happy.webp", "bored": "assets/sprites/82-bored.webp", "fear": "assets/sprites/82-fear.webp", "dead": "assets/sprites/82-dead.webp"}, "قمر كامل": {"base": "assets/sprites/83-base.webp", "left": "assets/sprites/83-left.webp", "right": "assets/sprites/83-right.webp", "up": "assets/sprites/83-up.webp", "blink": "assets/sprites/83-blink.webp", "happy": "assets/sprites/83-happy.webp", "bored": "assets/sprites/83-bored.webp", "fear": "assets/sprites/83-fear.webp", "dead": "assets/sprites/83-dead.webp"}, "حمار": {"base": "assets/sprites/84-base.webp", "left": "assets/sprites/84-left.webp", "right": "assets/sprites/84-right.webp", "up": "assets/sprites/84-up.webp", "blink": "assets/sprites/84-blink.webp", "happy": "assets/sprites/84-happy.webp", "bored": "assets/sprites/84-bored.webp", "fear": "assets/sprites/84-fear.webp", "dead": "assets/sprites/84-dead.webp"}, "خيمة": {"base": "assets/sprites/85-base.webp", "left": "assets/sprites/85-left.webp", "right": "assets/sprites/85-right.webp", "up": "assets/sprites/85-up.webp", "blink": "assets/sprites/85-blink.webp", "happy": "assets/sprites/85-happy.webp", "bored": "assets/sprites/85-bored.webp", "fear": "assets/sprites/85-fear.webp", "dead": "assets/sprites/85-dead.webp"}, "دب قطبي": {"base": "assets/sprites/86-base.webp", "left": "assets/sprites/86-left.webp", "right": "assets/sprites/86-right.webp", "up": "assets/sprites/86-up.webp", "blink": "assets/sprites/86-blink.webp", "happy": "assets/sprites/86-happy.webp", "bored": "assets/sprites/86-bored.webp", "fear": "assets/sprites/86-fear.webp", "dead": "assets/sprites/86-dead.webp"}, "فرخة": {"base": "assets/sprites/87-base.webp", "left": "assets/sprites/87-left.webp", "right": "assets/sprites/87-right.webp", "up": "assets/sprites/87-up.webp", "blink": "assets/sprites/87-blink.webp", "happy": "assets/sprites/87-happy.webp", "bored": "assets/sprites/87-bored.webp", "fear": "assets/sprites/87-fear.webp", "dead": "assets/sprites/87-dead.webp"}};
+var SPRITE_BOOST = {"سلطعون": 1.16, "جمبري": 1.18, "سمكة": 1.027, "أخطبوط": 1.0, "سمكة منتفخة": 1.028, "حبار": 1.046, "سلحفاة": 1.098, "قرش": 1.145, "دولفين": 1.103, "حوت": 1.08, "عقرب": 1.038, "سحلية": 1.02, "ثعبان": 1.031, "جمل": 1.135, "رائد فضاء": 1.18, "صدفة": 1.18, "صبار صغير": 1.046, "نخلة": 1.085, "واحة": 1.003, "شمس": 1.007, "الشمس": 1.007, "نجمة صغيرة": 1.02, "صاروخ": 1.043, "طبق طائر": 1.18, "كوكب الأرض": 1.025, "زحل": 1.18, "مجرة": 1.09, "ندفة تلج": 1.053, "بطريق": 1.106, "فقمة": 1.053, "بومة": 1.081, "رنة": 1.18, "جبل تلج": 1.135, "رجل التلج": 1.084, "بونبوني": 1.18, "مصاصة": 1.18, "كب كيك": 1.116, "بان كيك": 1.067, "آيس كريم": 1.18, "كوكيز": 1.01, "شوكولاتة": 1.165, "تورتة": 1.013, "كريم كراميل": 1.18, "كيكة فراولة": 1.007, "تاج الحلويات": 1.107, "بيضة": 1.112, "كتكوت": 1.155, "بطة": 1.135, "أرنب": 1.18, "خروف": 1.038, "ماعز": 1.09, "بقرة": 1.073, "حصان": 1.18, "عباد الشمس": 1.103, "دودة": 1.18, "فراشة": 1.081, "ضفدع": 1.053, "قرد": 1.106, "ببغاء": 1.18, "حمار وحشي": 1.18, "زرافة": 1.18, "فرس النهر": 1.155, "نمر": 1.135, "فيل": 1.065, "أسد": 1.075, "زلاجة بابا نويل": 1.135, "بابا نويل": 1.18, "بيت إسكيمو": 1.18, "تمرة": 1.18, "هرم": 1.103, "كوكب صغير": 1.003, "كرز": 1.035, "فراولة": 1.107, "عنب": 1.09, "يوسفي": 1.0, "كاكا": 1.003, "تفاح": 1.013, "كمثرى": 1.121, "خوخ": 1.038, "أناناس": 1.18, "شمام": 1.069, "بطيخ": 1.027, "هلال": 1.057, "قمر كامل": 1.035, "حمار": 1.135, "خيمة": 1.075, "دب قطبي": 1.16, "فرخة": 1.18};
 function spriteBoost(nm) { return (typeof SPRITE_BOOST !== "undefined" && SPRITE_BOOST[nm]) || 1; }
 function chainSprites(names) {
   return names.map(function (nm, i) {
@@ -9744,7 +10362,7 @@ function chainSprites(names) {
     return nm;
   }).join("");
 }
-var SPRITE_NORM = {"سلطعون": {"base": [1.0, 0.0, 0.0], "left": [1.009, 0.0, -0.0063], "right": [1.0229, 0.0, -0.0031], "up": [1.0277, 0.0, 0.0001], "blink": [1.0229, 0.0, -0.0031], "happy": [1.0, 0.0, 0.0], "bored": [1.0045, 0.0, -0.0031], "fear": [1.0135, 0.0, -0.0031], "dead": [1.009, 0.0, 0.0]}, "جمبري": {"base": [1.0, 0.0, 0.0], "left": [1.0403, 0.0001, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9815, -0.0031, 0.0], "blink": [0.9876, -0.0, 0.0], "happy": [0.9815, -0.0031, 0.0], "bored": [0.9876, -0.0, 0.0], "fear": [0.9876, -0.0, 0.0], "dead": [0.9815, -0.0031, 0.0]}, "سمكة": {"base": [1.0, 0.0, 0.0], "left": [1.0215, 0.0, 0.0], "right": [1.029, 0.0, 0.0], "up": [0.9965, 0.0031, 0.0], "blink": [0.9931, 0.0, 0.0], "happy": [0.9864, 0.0, 0.0], "bored": [0.9931, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9864, 0.0, 0.0]}, "أخطبوط": {"base": [0.94, 0.0, -0.01], "left": [0.8855, 0.0, 0.0028], "right": [0.889, 0.0, 0.0], "up": [0.889, 0.0, 0.0], "blink": [0.889, 0.0, 0.0], "happy": [0.8821, 0.0, 0.0], "bored": [0.8821, 0.0, 0.0], "fear": [0.889, 0.0, 0.0], "dead": [0.8855, 0.0, -0.0028]}, "سمكة منتفخة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9929, 0.0, 0.0], "up": [0.9929, 0.0, 0.0], "blink": [0.9929, 0.0, 0.0], "happy": [0.9929, 0.0, 0.0], "bored": [0.9929, 0.0, 0.0], "fear": [0.986, 0.0, 0.0], "dead": [0.9929, 0.0, 0.0]}, "حبار": {"base": [1.0, 0.0, 0.0], "left": [1.0036, 0.0031, 0.0], "right": [1.011, 0.0031, 0.0], "up": [0.9929, 0.0062, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9964, 0.0031, 0.0], "bored": [0.9964, 0.0031, 0.0], "fear": [1.0, 0.0063, 0.0], "dead": [0.9964, 0.0031, 0.0]}, "سلحفاة": {"base": [1.0, 0.0, 0.0], "left": [1.008, 0.0, 0.0], "right": [0.9922, 0.0, 0.0], "up": [1.008, 0.0, 0.0], "blink": [1.0163, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.008, 0.0, 0.0], "fear": [1.0163, 0.0, 0.0], "dead": [1.0121, 0.0, 0.0032]}, "قرش": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0]}, "دولفين": {"base": [1.0, 0.0, 0.0], "left": [1.0612, 0.0002, 0.0], "right": [1.0, -0.0063, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [1.004, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0081, 0.0, 0.0], "fear": [1.0081, 0.0, 0.0], "dead": [1.004, -0.0031, 0.0]}, "حوت": {"base": [1.0, 0.0, 0.0], "left": [1.0555, -0.0031, 0.0], "right": [1.012, -0.0031, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [0.9961, -0.0031, 0.0], "happy": [1.0, -0.0063, 0.0], "bored": [0.9961, -0.0031, 0.0], "fear": [0.9961, -0.0031, 0.0], "dead": [0.9961, -0.0031, 0.0]}, "عقرب": {"base": [1.0, 0.0, 0.0], "left": [0.9959, -0.0031, 0.0], "right": [0.9761, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.993, -0.0, 0.0], "happy": [0.9965, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9965, -0.0031, 0.0]}, "سحلية": {"base": [1.0, 0.0, 0.0], "left": [0.9801, 0.0, 0.0], "right": [0.9932, 0.0, 0.0], "up": [0.9932, 0.0, 0.0], "blink": [0.9932, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9899, 0.0031, 0.0], "fear": [0.9801, 0.0, 0.0], "dead": [0.9866, 0.0, 0.0]}, "ثعبان": {"base": [1.0, 0.0, 0.0], "left": [1.0071, 0.0, 0.0], "right": [1.0107, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.9965, -0.0031, 0.0], "happy": [0.9897, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9897, -0.0031, 0.0]}, "جمل": {"base": [1.0, 0.0, 0.0], "left": [1.0756, 0.0, 0.0], "right": [1.031, 0.0032, 0.0], "up": [0.9916, 0.0, 0.0], "blink": [0.9916, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [0.9958, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "رائد فضاء": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9905, 0.0, 0.0], "happy": [0.9905, 0.0, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صدفة": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0049, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9903, 0.0, 0.0], "fear": [1.01, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صبار صغير": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, -0.0031, 0.0], "up": [1.0137, 0.0, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0278, -0.0031, 0.0]}, "نخلة": {"base": [1.0, 0.0, 0.0], "left": [0.9961, -0.0031, 0.0], "right": [0.9886, -0.0031, 0.0], "up": [0.9775, -0.0001, 0.0], "blink": [0.9812, -0.0031, 0.0], "happy": [0.9961, -0.0031, 0.0], "bored": [0.9812, -0.0031, 0.0], "fear": [0.9812, -0.0031, 0.0], "dead": [0.9775, -0.0001, 0.0]}, "واحة": {"base": [1.0, 0.0, 0.0], "left": [1.0104, 0.0, -0.0031], "right": [1.0104, 0.0, -0.0031], "up": [1.0104, 0.0, -0.0031], "blink": [1.0104, 0.0, -0.0031], "happy": [1.0104, 0.0, -0.0031], "bored": [1.0104, 0.0, -0.0031], "fear": [1.0104, 0.0, -0.0031], "dead": [1.0069, 0.0, 0.0]}, "شمس": {"base": [1.0, 0.0, 0.0], "left": [1.0067, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0136, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [1.0136, 0.0, 0.0], "bored": [1.0136, 0.0, 0.0], "fear": [1.0102, 0.0, 0.0032], "dead": [1.0067, 0.0, 0.0]}, "الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.9934, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0067, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0034, 0.0, 0.0031], "dead": [1.0067, 0.0, 0.0]}, "نجمة صغيرة": {"base": [1.0, 0.0, 0.0], "left": [0.9932, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.014, 0.0, 0.0], "blink": [1.0069, 0.0, 0.0], "happy": [1.014, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0032], "fear": [1.0069, 0.0, 0.0], "dead": [1.0104, 0.0, 0.0032]}, "صاروخ": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [0.9927, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9963, -0.0031, 0.0], "dead": [0.9963, 0.0031, 0.0]}, "طبق طائر": {"base": [1.0, 0.0, 0.0], "left": [1.0157, 0.0, 0.0032], "right": [1.0104, 0.0, 0.0], "up": [1.0104, 0.0, 0.0], "blink": [1.0157, 0.0, -0.0032], "happy": [1.0211, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0], "fear": [1.0051, 0.0, 0.0031], "dead": [1.0157, 0.0, 0.0032]}, "كوكب الأرض": {"base": [1.0337, -0.032, 0.0112], "left": [0.9897, 0.0139, -0.0021], "right": [0.9827, 0.0138, -0.0041], "up": [0.9897, 0.0139, -0.0021], "blink": [0.9827, 0.0138, -0.0031], "happy": [0.9827, 0.0138, -0.0031], "bored": [0.9827, 0.0138, -0.0031], "fear": [0.9967, 0.014, -0.0031], "dead": [0.9827, 0.0138, -0.0031]}, "زحل": {"base": [1.0, 0.0, 0.0], "left": [1.0106, 0.0, 0.0], "right": [1.0215, 0.0, 0.0], "up": [1.0215, 0.0, 0.0], "blink": [1.0106, 0.0, 0.0], "happy": [1.0106, 0.0, 0.0], "bored": [1.0106, 0.0, 0.0], "fear": [1.0106, 0.0, 0.0], "dead": [1.0106, 0.0, 0.0]}, "مجرة": {"base": [1.0, 0.0, 0.0], "left": [1.0039, 0.0, 0.0031], "right": [0.9774, 0.0, 0.0], "up": [1.0039, 0.0, 0.0031], "blink": [1.0079, 0.0, 0.0], "happy": [1.0243, 0.0, 0.0], "bored": [1.0079, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0039, 0.0, 0.0031]}, "ندفة تلج": {"base": [1.0, 0.0, 0.0], "left": [0.9857, -0.0, 0.0], "right": [0.9857, -0.0, 0.0], "up": [0.9928, -0.0, 0.0], "blink": [0.9857, -0.0, 0.0], "happy": [0.9857, -0.0, 0.0], "bored": [0.9892, -0.0031, 0.0], "fear": [0.9857, -0.0, 0.0], "dead": [0.9857, -0.0, 0.0]}, "بطريق": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [0.9932, -0.0031, -0.0031], "up": [0.9932, -0.0031, -0.0031], "blink": [1.0, -0.0031, 0.0], "happy": [0.9865, -0.0031, -0.0062], "bored": [1.0657, -0.0065, -0.0029], "fear": [0.9865, -0.0155, -0.0062], "dead": [1.0, -0.075, 0.0]}, "فقمة": {"base": [1.0, 0.0, 0.0], "left": [1.0324, -0.0031, 0.0], "right": [1.0134, 0.0, 0.0], "up": [1.0171, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0037, -0.0031, 0.0], "fear": [1.0037, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "بومة": {"base": [1.0, 0.0, 0.0], "left": [0.9887, 0.0031, 0.0], "right": [0.9962, 0.0031, 0.0], "up": [0.9924, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9962, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "رنة": {"base": [1.0, 0.0, 0.0], "left": [0.9905, 0.0, 0.0], "right": [1.0198, 0.0, 0.0], "up": [0.9952, 0.0031, 0.0], "blink": [0.9952, 0.0031, 0.0], "happy": [0.9952, -0.0031, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [0.9859, 0.0031, 0.0], "dead": [0.9859, 0.0031, 0.0]}, "جبل تلج": {"base": [1.0, 0.0, 0.0], "left": [1.0667, -0.0384, 0.0034], "right": [0.9573, 0.0115, 0.0055], "up": [1.0467, -0.0304, 0.0024], "blink": [0.8875, -0.016, 0.0752], "happy": [1.0467, -0.0324, 0.0034], "bored": [0.9106, 0.0118, 0.0583], "fear": [1.0, -0.013, 0.002], "dead": [1.0, -0.014, 0.002]}, "رجل التلج": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.005, 0.006], "right": [1.0, -0.041, -0.02], "up": [0.9452, -0.0416, -0.0162], "blink": [1.0, 0.013, -0.008], "happy": [1.0, -0.001, -0.01], "bored": [0.9511, -0.0371, -0.0117], "fear": [1.0, 0.007, -0.002], "dead": [1.0, 0.012, -0.008]}, "بونبوني": {"base": [1.0, 0.0, 0.0], "left": [1.023, 0.0, 0.0], "right": [1.0171, 0.0, 0.0032], "up": [1.0113, 0.0, 0.0], "blink": [1.0351, 0.0, 0.0], "happy": [1.023, 0.0, 0.0], "bored": [1.023, 0.0, 0.0], "fear": [1.0171, 0.0, 0.0032], "dead": [1.0171, 0.0, 0.0032]}, "مصاصة": {"base": [1.0, 0.0, 0.0], "left": [0.9865, -0.0031, 0.0], "right": [0.9865, -0.0031, 0.0], "up": [0.991, -0.0, 0.0], "blink": [0.9865, -0.0031, 0.0], "happy": [0.9865, -0.0031, 0.0], "bored": [0.9865, -0.0031, 0.0], "fear": [0.9821, -0.0001, 0.0], "dead": [0.9821, -0.0001, 0.0]}, "كب كيك": {"base": [1.0, 0.0, 0.0], "left": [0.9919, 0.0, 0.0], "right": [0.9879, 0.0031, 0.0], "up": [0.9919, 0.0, 0.0], "blink": [0.9879, 0.0031, 0.0], "happy": [0.9959, 0.0031, 0.0], "bored": [0.9959, -0.0031, 0.0], "fear": [0.9879, -0.0031, 0.0], "dead": [0.984, 0.0, 0.0]}, "بان كيك": {"base": [1.0, 0.0, 0.0], "left": [1.0023, 0.0, 0.0], "right": [1.0357, 0.0, 0.0], "up": [1.0551, -0.0099, 0.0], "blink": [0.9944, 0.0, 0.0], "happy": [0.9906, 0.0, 0.0031], "bored": [1.0103, 0.0, 0.0], "fear": [0.9944, 0.0, 0.0], "dead": [0.9944, 0.0, 0.0]}, "آيس كريم": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0051, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كوكيز": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, -0.0031], "right": [1.0068, 0.0, 0.0], "up": [1.0102, 0.0, -0.0031], "blink": [1.0034, 0.0, -0.0031], "happy": [1.0102, 0.0, -0.0031], "bored": [1.0034, 0.0, -0.0031], "fear": [1.0068, 0.0, 0.0], "dead": [1.0102, 0.0, -0.0031]}, "شوكولاتة": {"base": [1.0, 0.0, 0.0], "left": [1.0045, 0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9956, 0.0031, 0.0], "blink": [0.9826, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9956, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.009, 0.0, 0.0]}, "تورتة": {"base": [0.9856, 0.0197, -0.0132], "left": [0.9721, 0.0399, 0.0333], "right": [1.0138, 0.0497, 0.0187], "up": [1.1002, 0.0616, -0.002], "blink": [1.0436, 0.0501, -0.0039], "happy": [1.0138, 0.0223, -0.0097], "bored": [0.9721, 0.0321, 0.0255], "fear": [1.1088, 0.061, -0.0023], "dead": [1.0285, 0.0226, -0.0104]}, "كريم كراميل": {"base": [1.0, 0.0, 0.0], "left": [1.0047, 0.0, -0.0031], "right": [1.0095, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0378, -0.0032, -0.0031], "happy": [1.0192, 0.0, 0.0001], "bored": [1.0, 0.0, 0.0], "fear": [0.9954, 0.0, -0.0031], "dead": [1.0143, 0.0, -0.0031]}, "كيكة فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0032, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [0.9934, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0102, 0.0032, 0.0], "dead": [0.9934, 0.0, 0.0]}, "تاج الحلويات": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0041, 0.0, 0.0031], "up": [0.996, 0.0, 0.0031], "blink": [1.0041, 0.0, 0.0031], "happy": [0.996, 0.0, 0.0031], "bored": [0.992, 0.0, 0.0], "fear": [1.0082, 0.0, 0.0], "dead": [0.996, 0.0, 0.0031]}, "بيضة": {"base": [1.0, 0.0, 0.0], "left": [1.0082, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0041, -0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.996, -0.0031, 0.0], "bored": [1.0082, 0.0, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "كتكوت": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.004, 0.001], "right": [1.0541, 0.0042, 0.017], "up": [1.0, 0.003, -0.003], "blink": [1.0, 0.003, -0.002], "happy": [1.0, 0.002, -0.001], "bored": [1.0, 0.005, -0.016], "fear": [1.0, 0.005, 0.002], "dead": [1.0068, 0.004, -0.0082]}, "بطة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9958, 0.0031, 0.0], "happy": [0.9958, 0.0031, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0043, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "أرنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0031, 0.0], "up": [1.0, -0.0969, 0.0], "blink": [1.0, -0.0438, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خروف": {"base": [1.0, 0.0, 0.0], "left": [1.0258, -0.0031, 0.0], "right": [1.0108, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [1.0072, 0.0, 0.0], "happy": [0.9895, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.022, -0.0063, 0.0], "dead": [1.0, 0.0, 0.0]}, "ماعز": {"base": [1.0, 0.0, 0.0], "left": [0.9643, 0.0039, -0.0035], "right": [1.0, 0.025, -0.001], "up": [0.9505, 0.0038, 0.0087], "blink": [0.946, 0.0028, 0.0029], "happy": [1.0, 0.002, 0.012], "bored": [0.946, 0.0028, 0.001], "fear": [1.0, 0.006, 0.013], "dead": [1.0, -0.002, 0.026]}, "بقرة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0155, 0.0, 0.0], "up": [0.9925, 0.0, 0.0], "blink": [0.9852, 0.0, 0.0], "happy": [0.9888, -0.0031, 0.0], "bored": [0.9852, 0.0, 0.0], "fear": [0.9925, 0.0, 0.0], "dead": [0.9888, 0.0031, 0.0]}, "حصان": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9948, -0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.039, -0.0031, 0.0], "bored": [1.039, -0.0031, 0.0], "fear": [0.9948, -0.0031, 0.0], "dead": [1.045, 0.0001, 0.0]}, "جرار": {"base": [1.0, 0.0, 0.0], "left": [0.993, 0.0, 0.0], "right": [0.9862, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9896, 0.0031, 0.0], "happy": [0.993, 0.0, 0.0], "bored": [0.993, 0.0, 0.0], "fear": [0.993, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "عباد الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.996, -0.0031, 0.0], "right": [0.996, -0.0031, 0.0], "up": [0.9882, -0.0031, 0.0], "blink": [0.996, -0.0031, 0.0], "happy": [0.9921, -0.0, 0.0], "bored": [0.9921, -0.0, 0.0], "fear": [0.9882, -0.0031, 0.0], "dead": [0.9882, -0.0031, 0.0]}, "دودة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9931, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "فراشة": {"base": [1.0, 0.0, 0.0], "left": [0.985, 0.0, 0.0], "right": [0.985, 0.0, 0.0], "up": [0.985, 0.0, 0.0], "blink": [0.9777, 0.0, 0.0], "happy": [0.985, 0.0, 0.0], "bored": [0.985, 0.0, 0.0], "fear": [0.9777, 0.0, 0.0], "dead": [0.9777, 0.0, 0.0]}, "ضفدع": {"base": [1.0, 0.0, 0.0], "left": [0.9964, -0.0031, 0.0], "right": [0.9964, -0.0031, 0.0], "up": [0.9892, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0037, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9928, -0.0, 0.0]}, "قرد": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.006, -0.003], "right": [1.0, -0.003, -0.002], "up": [1.0, -0.003, -0.004], "blink": [1.0, -0.004, -0.003], "happy": [1.0, -0.007, -0.003], "bored": [1.0, -0.039, -0.004], "fear": [1.0, -0.003, -0.002], "dead": [1.0, -0.002, -0.004]}, "ببغاء": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9856, 0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9856, 0.0031, 0.0], "dead": [0.9903, 0.0, 0.0]}, "حمار وحشي": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0882, 0.0139, 0.0272], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, -0.0031, 0.0]}, "زرافة": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.005, -0.018], "right": [1.052, 0.0053, -0.02], "up": [1.0, 0.004, 0.001], "blink": [1.0, -0.003, -0.014], "happy": [1.0, -0.006, -0.004], "bored": [0.9442, -0.0066, 0.0055], "fear": [1.0, 0.007, 0.014], "dead": [1.0, 0.003, -0.009]}, "فرس النهر": {"base": [1.0, 0.0, 0.0], "left": [0.9913, 0.0, 0.0], "right": [0.9913, 0.0, 0.0], "up": [0.9913, 0.0, 0.0], "blink": [0.9913, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9913, 0.0, 0.0], "fear": [0.9913, 0.0, 0.0], "dead": [0.9913, 0.0, 0.0]}, "نمر": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.004, 0.002], "right": [1.0, -0.004, 0.0], "up": [1.0, -0.004, 0.001], "blink": [1.0, -0.034, 0.002], "happy": [1.0, -0.006, 0.0], "bored": [1.0, -0.069, -0.013], "fear": [1.0, -0.001, 0.0], "dead": [1.0, -0.001, 0.001]}, "فيل": {"base": [1.0, 0.0, 0.0], "left": [1.0075, 0.0, 0.0], "right": [1.0114, 0.0, 0.0032], "up": [1.0114, 0.0, 0.0032], "blink": [1.0075, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0075, 0.0, 0.0], "fear": [1.0038, 0.0, 0.0031], "dead": [1.0075, 0.0, 0.0]}, "أسد": {"base": [1.0, 0.0, 0.0], "left": [0.9717, 0.0, 0.0], "right": [0.9868, 0.0, 0.0], "up": [0.9868, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [0.9868, 0.0, 0.0], "bored": [0.9791, 0.0, 0.0], "fear": [0.9791, 0.0, 0.0], "dead": [0.9868, 0.0, 0.0]}, "زلاجة بابا نويل": {"base": [1.0, 0.0, 0.0], "left": [1.0219, 0.0, 0.0032], "right": [1.0174, 0.0, 0.0], "up": [1.0174, 0.0, 0.0], "blink": [1.0174, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0086, 0.0, 0.0], "fear": [1.0086, 0.0, 0.0], "dead": [1.0264, 0.0, 0.0]}, "بابا نويل": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.056, -0.01], "right": [1.0, 0.003, -0.016], "up": [1.0, 0.006, -0.016], "blink": [1.0, -0.001, -0.01], "happy": [0.9165, 0.0018, -0.015], "bored": [1.0, -0.004, -0.016], "fear": [0.9238, -0.0046, -0.0075], "dead": [1.0, 0.001, -0.011]}, "بيت إسكيمو": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9953, 0.0, -0.0031], "up": [0.9953, 0.0, -0.0031], "blink": [1.0048, 0.0, -0.0031], "happy": [1.0048, 0.0, -0.0031], "bored": [1.0048, 0.0, -0.0031], "fear": [1.0, 0.0, 0.0], "dead": [1.0048, 0.0, -0.0031]}, "تمرة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9901, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "هرم": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0344, -0.0031], "right": [1.0, 0.0344, -0.0094], "up": [1.0, 0.0188, -0.0062], "blink": [1.0, 0.0, -0.0031], "happy": [1.0, 0.0, 0.0], "bored": [1.0, -0.0031, -0.0062], "fear": [1.0, 0.0125, -0.0031], "dead": [1.0, 0.0, -0.0031]}, "كوكب صغير": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [0.9967, -0.0031, 0.0], "up": [1.0, -0.0031, 0.0031], "blink": [1.0236, -0.0031, 0.0], "happy": [1.0236, -0.0031, 0.0], "bored": [1.0236, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0031]}, "كرز": {"base": [1.0, 0.0, 0.0], "left": [1.0107, 0.0, 0.0032], "right": [1.0107, 0.0, 0.0032], "up": [1.0181, 0.0, 0.0032], "blink": [1.0218, 0.0, 0.0], "happy": [1.0181, 0.0, 0.0032], "bored": [1.0071, 0.0, 0.0], "fear": [1.0035, 0.0, 0.0031], "dead": [1.0218, 0.0, 0.0]}, "فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0123, 0.0032, 0.0], "right": [1.0123, 0.0032, 0.0], "up": [0.996, 0.0031, 0.0], "blink": [0.9881, 0.0031, 0.0], "happy": [0.996, 0.0031, 0.0], "bored": [0.9881, 0.0031, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "عنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9885, 0.0031, 0.0], "blink": [0.9774, 0.0, 0.0], "happy": [0.9847, 0.0, 0.0], "bored": [0.9847, 0.0, 0.0], "fear": [0.9885, 0.0031, 0.0], "dead": [0.9923, 0.0, 0.0]}, "يوسفي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0066, 0.0, 0.0], "up": [1.0066, 0.0, 0.0], "blink": [1.0134, 0.0, 0.0], "happy": [1.01, 0.0, 0.0032], "bored": [1.0134, 0.0, 0.0], "fear": [1.0134, 0.0, 0.0], "dead": [1.0033, 0.0, -0.0031]}, "كاكا": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [1.0033, -0.0031, 0.0], "up": [0.9967, -0.0031, 0.0], "blink": [0.9967, -0.0031, 0.0], "happy": [0.9967, -0.0031, 0.0], "bored": [0.9967, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0033, -0.0031, 0.0]}, "تفاح": {"base": [1.0, 0.0, 0.0], "left": [1.0173, 0.0032, 0.0], "right": [1.0245, 0.0032, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0068, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كمثرى": {"base": [1.0, 0.0, 0.0], "left": [1.0126, -0.0031, 0.0], "right": [1.0126, -0.0031, 0.0], "up": [0.9918, -0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0126, -0.0031, 0.0], "bored": [1.0042, -0.0031, 0.0], "fear": [1.0042, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خوخ": {"base": [1.0, 0.0, 0.0], "left": [0.9895, -0.0031, 0.0], "right": [0.9794, -0.0001, 0.0], "up": [0.9761, -0.0031, 0.0], "blink": [0.9761, -0.0031, 0.0], "happy": [0.9794, -0.0001, 0.0], "bored": [0.9827, -0.0031, 0.0], "fear": [0.9827, -0.0031, 0.0], "dead": [0.9827, -0.0031, 0.0]}, "أناناس": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9903, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [0.9951, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9903, 0.0, 0.0], "dead": [0.9951, 0.0031, 0.0]}, "شمام": {"base": [1.0, 0.0, 0.0], "left": [0.9712, -0.0001, 0.0], "right": [0.9817, -0.0031, 0.0], "up": [0.9817, -0.0031, 0.0], "blink": [0.9817, -0.0031, 0.0], "happy": [0.9712, -0.0001, 0.0], "bored": [0.9889, -0.0031, 0.0], "fear": [0.9853, -0.0, 0.0], "dead": [0.9817, -0.0031, 0.0]}, "بطيخ": {"base": [1.0431, -0.025, 0.0014], "left": [1.029, 0.0041, 0.0031], "right": [1.036, 0.0052, -0.0003], "up": [1.029, 0.0021, -0.001], "blink": [1.029, 0.0031, 0.001], "happy": [1.029, 0.0041, 0.0], "bored": [1.029, 0.0062, 0.001], "fear": [1.029, 0.0021, -0.001], "dead": [1.029, 0.0031, 0.0051]}, "هلال": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [1.0037, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9963, 0.0031, 0.0], "fear": [0.9963, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "قمر كامل": {"base": [1.0, 0.0, 0.0], "left": [0.9896, 0.0031, 0.0], "right": [0.993, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9896, 0.0031, 0.0], "happy": [0.993, 0.0, 0.0], "bored": [0.993, 0.0, 0.0], "fear": [0.993, 0.0, 0.0], "dead": [0.9896, 0.0031, 0.0]}, "حمار": {"base": [1.0, 0.0, 0.0], "left": [0.9916, 0.0, 0.0], "right": [0.9916, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9916, 0.0, 0.0]}, "خيمة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "دب قطبي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0046, 0.0031, 0.0], "bored": [1.0046, 0.0031, 0.0], "fear": [1.0092, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}};
+  var SPRITE_NORM = {"سلطعون": {"base": [1.0, 0.0, 0.0], "left": [1.009, 0.0, -0.0063], "right": [1.0229, 0.0, -0.0031], "up": [1.0277, 0.0, 0.0001], "blink": [1.0229, 0.0, -0.0031], "happy": [1.0, 0.0, 0.0], "bored": [1.0045, 0.0, -0.0031], "fear": [1.0135, 0.0, -0.0031], "dead": [1.009, 0.0, 0.0]}, "جمبري": {"base": [1.0, 0.0, 0.0], "left": [1.0403, 0.0001, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9815, -0.0031, 0.0], "blink": [0.9876, -0.0, 0.0], "happy": [0.9815, -0.0031, 0.0], "bored": [0.9876, -0.0, 0.0], "fear": [0.9876, -0.0, 0.0], "dead": [0.9815, -0.0031, 0.0]}, "سمكة": {"base": [1.0, 0.0, 0.0], "left": [1.0215, 0.0, 0.0], "right": [1.029, 0.0, 0.0], "up": [0.9965, 0.0031, 0.0], "blink": [0.9931, 0.0, 0.0], "happy": [0.9864, 0.0, 0.0], "bored": [0.9931, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9864, 0.0, 0.0]}, "أخطبوط": {"base": [0.94, 0.0, -0.01], "left": [0.8855, 0.0, 0.0028], "right": [0.889, 0.0, 0.0], "up": [0.889, 0.0, 0.0], "blink": [0.889, 0.0, 0.0], "happy": [0.8821, 0.0, 0.0], "bored": [0.8821, 0.0, 0.0], "fear": [0.889, 0.0, 0.0], "dead": [0.8855, 0.0, -0.0028]}, "سمكة منتفخة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9929, 0.0, 0.0], "up": [0.9929, 0.0, 0.0], "blink": [0.9929, 0.0, 0.0], "happy": [0.9929, 0.0, 0.0], "bored": [0.9929, 0.0, 0.0], "fear": [0.986, 0.0, 0.0], "dead": [0.9929, 0.0, 0.0]}, "حبار": {"base": [1.0, 0.0, 0.0], "left": [1.0036, 0.0031, 0.0], "right": [1.011, 0.0031, 0.0], "up": [0.9929, 0.0062, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9964, 0.0031, 0.0], "bored": [0.9964, 0.0031, 0.0], "fear": [1.0, 0.0063, 0.0], "dead": [0.9964, 0.0031, 0.0]}, "سلحفاة": {"base": [1.0, 0.0, 0.0], "left": [1.008, 0.0, 0.0], "right": [0.9922, 0.0, 0.0], "up": [1.008, 0.0, 0.0], "blink": [1.0163, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.008, 0.0, 0.0], "fear": [1.0163, 0.0, 0.0], "dead": [1.0121, 0.0, 0.0032]}, "قرش": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0]}, "دولفين": {"base": [1.0, 0.0, 0.0], "left": [1.0612, 0.0002, 0.0], "right": [1.0, -0.0063, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [1.004, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0081, 0.0, 0.0], "fear": [1.0081, 0.0, 0.0], "dead": [1.004, -0.0031, 0.0]}, "حوت": {"base": [1.0, 0.0, 0.0], "left": [1.0555, -0.0031, 0.0], "right": [1.012, -0.0031, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [0.9961, -0.0031, 0.0], "happy": [1.0, -0.0063, 0.0], "bored": [0.9961, -0.0031, 0.0], "fear": [0.9961, -0.0031, 0.0], "dead": [0.9961, -0.0031, 0.0]}, "عقرب": {"base": [1.0, 0.0, 0.0], "left": [0.9959, -0.0031, 0.0], "right": [0.9761, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.993, -0.0, 0.0], "happy": [0.9965, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9965, -0.0031, 0.0]}, "سحلية": {"base": [1.0, 0.0, 0.0], "left": [0.9801, 0.0, 0.0], "right": [0.9932, 0.0, 0.0], "up": [0.9932, 0.0, 0.0], "blink": [0.9932, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9899, 0.0031, 0.0], "fear": [0.9801, 0.0, 0.0], "dead": [0.9866, 0.0, 0.0]}, "ثعبان": {"base": [1.0, 0.0, 0.0], "left": [1.0071, 0.0, 0.0], "right": [1.0107, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.9965, -0.0031, 0.0], "happy": [0.9897, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9897, -0.0031, 0.0]}, "جمل": {"base": [1.0, 0.0, 0.0], "left": [1.0756, 0.0, 0.0], "right": [1.031, 0.0032, 0.0], "up": [0.9916, 0.0, 0.0], "blink": [0.9916, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [0.9958, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "رائد فضاء": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9905, 0.0, 0.0], "happy": [0.9905, 0.0, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صدفة": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0049, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9903, 0.0, 0.0], "fear": [1.01, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صبار صغير": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, -0.0031, 0.0], "up": [1.0137, 0.0, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0278, -0.0031, 0.0]}, "نخلة": {"base": [1.0, 0.0, 0.0], "left": [0.9961, -0.0031, 0.0], "right": [0.9886, -0.0031, 0.0], "up": [0.9775, -0.0001, 0.0], "blink": [0.9812, -0.0031, 0.0], "happy": [0.9961, -0.0031, 0.0], "bored": [0.9812, -0.0031, 0.0], "fear": [0.9812, -0.0031, 0.0], "dead": [0.9775, -0.0001, 0.0]}, "واحة": {"base": [1.0, 0.0, 0.0], "left": [1.0104, 0.0, -0.0031], "right": [1.0104, 0.0, -0.0031], "up": [1.0104, 0.0, -0.0031], "blink": [1.0104, 0.0, -0.0031], "happy": [1.0104, 0.0, -0.0031], "bored": [1.0104, 0.0, -0.0031], "fear": [1.0104, 0.0, -0.0031], "dead": [1.0069, 0.0, 0.0]}, "شمس": {"base": [1.0, 0.0, 0.0], "left": [1.0067, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0136, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [1.0136, 0.0, 0.0], "bored": [1.0136, 0.0, 0.0], "fear": [1.0102, 0.0, 0.0032], "dead": [1.0067, 0.0, 0.0]}, "الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.9934, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0067, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0034, 0.0, 0.0031], "dead": [1.0067, 0.0, 0.0]}, "نجمة صغيرة": {"base": [1.0, 0.0, 0.0], "left": [0.9932, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.014, 0.0, 0.0], "blink": [1.0069, 0.0, 0.0], "happy": [1.014, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0032], "fear": [1.0069, 0.0, 0.0], "dead": [1.0104, 0.0, 0.0032]}, "صاروخ": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [0.9927, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9963, -0.0031, 0.0], "dead": [0.9963, 0.0031, 0.0]}, "طبق طائر": {"base": [1.0, 0.0, 0.0], "left": [1.0157, 0.0, 0.0032], "right": [1.0104, 0.0, 0.0], "up": [1.0104, 0.0, 0.0], "blink": [1.0157, 0.0, -0.0032], "happy": [1.0211, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0], "fear": [1.0051, 0.0, 0.0031], "dead": [1.0157, 0.0, 0.0032]}, "كوكب الأرض": {"base": [1.0337, -0.032, 0.0112], "left": [0.9897, 0.0139, -0.0021], "right": [0.9827, 0.0138, -0.0041], "up": [0.9897, 0.0139, -0.0021], "blink": [0.9827, 0.0138, -0.0031], "happy": [0.9827, 0.0138, -0.0031], "bored": [0.9827, 0.0138, -0.0031], "fear": [0.9967, 0.014, -0.0031], "dead": [0.9827, 0.0138, -0.0031]}, "زحل": {"base": [1.0, 0.0, 0.0], "left": [1.0106, 0.0, 0.0], "right": [1.0215, 0.0, 0.0], "up": [1.0215, 0.0, 0.0], "blink": [1.0106, 0.0, 0.0], "happy": [1.0106, 0.0, 0.0], "bored": [1.0106, 0.0, 0.0], "fear": [1.0106, 0.0, 0.0], "dead": [1.0106, 0.0, 0.0]}, "مجرة": {"base": [1.0, 0.0, 0.0], "left": [1.0039, 0.0, 0.0031], "right": [0.9774, 0.0, 0.0], "up": [1.0039, 0.0, 0.0031], "blink": [1.0079, 0.0, 0.0], "happy": [1.0243, 0.0, 0.0], "bored": [1.0079, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0039, 0.0, 0.0031]}, "ندفة تلج": {"base": [1.0, 0.0, 0.0], "left": [0.9857, -0.0, 0.0], "right": [0.9857, -0.0, 0.0], "up": [0.9928, -0.0, 0.0], "blink": [0.9857, -0.0, 0.0], "happy": [0.9857, -0.0, 0.0], "bored": [0.9892, -0.0031, 0.0], "fear": [0.9857, -0.0, 0.0], "dead": [0.9857, -0.0, 0.0]}, "بطريق": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [0.9932, -0.0031, -0.0031], "up": [0.9932, -0.0031, -0.0031], "blink": [1.0, -0.0031, 0.0], "happy": [0.9865, -0.0031, -0.0062], "bored": [1.0657, -0.0065, -0.0029], "fear": [0.9865, -0.0155, -0.0062], "dead": [1.0, -0.075, 0.0]}, "فقمة": {"base": [1.0, 0.0, 0.0], "left": [1.0324, -0.0031, 0.0], "right": [1.0134, 0.0, 0.0], "up": [1.0171, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0037, -0.0031, 0.0], "fear": [1.0037, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "بومة": {"base": [1.0, 0.0, 0.0], "left": [0.9887, 0.0031, 0.0], "right": [0.9962, 0.0031, 0.0], "up": [0.9924, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9962, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "رنة": {"base": [1.0, 0.0, 0.0], "left": [0.9905, 0.0, 0.0], "right": [1.0198, 0.0, 0.0], "up": [0.9952, 0.0031, 0.0], "blink": [0.9952, 0.0031, 0.0], "happy": [0.9952, -0.0031, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [0.9859, 0.0031, 0.0], "dead": [0.9859, 0.0031, 0.0]}, "جبل تلج": {"base": [1.0, 0.0, 0.0], "left": [1.0667, -0.0384, 0.0034], "right": [0.9573, 0.0115, 0.0055], "up": [1.0467, -0.0304, 0.0024], "blink": [0.8875, -0.016, 0.0752], "happy": [1.0467, -0.0324, 0.0034], "bored": [0.9106, 0.0118, 0.0583], "fear": [1.0, -0.013, 0.002], "dead": [1.0, -0.014, 0.002]}, "رجل التلج": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.005, 0.006], "right": [1.0, -0.041, -0.02], "up": [0.9452, -0.0416, -0.0162], "blink": [1.0, 0.013, -0.008], "happy": [1.0, -0.001, -0.01], "bored": [0.9511, -0.0371, -0.0117], "fear": [1.0, 0.007, -0.002], "dead": [1.0, 0.012, -0.008]}, "بونبوني": {"base": [1.0, 0.0, 0.0], "left": [1.023, 0.0, 0.0], "right": [1.0171, 0.0, 0.0032], "up": [1.0113, 0.0, 0.0], "blink": [1.0351, 0.0, 0.0], "happy": [1.023, 0.0, 0.0], "bored": [1.023, 0.0, 0.0], "fear": [1.0171, 0.0, 0.0032], "dead": [1.0171, 0.0, 0.0032]}, "مصاصة": {"base": [1.0, 0.0, 0.0], "left": [0.9865, -0.0031, 0.0], "right": [0.9865, -0.0031, 0.0], "up": [0.991, -0.0, 0.0], "blink": [0.9865, -0.0031, 0.0], "happy": [0.9865, -0.0031, 0.0], "bored": [0.9865, -0.0031, 0.0], "fear": [0.9821, -0.0001, 0.0], "dead": [0.9821, -0.0001, 0.0]}, "كب كيك": {"base": [1.0, 0.0, 0.0], "left": [0.9919, 0.0, 0.0], "right": [0.9879, 0.0031, 0.0], "up": [0.9919, 0.0, 0.0], "blink": [0.9879, 0.0031, 0.0], "happy": [0.9959, 0.0031, 0.0], "bored": [0.9959, -0.0031, 0.0], "fear": [0.9879, -0.0031, 0.0], "dead": [0.984, 0.0, 0.0]}, "بان كيك": {"base": [1.0, 0.0, 0.0], "left": [1.0023, 0.0, 0.0], "right": [1.0357, 0.0, 0.0], "up": [1.0551, -0.0099, 0.0], "blink": [0.9944, 0.0, 0.0], "happy": [0.9906, 0.0, 0.0031], "bored": [1.0103, 0.0, 0.0], "fear": [0.9944, 0.0, 0.0], "dead": [0.9944, 0.0, 0.0]}, "آيس كريم": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0051, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كوكيز": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, -0.0031], "right": [1.0068, 0.0, 0.0], "up": [1.0102, 0.0, -0.0031], "blink": [1.0034, 0.0, -0.0031], "happy": [1.0102, 0.0, -0.0031], "bored": [1.0034, 0.0, -0.0031], "fear": [1.0068, 0.0, 0.0], "dead": [1.0102, 0.0, -0.0031]}, "شوكولاتة": {"base": [1.0, 0.0, 0.0], "left": [1.0045, 0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9956, 0.0031, 0.0], "blink": [0.9826, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9956, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.009, 0.0, 0.0]}, "تورتة": {"base": [0.9856, 0.0197, -0.0132], "left": [0.9721, 0.0399, 0.0333], "right": [1.0138, 0.0497, 0.0187], "up": [1.1002, 0.0616, -0.002], "blink": [1.0436, 0.0501, -0.0039], "happy": [1.0138, 0.0223, -0.0097], "bored": [0.9721, 0.0321, 0.0255], "fear": [1.1088, 0.061, -0.0023], "dead": [1.0285, 0.0226, -0.0104]}, "كريم كراميل": {"base": [1.0, 0.0, 0.0], "left": [1.0047, 0.0, -0.0031], "right": [1.0095, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0378, -0.0032, -0.0031], "happy": [1.0192, 0.0, 0.0001], "bored": [1.0, 0.0, 0.0], "fear": [0.9954, 0.0, -0.0031], "dead": [1.0143, 0.0, -0.0031]}, "كيكة فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0032, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [0.9934, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0102, 0.0032, 0.0], "dead": [0.9934, 0.0, 0.0]}, "تاج الحلويات": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0041, 0.0, 0.0031], "up": [0.996, 0.0, 0.0031], "blink": [1.0041, 0.0, 0.0031], "happy": [0.996, 0.0, 0.0031], "bored": [0.992, 0.0, 0.0], "fear": [1.0082, 0.0, 0.0], "dead": [0.996, 0.0, 0.0031]}, "بيضة": {"base": [1.0, 0.0, 0.0], "left": [1.0082, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0041, -0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.996, -0.0031, 0.0], "bored": [1.0082, 0.0, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "كتكوت": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.004, 0.001], "right": [1.0541, 0.0042, 0.017], "up": [1.0, 0.003, -0.003], "blink": [1.0, 0.003, -0.002], "happy": [1.0, 0.002, -0.001], "bored": [1.0, 0.005, -0.016], "fear": [1.0, 0.005, 0.002], "dead": [1.0068, 0.004, -0.0082]}, "بطة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9958, 0.0031, 0.0], "happy": [0.9958, 0.0031, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0043, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "أرنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0031, 0.0], "up": [1.0, -0.0969, 0.0], "blink": [1.0, -0.0438, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خروف": {"base": [1.0, 0.0, 0.0], "left": [1.0258, -0.0031, 0.0], "right": [1.0108, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [1.0072, 0.0, 0.0], "happy": [0.9895, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.022, -0.0063, 0.0], "dead": [1.0, 0.0, 0.0]}, "ماعز": {"base": [1.0, 0.0, 0.0], "left": [0.9643, 0.0039, -0.0035], "right": [1.0, 0.025, -0.001], "up": [0.9505, 0.0038, 0.0087], "blink": [0.946, 0.0028, 0.0029], "happy": [1.0, 0.002, 0.012], "bored": [0.946, 0.0028, 0.001], "fear": [1.0, 0.006, 0.013], "dead": [1.0, -0.002, 0.026]}, "بقرة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0155, 0.0, 0.0], "up": [0.9925, 0.0, 0.0], "blink": [0.9852, 0.0, 0.0], "happy": [0.9888, -0.0031, 0.0], "bored": [0.9852, 0.0, 0.0], "fear": [0.9925, 0.0, 0.0], "dead": [0.9888, 0.0031, 0.0]}, "حصان": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9948, -0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.039, -0.0031, 0.0], "bored": [1.039, -0.0031, 0.0], "fear": [0.9948, -0.0031, 0.0], "dead": [1.045, 0.0001, 0.0]}, "عباد الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.996, -0.0031, 0.0], "right": [0.996, -0.0031, 0.0], "up": [0.9882, -0.0031, 0.0], "blink": [0.996, -0.0031, 0.0], "happy": [0.9921, -0.0, 0.0], "bored": [0.9921, -0.0, 0.0], "fear": [0.9882, -0.0031, 0.0], "dead": [0.9882, -0.0031, 0.0]}, "دودة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9931, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "فراشة": {"base": [1.0, 0.0, 0.0], "left": [0.985, 0.0, 0.0], "right": [0.985, 0.0, 0.0], "up": [0.985, 0.0, 0.0], "blink": [0.9777, 0.0, 0.0], "happy": [0.985, 0.0, 0.0], "bored": [0.985, 0.0, 0.0], "fear": [0.9777, 0.0, 0.0], "dead": [0.9777, 0.0, 0.0]}, "ضفدع": {"base": [1.0, 0.0, 0.0], "left": [0.9964, -0.0031, 0.0], "right": [0.9964, -0.0031, 0.0], "up": [0.9892, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0037, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9928, -0.0, 0.0]}, "قرد": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.006, -0.003], "right": [1.0, -0.003, -0.002], "up": [1.0, -0.003, -0.004], "blink": [1.0, -0.004, -0.003], "happy": [1.0, -0.007, -0.003], "bored": [1.0, -0.039, -0.004], "fear": [1.0, -0.003, -0.002], "dead": [1.0, -0.002, -0.004]}, "ببغاء": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9856, 0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9856, 0.0031, 0.0], "dead": [0.9903, 0.0, 0.0]}, "حمار وحشي": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0882, 0.0139, 0.0272], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, -0.0031, 0.0]}, "زرافة": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.005, -0.018], "right": [1.052, 0.0053, -0.02], "up": [1.0, 0.004, 0.001], "blink": [1.0, -0.003, -0.014], "happy": [1.0, -0.006, -0.004], "bored": [0.9442, -0.0066, 0.0055], "fear": [1.0, 0.007, 0.014], "dead": [1.0, 0.003, -0.009]}, "فرس النهر": {"base": [1.0, 0.0, 0.0], "left": [0.9913, 0.0, 0.0], "right": [0.9913, 0.0, 0.0], "up": [0.9913, 0.0, 0.0], "blink": [0.9913, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9913, 0.0, 0.0], "fear": [0.9913, 0.0, 0.0], "dead": [0.9913, 0.0, 0.0]}, "نمر": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.004, 0.002], "right": [1.0, -0.004, 0.0], "up": [1.0, -0.004, 0.001], "blink": [1.0, -0.034, 0.002], "happy": [1.0, -0.006, 0.0], "bored": [1.0, -0.069, -0.013], "fear": [1.0, -0.001, 0.0], "dead": [1.0, -0.001, 0.001]}, "فيل": {"base": [1.0, 0.0, 0.0], "left": [1.0075, 0.0, 0.0], "right": [1.0114, 0.0, 0.0032], "up": [1.0114, 0.0, 0.0032], "blink": [1.0075, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0075, 0.0, 0.0], "fear": [1.0038, 0.0, 0.0031], "dead": [1.0075, 0.0, 0.0]}, "أسد": {"base": [1.0, 0.0, 0.0], "left": [0.9717, 0.0, 0.0], "right": [0.9868, 0.0, 0.0], "up": [0.9868, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [0.9868, 0.0, 0.0], "bored": [0.9791, 0.0, 0.0], "fear": [0.9791, 0.0, 0.0], "dead": [0.9868, 0.0, 0.0]}, "زلاجة بابا نويل": {"base": [1.0, 0.0, 0.0], "left": [1.0219, 0.0, 0.0032], "right": [1.0174, 0.0, 0.0], "up": [1.0174, 0.0, 0.0], "blink": [1.0174, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0086, 0.0, 0.0], "fear": [1.0086, 0.0, 0.0], "dead": [1.0264, 0.0, 0.0]}, "بابا نويل": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.056, -0.01], "right": [1.0, 0.003, -0.016], "up": [1.0, 0.006, -0.016], "blink": [1.0, -0.001, -0.01], "happy": [0.9165, 0.0018, -0.015], "bored": [1.0, -0.004, -0.016], "fear": [0.9238, -0.0046, -0.0075], "dead": [1.0, 0.001, -0.011]}, "بيت إسكيمو": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9953, 0.0, -0.0031], "up": [0.9953, 0.0, -0.0031], "blink": [1.0048, 0.0, -0.0031], "happy": [1.0048, 0.0, -0.0031], "bored": [1.0048, 0.0, -0.0031], "fear": [1.0, 0.0, 0.0], "dead": [1.0048, 0.0, -0.0031]}, "تمرة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9901, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "هرم": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0344, -0.0031], "right": [1.0, 0.0344, -0.0094], "up": [1.0, 0.0188, -0.0062], "blink": [1.0, 0.0, -0.0031], "happy": [1.0, 0.0, 0.0], "bored": [1.0, -0.0031, -0.0062], "fear": [1.0, 0.0125, -0.0031], "dead": [1.0, 0.0, -0.0031]}, "كوكب صغير": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [0.9967, -0.0031, 0.0], "up": [1.0, -0.0031, 0.0031], "blink": [1.0236, -0.0031, 0.0], "happy": [1.0236, -0.0031, 0.0], "bored": [1.0236, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0031]}, "كرز": {"base": [1.0, 0.0, 0.0], "left": [1.0107, 0.0, 0.0032], "right": [1.0107, 0.0, 0.0032], "up": [1.0181, 0.0, 0.0032], "blink": [1.0218, 0.0, 0.0], "happy": [1.0181, 0.0, 0.0032], "bored": [1.0071, 0.0, 0.0], "fear": [1.0035, 0.0, 0.0031], "dead": [1.0218, 0.0, 0.0]}, "فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0123, 0.0032, 0.0], "right": [1.0123, 0.0032, 0.0], "up": [0.996, 0.0031, 0.0], "blink": [0.9881, 0.0031, 0.0], "happy": [0.996, 0.0031, 0.0], "bored": [0.9881, 0.0031, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "عنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9885, 0.0031, 0.0], "blink": [0.9774, 0.0, 0.0], "happy": [0.9847, 0.0, 0.0], "bored": [0.9847, 0.0, 0.0], "fear": [0.9885, 0.0031, 0.0], "dead": [0.9923, 0.0, 0.0]}, "يوسفي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0066, 0.0, 0.0], "up": [1.0066, 0.0, 0.0], "blink": [1.0134, 0.0, 0.0], "happy": [1.01, 0.0, 0.0032], "bored": [1.0134, 0.0, 0.0], "fear": [1.0134, 0.0, 0.0], "dead": [1.0033, 0.0, -0.0031]}, "كاكا": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [1.0033, -0.0031, 0.0], "up": [0.9967, -0.0031, 0.0], "blink": [0.9967, -0.0031, 0.0], "happy": [0.9967, -0.0031, 0.0], "bored": [0.9967, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0033, -0.0031, 0.0]}, "تفاح": {"base": [1.0, 0.0, 0.0], "left": [1.0173, 0.0032, 0.0], "right": [1.0245, 0.0032, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0068, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كمثرى": {"base": [1.0, 0.0, 0.0], "left": [1.0126, -0.0031, 0.0], "right": [1.0126, -0.0031, 0.0], "up": [0.9918, -0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0126, -0.0031, 0.0], "bored": [1.0042, -0.0031, 0.0], "fear": [1.0042, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خوخ": {"base": [1.0, 0.0, 0.0], "left": [0.9895, -0.0031, 0.0], "right": [0.9794, -0.0001, 0.0], "up": [0.9761, -0.0031, 0.0], "blink": [0.9761, -0.0031, 0.0], "happy": [0.9794, -0.0001, 0.0], "bored": [0.9827, -0.0031, 0.0], "fear": [0.9827, -0.0031, 0.0], "dead": [0.9827, -0.0031, 0.0]}, "أناناس": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9903, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [0.9951, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9903, 0.0, 0.0], "dead": [0.9951, 0.0031, 0.0]}, "شمام": {"base": [1.0, 0.0, 0.0], "left": [0.9712, -0.0001, 0.0], "right": [0.9817, -0.0031, 0.0], "up": [0.9817, -0.0031, 0.0], "blink": [0.9817, -0.0031, 0.0], "happy": [0.9712, -0.0001, 0.0], "bored": [0.9889, -0.0031, 0.0], "fear": [0.9853, -0.0, 0.0], "dead": [0.9817, -0.0031, 0.0]}, "بطيخ": {"base": [1.0431, -0.025, 0.0014], "left": [1.029, 0.0041, 0.0031], "right": [1.036, 0.0052, -0.0003], "up": [1.029, 0.0021, -0.001], "blink": [1.029, 0.0031, 0.001], "happy": [1.029, 0.0041, 0.0], "bored": [1.029, 0.0062, 0.001], "fear": [1.029, 0.0021, -0.001], "dead": [1.029, 0.0031, 0.0051]}, "هلال": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [1.0037, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9963, 0.0031, 0.0], "fear": [0.9963, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "قمر كامل": {"base": [1.0, 0.0, 0.0], "left": [0.9896, 0.0031, 0.0], "right": [0.993, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9896, 0.0031, 0.0], "happy": [0.993, 0.0, 0.0], "bored": [0.993, 0.0, 0.0], "fear": [0.993, 0.0, 0.0], "dead": [0.9896, 0.0031, 0.0]}, "حمار": {"base": [1.0, 0.0, 0.0], "left": [0.9916, 0.0, 0.0], "right": [0.9916, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9916, 0.0, 0.0]}, "خيمة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "دب قطبي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0046, 0.0031, 0.0], "bored": [1.0046, 0.0031, 0.0], "fear": [1.0092, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "فرخة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}};
   var spriteImgs = {};
   function spriteImg(name, v) {
     if (!spriteImgs[name]) spriteImgs[name] = {};
@@ -10077,6 +10695,7 @@ var SPRITE_NORM = {"سلطعون": {"base": [1.0, 0.0, 0.0], "left": [1.009, 0.0
               particles.push({ x: m.x, y: m.y, vx: Math.cos(bang) * bsp, vy: Math.sin(bang) * bsp - 170, life: 1.4, color: ["#ffd43b", "#ff5d8f", "#4dabf7", "#51cf66"][bp % 4] });
             }
           }
+          if (m.level === MAX_LEVEL && !m.popped) onTopShapeReached(m);
           if (m.popped) celebrateLegendary(m);
           if (m.level > maxLevelReached) { maxLevelReached = m.level; renderEvolution(); }
           if (m.popped || combo >= 3) vibrate(70);
@@ -10500,6 +11119,7 @@ var SPRITE_NORM = {"سلطعون": {"base": [1.0, 0.0, 0.0], "left": [1.009, 0.0
       _playWord.src = PLAY_WORD_SRC;
     renderShapeGrid();
     if (typeof renderLoginReward === "function") renderLoginReward();
+    if (typeof renderGiftEntry === "function") renderGiftEntry();
     setStartLabel("album-btn", t("album"));
     refreshShopTile();
     setStartLabel("feedback-open", t("feedbackTileShort"));
@@ -10583,6 +11203,7 @@ var SPRITE_NORM = {"سلطعون": {"base": [1.0, 0.0, 0.0], "left": [1.009, 0.0
     ensureAudio();
     consumeTool("shake");
     balls.forEach(function (b) {
+      b.sleeping = false; b.sleep = 0;
       b.vx += (Math.random() - 0.5) * 520;
       b.vy -= 140 + Math.random() * 220;
     });
@@ -11217,6 +11838,14 @@ var SPRITE_NORM = {"سلطعون": {"base": [1.0, 0.0, 0.0], "left": [1.009, 0.0
       shareTextOnly(t("title") + "\nhttps://hagora-world.pages.dev/", btn);
     }
   }
+  document.getElementById("topshape-continue")
+    .addEventListener("click", closeTopShapeChoice);
+  document.getElementById("topshape-next")
+    .addEventListener("click", requestTopStageTransfer);
+  document.getElementById("topshape-confirm-next")
+    .addEventListener("click", moveToNextStageKeepingRun);
+  document.getElementById("topshape-stay")
+    .addEventListener("click", cancelTopStageTransfer);
   document.getElementById("continue-btn").addEventListener("click", function () {
     var run = loadRun();
     if (!run) return;
@@ -11240,6 +11869,8 @@ var SPRITE_NORM = {"سلطعون": {"base": [1.0, 0.0, 0.0], "left": [1.009, 0.0
     comboCoinMask = run.comboCoinMask || 0;
     runId = run.runId || "";
     runLegendary = run.runLegendary || 0;
+    runTopStages = {};
+    (run.topStages || []).forEach(function (id) { runTopStages[id] = true; });
     runEarnedTools = sanitizeToolsData(run.earnedTools, 10);
     tools = sanitizeToolsData(run.tools, toolRunCap());
     topUpRunTools();
@@ -11434,6 +12065,7 @@ function chalShapeSrc(stageId, level) {
     var prog = hagoraWeeklyProgress(stats.challenges, today);
     return anyOpen || prog.ready;
   }
+  var lastDailyCardsHtml = null;
   function refreshDailyScreen() {
     var ct = chalText();
     var today = localDateStr();
@@ -11489,6 +12121,10 @@ function chalShapeSrc(stageId, level) {
           uiIcon("gift") + "<span>" + escText(ct.claim) + "</span></button>"
         : "") +
       "</div>";
+    /* v8.8: skip identical re-renders (cloud snapshots) so card DOM,
+       scroll position and shape animation are never restarted. */
+    if (html === lastDailyCardsHtml) return;
+    lastDailyCardsHtml = html;
     document.getElementById("daily-cards").innerHTML = html;
     document.querySelectorAll("[data-chal-card]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -12005,6 +12641,9 @@ function chalShapeSrc(stageId, level) {
             cloudInitialSync().then(function () {
               if (typeof maybeShowDodoGift === "function") {
                 maybeShowDodoGift();
+              }
+              if (typeof maybeShowNumberGift === "function") {
+                maybeShowNumberGift();
               }
               if (typeof referralOnSignedIn === "function") {
                 referralOnSignedIn();
@@ -13045,6 +13684,8 @@ function chalShapeSrc(stageId, level) {
     runBestCombo = run.runBestCombo || 0;
     runCoins = 0; comboCoinMask = 0;
     runId = run.runId || ""; runLegendary = run.runLegendary || 0;
+    runTopStages = {};
+    (run.topStages || []).forEach(function (id) { runTopStages[id] = true; });
     runEarnedTools = { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 };
     tools = sanitizeToolsData(run.tools, toolRunCap());
     balls = run.balls.map(function (sb) {
