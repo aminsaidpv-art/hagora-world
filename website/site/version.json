@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-14T18:43:14Z",
+  "generatedAt": "2026-12-15T05:03:53Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "7.9",
-      "versionCode": 70,
+      "versionName": "8.0",
+      "versionCode": 71,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v7.9/hagora-world-v7.9.apk",
-      "size": 30684876,
-      "sha256": "62a0ddf806de70d8e57a5ebd5764dcf2f47770ff6b446756b7fd5b511303bdec",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.0/hagora-world-v8.0.apk",
+      "size": 30689121,
+      "sha256": "d66b83e8197dcfff6adc57faa41fde6c8b312a139ba90584cd24bfec8f1e7805",
       "notes": {
-        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. جديد: كود دعوة خاص بكل حساب في الإعدادات؛ ابعته لصاحبك يكتبه في خانة الكوبون وانتوا الاتنين تاخدوا 3000 عملة، لحد 10 أصحاب. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
-        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Neu: ein persönlicher Einladungscode für jedes Konto in den Einstellungen; schick ihn einem Freund fürs Coupon-Feld und ihr bekommt beide 3000 Münzen, für bis zu 10 Freunde. Installiert sich darüber und behält Fortschritt und Einstellungen.",
-        "en": "Mandatory update: install this update to continue playing. New: a personal invite code for every account in Settings; send it to a friend to enter in the coupon field and you both get 3000 coins, for up to 10 friends. Installs in place and keeps your progress and settings.",
-        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Nouveau : un code d'invitation personnel pour chaque compte dans les réglages ; envoie-le à un ami pour l'écrire dans le champ coupon et vous recevez tous les deux 3000 pièces, jusqu'à 10 amis. S'installe par-dessus et garde ta progression et tes réglages.",
-        "tr": "Zorunlu güncelleme: oynamaya devam etmek için bu güncellemeyi kur. Yenilikler: Ayarlarda her hesap için kişisel davet kodu; arkadaşına gönder, kupon alanına yazsın, ikiniz de 3000 para alın, en fazla 10 arkadaş için. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
+        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. إصلاحات شاملة: تبديل الحساب على نفس الجهاز لم يعد يخلط تقدم لاعب بآخر، وكود الدعوة لا يظهر إلا بعد تأكيد تسجيله وهديته تُسترد تلقائيًا، وأحجام الأشكال وأصوات المراحل أثبت وأوضح. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
+        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Eine vollständige Runde Korrekturen: Ein Kontowechsel auf demselben Gerät vermischt Fortschritte nicht mehr, dein Einladungscode erscheint erst nach bestätigter Registrierung und sein Geschenk wird automatisch wiederhergestellt, und Formgrößen und Weltgeräusche sind stabiler und klarer. Installiert sich darüber und behält Fortschritt und Einstellungen.",
+        "en": "Mandatory update: install this update to continue playing. A full round of fixes: switching accounts on the same device no longer mixes progress, your invite code shows only after its registration is confirmed and its gift recovers automatically, and shape sizes and stage sounds are steadier and clearer. Installs in place and keeps your progress and settings.",
+        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Une série complète de corrections : changer de compte sur le même appareil ne mélange plus les progressions, ton code d'invitation ne s'affiche qu'après confirmation et son cadeau se récupère automatiquement, et les tailles des formes et les sons des niveaux sont plus stables et plus clairs. S'installe par-dessus et garde ta progression et tes réglages.",
+        "tr": "Zorunlu güncelleme: oynamaya devam etmek için bu güncellemeyi kur. Kapsamlı düzeltmeler: aynı cihazda hesap değiştirmek artık ilerlemeleri karıştırmıyor, davet kodunuz yalnızca kaydı onaylandıktan sonra görünüyor ve hediyesi otomatik geri alınıyor, şekil boyutları ve bölüm sesleri daha dengeli ve net. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-7.9",
-      "versionCode": 38,
+      "versionName": "trial-8.0",
+      "versionCode": 39,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
