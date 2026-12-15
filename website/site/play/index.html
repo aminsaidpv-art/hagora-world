@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=bdcfcb87">
+<link rel="stylesheet" href="assets/game.css?v=51f938c1">
 </head>
 <body>
   <div id="loading-screen" role="status" aria-live="polite" aria-label="جارٍ تجهيز اللعبة…">
@@ -482,6 +482,9 @@
           <span id="set-notify-hour-label">وقت التذكير</span>
           <select id="set-notify-hour" aria-label="Reminder hour"></select>
         </div>
+        <label><span id="set-notify-friends-label"> إشعارات طلبات الصداقة</span><input type="checkbox" id="set-notify-friends"></label>
+        <label><span id="set-notify-updates-label"> إشعارات التحديثات الجديدة</span><input type="checkbox" id="set-notify-updates"></label>
+        <div class="setting-note" id="notify-extra-note"></div>
         <div class="setting-note" id="notify-note"></div>
         <button class="small-btn hidden" id="notify-open-settings" type="button"></button>
       </div>
@@ -1069,7 +1072,7 @@
 })();
 </script>
 <!-- UPDATE-UI-END -->
-<script src="assets/game.js?v=d0439095"></script>
+<script src="assets/game.js?v=b00e50e9"></script>
 <script src="../pwa.js" defer></script>
 
 </body>

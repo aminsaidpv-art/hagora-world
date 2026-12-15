@@ -922,6 +922,7 @@
   .notify-setting { background: linear-gradient(180deg,
       rgba(255,248,219,.97), rgba(255,253,247,.95));
     border-color: rgba(232,160,12,.35); }
+  #notify-open-settings.hidden { display: none; }
   .notify-hour-row { display: flex; align-items: center; gap: 8px;
     font-size: 13.5px; font-weight: 900; color: #5b3a1e; }
   .notify-hour-row select { flex: 1; min-height: 44px; border-radius: 999px;
@@ -2808,6 +2809,10 @@
     border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;
     font-family:inherit;cursor:pointer;min-height:38px}
   .prof-tab.active{background:#58b368;border-color:#58b368;color:#fff}
+  .prof-tab{position:relative}
+  .prof-tab-dot{position:absolute;top:-3px;inset-inline-end:-3px;width:11px;
+    height:11px;border-radius:50%;background:#e5484d;
+    border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
   .prof-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
   .prof-av{position:relative;background:#fff8e8;border:3px solid #f0dcb4;
     border-radius:18px;height:50px;display:flex;align-items:center;
@@ -2818,9 +2823,11 @@
   .prof-av.locked>img:first-child{filter:brightness(0);opacity:.28}
   .prof-av .prof-lock{position:absolute;bottom:1px;inset-inline-end:1px;
     width:17px;height:17px}
-  .prof-newtag{position:absolute;top:-8px;inset-inline-end:-4px;z-index:2;
-    background:#e5484d;color:#fff;font-size:10.5px;font-weight:900;
-    border-radius:999px;padding:1px 7px;box-shadow:0 2px 5px rgba(0,0,0,.2)}
+  .prof-newtag{position:absolute;top:-9px;inset-inline-end:-4px;z-index:2;
+    background:#e5484d;color:#fff;font-size:9.5px;font-weight:900;
+    border-radius:999px;padding:1px 6px;box-shadow:0 2px 5px rgba(0,0,0,.2);
+    max-width:calc(100% + 10px);white-space:normal;text-align:center;
+    line-height:1.15}
   .prof-btn{display:block;width:100%;background:linear-gradient(180deg,#6fce7c,#46a758);
     color:#fff;font-size:19px;font-weight:900;border:none;border-radius:999px;
     padding:13px;box-shadow:0 5px 0 #357a41;text-align:center;

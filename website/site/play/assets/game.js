@@ -185,7 +185,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.8";
+  var GAME_VERSION = "8.9";
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }
@@ -444,6 +444,12 @@ function isDanger(balls) {
       notifyOff: "التذكير متوقف.",
       notifyDenied: "لم يُسمح بالإشعارات، فلن يصلك تذكير. يمكنك السماح بها من إعدادات الهاتف ثم تفعيل التذكير هنا.",
       notifyUnsupported: "الإشعارات غير متاحة في هذا المتصفح، فلن يصلك تذكير عندما تكون اللعبة مغلقة.",
+      notifyFriendsTitle: " إشعارات طلبات الصداقة",
+      notifyUpdatesTitle: " إشعارات التحديثات الجديدة",
+      notifyExtraNoteNative: "طلبات الصداقة وقبولها يصلك إشعار بها عندما تكون اللعبة في الخلفية، والتحديثات الجديدة يُتحقق منها كل بضع ساعات حتى واللعبة مغلقة، ومكافأة التحديث 500 عملة. إذا أُغلقت اللعبة تمامًا تظهر طلبات الصداقة عند فتحها من جديد.",
+      notifyExtraNoteWeb: "في المتصفح تصل إشعارات طلبات الصداقة فقط أثناء فتح اللعبة أو بقائها في الخلفية، ولا تصل إلى متصفح مغلق.",
+      notifyFriendRequest: function (name) { return name ? name + " أرسل إليك طلب صداقة" : "وصلك طلب صداقة جديد"; },
+      notifyFriendAccepted: function (name) { return name ? name + " قبل طلب صداقتك، وأصبحتما صديقين" : "قُبل طلب صداقتك"; },
       coinsShort: "العملات",
       notifyBody: "تحدي اليوم في انتظارك ",
       missionTitles: [" حقّق مجموعة متتالية ×5", " صِل إلى شكل المستوى الثامن 3 مرات",
@@ -682,6 +688,12 @@ function isDanger(balls) {
       notifyOff: "The reminder is off.",
       notifyDenied: "Notifications are not allowed, so no reminder will arrive. You can allow them in your phone settings, then turn the reminder on here.",
       notifyUnsupported: "Notifications are not available in this browser, so no reminder will arrive while the game is closed.",
+      notifyFriendsTitle: " Friend request notifications",
+      notifyUpdatesTitle: " New update notifications",
+      notifyExtraNoteNative: "Friend requests and acceptances notify you while the game is in the background, and new updates are checked every few hours even when the game is closed, with a 500 coin update reward. If the game is fully closed, friend requests appear when you open it again.",
+      notifyExtraNoteWeb: "In a browser, friend request notifications only arrive while the game is open or kept in the background, never to a closed browser.",
+      notifyFriendRequest: function (name) { return name ? name + " sent you a friend request" : "You have a new friend request"; },
+      notifyFriendAccepted: function (name) { return name ? name + " accepted your friend request — you are friends now" : "Your friend request was accepted"; },
       coinsShort: "Coins",
       notifyBody: "Today's daily challenge is waiting for you ",
       missionTitles: [" Reach a ×5 combo", " Reach the level-8 shape 3 times",
@@ -936,6 +948,12 @@ function isDanger(balls) {
       notifyOff: "Le rappel est désactivé.",
       notifyDenied: "Les notifications ne sont pas autorisées, aucun rappel n'arrivera donc. Tu peux les autoriser dans les réglages de ton téléphone, puis activer le rappel ici.",
       notifyUnsupported: "Les notifications ne sont pas disponibles dans ce navigateur, aucun rappel n'arrivera donc quand le jeu est fermé.",
+      notifyFriendsTitle: " Notifications de demandes d'amis",
+      notifyUpdatesTitle: " Notifications de nouvelles mises à jour",
+      notifyExtraNoteNative: "Les demandes d'amis et leurs acceptations te préviennent quand le jeu est en arrière-plan, et les nouvelles mises à jour sont vérifiées toutes les quelques heures même jeu fermé, avec une récompense de 500 pièces. Si le jeu est complètement fermé, les demandes d'amis apparaissent à sa réouverture.",
+      notifyExtraNoteWeb: "Dans un navigateur, les notifications de demandes d'amis n'arrivent que lorsque le jeu est ouvert ou gardé en arrière-plan, jamais dans un navigateur fermé.",
+      notifyFriendRequest: function (name) { return name ? name + " t'a envoyé une demande d'ami" : "Tu as une nouvelle demande d'ami"; },
+      notifyFriendAccepted: function (name) { return name ? name + " a accepté ta demande d'ami — vous êtes amis" : "Ta demande d'ami a été acceptée"; },
       coinsShort: "Pièces",
       notifyBody: "Le défi du jour t'attend ",
       missionTitles: [" Atteins un combo ×5", " Atteins la forme de niveau 8 trois fois",
@@ -1190,6 +1208,12 @@ function isDanger(balls) {
       notifyOff: "Die Erinnerung ist aus.",
       notifyDenied: "Benachrichtigungen sind nicht erlaubt, deshalb kommt keine Erinnerung an. Du kannst sie in den Handy-Einstellungen erlauben und die Erinnerung dann hier einschalten.",
       notifyUnsupported: "Benachrichtigungen sind in diesem Browser nicht verfügbar, deshalb kommt bei geschlossenem Spiel keine Erinnerung an.",
+      notifyFriendsTitle: " Benachrichtigungen zu Freundschaftsanfragen",
+      notifyUpdatesTitle: " Benachrichtigungen zu neuen Updates",
+      notifyExtraNoteNative: "Freundschaftsanfragen und ihre Annahme melden sich, wenn das Spiel im Hintergrund ist, und neue Updates werden alle paar Stunden geprüft, auch bei geschlossenem Spiel, mit 500 Münzen Update-Belohnung. Ist das Spiel ganz geschlossen, erscheinen Freundschaftsanfragen beim nächsten Öffnen.",
+      notifyExtraNoteWeb: "Im Browser kommen Benachrichtigungen zu Freundschaftsanfragen nur an, solange das Spiel offen ist oder im Hintergrund bleibt, nie in einem geschlossenen Browser.",
+      notifyFriendRequest: function (name) { return name ? name + " hat dir eine Freundschaftsanfrage gesendet" : "Du hast eine neue Freundschaftsanfrage"; },
+      notifyFriendAccepted: function (name) { return name ? name + " hat deine Freundschaftsanfrage angenommen — ihr seid jetzt Freunde" : "Deine Freundschaftsanfrage wurde angenommen"; },
       coinsShort: "Münzen",
       notifyBody: "Die Tagesaufgabe wartet auf dich ",
       missionTitles: [" Erreiche eine ×5-Combo", " Erreiche die Form der Stufe 8 dreimal",
@@ -1453,6 +1477,12 @@ function isDanger(balls) {
       notifyOff: "Hatırlatma kapalı.",
       notifyDenied: "Bildirimlere izin verilmediği için hatırlatma gelmez. Telefon ayarlarından izin verip hatırlatmayı buradan açabilirsin.",
       notifyUnsupported: "Bu tarayıcıda bildirimler kullanılamıyor; oyun kapalıyken hatırlatma gelmez.",
+      notifyFriendsTitle: " Arkadaşlık isteği bildirimleri",
+      notifyUpdatesTitle: " Yeni güncelleme bildirimleri",
+      notifyExtraNoteNative: "Arkadaşlık istekleri ve kabulleri, oyun arka plandayken sana bildirilir; yeni güncellemeler oyun kapalıyken bile birkaç saatte bir kontrol edilir ve güncelleme ödülü 500 paradır. Oyun tamamen kapalıysa arkadaşlık istekleri oyunu yeniden açtığında görünür.",
+      notifyExtraNoteWeb: "Tarayıcıda arkadaşlık isteği bildirimleri yalnızca oyun açıkken veya arka planda tutulurken gelir, kapalı bir tarayıcıya hiç gelmez.",
+      notifyFriendRequest: function (name) { return name ? name + " sana arkadaşlık isteği gönderdi" : "Yeni bir arkadaşlık isteğin var"; },
+      notifyFriendAccepted: function (name) { return name ? name + " arkadaşlık isteğini kabul etti — artık arkadaşsınız" : "Arkadaşlık isteğin kabul edildi"; },
       coinsShort: "Para",
       notifyBody: "Bugünün görevi seni bekliyor ",
       missionTitles: [" ×5 komboya ulaş", " 8. seviye şekline 3 kez ulaş", " Herhangi bir bölümde en büyük şekli yap", " Bir oyunda 1.000 puanı geç", " 10 tam oyun oyna", " Bir günün görevini tamamla"]
@@ -2476,7 +2506,9 @@ function randomDropLevel() {
       notifyChoiceMade: v.notifyChoiceMade === true,
       notifyDaily: v.notifyChoiceMade === true ? v.notifyDaily === true
                                                 : true,
-      notifyHour: clampInt(v.notifyHour, 0, 23, 17)
+      notifyHour: clampInt(v.notifyHour, 0, 23, 17),
+      notifyFriends: v.notifyFriends !== false,
+      notifyUpdates: v.notifyUpdates !== false
     };
   }
   function sanitizeCountArr(v, len, cap) {
@@ -3652,6 +3684,9 @@ function randomDropLevel() {
       number: hagoraPlayerNumberNormalize(v.number),
       numberClaimed: v.numberClaimed === true &&
         !!hagoraPlayerNumberNormalize(v.number),
+      numberClaimedAt: v.numberClaimed === true &&
+        hagoraPlayerNumberNormalize(v.number)
+        ? clampInt(v.numberClaimedAt, 0, 4102444800000, 0) : 0,
       setupDone: v.setupDone === true,
       skipped: v.skipped === true,
       seenAvatars: seen,
@@ -3796,7 +3831,7 @@ function randomDropLevel() {
     var out = {
       name: win.name, age: win.age, gender: win.gender,
       avatar: win.avatar, avatarKind: win.avatarKind,
-      number: "", numberClaimed: false,
+      number: "", numberClaimed: false, numberClaimedAt: 0,
       setupDone: a.setupDone || b.setupDone,
       skipped: win.skipped && !(a.name || b.name),
       seenAvatars: [], seenInit: a.seenInit || b.seenInit,
@@ -3804,15 +3839,24 @@ function randomDropLevel() {
     };
     if (out.setupDone && (a.name || b.name)) out.skipped = false;
     // A cloud-claimed number always beats an unclaimed local/guest
-    // candidate; two claimed numbers for one account should not
-    // exist, so keep the winner's (then the smaller, deterministically).
+    // candidate. Two claimed numbers for one account means a guest
+    // number was wrongly claimed later (Amin: browser guest HG-652505
+    // over original HG-740520): the EARLIEST claim is the identity,
+    // never the newer profile. Legacy claims carry claimedAt 0 and
+    // count as earliest; ties keep the winner, then the smaller.
     if (a.numberClaimed && b.numberClaimed) {
-      out.number = win.numberClaimed ? win.number
+      var early = a.numberClaimedAt === b.numberClaimedAt ? win
+        : (a.numberClaimedAt < b.numberClaimedAt ? a : b);
+      out.number = early.numberClaimed ? early.number
         : (a.number < b.number ? a.number : b.number);
       out.numberClaimed = true;
+      out.numberClaimedAt = Math.min(a.numberClaimedAt,
+        b.numberClaimedAt);
     } else if (a.numberClaimed || b.numberClaimed) {
       out.number = a.numberClaimed ? a.number : b.number;
       out.numberClaimed = true;
+      out.numberClaimedAt = a.numberClaimed
+        ? a.numberClaimedAt : b.numberClaimedAt;
     } else {
       out.number = win.number || a.number || b.number;
     }
@@ -3831,6 +3875,43 @@ function randomDropLevel() {
     });
     out.friends = sanitizeProfileFriends(out.friends);
     return out;
+  }
+  // Known superseded guest numbers wrongly claimed for an account
+  // that already owned an original number. Repair adopts the
+  // original ONLY after verifying its playerNumbers doc belongs to
+  // the same uid, so this table can never steal an identity.
+  var HAGORA_NUMBER_REPAIRS = [
+    { from: "HG-652505", to: "HG-740520" }
+  ];
+  function hagoraNumberRepairFor(number) {
+    var n = hagoraPlayerNumberNormalize(number);
+    for (var i = 0; i < HAGORA_NUMBER_REPAIRS.length; i++) {
+      if (HAGORA_NUMBER_REPAIRS[i].from === n) {
+        return HAGORA_NUMBER_REPAIRS[i].to;
+      }
+    }
+    return "";
+  }
+  // Canonical public identity decision (pure): given the local
+  // profile number/claimed state, the leaderboard playerNumber and
+  // whether that number's playerNumbers doc is owned by this uid,
+  // decide adopt / claim / keep. The leaderboard number is what
+  // other players already see, so it beats claiming a guest number.
+  function hagoraCanonicalNumber(localNumber, localClaimed,
+      boardNumber, boardOwned) {
+    var local = hagoraPlayerNumberNormalize(localNumber);
+    var board = hagoraPlayerNumberNormalize(boardNumber);
+    var repair = hagoraNumberRepairFor(local);
+    if (repair && boardOwned && board === repair) {
+      return { action: "adopt", number: repair, repair: true };
+    }
+    if (board && boardOwned && board !== local) {
+      return { action: "adopt", number: board, repair: false };
+    }
+    if (localClaimed && local) {
+      return { action: "keep", number: local, repair: false };
+    }
+    return { action: "claim", number: local, repair: false };
   }
   // The exact public payload (playerNumbers doc). Whitelist only:
   // age/gender/email can never ride along, whatever the caller passes.
@@ -3975,6 +4056,58 @@ function randomDropLevel() {
       if (lists.incoming[i].fromUid === otherUid) return "incoming";
     }
     return "none";
+  }
+  // ---- v8.9 notifications (pure decision logic) -----------------------
+  // Friend events worth a phone notification: an incoming pending
+  // request, and my outgoing request becoming accepted (the sender is
+  // notified, not the accepter). Dedupe key = request id + status +
+  // incarnation time, so a declined-then-resent request can notify
+  // again while the same event never notifies twice. With no baseline
+  // yet for this account (seenKeys null: first run after the v8.9
+  // update, or a new account on this device) current events are only
+  // recorded, never notified -- no spam for pre-existing requests.
+  function hagoraNotifyEventKey(req, kind) {
+    if (!req || !req.id) return "";
+    return req.id + "|" + kind + "|" +
+      (kind === "accepted" ? (req.updatedAt || 0) : (req.createdAt || 0));
+  }
+  function hagoraFriendNotifyEvents(requests, uid, seenKeys) {
+    var baseline = !Array.isArray(seenKeys);
+    var seen = {};
+    (baseline ? [] : seenKeys).forEach(function (k) { seen[k] = true; });
+    var events = [], current = [], done = {};
+    uid = String(uid || "");
+    (Array.isArray(requests) ? requests : []).forEach(function (raw) {
+      var r = sanitizeFriendRequest(raw, raw && raw.id);
+      if (!r || !uid) return;
+      var kind = "", number = "";
+      if (r.toUid === uid && r.status === "pending") {
+        kind = "request"; number = r.fromNumber;
+      } else if (r.fromUid === uid && r.status === "accepted") {
+        kind = "accepted"; number = r.toNumber;
+      } else return;
+      var key = hagoraNotifyEventKey(r, kind);
+      if (!key || done[key]) return;
+      done[key] = true;
+      current.push(key);
+      if (!baseline && !seen[key]) {
+        events.push({ kind: kind, id: r.id, number: number, key: key });
+      }
+    });
+    // Seen set is pruned to what still exists, so a removed request
+    // never blocks a future fresh one; events are always recorded as
+    // seen even when suppressed (foreground/toggle off), so turning
+    // notifications on later never replays old requests.
+    return { events: events, seen: current.slice(0, 300),
+             baseline: baseline };
+  }
+  // Notify only while backgrounded: in the foreground the red dot and
+  // the friends screen already show it, and a shade ding mid-run or
+  // while viewing friends would be noise.
+  function hagoraNotifyShouldShow(opts) {
+    opts = isPlainObj(opts) ? opts : {};
+    return !!(opts.enabled && opts.hidden && !opts.friendsOpen &&
+              !opts.trial);
   }
   // ---- Google sign-in reward: 500 coins + 1 hammer, once per account.
   // Coins ride a synthetic earned key (max-merge pays once); the tool
@@ -5137,6 +5270,8 @@ function randomDropLevel() {
         mergedSettings.notifyDaily = localSettings.notifyDaily;
         mergedSettings.notifyHour = localSettings.notifyHour;
         mergedSettings.notifyChoiceMade = localSettings.notifyChoiceMade;
+        mergedSettings.notifyFriends = localSettings.notifyFriends;
+        mergedSettings.notifyUpdates = localSettings.notifyUpdates;
         return mergedSettings;
       })(),
       settingsUpdatedAt: Math.max(localSettingsTs, cloudSettingsTs),
@@ -5275,6 +5410,9 @@ if (typeof module !== "undefined" && module.exports) {
     hagoraFriendSanitizeName: hagoraFriendSanitizeName,
     hagoraFriendResult: hagoraFriendResult,
     hagoraNotifyNextFire: hagoraNotifyNextFire,
+    hagoraNotifyEventKey: hagoraNotifyEventKey,
+    hagoraFriendNotifyEvents: hagoraFriendNotifyEvents,
+    hagoraNotifyShouldShow: hagoraNotifyShouldShow,
     STR: STR, STAGE_NAMES: STAGE_NAMES, LOCALES: LOCALES,
     SHAPE_TR: SHAPE_TR,
     hagoraSetLangForTest: function (l) { LANG = l; },
@@ -5290,6 +5428,8 @@ if (typeof module !== "undefined" && module.exports) {
     hagoraPlayerNumberForUid: hagoraPlayerNumberForUid,
     hagoraGuestPlayerNumber: hagoraGuestPlayerNumber,
     sanitizeProfile: sanitizeProfile, mergeProfile: mergeProfile,
+    hagoraNumberRepairFor: hagoraNumberRepairFor,
+    hagoraCanonicalNumber: hagoraCanonicalNumber,
     hagoraProfileFriendNumbers: hagoraProfileFriendNumbers,
     hagoraAvatarUnlocked: hagoraAvatarUnlocked,
     hagoraUnlockedAvatars: hagoraUnlockedAvatars,
@@ -8017,10 +8157,15 @@ if (typeof module !== "undefined" && module.exports) {
     var grid = document.getElementById(gridId);
     if (!tabs || !grid || !profileDraft) return;
     tabs.innerHTML = PROFILE_AVATAR_STAGES.map(function (stage) {
+      var hasNew = profileNewSet.some(function (id) {
+        return id.indexOf(stage.slug + ":") === 0;
+      });
       return '<button type="button" class="prof-tab' +
         (profileDraft.slug === stage.slug ? " active" : "") +
         '" data-prof-stage="' + stage.slug + '">' +
-        escHtml(stageName(stage.id).trim()) + "</button>";
+        escHtml(stageName(stage.id).trim()) +
+        (hasNew ? '<span class="prof-tab-dot" aria-hidden="true"></span>'
+          : "") + "</button>";
     }).join("");
     tabs.querySelectorAll("[data-prof-stage]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -8043,7 +8188,8 @@ if (typeof module !== "undefined" && module.exports) {
         (unlocked ? "" : " locked") + '" data-prof-avatar="' + id +
         '" aria-label="' + escHtml(name) + '" title="' + escHtml(name) + '">' +
         (profileNewSet.indexOf(id) >= 0
-          ? '<span class="prof-newtag">' + escHtml(pt.newTag) + "</span>" : "") +
+          ? '<span class="prof-newtag">' + escHtml(pt.newTag) + "<br>" +
+              escHtml(stageName(stageId).trim()) + "</span>" : "") +
         '<img src="' + profileAvatarSrc(id) + '" alt="">' +
         (unlocked ? "" : '<img class="prof-lock" src="' + UI_ICONS.lock +
           '" alt="" aria-hidden="true">') + "</button>";
@@ -8283,9 +8429,15 @@ if (typeof module !== "undefined" && module.exports) {
       pt.createProfile);
     var num = document.getElementById("prof-number");
     if (num) {
-      num.textContent = p.number || "HG-······";
+      // Signed in but not claimed yet: the local candidate may be a
+      // guest number that is NOT the account identity — show dots
+      // until the claimed cloud number is known, never the guest one.
+      var showNumber = p.number &&
+        (p.numberClaimed || !signedIn || TRIAL_ALL_UNLOCKED);
+      num.textContent = showNumber ? p.number : "HG-······";
       num.title = pt.copyHint;
-      num.setAttribute("aria-label", (p.number || "") + " — " + pt.copyHint);
+      num.setAttribute("aria-label",
+        (showNumber ? p.number : "") + " — " + pt.copyHint);
     }
     var genderLabel = profileDraft.gender ? pt[profileDraft.gender] : "";
     var priv = document.getElementById("prof-priv");
@@ -8396,6 +8548,8 @@ if (typeof module !== "undefined" && module.exports) {
   function copyPlayerNumber() {
     var number = stats.profile.number;
     if (!number) return;
+    if (typeof cloudUser !== "undefined" && cloudUser &&
+        !stats.profile.numberClaimed && !TRIAL_ALL_UNLOCKED) return;
     var pt = profileText();
     function done() { showProfileToast(pt.copied); }
     function fallback() {
@@ -8506,7 +8660,8 @@ if (typeof module !== "undefined" && module.exports) {
       }
       return Promise.resolve(false);
     }
-    if (stats.profile.numberClaimed && stats.profile.number) {
+    if (stats.profile.numberClaimed && stats.profile.number &&
+        !hagoraNumberRepairFor(stats.profile.number)) {
       profileCloudMsg = "";
       return publishPublicProfile();
     }
@@ -8540,10 +8695,65 @@ if (typeof module !== "undefined" && module.exports) {
     }
     profileNumberBusy = true;
     var uid = cloudUser.uid;
+    // Canonical identity first: if the public leaderboard already
+    // shows a number for this account (or a known repair target) and
+    // its playerNumbers doc is owned by this uid, adopt it — never
+    // claim a fresh guest number over an existing identity.
+    var repairTo = hagoraNumberRepairFor(stats.profile.number);
+    var boardPromise = repairTo
+      ? Promise.resolve(repairTo)
+      : cloudDb.collection("leaderboard").doc(uid).get()
+          .then(function (snap) {
+            var d = snap && snap.exists ? (snap.data() || {}) : {};
+            return hagoraPlayerNumberNormalize(d.playerNumber);
+          }).catch(function () { return ""; });
+    return boardPromise.then(function (boardNumber) {
+      if (!cloudUser || cloudUser.uid !== uid) {
+        profileNumberBusy = false;
+        return false;
+      }
+      if (!boardNumber || boardNumber === stats.profile.number) {
+        return claimCandidates();
+      }
+      return cloudDb.collection("playerNumbers").doc(boardNumber).get()
+        .then(function (snap) {
+          var d = snap && snap.exists ? (snap.data() || {}) : {};
+          var decision = hagoraCanonicalNumber(stats.profile.number,
+            stats.profile.numberClaimed, boardNumber, d.uid === uid);
+          if (decision.action !== "adopt") return claimCandidates();
+          var superseded = stats.profile.number;
+          stats.profile.number = decision.number;
+          stats.profile.numberClaimed = true;
+          stats.profile.numberClaimedAt =
+            clampInt(d.updatedAt, 0, 4102444800000, 0);
+          profileNumberBusy = false;
+          profileCloudMsg = "";
+          saveStats();
+          refreshProfileChip();
+          if (profileModalOpen()) renderProfile();
+          if (typeof cloudScheduleSync === "function") {
+            cloudScheduleSync();
+          }
+          if (typeof maybeSubmitLeaderboard === "function") {
+            maybeSubmitLeaderboard(true);
+          }
+          publishPublicProfile();
+          if (decision.repair && superseded &&
+              superseded !== decision.number) {
+            cloudDb.collection("playerNumbers").doc(superseded)
+              .delete().catch(function () { return null; });
+          }
+          return true;
+        }).catch(function () { return claimCandidates(); });
+    });
+    function claimCandidates() {
     // Guest number first: it stays the player's number if claimable;
     // only a collision moves them to a uid-derived candidate.
     var candidates = [];
-    if (stats.profile.number) candidates.push(stats.profile.number);
+    if (stats.profile.number &&
+        !hagoraNumberRepairFor(stats.profile.number)) {
+      candidates.push(stats.profile.number);
+    }
     for (var attempt = 0; attempt < 10; attempt++) {
       var c = hagoraPlayerNumberForUid(uid, attempt);
       if (candidates.indexOf(c) < 0) candidates.push(c);
@@ -8563,6 +8773,9 @@ if (typeof module !== "undefined" && module.exports) {
             !stats.profile.numberClaimed;
           stats.profile.number = number;
           stats.profile.numberClaimed = true;
+          if (!stats.profile.numberClaimedAt) {
+            stats.profile.numberClaimedAt = Date.now();
+          }
           saveStats();
           profileCloudMsg = "";
           refreshProfileChip();
@@ -8591,6 +8804,7 @@ if (typeof module !== "undefined" && module.exports) {
         });
     }
     return tryNext(0);
+    }
   }
   function maybeShowGoogleReward() {
     if (TRIAL_ALL_UNLOCKED || profileModalOpen()) return;
@@ -8611,6 +8825,7 @@ if (typeof module !== "undefined" && module.exports) {
   function profileOnSignedIn() {
     ensureGuestNumber();
     fetchFriendRequests(true);
+    startFriendRequestListener();
     refreshProfileChip();
     ensurePlayerNumber().then(function () {
       if (typeof maybeShowNumberGift === "function") {
@@ -8734,14 +8949,8 @@ if (typeof module !== "undefined" && module.exports) {
           if (r && !seen[r.id]) { seen[r.id] = true; out.push(r); }
         });
       });
-      friendRequestsCache = out;
-      friendRequestsAt = Date.now();
       friendRequestsBusy = false;
-      updateFriendRequestDot();
-      if (!document.getElementById("friend-screen")
-            .classList.contains("hidden") && friendTab === "friends") {
-        renderFriends(false);
-      }
+      applyFriendRequests(out);
       return true;
     }).catch(function (err) {
       friendRequestsBusy = false;
@@ -8749,6 +8958,202 @@ if (typeof module !== "undefined" && module.exports) {
       return false;
     });
   }
+  // ---- v8.9 friend notifications (listener + local notification) ----
+  // A Firestore listener on both request directions detects new
+  // incoming requests / acceptances of my requests while the app
+  // process is alive (foreground or background). Android keeps the
+  // WebView JS running in the background (MainActivity no longer calls
+  // webView.onPause), so a backgrounded-but-not-killed app notifies
+  // within seconds. A fully closed/killed app cannot: that needs a
+  // push sender server (see POST-RELEASE-V89.md); the red dot shows
+  // the request on next open instead. A slow safety poll covers a
+  // listener that silently died (token refresh, long background).
+  var friendListenerUnsubs = [], friendListenerUid = "";
+  var friendListenerParts = { to: null, from: null };
+  var friendListenerTimer = null, friendPollTimer = null;
+  var openFriendsPending = false;
+  function applyFriendRequests(out) {
+    friendRequestsCache = out;
+    friendRequestsAt = Date.now();
+    updateFriendRequestDot();
+    var screen = document.getElementById("friend-screen");
+    if (screen && !screen.classList.contains("hidden") &&
+        friendTab === "friends") {
+      renderFriends(false);
+    }
+    detectFriendNotify(out);
+  }
+  function detectFriendNotify(out) {
+    if (TRIAL_ALL_UNLOCKED) return;
+    if (typeof cloudUser === "undefined" || !cloudUser) return;
+    var uid = cloudUser.uid;
+    var store = safeStoredJSON("hagora-notify-seen-v1", {});
+    if (!isPlainObj(store)) store = {};
+    var seen = Array.isArray(store[uid]) ? store[uid] : null;
+    var result = hagoraFriendNotifyEvents(out, uid, seen);
+    store[uid] = result.seen;
+    // Keep only the most recent few accounts on this device.
+    var uids = Object.keys(store);
+    while (uids.length > 4) {
+      var drop = uids[0] === uid ? uids[1] : uids[0];
+      delete store[drop];
+      uids = Object.keys(store);
+    }
+    storeSet("hagora-notify-seen-v1", JSON.stringify(store));
+    if (!result.events.length) return;
+    var screen = document.getElementById("friend-screen");
+    var show = hagoraNotifyShouldShow({
+      enabled: settings.notifyFriends !== false,
+      hidden: document.hidden || window.__hagoraAppHidden === true,
+      friendsOpen: !!(screen && !screen.classList.contains("hidden") &&
+                      friendTab === "friends"),
+      trial: TRIAL_ALL_UNLOCKED });
+    if (!show) return;
+    result.events.slice(0, 3).forEach(showFriendNotify);
+  }
+  function postFriendNotify(ev, name) {
+    if (window.Android && Android.showFriendNotification) {
+      try {
+        Android.showFriendNotification(ev.kind, name || "",
+          ev.number || "", LANG, ev.key);
+      } catch (e) {}
+      return;
+    }
+    // Web/PWA: only while this tab is alive in the background.
+    if (typeof Notification === "undefined" ||
+        Notification.permission !== "granted") return;
+    var body = ev.kind === "accepted"
+      ? t("notifyFriendAccepted")(name) : t("notifyFriendRequest")(name);
+    try {
+      if (navigator.serviceWorker &&
+          navigator.serviceWorker.getRegistration) {
+        navigator.serviceWorker.getRegistration().then(function (reg) {
+          if (reg && reg.showNotification) {
+            reg.showNotification(t("title"),
+              { body: body, tag: ev.key });
+          } else {
+            new Notification(t("title"), { body: body, tag: ev.key });
+          }
+        }).catch(function () {});
+      } else {
+        new Notification(t("title"), { body: body, tag: ev.key });
+      }
+    } catch (e) {}
+  }
+  function showFriendNotify(ev) {
+    var cached = profileFriendsCache[ev.number];
+    if (cached && cached.entry && cached.entry.name &&
+        cached.entry.name !== ev.number) {
+      postFriendNotify(ev, cached.entry.name);
+      return;
+    }
+    if (!profileFirestoreReady() || !ev.number) {
+      postFriendNotify(ev, "");
+      return;
+    }
+    // Resolve the sender name from the public player-number doc, but
+    // never lose the notification to a slow lookup: generic text
+    // after 4s, name if it arrives first.
+    var posted = false;
+    var timer = setTimeout(function () {
+      if (!posted) { posted = true; postFriendNotify(ev, ""); }
+    }, 4000);
+    cloudDb.collection("playerNumbers").doc(ev.number).get()
+      .then(function (snap) {
+        var entry = snap && snap.exists
+          ? sanitizePublicProfile(snap.data(), ev.number) : null;
+        if (entry) {
+          profileFriendsCache[ev.number] = { at: Date.now(),
+            entry: entry };
+        }
+        if (!posted) {
+          posted = true;
+          clearTimeout(timer);
+          postFriendNotify(ev,
+            entry && entry.name !== ev.number ? entry.name : "");
+        }
+      })
+      .catch(function () {
+        if (!posted) {
+          posted = true;
+          clearTimeout(timer);
+          postFriendNotify(ev, "");
+        }
+      });
+  }
+  function stopFriendRequestListener() {
+    friendListenerUnsubs.forEach(function (u) {
+      try { u(); } catch (e) {}
+    });
+    friendListenerUnsubs = [];
+    friendListenerUid = "";
+    friendListenerParts = { to: null, from: null };
+    if (friendListenerTimer) {
+      clearTimeout(friendListenerTimer);
+      friendListenerTimer = null;
+    }
+    if (friendPollTimer) {
+      clearInterval(friendPollTimer);
+      friendPollTimer = null;
+    }
+  }
+  function startFriendRequestListener() {
+    if (TRIAL_ALL_UNLOCKED) return;
+    if (typeof cloudUser === "undefined" || !cloudUser ||
+        !profileFirestoreReady()) return;
+    var uid = cloudUser.uid;
+    if (friendListenerUid === uid && friendListenerUnsubs.length) return;
+    stopFriendRequestListener();
+    friendListenerUid = uid;
+    var col = cloudDb.collection("friendRequests");
+    function onPart(which) {
+      return function (snap) {
+        if (friendListenerUid !== uid) return;
+        var out = [];
+        (snap && snap.docs ? snap.docs : []).forEach(function (doc) {
+          var r = sanitizeFriendRequest(doc.data(), doc.id);
+          if (r) out.push(r);
+        });
+        friendListenerParts[which] = out;
+        if (!friendListenerParts.to || !friendListenerParts.from) return;
+        if (friendListenerTimer) clearTimeout(friendListenerTimer);
+        friendListenerTimer = setTimeout(function () {
+          friendListenerTimer = null;
+          if (friendListenerUid !== uid) return;
+          var merged = [], seenIds = {};
+          friendListenerParts.to.concat(friendListenerParts.from)
+            .forEach(function (r) {
+              if (!seenIds[r.id]) { seenIds[r.id] = true; merged.push(r); }
+            });
+          applyFriendRequests(merged);
+        }, 300);
+      };
+    }
+    function onError(err) { cloudWarn("friend-requests-listener", err); }
+    try {
+      friendListenerUnsubs = [
+        col.where("toUid", "==", uid).onSnapshot(onPart("to"), onError),
+        col.where("fromUid", "==", uid).onSnapshot(onPart("from"), onError)
+      ];
+    } catch (e) {
+      cloudWarn("friend-requests-listener", e);
+      friendListenerUnsubs = [];
+    }
+    // Safety poll: listener is primary; this only heals a dead one.
+    friendPollTimer = setInterval(function () {
+      if (friendListenerUid === uid &&
+          typeof cloudUser !== "undefined" && cloudUser &&
+          cloudUser.uid === uid) {
+        fetchFriendRequests(true);
+      }
+    }, 180000);
+  }
+  // Friend-notification tap (Android intent): open friends, never
+  // interrupting a live run (queued to the start screen like daily).
+  window.__onOpenFriends = function () {
+    if (playing && !over) { openFriendsPending = true; return; }
+    openFriends();
+  };
   function friendRequestAction(id, action) {
     var pt = profileText();
     if (!profileFirestoreReady()) {
@@ -8964,6 +9369,9 @@ if (typeof module !== "undefined" && module.exports) {
     }
   }
   function openFriends() {
+    if (window.Android && Android.clearFriendNotifications) {
+      try { Android.clearFriendNotifications(); } catch (e) {}
+    }
     document.getElementById("friend-screen").classList.remove("hidden");
     setFriendTab("friends");
   }
@@ -11279,6 +11687,10 @@ function chainSprites(names) {
     if (typeof friendPendingChallenge !== "undefined" &&
         friendPendingChallenge) {
       openFriendScreen();
+    } else if (typeof openFriendsPending !== "undefined" &&
+               openFriendsPending) {
+      openFriendsPending = false;
+      openFriends();
     } else if (typeof openDailyPending !== "undefined" && openDailyPending) {
       openDailyPending = false;
       refreshDailyScreen();
@@ -11308,11 +11720,13 @@ function chainSprites(names) {
   // leaving the app pauses music (and the run); coming back resumes music
   var hiddenPause = false;
   window.__onHide = function () {
+    window.__hagoraAppHidden = true;
     if (music) music.pause();
     if (playing && !over && !paused) { paused = true; hiddenPause = true; saveRun(); }
     if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
   };
   window.__onShow = function () {
+    window.__hagoraAppHidden = false;
     ensureAudio();
     if (hiddenPause) {
       hiddenPause = false;
@@ -12590,6 +13004,9 @@ function chalShapeSrc(stageId, level) {
           } catch (e) {}
           if (!user) {
             cloudStopListener();
+            if (typeof stopFriendRequestListener === "function") {
+              stopFriendRequestListener();
+            }
             cloudProfileReadyForUid = "";
             cloudListenerAppliedForUid = "";
             cloudMergedForUid = "";
@@ -13094,7 +13511,8 @@ function chalShapeSrc(stageId, level) {
       name: profileDisplayName() || t("lbPlayer"),
       photo: stats.profile.avatarKind === "google" && cloudUser
         ? (cloudUser.photoURL || "") : "",
-      playerNumber: stats.profile.number || "",
+      playerNumber: stats.profile.numberClaimed
+        ? (stats.profile.number || "") : "",
       avatar: stats.profile.avatar,
       avatarKind: stats.profile.avatarKind,
       best: Math.max(clampInt(best, 0, LB_SCORE_CAP, 0),
@@ -13873,6 +14291,26 @@ function chalShapeSrc(stageId, level) {
     scheduleWebReminder();
     return "";
   }
+  function syncNotifyPrefs() {
+    if (window.Android && Android.setNotifyPrefs) {
+      try {
+        var state = Android.setNotifyPrefs(
+          settings.notifyFriends !== false,
+          settings.notifyUpdates !== false, LANG);
+        if (state === "permission_needed" &&
+            (settings.notifyFriends !== false ||
+             settings.notifyUpdates !== false)) {
+          notifyStatusKey = "denied";
+        } else if (state === "scheduled" &&
+                   notifyStatusKey === "denied" &&
+                   !settings.notifyDaily) {
+          notifyStatusKey = null;
+        }
+        return state;
+      } catch (e) { return ""; }
+    }
+    return "";
+  }
   function scheduleWebReminder() {
     if (notifyWebTimer) { clearTimeout(notifyWebTimer); notifyWebTimer = null; }
     if (!settings.notifyDaily || typeof Notification === "undefined" ||
@@ -13907,6 +14345,7 @@ function chalShapeSrc(stageId, level) {
     var box = document.getElementById("set-notify");
     var hourSel = document.getElementById("set-notify-hour");
     if (!box || !hourSel) return;
+    var native = !!(window.Android && Android.setDailyReminder);
     if (!hourSel.options.length) {
       for (var h = 0; h < 24; h++) {
         var opt = document.createElement("option");
@@ -13917,9 +14356,18 @@ function chalShapeSrc(stageId, level) {
     }
     box.checked = !!settings.notifyDaily;
     hourSel.value = String(settings.notifyHour);
+    var friendsBox = document.getElementById("set-notify-friends");
+    var updatesBox = document.getElementById("set-notify-updates");
+    if (friendsBox) friendsBox.checked = settings.notifyFriends !== false;
+    if (updatesBox) updatesBox.checked = settings.notifyUpdates !== false;
+    setIconText("set-notify-friends-label", "bell",
+      t("notifyFriendsTitle"));
+    setIconText("set-notify-updates-label", "download",
+      t("notifyUpdatesTitle"));
+    setText("notify-extra-note", native
+      ? t("notifyExtraNoteNative") : t("notifyExtraNoteWeb"));
     setIconText("set-notify-label", "bell", t("notifyTitle"));
     setText("set-notify-hour-label", t("notifyHourLabel"));
-    var native = !!(window.Android && Android.setDailyReminder);
     var note = native ? t("notifyNoteNative") : t("notifyNoteWeb");
     if (settings.notifyDaily) {
       // Honest state: never claim "on" when permission is missing.
@@ -13943,7 +14391,9 @@ function chalShapeSrc(stageId, level) {
     // notification settings instead of only describing the problem.
     var openBtn = document.getElementById("notify-open-settings");
     if (openBtn) {
-      var showOpen = !!(settings.notifyDaily && native &&
+      var showOpen = !!((settings.notifyDaily ||
+          settings.notifyFriends !== false ||
+          settings.notifyUpdates !== false) && native &&
         notifyStatusKey === "denied" &&
         window.Android && Android.openNotificationSettings);
       openBtn.classList.toggle("hidden", !showOpen);
@@ -13963,7 +14413,7 @@ function chalShapeSrc(stageId, level) {
   }
   window.__onNotifyPermission = function (granted) {
     notifyStatusKey = granted ? null : "denied";
-    if (granted) syncDailyReminder();
+    if (granted) { syncDailyReminder(); syncNotifyPrefs(); }
     refreshNotifyUI();
   };
   function initDailyReminder() {
@@ -14002,7 +14452,37 @@ function chalShapeSrc(stageId, level) {
     }
     box.addEventListener("change", onChange);
     hourSel.addEventListener("change", onChange);
+    ["set-notify-friends", "set-notify-updates"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("change", function () {
+        settings.notifyFriends =
+          document.getElementById("set-notify-friends").checked;
+        settings.notifyUpdates =
+          document.getElementById("set-notify-updates").checked;
+        saveSettings();
+        notifyStatusKey = null;
+        var state = syncNotifyPrefs();
+        if (state === "permission_needed") notifyStatusKey = "denied";
+        if ((settings.notifyFriends || settings.notifyUpdates) &&
+            !(window.Android && Android.setNotifyPrefs)) {
+          if (typeof Notification === "undefined") {
+            notifyStatusKey = "unsupported";
+          } else if (Notification.permission === "denied") {
+            notifyStatusKey = "denied";
+          } else if (Notification.permission === "default" &&
+                     Notification.requestPermission) {
+            Notification.requestPermission().then(function (perm) {
+              notifyStatusKey = perm === "granted" ? null : "denied";
+              refreshNotifyUI();
+            }).catch(function () {});
+          }
+        }
+        refreshNotifyUI();
+      });
+    });
     syncDailyReminder(); // re-assert native schedule on every entry
+    syncNotifyPrefs(); // friend/update toggles + update-check alarm
     refreshNotifyUI();
   }
   initFriendChallenge();
@@ -14108,6 +14588,7 @@ function chalShapeSrc(stageId, level) {
     renderFriendScreen();
     refreshNotifyUI();
     syncDailyReminder(); // notification language follows the game
+    if (typeof syncNotifyPrefs === "function") syncNotifyPrefs();
     refreshDailyScreen();
     renderEvolution();
     lastBarKey = ""; updateBar();
