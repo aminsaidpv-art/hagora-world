@@ -116,6 +116,10 @@
     // game-over overlay — never during play.
     var start = document.getElementById("start-screen");
     if (start && !start.classList.contains("hidden")) return true;
+    // Loading screen = game not started yet; prompting here is the
+    // escape hatch if an old cached version wedges the loader.
+    var loading = document.getElementById("loading-screen");
+    if (loading && loading.offsetParent !== null) return true;
     var overlay = document.getElementById("overlay");
     if (overlay && overlay.style.display &&
         overlay.style.display !== "none" &&

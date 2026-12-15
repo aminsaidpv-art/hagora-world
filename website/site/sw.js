@@ -1,6 +1,6 @@
-// عالم هجورة service worker — version 16e996634921
+// عالم هجورة service worker — version 34bcc8663ec7
 "use strict";
-var VERSION = "16e996634921";
+var VERSION = "34bcc8663ec7";
 var SHELL = "hagora-shell-" + VERSION;
 // Runtime cache is versioned too: activating a new SW deletes the old
 // runtime cache, so runtime entries expire with each release instead
@@ -108,22 +108,8 @@ var PRECACHE = [
  "/manifest.webmanifest",
  "/offline",
  "/play/",
- "/play/assets/game-0.js",
- "/play/assets/game-1.js",
- "/play/assets/game-10.js",
- "/play/assets/game-11.js",
- "/play/assets/game-12.js",
- "/play/assets/game-13.js",
- "/play/assets/game-14.js",
- "/play/assets/game-2.js",
- "/play/assets/game-3.js",
- "/play/assets/game-4.js",
- "/play/assets/game-5.js",
- "/play/assets/game-6.js",
- "/play/assets/game-7.js",
- "/play/assets/game-8.js",
- "/play/assets/game-9.js",
- "/play/assets/game.css",
+ "/play/assets/game.css?v=9f57b927",
+ "/play/assets/game.js?v=a53f9906",
  "/play/assets/music/00.bin",
  "/play/assets/music/01.bin",
  "/play/assets/music/02.bin",
@@ -1105,15 +1091,27 @@ self.addEventListener("fetch", function (e) {
     return;
   }
 
-  // JS/CSS/manifest/pwa.js: stale-while-revalidate from the shell.
-  // ignoreSearch: game-N.js?v=hash must match the precached bare path
-  // offline (cache-loss bug fixed in v7.3).
+  // JS/CSS/manifest/pwa.js: exact-version cache match (the ?v=hash
+  // is part of the identity; serving a previous version's code to a
+  // new page wedges the loader). Network fills misses; the
+  // ignoreSearch match is only an offline fallback.
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(function (cached) {
-      var network = fetch(req).then(function (res) {
+    caches.match(req).then(function (cached) {
+      if (cached) {
+        fetch(req).then(function (res) {
+          return cachePut(SHELL, req, res);
+        }).catch(function () {});
+        return cached;
+      }
+      return fetch(req).then(function (res) {
         return cachePut(SHELL, req, res);
-      }).catch(function () { return cached; });
-      return cached || network;
+      }).catch(function (err) {
+        return caches.match(req, { ignoreSearch: true }).then(
+          function (fallback) {
+            if (fallback) return fallback;
+            throw err;
+          });
+      });
     })
   );
 });
