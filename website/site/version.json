@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-15T10:24:23Z",
+  "generatedAt": "2026-12-15T11:05:42Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.4",
-      "versionCode": 75,
+      "versionName": "8.5",
+      "versionCode": 76,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.4/hagora-world-v8.4.apk",
-      "size": 30730081,
-      "sha256": "2f47bc4eb63c10917404fd27a64be99550d23d2d8dcc321aa1819ca18e2d0e2a",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.5/hagora-world-v8.5.apk",
+      "size": 30742369,
+      "sha256": "e5de9530830b7fef9d4ef7e5ffe5266b193901e6f731b4115819f16430403cf3",
       "notes": {
-        "ar": "تحديث إلزامي: صورة الملف في الشاشة الرئيسية دائرية بإطار ذهبي مثل داخل الملف، ورقم اللاعب المثبّت على حسابك لم يعد يُظهر خطأ، ولوحة الصدارة تعرض رقمك وصورتك. ودمج أكبر شكلين أصبح إنجازًا أسطوريًا: احتفال كبير و1000 عملة ومطرقة وقنبلة و5000 نقطة. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
-        "en": "Mandatory update: the start-screen profile picture is circular with a gold frame like inside the profile, a player number already linked to your account no longer shows an error, and the leaderboard shows your number and picture. Merging the two biggest shapes is now a legendary achievement: a grand celebration, 1000 coins, a hammer and a bomb, and 5000 points. Installs in place and keeps your progress and settings.",
-        "fr": "Mise à jour obligatoire : la photo de profil de l'écran d'accueil est ronde avec un cadre doré comme dans le profil, un numéro déjà lié à ton compte n'affiche plus d'erreur, et le classement montre ton numéro et ta photo. Fusionner les deux plus grandes formes est maintenant un exploit légendaire : grande célébration, 1000 pièces, un marteau et une bombe, et 5000 points. S'installe par-dessus et garde ta progression et tes réglages.",
-        "de": "Pflicht-Update: Das Profilbild auf dem Startbildschirm ist rund mit goldenem Rahmen wie im Profil, eine bereits verknüpfte Spielernummer zeigt keinen Fehler mehr, und die Bestenliste zeigt Nummer und Bild. Die zwei größten Formen zu verschmelzen ist jetzt eine legendäre Leistung: große Feier, 1000 Münzen, Hammer und Bombe und 5000 Punkte. Installiert sich darüber und behält Fortschritt und Einstellungen.",
-        "tr": "Zorunlu güncelleme: ana ekrandaki profil resmi profildeki gibi altın çerçeveli yuvarlak, hesabına zaten bağlı oyuncu numarası artık hata göstermiyor ve liderlik tablosu numaranı ve resmini gösteriyor. En büyük iki şekli birleştirmek artık efsanevi bir başarı: büyük kutlama, 1000 para, çekiç ve bomba ve 5000 puan. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
+        "ar": "تحديث إلزامي: طلبات صداقة جديدة — إضافة صديق برقم اللاعب ترسل طلبًا يظهر بنقطة حمراء على «أصدقائي»، ويوافق عليه صديقك أو يرفضه، وبعد القبول تصبحان صديقين عند الطرفين. ومدخل الشاشة الرئيسية أصبح «أصدقائي» ويفتح على قائمة الأصدقاء، وكارت الصديق منسق من غير تقطيع الاسم. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك. وصفحة تحديات جديدة بثلاثة تحديات يومية وتحدي أسبوعي، ومكافأة تحديث 500 عملة للاعبين الحاليين.",
+        "en": "Mandatory update: friend requests — adding a friend by player number sends a request, shown with a red dot on My friends; your friend accepts or declines, and after accepting you are friends on both sides. The start-screen entry is now My friends and opens on your friends list, and the friend card is tidy with no broken names. Installs in place and keeps your progress and settings. Plus a new challenges page with three daily challenges and a weekly challenge, and a 500-coin update reward for existing players.",
+        "fr": "Mise à jour obligatoire : demandes d'ami — ajouter un ami par numéro de joueur envoie une demande, signalée par un point rouge sur Mes amis ; ton ami accepte ou refuse, et après acceptation vous êtes amis des deux côtés. L'entrée de l'écran d'accueil s'appelle Mes amis et s'ouvre sur ta liste d'amis, et la carte d'ami est propre, sans nom coupé. S'installe par-dessus et garde ta progression et tes réglages. Plus une nouvelle page de défis avec trois défis quotidiens et un défi hebdomadaire, et une récompense de mise à jour de 500 pièces pour les joueurs actuels.",
+        "de": "Pflicht-Update: Freundschaftsanfragen – einen Freund per Spielernummer hinzuzufügen sendet eine Anfrage, mit rotem Punkt bei Meine Freunde; dein Freund nimmt an oder lehnt ab, und nach dem Annehmen seid ihr auf beiden Seiten Freunde. Der Startbildschirm-Eintrag heißt jetzt Meine Freunde und öffnet deine Freundesliste, und die Freundeskarte ist ordentlich, ohne zerbrochene Namen. Installiert sich darüber und behält Fortschritt und Einstellungen. Plus eine neue Aufgabenseite mit drei Tagesaufgaben und einer Wochenaufgabe und eine Update-Belohnung von 500 Münzen für bestehende Spieler.",
+        "tr": "Zorunlu güncelleme: arkadaşlık istekleri — oyuncu numarasıyla arkadaş eklemek bir istek gönderir; Arkadaşlarım üzerinde kırmızı noktayla görünür, arkadaşın kabul eder ya da reddeder, kabulden sonra iki tarafta da arkadaş olursunuz. Ana ekran girişi artık Arkadaşlarım ve arkadaş listeni açıyor; arkadaş kartı da düzenli, isimler bölünmüyor. Üzerine kurulur, ilerlemeni ve ayarlarını korur. Ayrıca üç günlük ve bir haftalık görev içeren yeni görev sayfası ve mevcut oyunculara 500 para güncelleme ödülü."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-8.4",
-      "versionCode": 43,
+      "versionName": "trial-8.5",
+      "versionCode": 44,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
