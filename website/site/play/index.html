@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=b595a4e7">
+<link rel="stylesheet" href="assets/game.css?v=ce03eace">
 </head>
 <body>
   <div id="loading-screen" role="status" aria-live="polite" aria-label="جارٍ تجهيز اللعبة…">
@@ -99,7 +99,7 @@
         <button id="login-gift-btn" class="v77-bare" type="button"><span id="login-gift-dot"></span><span id="login-gift-label"></span></button>
         <button id="start-coin-pill" type="button" aria-label="Coins"><img data-start-icon="coin" alt="" aria-hidden="true"><b id="start-coin-num">0</b></button>
         <button id="account-chip" class="account-chip" type="button" hidden>
-          <span class="account-avatar"><img id="account-chip-photo" alt="" hidden><span id="account-chip-initial" aria-hidden="true"></span><img class="account-fallback" data-start-icon="watermelon" alt="" aria-hidden="true" hidden></span>
+          <span class="account-avatar"><img id="account-chip-photo" alt="" hidden><span id="account-chip-initial" aria-hidden="true"></span><img class="account-fallback" data-start-icon="watermelon" alt="" aria-hidden="true" hidden><span id="profile-dot" hidden></span></span>
           <span class="account-chip-text"><span class="account-chip-name" id="account-chip-name"></span><span class="account-chip-sub"><img class="start-icon" data-start-icon="cloud" alt="" aria-hidden="true"><span id="account-chip-sub-text"></span></span></span>
           <span class="account-chip-gear" aria-hidden="true"><img class="start-icon" data-start-icon="settings" alt=""></span>
         </button>
@@ -287,18 +287,6 @@
       <div class="lb-own-note" id="lb-own-note"></div>
       <button id="close-leaderboard" class="big-btn" type="button">حسنًا </button>
     </div>
-    <div id="lb-optin-screen" class="screen hidden">
-      <button class="v78-close-btn" type="button" data-v78-close="lb-optin-no" data-v78-label="close" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
-      <div class="screen-title small" id="lb-optin-title"> لوحة الصدارة</div>
-      <div class="lb-card">
-        <div class="lb-card-title" id="lb-optin-card-title"></div>
-        <div class="lb-card-text" id="lb-optin-text"></div>
-        <div class="lb-card-actions">
-          <button id="lb-optin-yes" class="lb-join-btn" type="button"></button>
-          <button id="lb-optin-no" class="lb-plain-btn" type="button"></button>
-        </div>
-      </div>
-    </div>
     <div id="run-conflict-screen" class="screen hidden">
       <button class="v78-close-btn" type="button" data-v78-close="run-conflict-keep-local" data-v78-label="close" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
       <div class="screen-title small" id="run-conflict-title"> جولة من جهاز آخر</div>
@@ -335,6 +323,116 @@
       </div>
       <button id="close-feedback" class="ghost-btn" type="button">رجوع</button>
     </div>
+    <div id="profile-setup-screen" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="prof-setup-title">
+      <img class="prof-logo" id="prof-setup-logo" alt="" aria-hidden="true">
+      <div class="prof-h1" id="prof-setup-title"></div>
+      <div class="prof-sub" id="prof-setup-sub"></div>
+      <div class="prof-card">
+        <label class="prof-label" id="prof-setup-name-label" for="prof-setup-name"></label>
+        <input class="prof-input" id="prof-setup-name" type="text" maxlength="24" autocomplete="nickname">
+        <div class="prof-row" style="margin-top:12px">
+          <div>
+            <label class="prof-label" id="prof-setup-age-label" for="prof-setup-age"></label>
+            <input class="prof-input" id="prof-setup-age" type="number" min="3" max="99" inputmode="numeric">
+          </div>
+          <div style="flex:1.6">
+            <span class="prof-label" id="prof-setup-gender-label"></span>
+            <div class="prof-gender" id="prof-setup-gender"></div>
+          </div>
+        </div>
+        <span class="prof-label" id="prof-setup-avatar-label" style="margin-top:13px"></span>
+        <div class="prof-tabs" id="prof-setup-tabs"></div>
+        <div class="prof-grid" id="prof-setup-grid"></div>
+        <div class="prof-sub" id="prof-setup-avatar-note" style="margin-top:9px"></div>
+      </div>
+      <div class="prof-status" id="prof-setup-status" role="status"></div>
+      <button class="prof-btn" id="prof-setup-start" type="button"></button>
+      <div class="prof-or" id="prof-setup-or"></div>
+      <button class="prof-reward" id="prof-setup-reward" type="button">
+        <img id="prof-setup-reward-img" alt="" aria-hidden="true">
+        <span><b id="prof-setup-reward-title"></b><span id="prof-setup-reward-sub"></span></span>
+      </button>
+      <button class="prof-btn white" id="prof-setup-google" type="button"><span class="cloud-g" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.6 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg></span><span id="prof-setup-google-label"></span></button>
+      <button class="prof-skip" id="prof-setup-skip" type="button"></button>
+    </div>
+    <div id="profile-screen" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="prof-title">
+      <button class="v78-close-btn" type="button" data-v78-close="close-profile" data-v78-label="close" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
+      <div class="prof-h1" id="prof-title"></div>
+      <div class="prof-card">
+        <div class="prof-head">
+          <div class="prof-bigav"><img id="prof-bigav-img" alt=""></div>
+          <div style="min-width:0">
+            <span class="prof-name" id="prof-name"></span><button class="prof-edit" id="prof-edit-btn" type="button" aria-label="Edit"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M34 6l8 8L18 38l-10 3 3-10z" fill="#f2a93b" stroke="#b97a1a" stroke-width="2.5" stroke-linejoin="round"/><path d="M30 10l8 8" stroke="#b97a1a" stroke-width="2.5"/></svg></button><br>
+            <button class="prof-pid" id="prof-number" type="button" dir="ltr"></button>
+            <div class="prof-priv" id="prof-priv"></div>
+          </div>
+        </div>
+        <div id="prof-edit-box" hidden>
+          <label class="prof-label" id="prof-name-label" for="prof-name-input" style="margin-top:13px"></label>
+          <input class="prof-input" id="prof-name-input" type="text" maxlength="24" autocomplete="nickname">
+          <div class="prof-row" style="margin-top:11px">
+            <div>
+              <label class="prof-label" id="prof-age-label" for="prof-age-input"></label>
+              <input class="prof-input" id="prof-age-input" type="number" min="3" max="99" inputmode="numeric">
+            </div>
+            <div style="flex:1.6">
+              <span class="prof-label" id="prof-gender-label"></span>
+              <div class="prof-gender" id="prof-gender"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="prof-card">
+        <div class="prof-sect" id="prof-picture-label"></div>
+        <div class="prof-chiprow">
+          <button class="prof-chip" id="prof-kind-shape" type="button"><img id="prof-kind-shape-img" alt="" aria-hidden="true"><span id="prof-kind-shape-label"></span></button>
+          <button class="prof-chip" id="prof-kind-google" type="button"><span id="prof-kind-google-icon"></span><span id="prof-kind-google-label"></span></button>
+        </div>
+        <div class="prof-sect" id="prof-change-label" style="margin-top:14px"></div>
+        <div class="prof-tabs" id="prof-tabs"></div>
+        <div class="prof-grid" id="prof-grid"></div>
+      </div>
+      <div class="prof-card"><div class="prof-stats">
+        <div><b id="prof-stat-best">0</b><span id="prof-stat-best-label"></span></div>
+        <div><b id="prof-stat-biggest"></b><span id="prof-stat-biggest-label"></span></div>
+        <div><b id="prof-stat-stages">0 / 8</b><span id="prof-stat-stages-label"></span></div>
+      </div></div>
+      <button class="prof-card" id="prof-friends-entry" type="button" style="border:none;font-family:inherit;cursor:pointer;width:100%">
+        <span class="prof-frow" style="margin:0;border:none;padding:0;background:none">
+          <span class="prof-pa"><img id="prof-friends-img" alt="" aria-hidden="true"></span>
+          <span><span class="prof-fn" id="prof-friends-label" style="display:block"></span><span class="prof-priv" id="prof-friends-sub" style="margin:0"></span></span>
+          <span class="prof-fs"><b id="prof-friends-arrow"></b></span>
+        </span>
+      </button>
+      <button class="prof-reward" id="prof-reward" type="button">
+        <img id="prof-reward-img" alt="" aria-hidden="true">
+        <span><b id="prof-reward-title"></b><span id="prof-reward-sub"></span></span>
+      </button>
+      <div class="prof-status" id="prof-status" role="status"></div>
+      <button class="prof-btn" id="prof-save" type="button"></button>
+      <button id="close-profile" type="button" hidden></button>
+    </div>
+    <div id="friends-screen" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="friends-title">
+      <button class="v78-close-btn" type="button" data-v78-close="close-friends" data-v78-label="close" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
+      <div class="prof-h1" id="friends-title"></div>
+      <div class="prof-sub" id="friends-sub"></div>
+      <div class="prof-card" id="friends-list-card"><div id="friends-list"></div></div>
+      <div class="prof-card">
+        <div class="prof-sect" id="friends-add-label"></div>
+        <div class="prof-row">
+          <input class="prof-input" id="friends-input" type="text" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="HG-000000" style="flex:1.6;text-align:left">
+          <button class="prof-btn" id="friends-add" type="button" style="font-size:16px;padding:10px"></button>
+        </div>
+        <div class="prof-sub" id="friends-add-hint" style="margin-top:8px"></div>
+        <div class="prof-status" id="friends-status" role="status"></div>
+      </div>
+      <button class="prof-reward" id="friends-invite" type="button">
+        <img id="friends-invite-img" alt="" aria-hidden="true">
+        <span><b id="friends-invite-title"></b><span id="friends-invite-sub"></span></span>
+      </button>
+      <button id="close-friends" type="button" hidden></button>
+    </div>
+    <div id="profile-toast" role="status" aria-live="polite"></div>
     <div id="settings-screen" class="screen hidden">
       <button class="v78-close-btn" type="button" data-v78-close="close-settings" data-v78-label="close" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
       <div class="screen-title small" id="settings-title"> الإعدادات</div>
@@ -381,7 +479,6 @@
         <div class="cloud-benefit" id="cloud-benefit-settings"></div>
         <div class="cloud-user" id="cloud-user-settings" hidden><img class="cloud-photo" id="cloud-photo-settings" alt="" hidden><span class="cloud-name" id="cloud-name-settings"></span></div>
         <button id="cloud-signin-settings" class="cloud-btn" type="button"><span class="cloud-g" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.6 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg></span><span id="cloud-signin-label-settings"></span></button>
-        <div class="lb-setting-row" id="lb-setting-row" hidden><span class="lb-setting-label" id="lb-setting-label"></span><button id="lb-setting-btn" type="button"></button></div>
         <div class="cloud-actions"><button id="cloud-signout" class="ghost-btn" type="button" hidden></button><button id="cloud-delete" class="ghost-btn" type="button" hidden></button></div>
         <div class="cloud-status" id="cloud-status-settings" role="status"></div>
       </div>
@@ -961,18 +1058,19 @@
 })();
 </script>
 <!-- UPDATE-UI-END -->
-<script src="assets/game-0.js?v=cd4b0447"></script>
-<script src="assets/game-1.js?v=9565f40f"></script>
-<script src="assets/game-2.js?v=48661ab6"></script>
-<script src="assets/game-3.js?v=46368dc9"></script>
+<script src="assets/game-0.js?v=b8bbe622"></script>
+<script src="assets/game-1.js?v=78f86500"></script>
+<script src="assets/game-2.js?v=7bb94609"></script>
+<script src="assets/game-3.js?v=a24bad8a"></script>
 <script src="assets/game-4.js?v=d88c1a4f"></script>
 <script src="assets/game-5.js?v=0faa150f"></script>
-<script src="assets/game-6.js?v=c320cbe4"></script>
-<script src="assets/game-7.js?v=9d1d06ca"></script>
-<script src="assets/game-8.js?v=656850c4"></script>
-<script src="assets/game-9.js?v=06ab1baf"></script>
-<script src="assets/game-10.js?v=a2280d13"></script>
-<script src="assets/game-11.js?v=e3585fd9"></script>
+<script src="assets/game-6.js?v=eb31c8f4"></script>
+<script src="assets/game-7.js?v=5cd5a94c"></script>
+<script src="assets/game-8.js?v=fae258d4"></script>
+<script src="assets/game-9.js?v=63975f78"></script>
+<script src="assets/game-10.js?v=e225aa66"></script>
+<script src="assets/game-11.js?v=fcea6dd4"></script>
+<script src="assets/game-12.js?v=b17ee49d"></script>
 <script src="../pwa.js" defer></script>
 
 </body>

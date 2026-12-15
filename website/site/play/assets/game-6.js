@@ -101,7 +101,8 @@
       if (pct) pct.textContent = "100%";
       scr.classList.add("done");
       setTimeout(function () { scr.remove(); }, 520);
-      setTimeout(function () { if (typeof maybeShowLoginReward === "function") maybeShowLoginReward(); }, 560);
+      setTimeout(function () { if (typeof maybeShowProfileSetup === "function") maybeShowProfileSetup(); }, 560);
+      setTimeout(function () { if (typeof maybeShowLoginReward === "function") maybeShowLoginReward(); }, 900);
       setTimeout(function () { if (typeof maybeShowDodoGift === "function") maybeShowDodoGift(); }, 1500);
     }
     function tick() {
@@ -270,6 +271,9 @@
     renderLoginReward();
   }
   function maybeShowLoginReward() {
+    if (typeof profileModalOpen === "function" && profileModalOpen()) return;
+    if (typeof hagoraProfileShouldShowSetup === "function" &&
+        hagoraProfileShouldShowSetup(stats)) return; // setup first
     if (TRIAL_ALL_UNLOCKED) return; // trial never grants: no daily popup
     if (typeof stats === "undefined" || !stats) return;
     var start = document.getElementById("start-screen");
@@ -316,6 +320,7 @@
     renderLoginReward();
     initV78();
     initV79();
+    initProfile();
   });
 
   // ---- v7.8 close icons, stage coins, gift window, coupons (UI) ----
@@ -409,17 +414,20 @@
     if (!screen) return;
     var vt = v78Text();
     var amount = pending.kind === "dodo" ? DODO_GIFT_COINS
+      : pending.kind === "googleReward" ? GOOGLE_REWARD_COINS
       : pending.kind === "referral" ? REFERRAL_COINS
       : pending.kind === "referralReward" ? pending.amount
       : pending.coupon.amount;
     var rt = v79Text();
     document.getElementById("gift-title").textContent =
-      pending.kind === "dodo" ? vt.giftTitle
+      pending.kind === "googleReward" ? profileText().rewardGiftTitle
+      : pending.kind === "dodo" ? vt.giftTitle
       : pending.kind === "referral" ? rt.giftTitle
       : pending.kind === "referralReward" ? rt.rewardTitle
       : vt.couponGiftTitle;
     document.getElementById("gift-sub").textContent =
-      pending.kind === "dodo" ? vt.giftSub
+      pending.kind === "googleReward" ? profileText().rewardGiftSub
+      : pending.kind === "dodo" ? vt.giftSub
       : pending.kind === "referral" ? rt.giftSub
       : pending.kind === "referralReward" ? rt.rewardSub
       : vt.couponGiftSub;
@@ -457,6 +465,9 @@
     if (!start || start.classList.contains("hidden")) return;
     var login = document.getElementById("login-screen");
     if (login && !login.classList.contains("hidden")) return;
+    if (typeof profileModalOpen === "function" && profileModalOpen()) return;
+    if (typeof hagoraProfileShouldShowSetup === "function" &&
+        hagoraProfileShouldShowSetup(stats)) return;
     if (!dodoGiftEligibleNow()) return;
     giftShownThisEntry = true;
     openGiftWindow({ kind: "dodo" });
@@ -464,6 +475,28 @@
   function claimGiftWindow() {
     if (!giftPending) return;
     var pending = giftPending;
+    if (pending.kind === "googleReward") {
+      var gr = hagoraGoogleRewardClaim(stats,
+        typeof cloudUser !== "undefined" && cloudUser
+          ? cloudUser.uid : "", walletDeviceId(),
+        { trial: TRIAL_ALL_UNLOCKED });
+      if (!gr.ok) {
+        document.getElementById("gift-note").textContent =
+          profileText().unavailable;
+        document.getElementById("gift-claim").disabled = true;
+        return;
+      }
+      stats = gr.stats;
+      saveStats();
+      if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+      document.getElementById("gift-note").textContent =
+        profileText().rewardDone(fmtNum(gr.coins), gr.tool,
+          gr.overflowCoins);
+      document.getElementById("gift-claim").disabled = true;
+      refreshStartScreen();
+      setTimeout(closeGiftWindow, 1800);
+      return;
+    }
     if (pending.kind === "referral") { claimReferralGift(pending); return; }
     if (pending.kind === "referralReward") {
       document.getElementById("gift-note").textContent =
@@ -1110,115 +1143,42 @@
     if (el) el.innerHTML = uiIcon(icon) +
       "<span>" + escText(String(text).trim()) + "</span>";
   }
-  function refreshTools() {
-    ["hammer", "bomb", "swap", "shake", "shrink"].forEach(function (name) {
-      var cnt = document.getElementById("count-" + name);
-      cnt.textContent = tools[name];
-      cnt.classList.toggle("zero", tools[name] <= 0);
-      var btn = document.getElementById("tool-" + name);
-      btn.classList.toggle("empty", tools[name] <= 0);
-      btn.classList.toggle("active", toolMode === name);
-    });
-    
-  }
-  function earnTool() {
-    // Fixed challenge loadout for both sides: no earned/banked tools.
-    if (friendMode) return false;
-    var names = TOOL_NAMES.filter(function (n) { return tools[n] < toolCap(); });
-    if (!names.length) { if (!dailyMode) addToolBank(1); return false; }
-    var name = names[Math.floor(Math.random() * names.length)];
-    tools[name]++;
-    runEarnedTools[name]++;
-    refreshTools();
-    popups.push({ x: W / 2, y: 210, text: t("newTool") + t(name), life: 1.4 });
-    return true;
-  }
-  function burst(x, y, color, n) {
-    for (var i = 0; i < n; i++) {
-      var ang = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 220;
-      particles.push({ x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 80, life: 0.8, color: color });
-    }
-  }
-  function useToolAt(x, y) {
-    if (toolMode === "hammer") {
-      var target = null, bestDist = 1e9;
-      balls.forEach(function (b) {
-        if (b.level >= MAX_LEVEL) return; // never waste a hammer on the biggest shape
-        var d = Math.hypot(b.x - x, b.y - y);
-        if (d < b.r + 14 && d < bestDist) { bestDist = d; target = b; }
-      });
-      if (!target) return false;
-      balls = balls.filter(function (b) { return b !== target; });
-      burst(target.x, target.y, FRUITS[target.level].color, 22);
-      bubblePop(220, 0.3); vibrate(50);
-      consumeTool("hammer");
-    } else if (toolMode === "bomb") {
-      var radius = 78;
-      var destroys = balls.some(function (b) {
-        return b.level <= 8 && Math.hypot(b.x - x, b.y - y) < radius;
-      });
-      if (!destroys) return false; // nothing would be destroyed: keep the bomb
-      balls = balls.filter(function (b) {
-        var d = Math.hypot(b.x - x, b.y - y);
-        if (d < radius && b.level <= 8) { burst(b.x, b.y, FRUITS[b.level].color, 10); return false; }
-        if (d < radius + b.r) { // big fruit gets shoved, not destroyed
-          var ang = Math.atan2(b.y - y, b.x - x);
-          b.vx += Math.cos(ang) * 260; b.vy += Math.sin(ang) * 260 - 120;
-        }
-        return true;
-      });
-      burst(x, y, "#ffa94d", 34);
-      tone(140, 0.4, "triangle", 0.3, 45);
-      vibrate([70, 40, 70]);
-      consumeTool("bomb");
-    } else {
-      return false;
-    }
-    toolMode = null;
-    refreshTools();
-    saveRun();
-    return true;
-  }
-  function vibrate(pattern) {
-    if (settings.vibrate && navigator.vibrate) navigator.vibrate(pattern);
-  }
-  function renderEvolution() {
-    var set = (typeof currentSet === "function") ? currentSet() : null;
-    var icons = FRUITS.map(function (f, i) {
-      var nm = set ? set[i].name : f.name;
-      if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm]) return '<img class="evo-sprite" src="' + ANIMAL_SPRITES[nm].base + '" alt="" style="--s:' + spriteBoost(nm) + ';--g:' + (0.62 + i * 0.038).toFixed(3) + '">';
-      return set ? set[i].emoji : f.icon;
-    });
-    var el = document.getElementById("evolution");
-    el.innerHTML = icons.map(function (icon, i) {
-      var cls = "evo" + (i <= maxLevelReached ? " reached" : "") + (i === maxLevelReached ? " max" : "");
-      return '<span class="' + cls + '">' + icon + "</span>" +
-        (i < icons.length - 1 ? '<span class="arrow">›</span>' : "");
-    }).join("");
-    document.getElementById("pause-evolution").innerHTML = chainSprites(FRUITS.map(function (f, i) { return set ? set[i].name : f.name; }));
-  }
-
-  // ---- cartoon sounds, one pitch per fruit colour ---------------------
-  // Pentatonic ladder: bigger fruit = higher, happier note.
-  var NOTE_RATIOS = [1, 9/8, 5/4, 3/2, 5/3, 2, 9/4, 5/2, 3, 10/3, 4];
-  function fruitFreq(level) { return 262 * NOTE_RATIOS[level]; }
-  var audioCtx = null;
-  // ---- settings (persisted) -------------------------------------------
-  var settings = sanitizeSettingsData(safeStoredJSON("suika-settings", null));
-  if (!safeStoredJSON("suika-settings", null)) settings.lang = LANG;
-  var _qlang = new URLSearchParams(location.search).get("lang");
-  if (["ar", "en", "fr", "de", "tr"].indexOf(_qlang) >= 0) settings.lang = _qlang;
-  LANG = settings.lang;
-  function saveSettings() {
-    settings = sanitizeSettingsData(settings);
-    LANG = settings.lang;
-    settingsUpdatedAt = Date.now();
-    storeSet("suika-settings", JSON.stringify(settings));
-    storeSet("hagora-settings-updated-at", String(settingsUpdatedAt));
-  }
-  var soundOn = settings.sfx;
-  // ---- background music: "Monkeys Spinning Monkeys" Kevin MacLeod, CC BY 4.0
-  var music = null;
-  function ensureMusic() {
-    if (!music && typeof MUSIC_CHUNKS !== "undefined") {
-      music = new Audio();
+  // ---- v8.2 profile / player number / friends / Google reward (UI) --
+  var PROFILE_TEXT = {
+    ar: { setupTitle: "أنشئ ملفك الشخصي",
+      setupSub: "اختر اسمك وصورتك ليراك أصدقاؤك في لوحة الصدارة",
+      name: "الاسم", namePh: "اكتب اسمك هنا", age: "السن", agePh: "مثال: 9",
+      gender: "النوع", boy: "ولد", girl: "بنت", chooseAvatar: "اختر صورتك",
+      avatarNote: "كل شكل تصل إليه في اللعب يُفتح لك لتختاره صورة",
+      startPlay: "ابدأ اللعب", or: "أو", skip: "تخطي الآن",
+      rewardTitle: "مكافأة تسجيل الدخول: 500 عملة + أداة مساعدة",
+      rewardSub: "تُستلم مرة واحدة عند أول تسجيل بحساب Google",
+      rewardClaimed: "مكافأة تسجيل Google: تم استلامها",
+      rewardClaimedSub: "500 عملة + أداة مساعدة",
+      profileTitle: "ملفي الشخصي", createProfile: "أنشئ ملفك",
+      priv: function (age, gender) {
+        return (age ? "السن: " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
+          "السن والنوع خاصان، لا يظهران للاعبين الآخرين"; },
+      picture: "صورتي", gameShape: "شكل من اللعبة",
+      googlePhoto: "صورة حساب Google",
+      changePicture: "غيّر صورتك — الأشكال التي وصلت إليها مفتوحة",
+      newTag: "جديد", bestScore: "أفضل نتيجة", biggestShape: "أكبر شكل",
+      stagesOpen: "مراحل مفتوحة", friends: "أصدقائي",
+      friendsEntrySub: "شاهد نتائج أصدقائك وأضف صديقًا برقم اللاعب",
+      save: "حفظ", saved: "حُفظ ملفك الشخصي", copied: "نُسخ رقم اللاعب!",
+      copyHint: "اضغط رقم اللاعب لنسخه",
+      numberPending: "رقمك محفوظ على هذا الجهاز، وسيُثبَّت لحسابك عند تسجيل الدخول",
+      friendsTitle: "أصدقائي", friendsSub: "نتائج أصدقائك في عالم هجورة",
+      addFriend: "أضف صديقًا برقم اللاعب", add: "إضافة",
+      addHint: "رقم اللاعب موجود في ملف كل لاعب الشخصي",
+      emptyFriends: "لا أصدقاء بعد. أضف صديقًا برقم اللاعب لترى نتيجته هنا.",
+      you: "أنت", remove: "إزالة الصديق",
+      inviteTitle: "ادعُ صديقًا واكسبا معًا",
+      inviteSub: "كود دعوتك في الإعدادات: كلاكما يأخذ 3000 عملة",
+      guestFriends: "سجّل الدخول بحساب Google لإضافة الأصدقاء ورؤية نتائجهم.",
+      trialNote: "في النسخة التجريبية الملف الشخصي محلي فقط، ولا أصدقاء ولا مكافأة تسجيل.",
+      invalidNumber: "رقم اللاعب غير صحيح. اكتبه هكذا: HG-123456",
+      selfFriend: "هذا رقمك أنت!", alreadyFriend: "هذا الصديق مضاف من قبل.",
+      friendFull: "قائمة الأصدقاء ممتلئة.", friendNotFound: "لم نجد لاعبًا بهذا الرقم.",
+      friendAdded: "أُضيف الصديق!", friendRemoved: "أُزيل الصديق.",
+      unavailable: "هذه الميزة غير متاحة الآن، حاول مرة أخرى لاحقًا. ملفك المحلي يعمل كالمعتاد.",

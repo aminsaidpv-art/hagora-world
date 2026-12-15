@@ -1,11 +1,1309 @@
-    if (joinNo) joinNo.addEventListener("click", function () {
-      setLeaderboardOptIn(false);
+      Android.shareText(text);
+    } else if (navigator.share) {
+      navigator.share({ text: text }).catch(function () { copyShareText(text, btn); });
+    } else {
+      copyShareText(text, btn);
+    }
+  }
+  function copyShareText(text, btn) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        flashShareBtn(btn, t("copied"));
+      }).catch(function () {});
+    }
+  }
+  function flashShareBtn(btn, label) {
+    var old = btn.innerHTML;
+    btn.textContent = label.trim();
+    setTimeout(function () { btn.innerHTML = old; }, 1800);
+  }
+  document.getElementById("share-btn").addEventListener("click", function () {
+    var btn = document.getElementById("share-btn");
+    var text = t("title") + "\n" +
+      (friendMode ? t("shareFriend")
+        : dailyMode ? t("shareDaily") : t("shareNormal")) +
+      "\n" + t("shareScore")(score) +
+      "\n" + t("shareBiggest")("", shapeName(setItem(maxLevelReached).name)) +
+      "\n" + t("shareChallenge") +
+      "\nhttps://hagora-world.pages.dev/";
+    if (friendMode && typeof friendShareText === "function") {
+      var fch = friendChallengeForShare();
+      if (fch) text += "\n" + friendShareText(fch);
+    }
+    if (btn.disabled) return;
+    btn.disabled = true;
+    makeShareImage().then(function (canvas) {
+      btn.disabled = false;
+      var dataUrl = canvas.toDataURL("image/png");
+      // APK: native share sheet with the PNG file via FileProvider.
+      if (window.Android && Android.shareImage) {
+        try {
+          Android.shareImage(dataUrl.split(",")[1], text);
+          return;
+        } catch (e) { /* fall through to text share */ }
+      }
+      if (window.Android && Android.shareText) { shareTextOnly(text, btn); return; }
+      // Web/PWA: share the image file where supported.
+      if (navigator.share && canvas.toBlob) {
+        canvas.toBlob(function (blob) {
+          var file = null;
+          try { file = new File([blob], "hagora-result.png", { type: "image/png" }); } catch (e) {}
+          if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], text: text }).catch(function (err) {
+              if (err && err.name === "AbortError") return; // user cancelled
+              downloadShareImage(dataUrl, btn);
+            });
+          } else {
+            downloadShareImage(dataUrl, btn);
+          }
+        }, "image/png");
+        return;
+      }
+      downloadShareImage(dataUrl, btn);
+    }).catch(function () {
+      btn.disabled = false;
+      shareTextOnly(text, btn); // never break the existing share button
     });
-    var leave = document.getElementById("lb-leave");
-    if (leave) leave.addEventListener("click", function () {
-      setLeaderboardOptIn(false);
-      setTimeout(fetchLeaderboard, 800);
+  });
+  function downloadShareImage(dataUrl, btn) {
+    try {
+      var a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = "hagora-result.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      flashShareBtn(btn, t("shareSaved"));
+    } catch (e) {
+      shareTextOnly(t("title") + "\nhttps://hagora-world.pages.dev/", btn);
+    }
+  }
+  document.getElementById("continue-btn").addEventListener("click", function () {
+    var run = loadRun();
+    if (!run) return;
+    ensureAudio();
+    friendMode = false; friendPrevTheme = null;
+    playing = true;
+    paused = false;
+    startScreen.classList.add("hidden");
+    showGameUI(true);
+    start(true); // keep saved run + banked tools; state restored below
+    applyTheme(run.theme, { keepTs: true });
+    score = run.score;
+    current = run.current; next = run.next;
+    bestAtRunStart = run.bestAtRunStart;
+    nextMilestone = run.nextMilestone;
+    dangerTimer = run.dangerTimer;
+    aimX = run.aimX;
+    maxLevelReached = run.maxLevel;
+    runBestCombo = run.runBestCombo || 0;
+    runCoins = run.runCoins || 0;
+    comboCoinMask = run.comboCoinMask || 0;
+    runEarnedTools = sanitizeToolsData(run.earnedTools, 10);
+    tools = sanitizeToolsData(run.tools, toolRunCap());
+    topUpRunTools();
+    balls = run.balls.map(function (sb) {
+      var b = makeBall(sb.level, sb.x, Math.min(sb.y, H - sb.r));
+      b.r = sb.r;
+      b.vx = sb.vx;
+      b.vy = sb.vy;
+      b.age = sb.age;
+      b.lastTouched = nowSec;
+      if (b.level > maxLevelReached) maxLevelReached = b.level;
+      return b;
     });
+    // A daily run from a previous day continues as a normal run: its
+    // result must never be credited to today's challenge. Legacy saves
+    // without a date fall back to the save timestamp's day.
+    var runDailyDate = run.dailyDate ||
+      (run.savedAt ? (function () {
+        var d = new Date(run.savedAt);
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
+          "-" + String(d.getDate()).padStart(2, "0");
+      })() : "");
+    dailyMode = !!run.dailyMode && runDailyDate === localDateStr();
+    if (dailyMode) {
+      dailySeed = run.dailySeed;
+      dailyIndex = run.dailyIndex;
+      dailyDateStr = runDailyDate;
+      dailyGoalLevel = run.dailyGoalLevel;
+      dailyDropsLeft = run.dailyDropsLeft;
+      dailyStageId = run.dailyStageId;
+    }
+    updateScoreLabel();
+    refreshTools();
+    renderEvolution();
+    updateBar();
+    applyMusic();
+    if (dailyMode && maxLevelReached >= dailyGoalLevel) scheduleDailyEnd(true, 600);
+    else if (dailyMode && dailyDropsLeft <= 0) scheduleDailyEnd(false, 900);
+  });
+  document.getElementById("exit-btn").addEventListener("click", askExit);
+  document.getElementById("overlay-exit").addEventListener("click", exitToStart);
+  document.getElementById("pause-exit").addEventListener("click", askExit);
+  document.getElementById("pause-btn").addEventListener("click", function () {
+    if (!playing || over) return;
+    paused = true;
+    saveRun();
+    renderEvolution();
+    pauseScreen.classList.remove("hidden");
+    applyMusic();
+    if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
+  });
+  document.getElementById("resume").addEventListener("click", function () {
+    pauseScreen.classList.add("hidden");
+    paused = false;
+    applyMusic();
+  });
+  document.getElementById("pause-restart").addEventListener("click", function () {
+    pauseScreen.classList.add("hidden");
+    paused = false;
+    if (friendMode) friendIndex = 0;
+    else if (dailyMode) resetDailyChallenge();
+    start();
+    updateScoreLabel();
+    applyMusic();
+  });
+  var settingsReturnToPause = false;
+  document.getElementById("pause-settings").addEventListener("click", function () {
+    settingsReturnToPause = true;
+    pauseScreen.classList.add("hidden");
+    openSettings();
+  });
+  var settingsWasPaused = false;
+  function openSettings() {
+    settingsWasPaused = paused;
+    if (playing && !over) paused = true; // start screen keeps animating
+    settingsScreen.classList.remove("hidden");
+    applyMusic();
+    // v8.1: opening Settings retries invite-code registration when
+    // signed in and unconfirmed (was: masked forever after one
+    // silent failure at sign-in).
+    if (typeof referralRetryIfNeeded === "function") {
+      referralRetryIfNeeded();
+    }
+  }
+  function closeSettings() {
+    settingsScreen.classList.add("hidden");
+    if (settingsReturnToPause && playing && !over) {
+      pauseScreen.classList.remove("hidden");
+      paused = true;
+    } else {
+      paused = playing && !over ? settingsWasPaused : false;
+    }
+    settingsReturnToPause = false;
+    applyMusic();
+  }
+  document.getElementById("open-settings").addEventListener("click", function () {
+    settingsReturnToPause = false; openSettings();
+  });
+  document.getElementById("start-settings").addEventListener("click", function () {
+    settingsReturnToPause = false; openSettings();
+  });
+  // Tapping the top avatar/name chip opens the profile (v8.2).
+  var accountChipBtn = document.getElementById("account-chip");
+  if (accountChipBtn) accountChipBtn.addEventListener("click", function () {
+    if (typeof openProfile === "function") openProfile();
+  });
+  document.getElementById("close-settings").addEventListener("click", closeSettings);
+
+  var setSfx = document.getElementById("set-sfx");
+  var setSfxVol = document.getElementById("set-sfx-vol");
+  var setMusic = document.getElementById("set-music");
+  var setMusicVol = document.getElementById("set-music-vol");
+  var setTilt = document.getElementById("set-tilt");
+  var setTiltSens = document.getElementById("set-tilt-sens");
+  var setVibrate = document.getElementById("set-vibrate");
+  function refreshSettingsUI() {
+    setSfx.checked = settings.sfx;
+    setSfxVol.value = Math.round(settings.sfxVol * 100);
+    setMusic.checked = settings.music;
+    setMusicVol.value = Math.round(settings.musicVol * 100);
+    setTilt.checked = settings.tilt;
+    setTiltSens.value = Math.round(settings.tiltSens * 100);
+    setVibrate.checked = settings.vibrate;
+  }
+  function onSettingsChange() {
+    settings.sfx = setSfx.checked;
+    settings.sfxVol = setSfxVol.value / 100;
+    settings.music = setMusic.checked;
+    settings.musicVol = setMusicVol.value / 100;
+    settings.tilt = setTilt.checked;
+    settings.tiltSens = setTiltSens.value / 100;
+    settings.vibrate = setVibrate.checked;
+    soundOn = settings.sfx;
+    saveSettings();
+    if (settings.tilt && !tiltOn) enableTilt();
+    if (!settings.tilt) tiltTarget = 0;
+    ensureAudio();
+    applyMusic();
+  }
+  [setSfx, setSfxVol, setMusic, setMusicVol, setTilt, setTiltSens, setVibrate].forEach(function (el) {
+    el.addEventListener("input", onSettingsChange);
+    el.addEventListener("change", onSettingsChange);
+  });
+  refreshSettingsUI();
+
+  // ---- apply language to every static + dynamic string -----------------
+  var tiltStatusKey = null;
+  function setText(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
+  function updateScoreLabel() {
+    var el = document.querySelector("#score-box .label");
+    if (friendMode && friendCreator) {
+      el.innerHTML = uiIcon("friend") +
+        "<span>" + escText(t("friendHudCreator").trim()) + "</span>";
+    } else if (friendMode) {
+      el.innerHTML = uiIcon("target") + "<span>" +
+        escText(t("friendHudTarget")(friendTarget).trim()) + "</span>";
+    } else if (dailyMode) {
+      el.innerHTML = uiIcon("target") + "<span>" +
+        escText(t("dropsLeft")(Math.max(dailyDropsLeft, 0)).trim()) + "</span>";
+    } else {
+      el.textContent = t("score");
+    }
+  }
+  function refreshDailyScreen() {
+    var todayStr = localDateStr();
+    var dailyBest = sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null));
+    document.getElementById("daily-goal-text").innerHTML =
+      uiIcon("target") + "<span>" +
+      escText(t("dailyGoalToday")(challengeGoalText(todaysChallenge())).trim()) +
+      "</span>";
+    document.getElementById("daily-best-line").textContent =
+      dailyBest && dailyBest.date === todayStr
+        ? t("dailyBestToday")(dailyBest.score) : t("dailyNotPlayed");
+    var prizeEl = document.getElementById("daily-prize-line");
+    if (prizeEl) prizeEl.textContent = dailyPrizeLine(todayStr);
+  }
+
+  /* Feedback: set Amin's Web3Forms access key here when provided.
+     Empty = form is ready but sending is unavailable; text is preserved. */
+  var WEB3FORMS_ACCESS_KEY = "98a4140c-0643-43f5-a0f2-18c75d2639f5";
+  var feedbackType = "idea";
+  var feedbackSending = false;
+  function refreshFeedbackText() {
+    setIconText("feedback-title", "feedback", t("feedbackTitle"));
+    setText("feedback-intro", t("feedbackIntro"));
+    setIconText("feedback-type-idea", "lightbulb", t("feedbackIdea"));
+    setIconText("feedback-type-bug", "bug", t("feedbackBug"));
+    setIconText("feedback-type-other", "feedback", t("feedbackOther"));
+    document.getElementById("feedback-message").placeholder = t("feedbackPlaceholder");
+    document.getElementById("feedback-email").placeholder = t("feedbackEmailPlaceholder");
+    setText("feedback-privacy", t("feedbackPrivacy"));
+    setText("feedback-send", t("feedbackSend"));
+    setText("close-feedback", t("back"));
+  }
+  function saveFeedbackDraft() {
+    storeSet("hagora-feedback-draft", JSON.stringify({
+      type: feedbackType,
+      message: document.getElementById("feedback-message").value.slice(0, 2000),
+      email: document.getElementById("feedback-email").value.slice(0, 160)
+    }));
+  }
+  function setFeedbackType(type) {
+    feedbackType = ["idea", "bug", "other"].indexOf(type) >= 0 ? type : "idea";
+    document.querySelectorAll(".feedback-type").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.feedbackType === feedbackType);
+    });
+  }
+  // Honeypot: a field humans never see or fill; bots that fill it are
+  // silently dropped. Created in JS so no layout changes are needed.
+  var feedbackHoneypot = document.createElement("input");
+  feedbackHoneypot.type = "text";
+  feedbackHoneypot.name = "website";
+  feedbackHoneypot.tabIndex = -1;
+  feedbackHoneypot.autocomplete = "off";
+  feedbackHoneypot.setAttribute("aria-hidden", "true");
+  feedbackHoneypot.style.display = "none";
+  document.getElementById("feedback-screen").appendChild(feedbackHoneypot);
+  document.getElementById("feedback-open").addEventListener("click", function () {
+    refreshFeedbackText();
+    document.getElementById("feedback-screen").classList.remove("hidden");
+  });
+  document.getElementById("close-feedback").addEventListener("click", function () {
+    saveFeedbackDraft();
+    document.getElementById("feedback-screen").classList.add("hidden");
+  });
+  document.querySelectorAll(".feedback-type").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setFeedbackType(btn.dataset.feedbackType);
+      saveFeedbackDraft();
+    });
+  });
+  ["feedback-message", "feedback-email"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", saveFeedbackDraft);
+  });
+  document.getElementById("feedback-send").addEventListener("click", function () {
+    if (feedbackSending) return;
+    var msgEl = document.getElementById("feedback-message");
+    var emailEl = document.getElementById("feedback-email");
+    var statusEl = document.getElementById("feedback-status");
+    var sendBtn = document.getElementById("feedback-send");
+    var message = msgEl.value.trim().slice(0, 2000);
+    var email = emailEl.value.trim().slice(0, 160);
+    if (!message) { statusEl.textContent = t("feedbackEmpty"); return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      statusEl.textContent = t("feedbackEmailInvalid");
+      return;
+    }
+    saveFeedbackDraft();
+    if (feedbackHoneypot.value) { statusEl.textContent = t("feedbackSent"); return; }
+    if (!WEB3FORMS_ACCESS_KEY) { statusEl.textContent = t("feedbackUnavailable"); return; }
+    feedbackSending = true;
+    sendBtn.disabled = true;
+    statusEl.textContent = t("feedbackSending");
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timeout = setTimeout(function () { if (controller) controller.abort(); }, 15000);
+    fetch("https://api.web3forms.com/submit", {
+      method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      signal: controller ? controller.signal : undefined,
+      body: JSON.stringify({ access_key: WEB3FORMS_ACCESS_KEY, subject: "Hagora World feedback (" + feedbackType + ")",
+        message: message, email: email || undefined, feedback_type: feedbackType,
+        botcheck: false, website: feedbackHoneypot.value,
+        language: LANG, stage: currentTheme, version: GAME_VERSION, platform: navigator.userAgent })
+    }).then(function (r) { return r.json(); }).then(function (data) {
+      if (data && data.success) {
+        statusEl.textContent = t("feedbackSent"); msgEl.value = ""; emailEl.value = "";
+        storeRemove("hagora-feedback-draft");
+      } else statusEl.textContent = t("feedbackError");
+    }).catch(function () { statusEl.textContent = t("feedbackError"); })
+    .then(function () {
+      clearTimeout(timeout);
+      feedbackSending = false;
+      sendBtn.disabled = false;
+    });
+  });
+  (function restoreFeedbackDraft() {
+    var draft = safeStoredJSON("hagora-feedback-draft", null);
+    if (!isPlainObj(draft)) return;
+    document.getElementById("feedback-message").value =
+      typeof draft.message === "string" ? draft.message.slice(0, 2000) : "";
+    document.getElementById("feedback-email").value =
+      typeof draft.email === "string" ? draft.email.slice(0, 160) : "";
+    setFeedbackType(draft.type);
+  })();
+  // ---- cloud save (Firebase Auth + Firestore) --------------------------
+  // REPLACE null below with the Firebase web config object from the
+  // Firebase console (Project settings > Your apps > Web app), e.g.
+  // { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." }.
+  // While it is null the game is guest-only: no SDK is loaded, no network
+  // calls are made, and the sign-in button shows a friendly message.
+  window.HAGORA_FIREBASE_CONFIG = { apiKey: "AIzaSyDLgzusX399qszaylSq15-zoTI6yruoy-0", authDomain: "hagora-world.firebaseapp.com", projectId: "hagora-world", storageBucket: "hagora-world.firebasestorage.app", messagingSenderId: "945204905543", appId: "1:945204905543:web:8b708de0953987e6c51362" };
+  // REPLACE with the OAuth 2.0 Web client ID if the native Android bridge
+  // needs it to request a Google ID token (see Android.googleSignIn()).
+  window.HAGORA_FIREBASE_WEB_CLIENT_ID = "945204905543-sfatvpcjts7spf4l114p4sdm5tiu5f2e.apps.googleusercontent.com";
+  var cloudUser = null, cloudAuth = null, cloudDb = null;
+  var cloudStatusKey = null, cloudStatusArg = null;
+  var cloudLastHash = "", cloudSyncTimer = null;
+  var cloudLastSyncAt = clampTs(+(storeGet("hagora-cloud-last-sync") || 0));
+  var cloudMergedForUid = "", cloudBusy = false, cloudSyncPromise = null;
+  var cloudKnownRev = -1, cloudUnsubscribe = null;
+  var cloudExplicitSignIn = false, cloudDeleting = false;
+  var cloudPendingTheme = null;
+  var cloudLastHashNoRun = "";
+  function cloudEnabled() { return !TRIAL_ALL_UNLOCKED; }
+  function cloudConfigured() {
+    return cloudEnabled() && !!window.HAGORA_FIREBASE_CONFIG &&
+      typeof window.HAGORA_FIREBASE_CONFIG === "object" &&
+      !!window.HAGORA_FIREBASE_CONFIG.apiKey && !!window.HAGORA_FIREBASE_CONFIG.projectId;
+  }
+  window.__hagoraMergeProgress = hagoraMergeProgress;
+  window.__hagoraCloudSanitize = cloudSanitize;
+  window.__hagoraCloudRestore = cloudRestore;
+  function cloudDeviceLabel() {
+    try {
+      if (window.Android) return "android-app";
+      return (navigator.platform || "web") + " web";
+    } catch (e) { return "web"; }
+  }
+  function cloudDeviceId() {
+    var id = storeGet("hagora-device-id");
+    if (!id || typeof id !== "string" || id.length > 64) {
+      id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      storeSet("hagora-device-id", id);
+    }
+    return id;
+  }
+  function cloudSyncSuppressed() {
+    return cloudDeleting || !!(cloudUser && storeGet("hagora-cloud-deleted-uid") === cloudUser.uid);
+  }
+  // Local progress owner binding (v8.0): local data belongs to the
+  // last signed-in uid (or to the guest). A different account signing
+  // in on this device must never merge the previous player's coins,
+  // unlocks, claims or leaderboard opt-in. Guest -> first sign-in
+  // still merges (intended); owner -> different owner resets local
+  // progress to a fresh profile before that account's cloud merge.
+  function cloudLocalOwner() { return storeGet("hagora-local-owner") || ""; }
+  function cloudResetLocalProgress() {
+    ["suika-stats", "suika-best", "suika-run", "suika-history",
+     "suika-daily-best", "suika-toolbank", "hagora-toolbank-spent-at",
+     "hagora-lb-optin", "hagora-lb-submitted", "hagora-coupon-guard",
+     "hagora-precloud-backup", "hagora-cloud-dirty",
+     "hagora-cloud-last-sync"].forEach(function (k) { storeRemove(k); });
+    Object.keys(stats).forEach(function (k) { delete stats[k]; });
+    Object.assign(stats, sanitizeStatsData(null));
+    best = 0;
+    cloudKnownRev = -1; cloudLastHash = ""; cloudLastHashNoRun = "";
+    lbCache = {}; lbOwn = null; lbOwnRank = null;
+    try {
+      refreshStartScreen(); renderThemes(); renderAlbum();
+      renderMissions(); refreshDailyScreen(); renderShop();
+      renderStatsPage(); refreshLeaderboardUI();
+      if (typeof renderReferralSetting === "function") renderReferralSetting();
+    } catch (e) {}
+  }
+  function cloudBindOwner(uid) {
+    var owner = cloudLocalOwner();
+    if (owner && uid && owner !== uid) {
+      // Archive nothing into the new account: fresh local profile.
+      cloudResetLocalProgress();
+    }
+    if (uid) storeSet("hagora-local-owner", uid);
+  }
+  function cloudCollect() {
+    if (playing && !over) { try { saveRun(); } catch (e) {} }
+    var deviceId = cloudDeviceId();
+    var statsCopy = sanitizeStatsData(stats);
+    // This device's additive contribution = lifetime totals minus every
+    // other device's known contribution (see cloudMergeStats).
+    var contrib = statsCopy._contrib || {};
+    var others = {};
+    Object.keys(contrib).forEach(function (dev) {
+      if (dev !== deviceId) others[dev] = contrib[dev];
+    });
+    contrib[deviceId] = contribDelta(contribBucketFromTotals(statsCopy), contribTotals(others));
+    statsCopy._contrib = contrib;
+    return {
+      schemaVersion: CLOUD_SCHEMA_VERSION,
+      rev: cloudKnownRev > 0 ? cloudKnownRev : 0,
+      settings: sanitizeSettingsData(settings),
+      settingsUpdatedAt: settingsUpdatedAt,
+      stats: statsCopy,
+      best: Math.max(clampInt(best, 0, 10000000, 0),
+                     clampInt(+(storeGet("suika-best") || 0), 0, 10000000, 0)),
+      dailyBest: sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null)),
+      history: loadHistory(),
+      theme: (friendMode && friendPrevTheme !== null
+        ? friendPrevTheme : currentTheme) || "",
+      themeUpdatedAt: themeUpdatedAt,
+      toolbank: getToolBank(),
+      toolbankSpentAt: clampTs(+(storeGet("hagora-toolbank-spent-at") || 0)),
+      run: sanitizeRunData(safeStoredJSON("suika-run", null), { toolCap: 10 }),
+      updatedAt: Date.now(),
+      lastDevice: cloudDeviceLabel(),
+      deviceId: deviceId
+    };
+  }
+  function cloudHash(data, ignoreRun) {
+    var copy = cloudSanitize(data);
+    delete copy.updatedAt; delete copy.lastDevice;
+    delete copy.rev; delete copy.deviceId;
+    if (isPlainObj(copy.stats) && isPlainObj(copy.stats._sync)) {
+      delete copy.stats._sync.rev; delete copy.stats._sync.deviceId;
+    }
+    if (copy.run) delete copy.run.savedAt; // saveRun refreshes it on collect
+    if (ignoreRun) delete copy.run; // pending run conflict: run excluded
+    var str = "";
+    try { str = JSON.stringify(copy); } catch (e) { return ""; }
+    var h = 5381;
+    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+    return h.toString(36) + ":" + str.length;
+  }
+  // While a run conflict awaits the player's choice, the run
+  // difference alone must not mark us dirty (that would rewrite the
+  // cloud doc every sync tick); everything else still syncs.
+  function cloudLocalDirty(data) {
+    if (typeof runConflictPending !== "undefined" && runConflictPending) {
+      return cloudHash(data, true) !== cloudLastHashNoRun;
+    }
+    return cloudHash(data) !== cloudLastHash;
+  }
+  function cloudApply(data) {
+    if (!isPlainObj(data)) return null;
+    // Always merge with the current local state first: progress made
+    // while a sync was in flight can never be rolled back by applying.
+    var before = cloudCollect();
+    var restored = cloudRestore(data);
+    var decision = hagoraRunConflict(before.run, restored.run,
+                                     cloudDeviceId());
+    var mergeOpts = {};
+    if (decision === "prompt" && restored.run &&
+        runConflictDismissedAt() ===
+          sanitizeRunData(restored.run, { toolCap: 10 }).savedAt) {
+      decision = "keep"; // already chose local for this cloud run
+      mergeOpts.runOverride = before.run;
+    } else if (decision === "prompt") {
+      // Never silently overwrite the local run: keep it locally,
+      // keep the cloud run in the cloud, and ask the player.
+      runConflictPending = {
+        cloudRun: sanitizeRunData(restored.run, { toolCap: 10 }) };
+      mergeOpts.runOverride = before.run;
+    } else {
+      runConflictPending = null;
+    }
+    var merged = hagoraMergeProgress(before, restored,
+                                     undefined, mergeOpts);
+    if (cloudHash(merged) !== cloudHash(before)) {
+      try { storeSet("hagora-precloud-backup", JSON.stringify({ at: Date.now(), data: before })); } catch (e) {}
+    }
+    Object.keys(stats).forEach(function (k) { delete stats[k]; });
+    Object.assign(stats, sanitizeStatsData(merged.stats));
+    saveStats();
+    best = Math.max(clampInt(best, 0, 10000000, 0), merged.best);
+    storeSet("suika-best", String(best));
+    if (merged.dailyBest) storeSet("suika-daily-best", JSON.stringify(merged.dailyBest));
+    else storeRemove("suika-daily-best");
+    storeSet("suika-history", JSON.stringify(merged.history));
+    setToolBank(merged.toolbank);
+    if (merged.run) storeSet("suika-run", JSON.stringify(merged.run));
+    else storeRemove("suika-run");
+    // Settings sync too (newer timestamp wins in the merge), including
+    // language; the daily/end overlay is re-rendered, not reset.
+    var langChanged = merged.settings.lang !== LANG;
+    settings = sanitizeSettingsData(merged.settings);
+    settingsUpdatedAt = merged.settingsUpdatedAt;
+    storeSet("suika-settings", JSON.stringify(settings));
+    storeSet("hagora-settings-updated-at", String(settingsUpdatedAt));
+    soundOn = settings.sfx;
+    if (!playing || over) {
+      applyTheme(merged.theme, { ts: merged.themeUpdatedAt });
+      cloudPendingTheme = null;
+    } else if (merged.theme !== currentTheme) {
+      cloudPendingTheme = { id: merged.theme, ts: merged.themeUpdatedAt };
+    }
+    try {
+      refreshSettingsUI();
+      if (typeof refreshNotifyUI === "function") refreshNotifyUI();
+      refreshStartScreen(); renderThemes();
+      renderAlbum(); renderMissions(); refreshDailyScreen();
+      renderShop(); renderStatsPage();
+      lastBarKey = ""; updateBar();
+    } catch (e) {}
+    if (langChanged) { LANG = settings.lang; applyLanguage(); }
+    // A mission completed by the other device is rewarded here too
+    // (claimed missions are unioned, so this cannot double-pay).
+    checkMissions();
+    refreshProfileChip();
+    maybeShowRunConflict();
+    lbAutoJoinMigrate(); maybeSubmitLeaderboard();
+    return merged;
+  }
+  function cloudSetStatus(key, arg) {
+    cloudStatusKey = key; cloudStatusArg = arg || null;
+    refreshCloudUI();
+  }
+  function cloudStatusText() {
+    if (cloudStatusKey) {
+      var v = t(cloudStatusKey);
+      return typeof v === "function" ? v(cloudStatusArg) : v;
+    }
+    if (cloudUser && cloudLastSyncAt) {
+      return t("cloudLastSync")(new Date(cloudLastSyncAt).toLocaleString(LOCALES[LANG] || "ar-EG-u-nu-latn"));
+    }
+    return "";
+  }
+  function refreshCloudUI() {
+    var card = document.getElementById("cloud-card");
+    var section = document.getElementById("cloud-settings");
+    var chip = document.getElementById("account-chip");
+    if (!card || !section) return;
+    if (!cloudEnabled()) { card.hidden = true; section.hidden = true; refreshProfileChip(); return; }
+    section.hidden = false;
+    // Start screen: guests get the sign-in card; signed-in players get
+    // only a small account chip button (full card + status stay in Settings).
+    card.hidden = !!cloudUser;
+    card.classList.toggle("cloud-chip", !!cloudUser);
+    refreshProfileChip();
+    ["cloud-title-start", "cloud-benefit-start", "cloud-status-start"]
+      .forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.hidden = !!cloudUser;
+      });
+    ["start", "settings"].forEach(function (where) {
+      if (where === "settings") {
+        setIconText("cloud-title-settings", "cloud", t("cloudTitle"));
+      } else {
+        setText("cloud-title-" + where, t("cloudTitle"));
+      }
+      setText("cloud-benefit-" + where, t("cloudBenefit"));
+      setText("cloud-signin-label-" + where, t("cloudSignIn"));
+      setText("cloud-status-" + where, cloudStatusText());
+      var signin = document.getElementById("cloud-signin-" + where);
+      var userRow = document.getElementById("cloud-user-" + where);
+      if (signin) signin.hidden = !!cloudUser;
+      if (userRow) userRow.hidden = !cloudUser;
+      if (cloudUser) {
+        setText("cloud-name-" + where, cloudUser.displayName || cloudUser.email || t("cloudSignedIn"));
+        var photo = document.getElementById("cloud-photo-" + where);
+        if (photo) {
+          if (cloudUser.photoURL) { photo.src = cloudUser.photoURL; photo.hidden = false; }
+          else { photo.removeAttribute("src"); photo.hidden = true; }
+        }
+      }
+    });
+    setText("cloud-signout", t("cloudSignOut"));
+    setText("cloud-delete", t("cloudDelete"));
+    var signout = document.getElementById("cloud-signout");
+    var del = document.getElementById("cloud-delete");
+    if (signout) signout.hidden = !cloudUser;
+    if (del) del.hidden = !cloudUser;
+    refreshProfileChip();
+  }
+  var cloudSdkPromise = null;
+  function cloudLoadSdk() {
+    if (!cloudConfigured()) return Promise.reject(new Error("cloud-not-configured"));
+    if (window.firebase && window.firebase.auth && window.firebase.firestore) return Promise.resolve(window.firebase);
+    if (cloudSdkPromise) return cloudSdkPromise;
+    var base = "https://www.gstatic.com/firebasejs/10.12.2/";
+    var files = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js"];
+    cloudSdkPromise = files.reduce(function (chain, file) {
+      return chain.then(function () {
+        return new Promise(function (resolve, reject) {
+          var s = document.createElement("script");
+          s.src = base + file; s.async = true;
+          s.onload = resolve; s.onerror = function () { reject(new Error("cloud-sdk-load")); };
+          document.head.appendChild(s);
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      if (!window.firebase.apps.length) window.firebase.initializeApp(window.HAGORA_FIREBASE_CONFIG);
+      return window.firebase;
+    }).catch(function (err) { cloudSdkPromise = null; throw err; });
+    return cloudSdkPromise;
+  }
+  function cloudEnsureFirebase() {
+    return cloudLoadSdk().then(function (firebase) {
+      if (!cloudAuth) {
+        cloudAuth = firebase.auth();
+        cloudDb = firebase.firestore();
+        cloudAuth.onAuthStateChanged(function (user) {
+          cloudUser = user || null;
+          if (!user) {
+            cloudStopListener();
+            cloudMergedForUid = "";
+            cloudKnownRev = -1;
+            cloudLastHash = "";
+            storeRemove("hagora-cloud-signed-in");
+            referralEnsuredForUid = ""; referralConfirmedCode = "";
+            referralRewardCheckedForUid = "";
+            if (typeof referralEnsurer !== "undefined" && referralEnsurer) {
+              referralEnsurer.reset();
+            }
+            refreshCloudUI();
+            if (typeof renderReferralSetting === "function") {
+              renderReferralSetting();
+            }
+            lbCache = {}; lbOwn = null;
+            lbOwnRank = null; refreshLeaderboardUI();
+            refreshProfileChip();
+            return;
+          }
+          if (typeof referralEnsurer !== "undefined" && referralEnsurer &&
+              referralEnsurer.uid() && referralEnsurer.uid() !== user.uid) {
+            referralEnsurer.reset(); // never carry a code across accounts
+          }
+          cloudBindOwner(user.uid);
+          storeSet("hagora-cloud-signed-in", "1");
+          storeRemove("hagora-cloud-pending-signin");
+          if (cloudExplicitSignIn && storeGet("hagora-cloud-deleted-uid") === user.uid) {
+            storeRemove("hagora-cloud-deleted-uid");
+          }
+          cloudExplicitSignIn = false;
+          refreshCloudUI();
+          lbCache = {}; refreshLeaderboardUI();
+          lbAutoJoinMigrate();
+          if (cloudSyncSuppressed()) {
+            cloudSetStatus("cloudReauth");
+            return;
+          }
+          if (cloudMergedForUid !== user.uid) {
+            cloudMergedForUid = user.uid;
+            cloudInitialSync().then(function () {
+              if (typeof maybeShowDodoGift === "function") {
+                maybeShowDodoGift();
+              }
+              if (typeof referralOnSignedIn === "function") {
+                referralOnSignedIn();
+              }
+              if (typeof profileOnSignedIn === "function") {
+                profileOnSignedIn();
+              }
+            });
+          }
+        });
+        if (cloudAuth.getRedirectResult && storeGet("hagora-cloud-pending-signin") === "1") {
+          cloudAuth.getRedirectResult().then(function () {
+            storeRemove("hagora-cloud-pending-signin");
+          }).catch(function (err) {
+            storeRemove("hagora-cloud-pending-signin");
+            cloudWarn("redirect-result", err);
+            cloudSetStatus("cloudSignInError");
+          });
+        }
+      }
+      return firebase;
+    });
+  }
+  function cloudDocRef() {
+    return cloudDb.collection("players").doc(cloudUser.uid);
+  }
+  function cloudMarkDirty(dirty) {
+    if (dirty) storeSet("hagora-cloud-dirty", "1");
+    else storeRemove("hagora-cloud-dirty");
+  }
+  function cloudStopListener() {
+    if (cloudUnsubscribe) {
+      try { cloudUnsubscribe(); } catch (e) {}
+      cloudUnsubscribe = null;
+    }
+  }
+  function cloudStartListener() {
+    if (!cloudUser || !cloudDb || cloudUnsubscribe || cloudSyncSuppressed()) return;
+    var uid = cloudUser.uid;
+    cloudUnsubscribe = cloudDocRef().onSnapshot(function (snap) {
+      if (!cloudUser || cloudUser.uid !== uid || cloudSyncSuppressed()) return;
+      if (!snap || !snap.exists) return;
+      var data = snap.data();
+      var rev = clampInt(cloudRestore(data).rev, 0, 1000000000, 0);
+      if (rev <= cloudKnownRev) return; // our own write / already applied
+      cloudKnownRev = rev;
+      var merged = cloudApply(data);
+      if (!merged) return;
+      cloudLastHash = cloudHash(merged);
+      cloudLastHashNoRun = cloudHash(merged, true);
+      cloudLastSyncAt = Date.now();
+      storeSet("hagora-cloud-last-sync", String(cloudLastSyncAt));
+      cloudSetStatus("cloudSynced",
+        new Date(cloudLastSyncAt).toLocaleTimeString(LOCALES[LANG] || "ar-EG-u-nu-latn"));
+      // Local-only progress merged in above still needs pushing.
+      if (cloudHash(merged, !!runConflictPending) !==
+          cloudHash(cloudRestore(data), !!runConflictPending)) {
+        cloudScheduleSync();
+      }
+    }, function (err) {
+      cloudWarn("listener", err);
+      if (cloudUser) {
+        cloudSetStatus(typeof navigator !== "undefined" && navigator.onLine === false
+          ? "cloudOffline" : "cloudError");
+      }
+    });
+  }
+  // Every write is a transaction: read the current cloud doc, merge,
+  // write back with rev+1. A stale device can never overwrite newer
+  // progress from another device, however long it was offline.
+  function cloudWrite(force) {
+    if (!cloudConfigured() || !cloudUser || !cloudDb || cloudSyncSuppressed()) {
+      return Promise.resolve(false);
+    }
+    if (cloudBusy && cloudSyncPromise) {
+      return cloudSyncPromise.then(function () { return cloudWrite(force); });
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      cloudMarkDirty(true);
+      cloudSetStatus("cloudOffline");
+      return Promise.resolve(false);
+    }
+    var localData = cloudCollect();
+    if (!force && cloudKnownRev >= 0 && !cloudLocalDirty(localData)) {
+      return Promise.resolve(true);
+    }
+    var uid = cloudUser.uid;
+    var ref = cloudDocRef();
+    cloudBusy = true;
+    cloudMarkDirty(true);
+    cloudSyncPromise = cloudDb.runTransaction(function (tx) {
+      return tx.get(ref).then(function (snap) {
+        var cloudData = snap && snap.exists ? snap.data() : null;
+        var cloudRun = cloudRestore(cloudData || {}).run;
+        var decision = hagoraRunConflict(localData.run, cloudRun,
+                                         cloudDeviceId());
+        var mergeOpts = {};
+        if (decision === "prompt" && cloudRun &&
+            runConflictDismissedAt() ===
+              sanitizeRunData(cloudRun, { toolCap: 10 }).savedAt) {
+          // Player already kept the local run: push it newer so it
+          // wins on every device.
+          var kept = sanitizeRunData(localData.run, { toolCap: 10 });
+          if (kept && !kept.deleted) {
+            kept.savedAt = Math.max(Date.now(),
+              sanitizeRunData(cloudRun, { toolCap: 10 }).savedAt + 1);
+            kept.deviceId = cloudDeviceId(); kept.v = 2;
+            mergeOpts.runOverride = kept;
+          }
+        } else if (decision === "prompt") {
+          // Undecided conflict: preserve the cloud run in the cloud
+          // (local run stays on this device) until the player picks.
+          mergeOpts.runOverride = cloudRun;
+        }
+        var merged = hagoraMergeProgress(localData, cloudData || {},
+                                         undefined, mergeOpts);
+        merged.rev = clampInt(cloudRestore(cloudData || {}).rev,
+          0, 1000000000, 0) + 1;
+        merged.updatedAt = Date.now();
+        tx.set(ref, cloudSanitize(merged));
+        return merged;
+      });
+    }).then(function (merged) {
+      cloudApply(merged);
+      if (cloudUser && cloudUser.uid === uid) {
+        cloudKnownRev = merged.rev;
+        cloudLastHash = cloudHash(merged);
+        cloudLastHashNoRun = cloudHash(merged, true);
+        cloudLastSyncAt = Date.now();
+        storeSet("hagora-cloud-last-sync", String(cloudLastSyncAt));
+        var stillDirty = cloudLocalDirty(cloudCollect());
+        cloudMarkDirty(stillDirty);
+        cloudSetStatus("cloudSynced",
+          new Date(cloudLastSyncAt).toLocaleTimeString(LOCALES[LANG] || "ar-EG-u-nu-latn"));
+        if (stillDirty) cloudScheduleSync();
+      }
+      return true;
+    }).catch(function (err) {
+      cloudWarn("write", err);
+      cloudMarkDirty(true);
+      if (cloudUser && cloudUser.uid === uid) {
+        cloudSetStatus(typeof navigator !== "undefined" && navigator.onLine === false
+          ? "cloudOffline" : "cloudError");
+      }
+      return false;
+    }).then(function (result) {
+      cloudBusy = false;
+      cloudSyncPromise = null;
+      return result;
+    });
+    return cloudSyncPromise;
+  }
+  function cloudScheduleSync() {
+    if (!cloudConfigured() || !cloudUser || cloudSyncSuppressed()) return;
+    if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+    cloudSyncTimer = setTimeout(function () { cloudSyncTimer = null; cloudWrite(false); }, 1500);
+  }
+  function cloudInitialSync() {
+    if (!cloudUser || !cloudDb || cloudSyncSuppressed()) return Promise.resolve(false);
+    cloudSetStatus("cloudSyncing");
+    return cloudWrite(true).then(function (ok) {
+      cloudStartListener();
+      return ok;
+    });
+  }
+  function cloudSignIn() {
+    if (!cloudEnabled()) return;
+    if (!cloudConfigured()) { cloudSetStatus("cloudComingSoon"); return; }
+    cloudExplicitSignIn = true;
+    cloudSetStatus("cloudSyncing");
+    cloudEnsureFirebase().then(function (firebase) {
+      if (window.Android && typeof Android.googleSignIn === "function") {
+        Android.googleSignIn();
+        return null;
+      }
+      var provider = new firebase.auth.GoogleAuthProvider();
+      return cloudAuth.signInWithPopup(provider).catch(function (err) {
+        var code = err && err.code ? err.code : "";
+        if (code === "auth/popup-blocked" ||
+            code === "auth/operation-not-supported-in-this-environment" ||
+            code === "auth/web-storage-unsupported") {
+          storeSet("hagora-cloud-pending-signin", "1");
+          return cloudAuth.signInWithRedirect(provider);
+        }
+        throw err;
+      });
+    }).catch(function (err) {
+      cloudExplicitSignIn = false;
+      storeRemove("hagora-cloud-pending-signin");
+      cloudWarn("sign-in", err);
+      var code = err && err.code ? err.code : "";
+      cloudSetStatus(code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request"
+        ? "cloudCancelled" : "cloudSignInError");
+    });
+  }
+  // Native Android bridge callbacks (Credential Manager / One Tap in the app).
+  window.__onGoogleIdToken = function (token) {
+    if (!cloudEnabled()) return;
+    if (!cloudConfigured() || !token) { cloudSetStatus("cloudComingSoon"); return; }
+    cloudExplicitSignIn = true;
+    cloudSetStatus("cloudSyncing");
+    cloudEnsureFirebase().then(function (firebase) {
+      var credential = firebase.auth.GoogleAuthProvider.credential(token);
+      return cloudAuth.signInWithCredential(credential);
+    }).catch(function (err) {
+      cloudExplicitSignIn = false;
+      cloudWarn("credential-sign-in", err);
+      cloudSetStatus("cloudSignInError");
+    });
+  };
+  window.__onGoogleSignInError = function (code) {
+    if (!cloudEnabled()) return;
+    cloudExplicitSignIn = false;
+    cloudSetStatus(code === "cancelled" || code === "canceled" ? "cloudCancelled" : "cloudSignInError");
+  };
+  function cloudSignOut() {
+    if (!cloudAuth) { cloudUser = null; refreshCloudUI(); return; }
+    cloudWrite(false).then(function () {
+      cloudStopListener();
+      return cloudAuth.signOut();
+    }).then(function () {
+      cloudUser = null;
+      cloudMergedForUid = "";
+      cloudKnownRev = -1;
+      cloudLastHash = "";
+      storeRemove("hagora-cloud-signed-in");
+      storeRemove("hagora-cloud-pending-signin");
+      cloudSetStatus(null);
+      refreshCloudUI();
+    }).catch(function (err) { cloudWarn("sign-out", err); cloudSetStatus("cloudError"); });
+  }
+  function cloudDeleteAccount() {
+    if (!cloudUser || !cloudDb || cloudDeleting) return;
+    if (!window.confirm(t("cloudDeleteConfirm"))) return;
+    var user = cloudUser;
+    cloudDeleting = true;
+    cloudStopListener();
+    if (cloudSyncTimer) { clearTimeout(cloudSyncTimer); cloudSyncTimer = null; }
+    // Suppress sync for this uid BEFORE deleting: if deleting the auth
+    // user then fails (recent-login required), no later sync, listener
+    // or reconnect can re-upload the just-deleted document. An explicit
+    // sign-in clears the suppression.
+    storeSet("hagora-cloud-deleted-uid", user.uid);
+    cloudMarkDirty(false);
+    cloudSetStatus("cloudSyncing");
+    // Leaderboard delete must succeed first: proceeding after a
+    // failure would orphan the public name/photo entry forever
+    // (rules allow delete only by the deleted owner's uid).
+    cloudDb.collection("leaderboard").doc(user.uid).delete()
+      .then(function () {
+        var ownNumber = stats.profile && stats.profile.number;
+        if (!ownNumber) return null;
+        return cloudDb.collection("playerNumbers").doc(ownNumber)
+          .delete().catch(function () { return null; });
+      })
+      .then(function () {
+        // Best effort: own referral code mapping (rules v8.0 allow
+        // owner delete; older rules deny and the doc remains — the
+        // privacy policy discloses this honestly).
+        var code = referralConfirmedCode || referralDerivedCode();
+        if (!code) return null;
+        return cloudDb.collection("referralCodes").doc(code).delete()
+          .catch(function () { return null; })
+          .then(function () {
+            // Own referee claim record too (rules v8.0 allow the
+            // referee to delete it). Claims other players addressed
+            // to this account remain: they are those players' records
+            // and the privacy policy discloses this.
+            return cloudDb.collection("referrals").doc(user.uid)
+              .delete().catch(function () { return null; });
+          });
+      })
+      .then(function () {
+        return cloudDb.collection("players").doc(user.uid).delete();
+      })
+      .then(function () { return user.delete(); })
+      .then(function () {
+        cloudDeleting = false;
+        cloudUser = null;
+        cloudMergedForUid = "";
+        cloudKnownRev = -1;
+        cloudLastHash = "";
+        storeRemove("hagora-cloud-deleted-uid");
+        storeRemove("hagora-cloud-signed-in");
+        storeRemove("hagora-local-owner");
+        cloudResetLocalProgress();
+        cloudMarkDirty(false);
+        cloudSetStatus("cloudDeleted");
+        refreshCloudUI();
+      })
+      .catch(function (err) {
+        cloudDeleting = false;
+        cloudWarn("delete-account", err);
+        var code = err && err.code ? err.code : "";
+        cloudSetStatus(code === "auth/requires-recent-login" ? "cloudReauth" : "cloudError");
+        refreshCloudUI();
+      });
+  }
+
+  // ---- v7.0 leaderboard UI + cloud-run conflict ------------------------
+  // Trial: no leaderboard submission and no cloud run (cloudEnabled()
+  // is false); the leaderboard entry is hidden. Guests may view the
+  // board (public read) but never submit. v8.2 (Amin): every signed-in
+  // player appears automatically, no opt-in/leave choice; name/photo/
+  // best are public, the email is never published. Account deletion
+  // still removes the entry.
+  // Quota (Spark free tier): opening/switching a board tab costs at
+  // most 50 row reads + 1 own-doc read + 1 count aggregation (cached
+  // 60s per tab); submits happen only on improvement, >=60s apart,
+  // 1 read + 1 write each. Cloud-run sync below is throttled to one
+  // transactional write per 60s of play (plus pause/hide/finish), so
+  // a full hour of play is at most ~60 writes + ~60 reads per device,
+  // far inside Spark's 20k writes / 50k reads per day.
+  var lbTab = "overall";
+  var lbState = "idle"; // idle|loading|ready|empty|offline|unavailable
+  var lbRows = [], lbOwn = null, lbOwnRank = null, lbCache = {};
+  var lbSubmitTimer = null;
+  var runConflictPending = null; // {cloudRun} awaiting the player's choice
+  function escHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;",
+               '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  // v8.2 migration: a previous opt-out/leave (incl. a pending delete
+  // from the old leave button) no longer applies. Clear its traces once
+  // so the stale submitted-cache cannot block recreating the entry.
+  function lbAutoJoinMigrate() {
+    if (!cloudUser) return;
+    var pending = storeGet("hagora-lb-pending-delete");
+    var stored = safeStoredJSON("hagora-lb-optin", null);
+    var wasOut = pending === cloudUser.uid ||
+      (stored && stored.uid === cloudUser.uid && stored.v === false) ||
+      (stats.lbOptIn === false &&
+       (!cloudLocalOwner() || cloudLocalOwner() === cloudUser.uid));
+    if (!wasOut) return;
+    if (pending === cloudUser.uid) {
+      storeRemove("hagora-lb-pending-delete");
+      storeRemove("hagora-lb-submitted");
+    }
+    storeRemove("hagora-lb-optin");
+    if (!cloudLocalOwner() || cloudLocalOwner() === cloudUser.uid) {
+      stats.lbOptIn = true; stats.lbOptInAt = Date.now(); saveStats();
+    }
+  }
+  function lbLastSubmitted() {
+    var stored = safeStoredJSON("hagora-lb-submitted", null);
+    if (!stored || !cloudUser || stored.uid !== cloudUser.uid) return null;
+    var payload = sanitizeLeaderboardEntry(stored.payload);
+    return payload ? { payload: payload,
+      at: clampInt(stored.at, 0, 4102444800000, 0) } : null;
+  }
+  function lbBuildPayload() {
+    var stageBest = {};
+    LB_STAGE_KEYS.forEach(function (key) {
+      var entry = stats.stageStats[key];
+      if (entry && entry.best > 0) stageBest[key] = entry.best;
+    });
+    var maxLevel = 0;
+    STAGE_IDS.forEach(function (id) {
+      maxLevel = Math.max(maxLevel, stats.stageMax[id] || 0);
+    });
+    return hagoraLeaderboardPayload({
+      name: profileDisplayName() || t("lbPlayer"),
+      photo: stats.profile.avatarKind === "google" && cloudUser
+        ? (cloudUser.photoURL || "") : "",
+      playerNumber: stats.profile.number || "",
+      avatar: stats.profile.avatar,
+      avatarKind: stats.profile.avatarKind,
+      best: Math.max(clampInt(best, 0, LB_SCORE_CAP, 0),
+                     stats.bestScoreRun || 0),
+      stageBest: stageBest, maxLevel: maxLevel, updatedAt: Date.now()
+    });
+  }
+  function lbDocRef() {
+    return cloudDb.collection("leaderboard").doc(cloudUser.uid);
+  }
+  // Submit only on improvement, throttled; failure (offline, rules not
+  // yet published, ...) never blocks play and is retried on the next
+  // run finish / board open / reconnect.
+  function maybeSubmitLeaderboard() {
+    if (!cloudEnabled() || !cloudUser || cloudDeleting) {
+      return Promise.resolve(false);
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return Promise.resolve(false);
+    }
+    var last = lbLastSubmitted();
+    var next = lbBuildPayload();
+    var decision = hagoraLeaderboardShouldSubmit({
+      trial: TRIAL_ALL_UNLOCKED, signedIn: !!cloudUser,
+      prev: last ? last.payload : null, next: next,
+      lastSubmitAt: last ? last.at : 0, now: Date.now()
+    });
+    if (decision === "throttled") {
+      if (!lbSubmitTimer) {
+        lbSubmitTimer = setTimeout(function () {
+          lbSubmitTimer = null; maybeSubmitLeaderboard();
+        }, LB_SUBMIT_THROTTLE_MS);
+      }
+      return Promise.resolve(false);
+    }
+    if (decision !== "submit") return Promise.resolve(false);
+    var uid = cloudUser.uid;
+    return cloudEnsureFirebase().then(function () {
+      if (!cloudUser || cloudUser.uid !== uid || cloudDeleting) {
+        return false;
+      }
+      return lbDocRef().get().then(function (snap) {
+        var existing = snap && snap.exists
+          ? sanitizeLeaderboardEntry(snap.data()) : null;
+        if (existing && !hagoraLeaderboardImproved(existing, next)) {
+          storeSet("hagora-lb-submitted", JSON.stringify(
+            { uid: uid, payload: existing, at: Date.now() }));
+          return false;
+        }
+        var merged = hagoraLeaderboardMerge(existing, next);
+        merged.updatedAt = Date.now();
+        if (!cloudUser || cloudUser.uid !== uid || cloudDeleting) {
+          return false; // account deletion started mid-submit
+        }
+        return lbDocRef().set(merged).then(function () {
+          storeSet("hagora-lb-submitted", JSON.stringify(
+            { uid: uid, payload: merged, at: Date.now() }));
+          lbCache = {};
+          if (!document.getElementById("leaderboard-screen")
+                .classList.contains("hidden")) fetchLeaderboard();
+          return true;
+        });
+      });
+    }).catch(function (err) {
+      cloudWarn("leaderboard-submit", err);
+      return false;
+    });
+  }
+  function lbFieldForTab(tab) {
+    return tab === "overall" ? "best" : "stageBest." + tab;
+  }
+  function fetchLeaderboard() {
+    if (!cloudEnabled()) { lbState = "unavailable"; renderLeaderboard(); return; }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      lbState = "offline"; renderLeaderboard(); return;
+    }
+    var cached = lbCache[lbTab];
+    if (cached && Date.now() - cached.at < 60000) {
+      lbRows = cached.rows; lbOwn = cached.own;
+      lbOwnRank = cached.ownRank; lbState = cached.state;
+      renderLeaderboard(); return;
+    }
+    lbState = "loading"; renderLeaderboard();
+    var tab = lbTab, field = lbFieldForTab(tab);
+    var timeout = new Promise(function (_, reject) {
+      setTimeout(function () { reject(new Error("lb-timeout")); }, 12000);
+    });
+    var work = cloudEnsureFirebase().then(function () {
+      var col = cloudDb.collection("leaderboard");
+      var topP = col.orderBy(field, "desc").limit(50).get();
+      var ownP = cloudUser ? lbDocRef().get()
+        : Promise.resolve(null);
+      return Promise.all([topP, ownP]).then(function (res) {
+        var rows = [];
+        res[0].forEach(function (doc) {
+          var e = sanitizeLeaderboardEntry(doc.data());
+          if (e) { e.uid = doc.id; rows.push(e); }
+        });
+        var own = null;
+        if (res[1] && res[1].exists) {
+          own = sanitizeLeaderboardEntry(res[1].data());
+          if (own) own.uid = cloudUser.uid;
+        }
+        var view = hagoraLeaderboardView(rows,
+          cloudUser ? cloudUser.uid : "", tab);
+        var ownScore = own ? leaderboardScoreOf(own, tab) : 0;
+        if (!own || ownScore <= 0) {
+          return { rows: rows, own: own, ownRank: null };
+        }
+        if (view.ownInTop) {
+          return { rows: rows, own: own, ownRank: view.own.rank };
+        }
+        // Own rank outside the top 50: one count aggregation over the
+        // score field (fallback: a bounded >score query) instead of
+        // reading the whole board.
+        var countP;
+        try {
+          countP = col.where(field, ">", ownScore).count().get()
+            .then(function (snap) { return snap.data().count; });
+        } catch (e) { countP = Promise.reject(e); }
+        return countP.catch(function () {
+          return col.where(field, ">", ownScore).limit(501).get()
+            .then(function (snap) {
+              return snap.size > 500 ? null : snap.size;
+            });
+        }).then(function (above) {
+          return { rows: rows, own: own,
+                   ownRank: above === null ? null : above + 1 };
+        });
+      });
+    });
+    Promise.race([work, timeout]).then(function (res) {
+      if (tab !== lbTab) return;
+      lbRows = res.rows; lbOwn = res.own; lbOwnRank = res.ownRank;
+      lbState = res.rows.length ? "ready" : "empty";
+      lbCache[tab] = { at: Date.now(), rows: lbRows, own: lbOwn,
+                       ownRank: lbOwnRank, state: lbState };
+      renderLeaderboard();
+    }).catch(function (err) {
+      cloudWarn("leaderboard-fetch", err);
+      if (tab !== lbTab) return;
+      lbState = (typeof navigator !== "undefined" &&
+                 navigator.onLine === false) ? "offline" : "unavailable";
+      renderLeaderboard();
+    });
+  }
+  function lbRowHtml(entry, stageKey) {
+    var own = cloudUser && entry.uid === cloudUser.uid;
+    var medal = entry.rank === 1 ? uiIcon("medal_gold")
+      : entry.rank === 2 ? uiIcon("medal_silver")
+      : entry.rank === 3 ? uiIcon("medal_bronze")
+      : (typeof entry.rank === "number" ? fmtNum(entry.rank) : "—");
+    var initial = escHtml((entry.name || "?").charAt(0));
+    var avatar = '<span class="lb-avatar">' + initial +
+      (entry.avatarKind === "google" && entry.photo
+        ? '<img src="' + escHtml(entry.photo) +
+          '" alt="" referrerpolicy="no-referrer" ' +
+          'onerror="this.style.display=\'none\'">'
+        : entry.avatar
+          ? '<img class="lb-shape" src="' +
+            profileAvatarSrc(entry.avatar) + '" alt="">'
+          : entry.photo
+            ? '<img src="' + escHtml(entry.photo) +
+              '" alt="" referrerpolicy="no-referrer" ' +
+              'onerror="this.style.display=\'none\'">'
+            : "") + "</span>";
+    var meta = (entry.playerNumber
+        ? '<span class="lb-number">' + escHtml(entry.playerNumber) +
+          "</span> · " : "") +
+      (stageKey === "overall"
+        ? t("lbBiggestLevel")(entry.maxLevel)
+        : stageName(stageKey === "garden" ? "" : stageKey));
+    return '<div class="lb-row' + (own ? " own" : "") + '">' +
+      '<span class="lb-rank">' + medal + "</span>" + avatar +
+      '<span class="lb-info"><span class="lb-name">' +
+      escHtml(entry.name) + (own ? " (" + t("lbYou") + ")" : "") +
+      '</span><br><span class="lb-meta">' + meta +
+      '</span></span><span class="lb-score">' +
+      fmtNum(entry.score) + "</span></div>";
+  }
+  function renderLeaderboard() {
+    var screen = document.getElementById("leaderboard-screen");
+    if (!screen) return;
+    setIconText("lb-title", "leaderboard", t("lbTitle"));
+    setText("lb-sub", t("lbSub"));
+    setText("close-leaderboard", t("done"));
+    var tabs = [{ key: "overall", label: t("lbOverall") }]
+      .concat(STAGE_IDS.map(function (id) {
+        return { key: stageStatsKey(id), label: stageName(id) };
+      }));
+    document.getElementById("lb-tabs").innerHTML = tabs.map(function (tab) {
+      return '<button type="button" role="tab" class="lb-tab' +
+        (lbTab === tab.key ? " active" : "") + '" data-lb-tab="' +
+        tab.key + '">' +
+        (tab.key === "overall" ? uiIcon("trophy") : "") +
+        escHtml(tab.label.trim()) + "</button>";
+    }).join("");
+    document.querySelectorAll("[data-lb-tab]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        lbTab = btn.getAttribute("data-lb-tab");
+        fetchLeaderboard();
+      });
+    });
+    // v8.2: no join/leave choice. Guests get a sign-in note;
+    // signed-in players are on the board automatically.
+    var actions = document.getElementById("lb-actions");
+    if (!cloudEnabled()) {
+      actions.innerHTML = "";
+    } else if (!cloudUser) {
+      actions.innerHTML = '<div class="lb-state">' +
+        escHtml(t("lbGuestNote")) + "</div>";
+    } else {
+      actions.innerHTML = '<div class="lb-card-actions" style="margin-top:0">' +
+        '<span class="lb-own-note" style="flex:1;align-self:center">' +
+        escHtml(t("lbJoinedNote")) + "</span></div>";
+    }
     var list = document.getElementById("lb-list");
     if (lbState === "loading") {
       list.innerHTML = '<div class="lb-state">' + uiIcon("hourglass") +
@@ -39,25 +1337,10 @@
     }
     setText("lb-own-note", cloudUser && lbOwnRank
       ? t("lbYourRank")(lbOwnRank) : "");
-    // Opt-in modal + conflict screen text follow the language too.
-    setIconText("lb-optin-title", "leaderboard", t("lbTitle"));
-    setText("lb-optin-card-title", t("lbJoinTitle"));
-    setText("lb-optin-text", t("lbJoinText"));
-    setText("lb-optin-yes", t("lbJoin"));
-    setText("lb-optin-no", t("lbNotNow"));
     setIconText("run-conflict-title", "cloud", t("runConflictTitle"));
     setText("run-conflict-text", t("runConflictText"));
     setText("run-conflict-use-cloud", t("runConflictUseCloud"));
     setText("run-conflict-keep-local", t("runConflictKeepLocal"));
-    refreshLeaderboardSetting();
-  }
-  function refreshLeaderboardSetting() {
-    var row = document.getElementById("lb-setting-row");
-    if (!row) return;
-    row.hidden = !cloudEnabled() || !cloudUser;
-    setIconText("lb-setting-label", "leaderboard", t("lbSetting"));
-    setText("lb-setting-btn",
-            lbOptIn() === true ? t("lbLeave") : t("lbJoin"));
   }
   function refreshLeaderboardUI() { renderLeaderboard(); }
   function openLeaderboard() {
@@ -65,7 +1348,7 @@
     document.getElementById("leaderboard-screen")
       .classList.remove("hidden");
     renderLeaderboard();
-    lbRetryPendingDelete();
+    lbAutoJoinMigrate();
     maybeSubmitLeaderboard();
     fetchLeaderboard();
   }
@@ -84,702 +1367,3 @@
     if (!localRun || localRun.deleted) { runConflictPending = null; return; }
     renderLeaderboard(); // refreshes conflict strings for the language
     document.getElementById("run-conflict-cloud").innerHTML =
-      uiIcon("cloud") + escText(
-        t("runConflictCloud")(cloudRun.score, stageName(cloudRun.theme)).trim());
-    document.getElementById("run-conflict-local").innerHTML =
-      uiIcon("tilt") + escText(
-        t("runConflictLocal")(localRun.score, stageName(localRun.theme)).trim());
-    document.getElementById("run-conflict-screen")
-      .classList.remove("hidden");
-  }
-  function resolveRunConflict(useCloud) {
-    if (!runConflictPending) return;
-    var cloudRun = runConflictPending.cloudRun;
-    runConflictPending = null;
-    document.getElementById("run-conflict-screen")
-      .classList.add("hidden");
-    if (useCloud) {
-      storeSet("suika-run", JSON.stringify(cloudRun));
-    } else {
-      // Keep local: remember this cloud savedAt (never re-prompt for
-      // it) and push the local run with a newer savedAt so it wins.
-      storeSet("hagora-run-conflict-dismissed", String(cloudRun.savedAt));
-      var localRun = sanitizeRunData(safeStoredJSON("suika-run", null),
-                                     { toolCap: 10 });
-      if (localRun && !localRun.deleted) {
-        localRun.savedAt = Math.max(Date.now(), cloudRun.savedAt + 1);
-        localRun.deviceId = cloudDeviceId();
-        localRun.v = 2;
-        storeSet("suika-run", JSON.stringify(localRun));
-      }
-      // Force: cloudHash ignores run.savedAt, so a non-forced write
-      // could dirty-check no-op and never push the kept local run.
-      cloudWrite(true);
-    }
-    refreshStartScreen();
-  }
-  function initLeaderboard() {
-    var btn = document.getElementById("leaderboard-btn");
-    if (btn) {
-      btn.hidden = !cloudEnabled(); // trial: no leaderboard entry
-      btn.addEventListener("click", openLeaderboard);
-    }
-    var close = document.getElementById("close-leaderboard");
-    if (close) close.addEventListener("click", function () {
-      document.getElementById("leaderboard-screen")
-        .classList.add("hidden");
-    });
-    var yes = document.getElementById("lb-optin-yes");
-    if (yes) yes.addEventListener("click", function () {
-      document.getElementById("lb-optin-screen").classList.add("hidden");
-      setLeaderboardOptIn(true);
-    });
-    var no = document.getElementById("lb-optin-no");
-    if (no) no.addEventListener("click", function () {
-      document.getElementById("lb-optin-screen").classList.add("hidden");
-      setLeaderboardOptIn(false);
-    });
-    var useCloud = document.getElementById("run-conflict-use-cloud");
-    if (useCloud) useCloud.addEventListener("click", function () {
-      resolveRunConflict(true);
-    });
-    var keepLocal = document.getElementById("run-conflict-keep-local");
-    if (keepLocal) keepLocal.addEventListener("click", function () {
-      resolveRunConflict(false);
-    });
-    var settingBtn = document.getElementById("lb-setting-btn");
-    if (settingBtn) settingBtn.addEventListener("click", function () {
-      setLeaderboardOptIn(lbOptIn() !== true);
-    });
-    renderLeaderboard();
-  }
-  window.__hagoraOpenLeaderboard = openLeaderboard;
-  window.__hagoraMaybeShowRunConflict = maybeShowRunConflict;
-  window.__hagoraCloudSyncNow = function () { cloudWrite(false); };
-  window.__hagoraOnRunFinished = function () {
-    if (friendMode) return; // isolated: no cloud run, no leaderboard
-    cloudWrite(false); // push the finished run's tombstone + progress
-    if (!cloudEnabled() || !cloudUser) return;
-    if (lbOptIn() === null) {
-      // First finished run while signed in: ask before publishing.
-      renderLeaderboard();
-      document.getElementById("lb-optin-screen")
-        .classList.remove("hidden");
-    } else {
-      maybeSubmitLeaderboard();
-    }
-  };
-
-  function initCloudSave() {
-    initLeaderboard();
-    refreshCloudUI();
-    if (!cloudEnabled()) return; // trial build: no account UI, no sync
-    ["start", "settings"].forEach(function (where) {
-      var btn = document.getElementById("cloud-signin-" + where);
-      if (btn) btn.addEventListener("click", cloudSignIn);
-    });
-    var signout = document.getElementById("cloud-signout");
-    var del = document.getElementById("cloud-delete");
-    if (signout) signout.addEventListener("click", cloudSignOut);
-    if (del) del.addEventListener("click", cloudDeleteAccount);
-    document.addEventListener("visibilitychange", function () {
-      if (document.hidden) cloudWrite(false);
-    });
-    window.addEventListener("beforeunload", function () {
-      // An async transaction cannot finish during unload; just mark
-      // dirty so the next launch/reconnect syncs (transactionally).
-      if (cloudUser && cloudLocalDirty(cloudCollect())) cloudMarkDirty(true);
-    });
-    window.addEventListener("online", function () {
-      if (cloudUser) { cloudWrite(false); lbRetryPendingDelete();
-        maybeSubmitLeaderboard(); } // transactional merge, never a force-overwrite
-      else if (storeGet("hagora-cloud-signed-in") === "1" && cloudConfigured()) {
-        cloudEnsureFirebase().catch(function (err) { cloudWarn("online-init", err); });
-      }
-    });
-    // Periodic cloud save: at most one transactional write per
-    // 60s while playing (only when something changed), plus
-    // pause/hide/finish/exit syncs. ~60 writes/hour of play max,
-    // far inside the Spark free quota (see leaderboard note).
-    setInterval(function () {
-      if (!cloudUser || cloudSyncSuppressed()) return;
-      if (cloudLocalDirty(cloudCollect())) cloudScheduleSync();
-    }, 60000);
-    if (cloudConfigured() &&
-        (storeGet("hagora-cloud-signed-in") === "1" ||
-         storeGet("hagora-cloud-pending-signin") === "1")) {
-      cloudEnsureFirebase().catch(function (err) {
-        cloudWarn("init", err);
-        cloudSetStatus(typeof navigator !== "undefined" && navigator.onLine === false
-          ? "cloudOffline" : "cloudError");
-      });
-    }
-  }
-  initCloudSave();
-
-
-  // ---- v7.1 friends challenge UI + daily reminder ---------------------
-  // Trial: the challenge works fully (all stages already unlocked;
-  // no sign-in, so no name is ever included) and the reminder works
-  // the same as main with its own storage/app. Leaderboard and cloud
-  // stay hidden in trial exactly as before.
-  var friendSelectedStage = null, friendSelectedTarget = 1000;
-  var friendPendingChallenge = null, friendMsg = "", friendMsgGood = false;
-  var openDailyPending = false;
-  function friendRandomSeed() {
-    var seed = 0;
-    try {
-      var buf = new Uint32Array(1);
-      (window.crypto || crypto).getRandomValues(buf);
-      seed = buf[0] >>> 0;
-    } catch (e) {
-      seed = Math.floor(Math.random() * 4294967296) >>> 0;
-    }
-    return seed || 2654435769;
-  }
-  function friendConsentName() {
-    var box = document.getElementById("friend-consent");
-    if (!box || !box.checked) return "";
-    if (!cloudUser || !cloudUser.displayName) return "";
-    return hagoraFriendSanitizeName(cloudUser.displayName);
-  }
-  function friendShareText(ch) {
-    var name = friendConsentName();
-    var lines = [t("friendShareLine")(stageName(ch.stageId), ch.target)];
-    if (name) lines.push(t("friendFromLine")(name));
-    lines.push(hagoraFriendLink(ch, name));
-    lines.push(t("friendCodeLine")(hagoraFriendEncode(ch)));
-    return lines.join("\n");
-  }
-  function friendChallengeForShare() {
-    var target = friendCreator ? score
-      : (score >= 1 ? score : friendTarget);
-    if (!target || target < 1) return null;
-    return { stageId: friendStageId, seed: friendSeed,
-             target: Math.min(target, FRIEND_TARGET_MAX) };
-  }
-  function shareFriendChallenge(ch, btn) {
-    if (!ch) return;
-    shareTextOnly(t("title") + "\n" + friendShareText(ch), btn);
-  }
-  function renderFriendScreen() {
-    var screen = document.getElementById("friend-screen");
-    if (!screen) return;
-    if (friendSelectedStage === null ||
-        STAGE_IDS.indexOf(friendSelectedStage) < 0) {
-      friendSelectedStage = currentTheme;
-    }
-    setIconText("friend-title", "friend", t("friendTitle"));
-    setText("friend-sub", t("friendSub"));
-    setText("friend-create-title", t("friendCreateTitle"));
-    setIconText("friend-play-set", "play", t("friendPlaySet"));
-    setText("friend-preset-label", t("friendPresetLabel"));
-    setIconText("friend-share-ready", "share", t("friendShareReady"));
-    setText("friend-paste-title", t("friendPasteTitle"));
-    setText("friend-paste-btn", t("friendPasteBtn"));
-    setText("close-friend", t("back"));
-    document.getElementById("friend-paste").placeholder =
-      t("friendPastePlaceholder");
-    var stages = document.getElementById("friend-stages");
-    stages.innerHTML = STAGE_IDS.map(function (id, idx) {
-      var unlocked = TRIAL_ALL_UNLOCKED || stageUnlocked(idx);
-      return '<button type="button" class="friend-chip' +
-        (friendSelectedStage === id ? " active" : "") +
-        (unlocked ? "" : " locked") + '" data-friend-stage="' + id + '"' +
-        (unlocked ? "" : " disabled") + ">" +
-        (unlocked ? "" : uiIcon("lock")) +
-        escHtml(stageName(id)) + "</button>";
-    }).join("");
-    stages.querySelectorAll("[data-friend-stage]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        friendSelectedStage = btn.getAttribute("data-friend-stage");
-        renderFriendScreen();
-      });
-    });
-    var targets = document.getElementById("friend-targets");
-    targets.innerHTML = [500, 1000, 1500, 2000, 3000].map(function (n) {
-      return '<button type="button" class="friend-chip' +
-        (friendSelectedTarget === n ? " active" : "") +
-        '" data-friend-target="' + n + '">' + fmtNum(n) + "</button>";
-    }).join("");
-    targets.querySelectorAll("[data-friend-target]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        friendSelectedTarget =
-          parseInt(btn.getAttribute("data-friend-target"), 10) || 1000;
-        renderFriendScreen();
-      });
-    });
-    var signedName = cloudUser && cloudUser.displayName
-      ? hagoraFriendSanitizeName(cloudUser.displayName) : "";
-    var consentRow = document.getElementById("friend-consent-row");
-    consentRow.hidden = !signedName;
-    if (signedName) {
-      setText("friend-consent-text", t("friendConsent")(signedName));
-    }
-    setText("friend-name-note", signedName
-      ? t("friendNameNoteSigned") : t("friendNameNoteGuest"));
-    var saved = loadFriendRun();
-    var contCard = document.getElementById("friend-continue-card");
-    contCard.hidden = !saved;
-    if (saved) {
-      setText("friend-continue-title", t("friendContinueTitle"));
-      setIconText("friend-continue", "continue", t("friendContinue")(saved.score));
-    }
-    var intro = document.getElementById("friend-intro");
-    if (friendPendingChallenge) {
-      var p = friendPendingChallenge;
-      intro.hidden = false;
-      setText("friend-intro-title", p.name
-        ? t("friendFrom")(p.name) : t("friendIntroTitle"));
-      var idx = STAGE_IDS.indexOf(p.stageId);
-      var locked = !TRIAL_ALL_UNLOCKED && !stageUnlocked(idx);
-      setText("friend-intro-text",
-        t("friendIntroText")(stageName(p.stageId), p.target) +
-        (locked ? " " + t("friendLockedNote") : ""));
-      setIconText("friend-accept", "play", t("friendStart"));
-    } else {
-      intro.hidden = true;
-    }
-    var msg = document.getElementById("friend-msg");
-    msg.textContent = friendMsg;
-    msg.classList.toggle("good", friendMsgGood);
-  }
-  function openFriendScreen() {
-    renderFriendScreen();
-    document.getElementById("friend-screen").classList.remove("hidden");
-  }
-  function startFriendChallenge(ch, creator) {
-    if (!friendMode) friendPrevTheme = currentTheme;
-    friendMode = true;
-    dailyMode = false;
-    cancelDailyEnd();
-    friendSeed = ch.seed >>> 0;
-    friendIndex = 0;
-    friendTarget = creator ? 0 : ch.target;
-    friendStageId = ch.stageId;
-    friendName = hagoraFriendSanitizeName(ch.name || "");
-    friendCreator = !!creator;
-    friendPendingChallenge = null;
-    friendMsg = ""; friendMsgGood = false;
-    applyTheme(ch.stageId, { transient: true });
-    ensureAudio();
-    document.getElementById("friend-screen").classList.add("hidden");
-    startScreen.classList.add("hidden");
-    overlay.classList.remove("show");
-    playing = true;
-    paused = false;
-    showGameUI(true);
-    start();
-    updateScoreLabel();
-    saveRun(); // survives pause/hide from the first moment
-    popups.push({ x: W / 2, y: 200, life: 2.4, text: creator
-      ? t("friendHudCreator").trim()
-      : t("friendIntroText")(stageName(ch.stageId), ch.target) });
-    applyMusic();
-    refreshStartScreen();
-  }
-  function restoreFriendRun() {
-    var run = loadFriendRun();
-    if (!run) return;
-    if (!friendMode) friendPrevTheme = currentTheme;
-    friendMode = true;
-    dailyMode = false;
-    cancelDailyEnd();
-    friendSeed = run.friendSeed;
-    friendIndex = run.friendIndex;
-    friendTarget = run.friendTarget;
-    friendStageId = run.friendStageId || run.theme;
-    friendName = run.friendName || "";
-    friendCreator = !!run.friendCreator;
-    applyTheme(run.theme, { transient: true });
-    ensureAudio();
-    document.getElementById("friend-screen").classList.add("hidden");
-    startScreen.classList.add("hidden");
-    playing = true;
-    paused = false;
-    showGameUI(true);
-    start(true);
-    score = run.score;
-    current = run.current; next = run.next;
-    bestAtRunStart = run.bestAtRunStart;
-    nextMilestone = run.nextMilestone;
-    dangerTimer = run.dangerTimer;
-    aimX = run.aimX;
-    maxLevelReached = run.maxLevel;
-    runBestCombo = run.runBestCombo || 0;
-    runCoins = 0; comboCoinMask = 0;
-    runEarnedTools = { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 };
-    tools = sanitizeToolsData(run.tools, toolRunCap());
-    balls = run.balls.map(function (sb) {
-      var b = makeBall(sb.level, sb.x, Math.min(sb.y, H - sb.r));
-      b.r = sb.r; b.vx = sb.vx; b.vy = sb.vy; b.age = sb.age;
-      b.lastTouched = nowSec;
-      if (b.level > maxLevelReached) maxLevelReached = b.level;
-      return b;
-    });
-    updateScoreLabel();
-    refreshTools();
-    renderEvolution();
-    updateBar();
-    applyMusic();
-  }
-  function renderFriendEndOverlay() {
-    if (!lastEndState || lastEndState.type !== "friend") return;
-    var result = lastEndState.result;
-    document.querySelector("#overlay .big").innerHTML =
-      (result === "win" ? uiIcon("trophy") : "") + "<span>" + escText(
-      (result === "win" ? t("friendWin")
-      : result === "tie" ? t("friendTie")
-      : result === "creator" ? t("friendTitle") : t("friendLose")).trim()) +
-      "</span>";
-    document.getElementById("new-record").classList.add("hidden");
-    document.getElementById("overlay-text").textContent =
-      result === "creator"
-        ? t("friendCreatorDone")(lastEndState.score)
-        : t("friendResultText")(lastEndState.score, lastEndState.target);
-    setIconText("again", "refresh", t("friendRetry"));
-    setIconText("friend-share-btn", "share", result === "creator"
-      ? t("friendShareBtn") : t("friendShareBackBtn"));
-  }
-  function endFriendChallenge() {
-    if (over || !playing || !friendMode) return;
-    over = true;
-    var result = hagoraFriendResult(score, friendCreator ? 0 : friendTarget);
-    clearFriendRun();
-    balls.forEach(function (b) { if ((b.y - b.r) < LINE_Y) b.dead = true; });
-    if (result === "win" || result === "creator") {
-      yaaySound(); vibrate([80, 50, 80, 50, 140]);
-      for (var cp = 0; cp < 70; cp++) {
-        var ang = Math.random() * Math.PI * 2, sp = 110 + Math.random() * 300;
-        particles.push({ x: W / 2, y: 260, vx: Math.cos(ang) * sp,
-          vy: Math.sin(ang) * sp - 170, life: 1.4,
-          color: ["#ffd43b", "#ff5d8f", "#4dabf7", "#51cf66"][cp % 4] });
-      }
-    } else {
-      gameOverSound(); vibrate([120, 60, 120]);
-    }
-    lastEndState = { type: "friend", result: result, score: score,
-      target: friendTarget, best: best, maxLevel: maxLevelReached,
-      combo: runBestCombo, coins: 0, stage: currentTheme };
-    renderFriendEndOverlay();
-    overlay.classList.add("show");
-    applyMusic();
-    refreshStartScreen();
-  }
-  function acceptFriendInput(input, fromLink) {
-    var ch = hagoraFriendParse(input);
-    if (!ch) {
-      if (hagoraFriendLinkAttempted(input)) {
-        friendMsg = t("friendInvalid");
-        friendMsgGood = false;
-        if (!playing || over) openFriendScreen();
-        else renderFriendScreen();
-      }
-      return false;
-    }
-    friendPendingChallenge = ch;
-    friendMsg = ""; friendMsgGood = false;
-    if (playing && !over) {
-      // Never interrupt a live run: queued until the start screen.
-      popups.push({ x: W / 2, y: 200, text: t("friendQueued"), life: 2.4 });
-      return true;
-    }
-    openFriendScreen();
-    return true;
-  }
-  // Native deep link (Android intent) + web/PWA link on load.
-  window.__onChallengeLink = function (url) {
-    acceptFriendInput(String(url || ""), true);
-  };
-  window.__onOpenDaily = function () {
-    if (playing && !over) { openDailyPending = true; return; }
-    refreshDailyScreen();
-    document.getElementById("daily-screen").classList.remove("hidden");
-  };
-  function initFriendChallenge() {
-    var btn = document.getElementById("friend-btn");
-    if (btn) btn.addEventListener("click", openFriendScreen);
-    document.getElementById("close-friend").addEventListener("click",
-      function () {
-        document.getElementById("friend-screen").classList.add("hidden");
-        friendMsg = ""; friendMsgGood = false;
-        refreshStartScreen();
-      });
-    document.getElementById("friend-play-set").addEventListener("click",
-      function () {
-        startFriendChallenge({ stageId: friendSelectedStage,
-          seed: friendRandomSeed(), target: 0, name: "" }, true);
-      });
-    document.getElementById("friend-share-ready").addEventListener("click",
-      function () {
-        shareFriendChallenge({ stageId: friendSelectedStage,
-          seed: friendRandomSeed(), target: friendSelectedTarget },
-          document.getElementById("friend-share-ready"));
-      });
-    document.getElementById("friend-accept").addEventListener("click",
-      function () {
-        if (friendPendingChallenge) {
-          startFriendChallenge(friendPendingChallenge, false);
-        }
-      });
-    document.getElementById("friend-continue").addEventListener("click",
-      restoreFriendRun);
-    function pasteOpen() {
-      var input = document.getElementById("friend-paste").value;
-      if (!acceptFriendInput(input, false)) {
-        friendMsg = t("friendInvalid");
-        friendMsgGood = false;
-        renderFriendScreen();
-      }
-    }
-    document.getElementById("friend-paste-btn").addEventListener("click",
-      pasteOpen);
-    document.getElementById("friend-share-btn").addEventListener("click",
-      function () {
-        var shareBtn = document.getElementById("friend-share-btn");
-        if (friendMode && over) {
-          shareFriendChallenge(friendChallengeForShare(), shareBtn);
-        } else {
-          // Create after a normal/daily run: open the create screen.
-          friendSelectedStage = currentTheme;
-          exitToStart();
-          openFriendScreen();
-        }
-      });
-    renderFriendScreen();
-    try {
-      if (window.location && hagoraFriendLinkAttempted(window.location.href)) {
-        acceptFriendInput(window.location.href, true);
-      } else if (window.location &&
-                 /[?&#]daily=1(?:&|#|$)/.test(window.location.href)) {
-        // daily-reminder tap target for web/PWA: open on cold load
-        // too, not only after exiting a run.
-        if (playing && !over) openDailyPending = true;
-        else {
-          refreshDailyScreen();
-          document.getElementById("daily-screen")
-            .classList.remove("hidden");
-        }
-      }
-    } catch (e) {}
-  }
-
-  // ---- daily reminder settings (ON by default v7.5, never nags) ----
-  var notifyStatusKey = null, notifyWebTimer = null;
-  function dailyDoneDate() {
-    var db = sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null));
-    return db && db.won ? db.date : "";
-  }
-  function notifyHourText(hour) {
-    return String(hour).padStart(2, "0") + ":00";
-  }
-  function syncDailyReminder() {
-    if (window.Android && Android.setDailyReminder) {
-      try {
-        var state = Android.setDailyReminder(!!settings.notifyDaily,
-          settings.notifyHour, LANG, dailyDoneDate());
-        // Native asks POST_NOTIFICATIONS only once (first entry after
-        // the update); a denial is shown honestly in Settings and
-        // never re-prompted.
-        if (state === "permission_needed") notifyStatusKey = "denied";
-        else if (state === "scheduled") notifyStatusKey = null;
-        return state;
-      } catch (e) { return ""; }
-    }
-    scheduleWebReminder();
-    return "";
-  }
-  function scheduleWebReminder() {
-    if (notifyWebTimer) { clearTimeout(notifyWebTimer); notifyWebTimer = null; }
-    if (!settings.notifyDaily || typeof Notification === "undefined" ||
-        Notification.permission !== "granted") return;
-    var at = hagoraNotifyNextFire(Date.now(), true, settings.notifyHour,
-                                  dailyDoneDate());
-    if (!at) return;
-    var delay = Math.min(at - Date.now(), 2147483647);
-    notifyWebTimer = setTimeout(function () {
-      notifyWebTimer = null;
-      // Fire-time check: skip when today's daily is already done.
-      if (dailyDoneDate() !== localDateStr()) {
-        var title = t("title");
-        var body = t("notifyBody");
-        try {
-          if (navigator.serviceWorker &&
-              navigator.serviceWorker.getRegistration) {
-            navigator.serviceWorker.getRegistration().then(function (reg) {
-              if (reg && reg.showNotification) {
-                reg.showNotification(title, { body: body });
-              } else { new Notification(title, { body: body }); }
-            }).catch(function () {});
-          } else {
-            new Notification(title, { body: body });
-          }
-        } catch (e) {}
-      }
-      scheduleWebReminder();
-    }, delay);
-  }
-  function refreshNotifyUI() {
-    var box = document.getElementById("set-notify");
-    var hourSel = document.getElementById("set-notify-hour");
-    if (!box || !hourSel) return;
-    if (!hourSel.options.length) {
-      for (var h = 0; h < 24; h++) {
-        var opt = document.createElement("option");
-        opt.value = String(h);
-        opt.textContent = notifyHourText(h);
-        hourSel.appendChild(opt);
-      }
-    }
-    box.checked = !!settings.notifyDaily;
-    hourSel.value = String(settings.notifyHour);
-    setIconText("set-notify-label", "bell", t("notifyTitle"));
-    setText("set-notify-hour-label", t("notifyHourLabel"));
-    var native = !!(window.Android && Android.setDailyReminder);
-    var note = native ? t("notifyNoteNative") : t("notifyNoteWeb");
-    if (settings.notifyDaily) {
-      // Honest state: never claim "on" when permission is missing.
-      var denied = notifyStatusKey === "denied" ||
-        (!native && typeof Notification !== "undefined" &&
-         Notification.permission === "denied");
-      var unsupported = notifyStatusKey === "unsupported" ||
-        (!native && typeof Notification === "undefined");
-      var webWaiting = !native && !denied && !unsupported &&
-        Notification.permission !== "granted";
-      if (denied) note = t("notifyDenied");
-      else if (unsupported) note = t("notifyUnsupported");
-      else if (webWaiting) note = t("notifyNoteWeb");
-      else {
-        note = t("notifyOn")(notifyHourText(settings.notifyHour)) +
-          " " + note;
-      }
-    }
-    setText("notify-note", note);
-    // v8.0: denied on Android -> direct route to the app's
-    // notification settings instead of only describing the problem.
-    var openBtn = document.getElementById("notify-open-settings");
-    if (openBtn) {
-      var showOpen = !!(settings.notifyDaily && native &&
-        notifyStatusKey === "denied" &&
-        window.Android && Android.openNotificationSettings);
-      openBtn.classList.toggle("hidden", !showOpen);
-      var OPEN_TXT = { ar: "فتح إعدادات إشعارات التطبيق",
-        en: "Open app notification settings",
-        fr: "Ouvrir les réglages de notifications",
-        de: "Benachrichtigungseinstellungen öffnen",
-        tr: "Bildirim ayarlarını aç" };
-      openBtn.textContent = OPEN_TXT[LANG] || OPEN_TXT.ar;
-      if (!openBtn.__wired) {
-        openBtn.__wired = true;
-        openBtn.addEventListener("click", function () {
-          try { Android.openNotificationSettings(); } catch (e) {}
-        });
-      }
-    }
-  }
-  window.__onNotifyPermission = function (granted) {
-    notifyStatusKey = granted ? null : "denied";
-    if (granted) syncDailyReminder();
-    refreshNotifyUI();
-  };
-  function initDailyReminder() {
-    var box = document.getElementById("set-notify");
-    var hourSel = document.getElementById("set-notify-hour");
-    if (!box || !hourSel) return;
-    refreshNotifyUI();
-    function onChange() {
-      // Any explicit touch of the reminder controls is a choice that
-      // sticks (explicit OFF stays off across updates/cloud merges).
-      settings.notifyChoiceMade = true;
-      settings.notifyDaily = box.checked;
-      settings.notifyHour = clampInt(parseInt(hourSel.value, 10), 0, 23, 17);
-      saveSettings();
-      notifyStatusKey = null;
-      var state = syncDailyReminder();
-      if (settings.notifyDaily && state === "permission_needed") {
-        notifyStatusKey = "denied";
-      }
-      if (settings.notifyDaily &&
-          !(window.Android && Android.setDailyReminder)) {
-        if (typeof Notification === "undefined") {
-          notifyStatusKey = "unsupported";
-        } else if (Notification.permission === "denied") {
-          notifyStatusKey = "denied";
-        } else if (Notification.permission === "default" &&
-                   Notification.requestPermission) {
-          Notification.requestPermission().then(function (perm) {
-            notifyStatusKey = perm === "granted" ? null : "denied";
-            scheduleWebReminder();
-            refreshNotifyUI();
-          }).catch(function () {});
-        }
-      }
-      refreshNotifyUI();
-    }
-    box.addEventListener("change", onChange);
-    hourSel.addEventListener("change", onChange);
-    syncDailyReminder(); // re-assert native schedule on every entry
-    refreshNotifyUI();
-  }
-  initFriendChallenge();
-  initDailyReminder();
-
-  function applyLanguage() {
-    document.documentElement.lang = LANG;
-    document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
-    document.title = { ar: "العب عالم هجورة — لعبة دمج مجانية للأطفال",
-      en: "Play Hagora World — Free Merge Game for Kids",
-      fr: "Joue à Hagora World — Jeu de fusion gratuit pour enfants",
-      de: "Hagora World spielen — Kostenloses Verbindungsspiel für Kinder",
-      tr: "Hagora World oyna — Çocuklar için ücretsiz birleştirme oyunu" }[LANG];
-    document.getElementById("rotate-prompt").innerHTML =
-      uiIcon("tilt", "rotate-icon") + "<span>" +
-      { ar: "أدر هاتفك للعب بشكل أفضل",
-        en: "Rotate your phone to play",
-        fr: "Tourne ton téléphone pour jouer",
-        de: "Drehe dein Handy zum Spielen",
-        tr: "Oynamak için telefonunu çevir" }[LANG] + "</span>";
-    setText("score-label", t("score")); setText("best-label", t("best"));
-    setText("next-label", t("next"));
-    [["pause-btn", "pause"], ["open-settings", "settings"], ["exit-btn", "exitHome"]]
-      .forEach(function (p) {
-        var b = document.getElementById(p[0]);
-        b.title = t(p[1]); b.setAttribute("aria-label", t(p[1]));
-      });
-    ["hammer", "bomb", "swap", "shake", "shrink"].forEach(function (n) {
-      var tb = document.getElementById("tool-" + n);
-      tb.title = t(n); tb.setAttribute("aria-label", t(n));
-    });
-    setIconText("new-record", "trophy", t("newRecord"));
-    setIconText("share-btn", "share", t("share"));
-    setIconText("friend-share-btn",
-      friendMode && over ? "share" : "friend", friendMode && over
-      ? (lastEndState && lastEndState.result === "creator"
-          ? t("friendShareBtn") : t("friendShareBackBtn"))
-      : t("friendChallengeBtn"));
-    if (over && lastEndState && lastEndState.type === "friend") {
-      renderFriendEndOverlay();
-    } else if (over && lastEndState && lastEndState.type === "daily") {
-      renderDailyEndOverlay();
-    } else if (over && lastEndState && lastEndState.type === "gameover") {
-      setText("overlay-big", t("gameOver"));
-      setIconText("again", "play", t("playAgain"));
-      document.getElementById("overlay-text").textContent = t("overText")(
-        lastEndState.score, lastEndState.best,
-        "", shapeName(setItem(lastEndState.maxLevel).name)) +
-        (lastEndState.coins > 0 ? "\n" + t("coinsEarned")(lastEndState.coins) : "");
-    } else {
-      setText("overlay-big", t("gameOver"));
-      setIconText("again", "play", t("playAgain"));
-    }
-    setIconText("overlay-exit", "home", t("exitHome"));
-    setIconText("pause-title", "pause", t("pause"));
-    setIconText("resume", "play", t("resume"));
-    setIconText("pause-restart", "refresh", t("restart"));
-    setIconText("pause-settings", "settings", t("settings"));
-    setIconText("pause-exit", "home", t("exitHome"));
-    setStartLabel("play", t("play"));
-    var _ph = document.getElementById("play-home-link");
-    if (_ph) _ph.innerHTML = '<img src="data:image/webp;base64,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" alt="" style="width:24px;height:24px;object-fit:contain"> <span>' + { ar: "الموقع الرئيسي", en: "Home", fr: "Accueil", de: "Startseite", tr: "Ana sayfa" }[LANG] + "</span>";
-    var _pf = document.getElementById("play-feedback-link");
-    if (_pf) _pf.innerHTML = '<img src="data:image/webp;base64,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" alt="" style="width:24px;height:24px;object-fit:contain"> <span>' + { ar: "الملاحظات", en: "Feedback", fr: "Avis", de: "Rückmeldung", tr: "Geri bildirim" }[LANG] + "</span>"; setStartLabel("daily-btn", t("daily"));

@@ -1,3 +1,450 @@
+             ownInTop: !!(own && clean.slice(0, 50).indexOf(own) >= 0) };
+  }
+  // ---- v7.0 cloud-run conflict decision (pure, exposed for tests) -----
+  function runMeaningful(run) {
+    return !!(run && !run.deleted &&
+      (run.balls.length > 0 || run.score > 0 || run.dailyMode ||
+       run.friendMode));
+  }
+  function runSignature(run) {
+    if (!run || run.deleted) return "";
+    return [run.score, run.theme, run.dailyMode ? 1 : 0,
+      run.friendMode ? run.friendSeed + ":" + run.friendTarget : "",
+      run.balls.map(function (b) {
+        return b.level + ":" + Math.round(b.x) + ":" + Math.round(b.y);
+      }).join(",")].join("|");
+  }
+  // Decide what an incoming cloud run means for the local run:
+  //  "adopt"  apply the cloud run (fresh device, same device newer, or
+  //           a newer tombstone clearing a finished-elsewhere run)
+  //  "keep"   local run stands (it is newer, or a local tombstone is
+  //           newer than the cloud live run: never resurrect)
+  //  "prompt" newer live cloud run from another device AND a different
+  //           meaningful local live run: ask, never silently overwrite
+  //  "none"   nothing to do (no cloud run / identical run)
+  // Old payloads without v/deviceId are accepted; an unknown device is
+  // treated as another device, so they prompt instead of overwriting.
+  function hagoraRunConflict(localRun, cloudRun, deviceId) {
+    var local = sanitizeRunData(localRun, { toolCap: 10 });
+    var cloud = sanitizeRunData(cloudRun, { toolCap: 10 });
+    if (cloud && cloud.friendMode) return "none"; // local-only, ignore
+    if (local && local.friendMode) return "keep"; // never overwrite it
+    if (!cloud) return "none";
+    if (cloud.deleted) {
+      if (!local || local.deleted) return "none";
+      return cloud.savedAt > local.savedAt ? "adopt" : "keep";
+    }
+    if (!local) return "adopt";
+    if (local.deleted) {
+      return local.savedAt >= cloud.savedAt ? "keep" : "adopt";
+    }
+    if (runSignature(local) === runSignature(cloud)) {
+      return cloud.savedAt > local.savedAt ? "adopt" : "none";
+    }
+    if (cloud.deviceId && deviceId && cloud.deviceId === deviceId) {
+      return cloud.savedAt > local.savedAt ? "adopt" : "keep";
+    }
+    if (cloud.savedAt <= local.savedAt) return "keep";
+    if (!runMeaningful(local)) return "adopt";
+    return "prompt";
+  }
+  // Pure merge, exposed for tests: local = this device, cloud = Firestore doc.
+  function hagoraMergeProgress(local, cloud, nowMs, opts) {
+    local = isPlainObj(local) ? local : {};
+    cloud = cloudRestore(isPlainObj(cloud) ? cloud : {});
+    var now = isFinite(nowMs) ? nowMs : Date.now();
+    var localSettingsTs = clampTs(local.settingsUpdatedAt, now);
+    var cloudSettingsTs = clampTs(cloud.settingsUpdatedAt, now);
+    var localGames = clampInt(isPlainObj(local.stats) ? local.stats.games : 0, 0, 1000000, 0);
+    // Legacy data has no timestamps: a fresh install (no games yet)
+    // adopts the cloud settings/theme; an established device keeps its
+    // own (including garden) until a newer timestamp says otherwise.
+    var settingsFromCloud = cloudSettingsTs > localSettingsTs ||
+      (cloudSettingsTs === localSettingsTs && localGames === 0 && isPlainObj(cloud.settings));
+    var localThemeTs = clampTs(local.themeUpdatedAt, now);
+    var cloudThemeTs = clampTs(cloud.themeUpdatedAt, now);
+    var themeFromCloud = cloudThemeTs > localThemeTs ||
+      (cloudThemeTs === localThemeTs && localGames === 0 && !!cloud.theme);
+    return {
+      schemaVersion: Math.max(CLOUD_SCHEMA_VERSION,
+        clampInt(local.schemaVersion, 0, 99, 0), clampInt(cloud.schemaVersion, 0, 99, 0)),
+      rev: Math.max(clampInt(local.rev, 0, 1000000000, 0), clampInt(cloud.rev, 0, 1000000000, 0)),
+      settings: (function () {
+        var mergedSettings = sanitizeSettingsData(
+          settingsFromCloud ? cloud.settings : local.settings);
+        // Reminder opt-in/hour are device-local: a cloud settings win
+        // must never enable notifications on this device (or disable
+        // them) without the player choosing it here.
+        var localSettings = sanitizeSettingsData(local.settings);
+        mergedSettings.notifyDaily = localSettings.notifyDaily;
+        mergedSettings.notifyHour = localSettings.notifyHour;
+        mergedSettings.notifyChoiceMade = localSettings.notifyChoiceMade;
+        return mergedSettings;
+      })(),
+      settingsUpdatedAt: Math.max(localSettingsTs, cloudSettingsTs),
+      stats: cloudMergeStats(local.stats, cloud.stats, local.deviceId),
+      best: Math.max(clampInt(local.best, 0, 10000000, 0), clampInt(cloud.best, 0, 10000000, 0)),
+      dailyBest: cloudMergeDailyBest(local.dailyBest, cloud.dailyBest, now),
+      history: cloudMergeHistory(local.history, cloud.history, now),
+      // Garden ("") is a real choice: the newer theme wins, ties stay local.
+      theme: sanitizeThemeId(themeFromCloud ? cloud.theme : local.theme),
+      themeUpdatedAt: Math.max(localThemeTs, cloudThemeTs),
+      toolbank: (function () {
+        var lt = clampInt(local.toolbank, 0, TOOL_BANK_CAP, 0);
+        var ct = clampInt(cloud.toolbank, 0, TOOL_BANK_CAP, 0);
+        // A bank spent on this device must not resurrect from a stale
+        // cloud copy: if this device recorded a bank spend newer than
+        // the cloud doc, its (lower) bank stands. Otherwise max, so a
+        // bank earned on another device still arrives.
+        var spentAt = clampTs(local.toolbankSpentAt, now);
+        var cloudAt = clampTs(cloud.updatedAt, now);
+        if (spentAt && spentAt >= cloudAt && lt < ct) return lt;
+        return Math.max(lt, ct);
+      })(),
+      run: opts && "runOverride" in opts
+        ? sanitizeRunData(opts.runOverride, { nowMs: now, toolCap: 10 })
+        : cloudMergeRun(local.run, cloud.run, now),
+      updatedAt: Math.max(clampTs(local.updatedAt, now), clampTs(cloud.updatedAt, now)),
+      lastDevice: String(local.lastDevice || cloud.lastDevice || "").slice(0, 64),
+      deviceId: String(local.deviceId || "").slice(0, 64)
+    };
+  }
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    FRUITS: FRUITS, makeBall: makeBall, stepPhysics: stepPhysics,
+    randomDropLevel: randomDropLevel, dropLevelForRoll: dropLevelForRoll,
+    seededDropLevel: seededDropLevel, dailyChallengeFor: dailyChallengeFor,
+    dailySeedFor: dailySeedFor, isDanger: isDanger, W: W, H: H, LINE_Y: LINE_Y, DANGER_SECONDS: DANGER_SECONDS,
+    STAGE_IDS: STAGE_IDS, LEGACY_STAGE_IDS: LEGACY_STAGE_IDS,
+    stageUnlockedFor: stageUnlockedFor,
+    STAGE_UNLOCK_PRICES: STAGE_UNLOCK_PRICES,
+    stageUnlockPrice: stageUnlockPrice,
+    hagoraPaidStageUnlock: hagoraPaidStageUnlock,
+    LOGIN_REWARDS: LOGIN_REWARDS,
+    sanitizeLoginRewards: sanitizeLoginRewards,
+    hagoraLoginState: hagoraLoginState,
+    hagoraLoginClaim: hagoraLoginClaim,
+    mergeLoginRewards: mergeLoginRewards,
+    DODO_GIFT_UID: DODO_GIFT_UID, DODO_GIFT_COINS: DODO_GIFT_COINS,
+    DODO_GIFT_KEY: DODO_GIFT_KEY, COUPON_AMOUNTS: COUPON_AMOUNTS,
+    hagoraSha256Hex: hagoraSha256Hex,
+    sanitizeDodoGift: sanitizeDodoGift,
+    hagoraDodoGiftEligible: hagoraDodoGiftEligible,
+    hagoraDodoGiftClaim: hagoraDodoGiftClaim,
+    mergeDodoGift: mergeDodoGift,
+    sanitizeCoupons: sanitizeCoupons,
+    hagoraCouponNormalize: hagoraCouponNormalize,
+    hagoraCouponLookup: hagoraCouponLookup,
+    hagoraCouponClaim: hagoraCouponClaim,
+    mergeCoupons: mergeCoupons,
+    hagoraCouponAttempt: hagoraCouponAttempt,
+    hagoraValidDateStr: hagoraValidDateStr,
+    REFERRAL_COINS: REFERRAL_COINS, REFERRAL_CAP: REFERRAL_CAP,
+    hagoraReferralCodeForUid: hagoraReferralCodeForUid,
+    hagoraReferralNormalize: hagoraReferralNormalize,
+    sanitizeReferral: sanitizeReferral,
+    hagoraReferralClaim: hagoraReferralClaim,
+    hagoraReferralReward: hagoraReferralReward,
+    mergeReferral: mergeReferral,
+    hagoraReferralRegister: hagoraReferralRegister,
+    hagoraReferralEnsurer: hagoraReferralEnsurer,
+    REFERRAL_ENSURE_TIMEOUT_MS: REFERRAL_ENSURE_TIMEOUT_MS,
+    dailyChallengeForStages: dailyChallengeForStages,
+    DAILY_PRIZE_COINS: DAILY_PRIZE_COINS,
+    DAILY_PRIZE_TOOLS: DAILY_PRIZE_TOOLS,
+    hagoraDailyPrizeFor: hagoraDailyPrizeFor,
+    hagoraDailyPrizeClaim: hagoraDailyPrizeClaim,
+    hagoraCairoDateStr: hagoraCairoDateStr,
+    TOOL_CAP: TOOL_CAP, TOOL_BANK_CAP: TOOL_BANK_CAP,
+    sanitizeStatsData: sanitizeStatsData, sanitizeRunData: sanitizeRunData,
+    sanitizeHistoryData: sanitizeHistoryData, sanitizeSettingsData: sanitizeSettingsData,
+    sanitizeDailyBestData: sanitizeDailyBestData, sanitizeToolsData: sanitizeToolsData,
+    hagoraMergeProgress: hagoraMergeProgress, cloudSanitize: cloudSanitize,
+    cloudRestore: cloudRestore, cloudMergeStats: cloudMergeStats,
+    cloudMergeRun: cloudMergeRun, clampTs: clampTs,
+    SHOP_PRICES: SHOP_PRICES, SHOP_BUNDLE_PRICES: SHOP_BUNDLE_PRICES,
+    SHOP_OWNED_CAP: SHOP_OWNED_CAP, COIN_RATES: COIN_RATES,
+    shopPrice: shopPrice, sanitizeWalletData: sanitizeWalletData,
+    walletBalance: walletBalance, walletBalanceRaw: walletBalanceRaw,
+    walletOwned: walletOwned, mergeWalletData: mergeWalletData,
+    hagoraRunToolsTopUp: hagoraRunToolsTopUp,
+    sanitizeStageStatsData: sanitizeStageStatsData,
+    LB_STAGE_KEYS: LB_STAGE_KEYS,
+    LB_SUBMIT_THROTTLE_MS: LB_SUBMIT_THROTTLE_MS,
+    sanitizeLeaderboardEntry: sanitizeLeaderboardEntry,
+    hagoraLeaderboardPayload: hagoraLeaderboardPayload,
+    hagoraLeaderboardImproved: hagoraLeaderboardImproved,
+    hagoraLeaderboardMerge: hagoraLeaderboardMerge,
+    hagoraLeaderboardShouldSubmit: hagoraLeaderboardShouldSubmit,
+    hagoraLeaderboardView: hagoraLeaderboardView,
+    hagoraRunConflict: hagoraRunConflict,
+    hagoraFriendEncode: hagoraFriendEncode,
+    hagoraFriendDecode: hagoraFriendDecode,
+    hagoraFriendParse: hagoraFriendParse,
+    hagoraFriendLink: hagoraFriendLink,
+    hagoraFriendLinkAttempted: hagoraFriendLinkAttempted,
+    hagoraFriendSanitizeName: hagoraFriendSanitizeName,
+    hagoraFriendResult: hagoraFriendResult,
+    hagoraNotifyNextFire: hagoraNotifyNextFire,
+    STR: STR, STAGE_NAMES: STAGE_NAMES, LOCALES: LOCALES,
+    SHAPE_TR: SHAPE_TR,
+    hagoraSetLangForTest: function (l) { LANG = l; },
+    shapeName: shapeName, stageName: stageName,
+    PROFILE_AVATAR_STAGES: PROFILE_AVATAR_STAGES,
+    PROFILE_FRIENDS_CAP: PROFILE_FRIENDS_CAP,
+    GOOGLE_REWARD_COINS: GOOGLE_REWARD_COINS,
+    GOOGLE_REWARD_TOOL: GOOGLE_REWARD_TOOL,
+    GOOGLE_REWARD_KEY: GOOGLE_REWARD_KEY,
+    hagoraAvatarId: hagoraAvatarId, hagoraAvatarParse: hagoraAvatarParse,
+    hagoraProfileName: hagoraProfileName,
+    hagoraPlayerNumberNormalize: hagoraPlayerNumberNormalize,
+    hagoraPlayerNumberForUid: hagoraPlayerNumberForUid,
+    hagoraGuestPlayerNumber: hagoraGuestPlayerNumber,
+    sanitizeProfile: sanitizeProfile, mergeProfile: mergeProfile,
+    hagoraProfileFriendNumbers: hagoraProfileFriendNumbers,
+    hagoraAvatarUnlocked: hagoraAvatarUnlocked,
+    hagoraUnlockedAvatars: hagoraUnlockedAvatars,
+    hagoraNewAvatars: hagoraNewAvatars,
+    hagoraProfileShouldShowSetup: hagoraProfileShouldShowSetup,
+    hagoraProfileSave: hagoraProfileSave,
+    hagoraProfileSkip: hagoraProfileSkip,
+    hagoraProfileMarkAvatarsSeen: hagoraProfileMarkAvatarsSeen,
+    hagoraProfileEnsureSeenBaseline: hagoraProfileEnsureSeenBaseline,
+    hagoraPublicProfilePayload: hagoraPublicProfilePayload,
+    sanitizePublicProfile: sanitizePublicProfile,
+    hagoraFriendAddCheck: hagoraFriendAddCheck,
+    hagoraFriendSet: hagoraFriendSet,
+    sanitizeGoogleReward: sanitizeGoogleReward,
+    hagoraGoogleRewardClaim: hagoraGoogleRewardClaim,
+    mergeGoogleReward: mergeGoogleReward,
+    hagoraHighestReached: hagoraHighestReached,
+    hagoraHighestGridState: hagoraHighestGridState,
+    FRIEND_STAGE_SLUGS: FRIEND_STAGE_SLUGS,
+    FRIEND_TARGET_MAX: FRIEND_TARGET_MAX
+  };
+}
+
+
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var scoreEl = document.getElementById("score");
+  var bestEl = document.getElementById("best");
+  var nextEl = document.getElementById("next");
+  var overlay = document.getElementById("overlay");
+  var balls, score, best = clampInt(+(storeGet("suika-best") || 0), 0, 10000000, 0);
+  var currentTheme = sanitizeThemeId(storeGet("suika-theme") || "");
+  var settingsUpdatedAt = clampTs(+(storeGet("hagora-settings-updated-at") || 0));
+  var themeUpdatedAt = clampTs(+(storeGet("hagora-theme-updated-at") || 0));
+  var current, next, aimX, cooldown, over, dangerTimer, particles, popups, lastTime;
+  var nowSec = 0;
+  var combo = 0, lastMergeAt = -10, comboBanner = null, nextMilestone = 300;
+  var playing = false, paused = false;
+  var maxLevelReached = 0, bestAtRunStart = 0;
+  var runBestCombo = 0, runCoins = 0, comboCoinMask = 0;
+  var runEarnedTools = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
+  var dailyEndSeq = 0;        // cancels a pending daily win/lose
+  var dailyEndPending = null; // "win" | "lose" | null (win beats lose)
+  var dailyGoalReached = false;
+  var lastEndState = null;    // for re-rendering the end overlay on language switch
+  // ---- lifetime stats + saved run (continue where you left off) -------
+  var stats = sanitizeStatsData(safeStoredJSON("suika-stats", null));
+  // Persist the v7.3 stage-order migration snapshot immediately.
+  try { localStorage.setItem(storeKey("suika-stats"), JSON.stringify(stats)); } catch (e) {}
+  function albumFor(theme) {
+    var key = theme || "garden";
+    if (!isPlainObj(stats.album[key])) stats.album[key] = { drop: [], made: [] };
+    ["drop", "made"].forEach(function (kind) {
+      if (!Array.isArray(stats.album[key][kind])) stats.album[key][kind] = [];
+      for (var i = 0; i < 11; i++) {
+        if (!isFinite(stats.album[key][kind][i]) || stats.album[key][kind][i] < 0) stats.album[key][kind][i] = 0;
+      }
+    });
+    return stats.album[key];
+  }
+  function saveStats() { storeSet("suika-stats", JSON.stringify(stats)); }
+  function walletDeviceId() {
+    var id = storeGet("hagora-device-id");
+    if (!id || typeof id !== "string" || id.length > 64) {
+      id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      storeSet("hagora-device-id", id);
+    }
+    return id;
+  }
+  function coinBalance() { return walletBalance(stats.wallet); }
+  function ownedTools(name) { return walletOwned(stats.wallet, name); }
+  // Starter gift once per device (main build only; trial tools are full).
+  if (!TRIAL_ALL_UNLOCKED) {
+    var _giftDev = walletDeviceId();
+    // Starter gift under ONE synthetic key: reinstalls/new browsers
+    // signing into the same account merge by max and cannot stack
+    // +50 each time. Legacy per-device gifts still count via gift[].
+    if (!stats.wallet.gift[_giftDev] &&
+        !stats.wallet.earned["starter-gift-2026"] &&
+        walletBalanceRaw(stats.wallet) === 0 &&
+        !Object.keys(stats.wallet.earned).length) {
+      stats.wallet.gift[_giftDev] = 1;
+      stats.wallet.earned["starter-gift-2026"] = COIN_RATES.starterGift;
+      saveStats();
+    }
+  }
+  function awardCoins(amount, x, y) {
+    amount = clampInt(amount, 0, 100000, 0);
+    // Friends challenge: no coins ever (replaying a seed cannot farm).
+    if (!amount || TRIAL_ALL_UNLOCKED || friendMode) return 0;
+    var dev = walletDeviceId();
+    stats.wallet.earned[dev] = (stats.wallet.earned[dev] || 0) + amount;
+    runCoins += amount;
+    saveStats();
+    if (playing && !over && typeof popups !== "undefined" && Array.isArray(popups)) {
+      popups.push({ x: x || W / 2, y: y || 150,
+        text: "+" + fmtNum(amount) + " " + t("coinsShort"), life: 1.3 });
+    }
+    if (typeof refreshShopTile === "function") refreshShopTile();
+    return amount;
+  }
+  function awardRunEndCoins() {
+    var amount = Math.min(COIN_RATES.scoreCap,
+      Math.floor(Math.max(0, score) / COIN_RATES.scorePerCoin));
+    return awardCoins(amount);
+  }
+  function recordStageRun() {
+    if (friendMode) return; // challenge runs never touch stage stats
+    var key = stageStatsKey(currentTheme);
+    if (!isPlainObj(stats.stageStats[key])) stats.stageStats[key] = { best: 0, runs: 0 };
+    stats.stageStats[key].runs = Math.min(1000000, stats.stageStats[key].runs + 1);
+    if (score > stats.stageStats[key].best) stats.stageStats[key].best = score;
+  }
+  function setStartLabel(id, text) {
+    var btn = document.getElementById(id);
+    if (!btn) return;
+    var label = btn.querySelector(".btn-label");
+    if (label) label.textContent = text; else btn.textContent = text;
+  }
+  function refreshShopTile() {
+    setStartLabel("shop-btn", t("shopTile"));
+    var num = document.getElementById("shop-balance-num");
+    if (num) num.textContent = fmtNum(coinBalance());
+    setStartLabel("stats-btn", t("statsTile"));
+  }
+  var MISSIONS = [
+    { id: "combo5", goal: 5, value: function () { return stats.bestCombo; } },
+    { id: "peach3", goal: 3, value: function () { return stats.peachCount; } },
+    { id: "watermelon1", goal: 1, value: function () { return stats.watermelons; } },
+    { id: "score1000", goal: 1000, value: function () { return stats.bestScoreRun; } },
+    { id: "games10", goal: 10, value: function () { return stats.games; } },
+    { id: "daily1", goal: 1, value: function () { return stats.dailyDone; } }
+  ];
+  function toolCap() { return TRIAL_ALL_UNLOCKED ? 99 : TOOL_CAP; }
+  function toolRunCap() { return TRIAL_ALL_UNLOCKED ? 99 : 10; }
+  function toolBankCap() { return TRIAL_ALL_UNLOCKED ? 99 : TOOL_BANK_CAP; }
+  function getToolBank() { return clampInt(parseInt(storeGet("suika-toolbank") || "0", 10), 0, toolBankCap(), 0); }
+  function setToolBank(n) {
+    var before = getToolBank();
+    var after = clampInt(n, 0, toolBankCap(), 0);
+    storeSet("suika-toolbank", String(after));
+    if (after < before) storeSet("hagora-toolbank-spent-at", String(Date.now()));
+  }
+  // Banked tools are capped too: no farming an unlimited stockpile.
+  function addToolBank(n) {
+    var before = getToolBank();
+    setToolBank(before + n);
+    return getToolBank() - before;
+  }
+  function checkMissions() {
+    if (friendMode) return; // no mission progress/rewards in a challenge
+    MISSIONS.forEach(function (m) {
+      if (!stats.missionsClaimed[m.id] && m.value() >= m.goal) {
+        stats.missionsClaimed[m.id] = true;
+        saveStats();
+        comboBanner = { text: t("missionDone"), bonus: 0, until: nowSec + 1.8, born: nowSec };
+        awardCoins(COIN_RATES.mission, W / 2, 150);
+        yaaySound();
+        if (playing && !over) earnTool();
+        else addToolBank(1);
+      }
+    });
+  }
+  var MISSION_ICONS = ["flame", "star", "trophy", "star", "gamepad", "daily"];
+  function renderMissions() {
+    document.getElementById("missions-list").innerHTML = MISSIONS.map(function (m, mi) {
+      var v = Math.min(m.value(), m.goal);
+      var done = !!stats.missionsClaimed[m.id];
+      return '<div class="mission' + (done ? " done" : "") + '">' +
+        '<div class="m-title">' + uiIcon(MISSION_ICONS[mi]) +
+        escText(t("missionTitles")[mi].trim()) +
+        (done ? '<span class="done-check" aria-hidden="true"></span>' : "") + "</div>" +
+        '<div class="m-bar"><div class="m-fill" style="width:' + Math.round(v / m.goal * 100) + '%"></div></div>' +
+        '<div class="m-prog">' + t("missionProg")(v, m.goal) +
+        (done ? uiIcon("tools", "inline-icon") +
+          escText(t("missionReward").trim()) : "") + "</div></div>";
+    }).join("");
+  }
+  // ---- v6.9 tools shop + per-stage stats UI ---------------------------
+  var pendingPurchase = null; // {tool, qty, price} awaiting confirmation
+  var shopMessage = "", shopMessageGood = false;
+  var shopFromGame = false, shopHighlightTool = null;
+  var SHOP_ORDER = ["swap", "shake", "shrink", "hammer", "bomb"];
+  function toolDesc(name) {
+    return t("toolDesc" + name.charAt(0).toUpperCase() + name.slice(1));
+  }
+  function renderShop() {
+    var list = document.getElementById("shop-list");
+    if (!list) return;
+    setIconText("shop-title", "shop", t("shopTitle"));
+    setIconText("shop-balance", "coin", t("coinsBalance")(coinBalance()));
+    setText("shop-sub", TRIAL_ALL_UNLOCKED ? t("trialShopNote") : t("shopSub"));
+    var msg = document.getElementById("shop-message");
+    msg.textContent = shopMessage;
+    msg.classList.toggle("good", shopMessageGood);
+    var confirmBox = document.getElementById("shop-confirm");
+    if (pendingPurchase) {
+      confirmBox.hidden = false;
+      setText("shop-confirm-text", t("confirmBuy")(t(pendingPurchase.tool),
+        pendingPurchase.qty, pendingPurchase.price,
+        coinBalance() - pendingPurchase.price));
+      setText("shop-confirm-yes", t("confirmYes"));
+      setText("shop-confirm-no", t("cancelBuy"));
+    } else {
+      confirmBox.hidden = true;
+    }
+    list.innerHTML = SHOP_ORDER.map(function (name) {
+      var owned = TRIAL_ALL_UNLOCKED ? 9 : ownedTools(name);
+      var icon = '<img src="' + HUD_ICONS[name] + '" alt="">';
+      var full = owned >= SHOP_OWNED_CAP;
+      var disOne = TRIAL_ALL_UNLOCKED || full ? " disabled" : "";
+      var disBundle = TRIAL_ALL_UNLOCKED || owned > SHOP_OWNED_CAP - 3 ? " disabled" : "";
+      return '<div class="shop-item"' +
+        (shopHighlightTool === name ? ' style="border-color:#e8a00c;border-width:2.5px"' : "") + '>' +
+        '<div class="shop-item-main"><span class="shop-icon">' + icon + "</span>" +
+        '<span class="shop-info"><span class="shop-name">' + t(name) +
+        '</span><br><span class="shop-desc">' + toolDesc(name) + "</span></span>" +
+        '<span class="shop-owned">' + t("ownedTools")(owned) + "</span></div>" +
+        '<div class="shop-actions">' +
+        '<button type="button" class="buy-one" data-shop-tool="' + name + '" data-shop-qty="1"' + disOne + ">" +
+          uiIcon("coin") + escText(t("buyOne").trim()) + " · " +
+          fmtNum(shopPrice(name, 1)) + "</button>" +
+        '<button type="button" class="buy-bundle" data-shop-tool="' + name + '" data-shop-qty="3"' + disBundle + ">" +
+          uiIcon("coin") + escText(t("buyBundle").trim()) + " · " +
+          fmtNum(shopPrice(name, 3)) + "</button>" +
+        "</div></div>";
+    }).join("");
+    list.querySelectorAll("[data-shop-tool]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        requestPurchase(btn.dataset.shopTool, parseInt(btn.dataset.shopQty, 10));
+      });
+    });
+    document.getElementById("shop-earn").innerHTML =
+      "<b>" + uiIcon("coin") + escText(t("howEarnTitle").trim()) +
+      "</b><br>" + t("howEarn");
+    setText("close-shop", t("done"));
+    refreshShopTile();
+  }
+  function requestPurchase(tool, qty) {
+    if (TRIAL_ALL_UNLOCKED) return;
+    var price = shopPrice(tool, qty);
+    shopMessageGood = false;
+    if (ownedTools(tool) + qty > SHOP_OWNED_CAP) {
       shopMessage = t("shopFull"); pendingPurchase = null; renderShop(); return;
     }
     if (coinBalance() < price) {

@@ -1,3 +1,40 @@
+      wallet.earned[DODO_GIFT_KEY] = Math.max(
+        wallet.earned[DODO_GIFT_KEY] || 0, DODO_GIFT_COINS);
+    }
+    return out;
+  }
+  function couponIdForAmount(amount) { return "coupon-" + amount; }
+  function couponKeyForAmount(amount) {
+    return "coupon-2026-12-14-" + amount;
+  }
+  function sanitizeCoupons(v) {
+    var out = { claimed: {} };
+    var claimed = isPlainObj(v) && isPlainObj(v.claimed) ? v.claimed : {};
+    COUPON_AMOUNTS.forEach(function (amount) {
+      var id = couponIdForAmount(amount);
+      if (!isPlainObj(claimed[id])) return;
+      out.claimed[id] = {
+        dev: String(claimed[id].dev || "").slice(0, 64),
+        at: clampInt(claimed[id].at, 0, 4102444800000, 0) };
+    });
+    return out;
+  }
+  function hagoraCouponNormalize(code) {
+    var s = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (s.indexOf("HAGORA") !== 0 && s.length === 12) s = "HAGORA" + s;
+    return s;
+  }
+  function hagoraCouponLookup(code) {
+    var norm = hagoraCouponNormalize(code);
+    if (norm.length !== 18 || norm.indexOf("HAGORA") !== 0) return null;
+    var hit = COUPON_HASHES[hagoraSha256Hex(COUPON_SALT + ":" + norm)];
+    return hit ? { id: hit.id, amount: hit.amount } : null;
+  }
+  function hagoraCouponClaim(statsData, coupon, deviceId, opts) {
+    var out = sanitizeStatsData(statsData);
+    var amount = coupon && COUPON_AMOUNTS.indexOf(coupon.amount) >= 0 &&
+      coupon.id === couponIdForAmount(coupon.amount) ? coupon.amount : 0;
+    if (opts && opts.trial) {
       return { ok: false, reason: "trial", coins: 0, stats: out };
     }
     if (opts && opts.requireUid && !opts.uid) {
@@ -184,6 +221,7 @@
       dev: String(deviceId || "device").slice(0, 64) || "device",
       at: clampInt(opts && opts.now, 0, 4102444800000, 0) || Date.now() };
     assertReferralGrants(out);
+    assertGoogleRewardGrant(out);
     return { ok: true, reason: "claimed", coins: REFERRAL_COINS,
       balance: walletBalance(out.wallet), stats: out };
   }
@@ -385,6 +423,444 @@
       error: function () { return error; },
       uid: function () { return uid; } };
   }
+  // ---- v8.2 profile + player number + friends + Google reward (pure) --
+  // Profile lives inside stats (owner-only players doc when signed in,
+  // local-only for guests/trial), so age/gender never leave the owner
+  // doc. The ONLY public copy is playerNumbers/{HG-xxxxxx} (and the
+  // leaderboard entry): name, chosen avatar (game shape id OR Google
+  // photo URL), best score, biggest level, uid. Age, gender and email
+  // are never in a public payload (asserted in tests-v82.js).
+  var PROFILE_AVATAR_STAGES = [
+    { slug: "garden", id: "" }, { slug: "farm", id: "theme-farm" },
+    { slug: "sea", id: "theme-sea" }, { slug: "desert", id: "theme-desert" },
+    { slug: "jungle", id: "theme-jungle" }, { slug: "snow", id: "theme-snow" },
+    { slug: "night", id: "theme-night" }, { slug: "candy", id: "theme-candy" }
+  ];
+  var PROFILE_FRIENDS_CAP = 50;
+  var GOOGLE_REWARD_COINS = 500;
+  var GOOGLE_REWARD_TOOL = "hammer";
+  var GOOGLE_REWARD_KEY = "grant-google-signin-500";
+  function hagoraAvatarId(stageSlug, level) {
+    var ok = PROFILE_AVATAR_STAGES.some(function (s) {
+      return s.slug === stageSlug;
+    });
+    if (!ok) return "";
+    return stageSlug + ":" + clampInt(level, 0, MAX_LEVEL, 0);
+  }
+  function hagoraAvatarParse(avatarId) {
+    var m = /^([a-z]+):(\d{1,2})$/.exec(String(avatarId || ""));
+    if (!m) return null;
+    var stage = null;
+    PROFILE_AVATAR_STAGES.forEach(function (s) {
+      if (s.slug === m[1]) stage = s;
+    });
+    var level = clampInt(m[2], 0, MAX_LEVEL, -1);
+    if (!stage || level < 0 || String(level) !== m[2]) return null;
+    return { slug: stage.slug, stageId: stage.id, level: level,
+             id: stage.slug + ":" + level };
+  }
+  function hagoraProfileName(v) {
+    var name = String(v == null ? "" : v)
+      .replace(/[\u0000-\u001f\u007f<>]/g, " ")
+      .replace(/\s+/g, " ").trim().slice(0, 24).trim();
+    if (name && /[\uD800-\uDBFF]$/.test(name)) name = name.slice(0, -1);
+    return name;
+  }
+  function hagoraPlayerNumberNormalize(v) {
+    var s = String(v == null ? "" : v).toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
+    if (s.indexOf("HG") === 0) s = s.slice(2);
+    if (!/^\d{6}$/.test(s)) return "";
+    var n = parseInt(s, 10);
+    if (n < 100000 || n > 999999) return "";
+    return "HG-" + s;
+  }
+  // Deterministic candidate for a signed-in account (attempt bumps on
+  // collision); the number itself reveals nothing about the uid.
+  function hagoraPlayerNumberForUid(uid, attempt) {
+    uid = String(uid || "");
+    if (!uid) return "";
+    var hex = hagoraSha256Hex("hagora-player-number-v82:" + uid + ":" +
+      clampInt(attempt, 0, 99, 0));
+    var n = 100000 + (parseInt(hex.slice(0, 8), 16) % 900000);
+    return "HG-" + n;
+  }
+  function hagoraGuestPlayerNumber(rand) {
+    var r = isFinite(rand) ? Math.abs(rand) % 1 : Math.random();
+    return "HG-" + (100000 + Math.floor(r * 900000));
+  }
+  function sanitizeProfileFriends(v) {
+    var out = {};
+    if (!isPlainObj(v)) return out;
+    Object.keys(v).sort().forEach(function (k) {
+      var number = hagoraPlayerNumberNormalize(k);
+      if (!number || !isPlainObj(v[k])) return;
+      if (Object.keys(out).length >= 100) return;
+      out[number] = {
+        at: clampInt(v[k].at, 0, 4102444800000, 0),
+        del: v[k].del === true
+      };
+    });
+    return out;
+  }
+  function sanitizeProfile(v) {
+    v = isPlainObj(v) ? v : {};
+    var avatar = hagoraAvatarParse(v.avatar);
+    var age = clampInt(v.age, 0, 99, 0);
+    if (age > 0 && age < 3) age = 0;
+    var seen = [];
+    if (Array.isArray(v.seenAvatars)) {
+      v.seenAvatars.forEach(function (id) {
+        var p = hagoraAvatarParse(id);
+        if (p && seen.indexOf(p.id) < 0 && seen.length < 88) {
+          seen.push(p.id);
+        }
+      });
+    }
+    return {
+      name: hagoraProfileName(v.name),
+      age: age,
+      gender: v.gender === "boy" || v.gender === "girl" ? v.gender : "",
+      avatar: avatar ? avatar.id : "garden:0",
+      avatarKind: v.avatarKind === "google" ? "google" : "shape",
+      number: hagoraPlayerNumberNormalize(v.number),
+      numberClaimed: v.numberClaimed === true &&
+        !!hagoraPlayerNumberNormalize(v.number),
+      setupDone: v.setupDone === true,
+      skipped: v.skipped === true,
+      seenAvatars: seen,
+      seenInit: v.seenInit === true,
+      friends: sanitizeProfileFriends(v.friends),
+      updatedAt: clampInt(v.updatedAt, 0, 4102444800000, 0)
+    };
+  }
+  function hagoraProfileFriendNumbers(profile) {
+    var p = sanitizeProfile(profile);
+    return Object.keys(p.friends).filter(function (n) {
+      return !p.friends[n].del;
+    }).sort(function (a, b) {
+      return (p.friends[a].at || 0) - (p.friends[b].at || 0) ||
+        (a < b ? -1 : 1);
+    });
+  }
+  // A shape unlocks as an avatar when reached in its stage: stageMax
+  // (highest level reached) or an album drop/made count. The first
+  // fruit shape is always unlocked; trial unlocks every avatar locally.
+  function hagoraAvatarUnlocked(statsData, avatarId, trial) {
+    var p = hagoraAvatarParse(avatarId);
+    if (!p) return false;
+    if (trial) return true;
+    if (p.slug === "garden" && p.level === 0) return true;
+    var s = isPlainObj(statsData) ? statsData : {};
+    var stageMax = isPlainObj(s.stageMax) ? s.stageMax : {};
+    var reached = clampInt(stageMax[p.stageId], 0, MAX_LEVEL, 0);
+    if (p.level > 0 && reached >= p.level) return true;
+    var album = isPlainObj(s.album) ? s.album : {};
+    var entry = album[stageStatsKey(p.stageId)];
+    if (isPlainObj(entry)) {
+      var drop = Array.isArray(entry.drop) ? entry.drop : [];
+      var made = Array.isArray(entry.made) ? entry.made : [];
+      if ((drop[p.level] || 0) > 0 || (made[p.level] || 0) > 0) {
+        return true;
+      }
+      if (p.level === 0 &&
+          drop.concat(made).some(function (n) { return n > 0; })) {
+        return true;
+      }
+    }
+    if (p.level === 0) {
+      var ss = isPlainObj(s.stageStats)
+        ? s.stageStats[stageStatsKey(p.stageId)] : null;
+      if (ss && ss.runs > 0) return true;
+      if (reached > 0) return true;
+    }
+    return false;
+  }
+  function hagoraUnlockedAvatars(statsData, trial) {
+    var out = [];
+    PROFILE_AVATAR_STAGES.forEach(function (stage) {
+      for (var level = 0; level <= MAX_LEVEL; level++) {
+        var id = stage.slug + ":" + level;
+        if (hagoraAvatarUnlocked(statsData, id, trial)) out.push(id);
+      }
+    });
+    return out;
+  }
+  // Newly unlocked since the picker was last viewed (red dot + marker).
+  // Before the seen-baseline exists nothing counts as new, so existing
+  // players are not greeted by a dot for shapes they reached long ago.
+  function hagoraNewAvatars(statsData, trial) {
+    var s = isPlainObj(statsData) ? statsData : {};
+    var p = sanitizeProfile(s.profile);
+    if (!p.seenInit) return [];
+    return hagoraUnlockedAvatars(s, trial).filter(function (id) {
+      return p.seenAvatars.indexOf(id) < 0;
+    });
+  }
+  function hagoraProfileShouldShowSetup(statsData) {
+    var s = isPlainObj(statsData) ? statsData : {};
+    return !sanitizeProfile(s.profile).setupDone;
+  }
+  // Save setup/profile edits. Name/age/gender are all optional (the
+  // setup is skippable and never blocks play); an entered age must be
+  // a whole number 3..99. Choosing a locked avatar is refused.
+  function hagoraProfileSave(statsData, input, opts) {
+    var out = sanitizeStatsData(statsData);
+    input = isPlainObj(input) ? input : {};
+    opts = isPlainObj(opts) ? opts : {};
+    var age = input.age === "" || input.age == null ? 0
+      : Number(input.age);
+    if (!isFinite(age) || Math.floor(age) !== age ||
+        (age !== 0 && (age < 3 || age > 99))) {
+      return { ok: false, reason: "age", stats: out };
+    }
+    var avatar = hagoraAvatarParse(input.avatar || out.profile.avatar);
+    if (!avatar) return { ok: false, reason: "avatar", stats: out };
+    if (!hagoraAvatarUnlocked(out, avatar.id, opts.trial)) {
+      return { ok: false, reason: "locked", stats: out };
+    }
+    out.profile.name = hagoraProfileName(input.name);
+    out.profile.age = age;
+    out.profile.gender = input.gender === "boy" ||
+      input.gender === "girl" ? input.gender : "";
+    out.profile.avatar = avatar.id;
+    out.profile.avatarKind = input.avatarKind === "google" &&
+      opts.hasGooglePhoto ? "google" : "shape";
+    out.profile.setupDone = true;
+    out.profile.skipped = false;
+    out.profile.updatedAt =
+      clampInt(opts.now, 0, 4102444800000, 0) || Date.now();
+    return { ok: true, reason: "saved", stats: out };
+  }
+  function hagoraProfileSkip(statsData, opts) {
+    var out = sanitizeStatsData(statsData);
+    opts = isPlainObj(opts) ? opts : {};
+    out.profile.setupDone = true;
+    out.profile.skipped = true;
+    out.profile.updatedAt =
+      clampInt(opts.now, 0, 4102444800000, 0) || Date.now();
+    return { ok: true, reason: "skipped", stats: out };
+  }
+  // Viewing the picker marks every currently-unlocked avatar seen
+  // (clears the red dot); the marker set is computed BEFORE this runs.
+  function hagoraProfileMarkAvatarsSeen(statsData, trial) {
+    var out = sanitizeStatsData(statsData);
+    out.profile.seenAvatars = hagoraUnlockedAvatars(out, trial);
+    out.profile.seenInit = true;
+    return out;
+  }
+  function hagoraProfileEnsureSeenBaseline(statsData, trial) {
+    var out = sanitizeStatsData(statsData);
+    if (!out.profile.seenInit) {
+      out.profile.seenAvatars = hagoraUnlockedAvatars(out, trial);
+      out.profile.seenInit = true;
+    }
+    return out;
+  }
+  function mergeProfile(a, b) {
+    a = sanitizeProfile(a); b = sanitizeProfile(b);
+    // Identity fields: last writer wins (updatedAt); ties keep `a`
+    // (local) so a merge never flip-flops.
+    var win = b.updatedAt > a.updatedAt ? b : a;
+    var out = {
+      name: win.name, age: win.age, gender: win.gender,
+      avatar: win.avatar, avatarKind: win.avatarKind,
+      number: "", numberClaimed: false,
+      setupDone: a.setupDone || b.setupDone,
+      skipped: win.skipped && !(a.name || b.name),
+      seenAvatars: [], seenInit: a.seenInit || b.seenInit,
+      friends: {}, updatedAt: Math.max(a.updatedAt, b.updatedAt)
+    };
+    if (out.setupDone && (a.name || b.name)) out.skipped = false;
+    // A cloud-claimed number always beats an unclaimed local/guest
+    // candidate; two claimed numbers for one account should not
+    // exist, so keep the winner's (then the smaller, deterministically).
+    if (a.numberClaimed && b.numberClaimed) {
+      out.number = win.numberClaimed ? win.number
+        : (a.number < b.number ? a.number : b.number);
+      out.numberClaimed = true;
+    } else if (a.numberClaimed || b.numberClaimed) {
+      out.number = a.numberClaimed ? a.number : b.number;
+      out.numberClaimed = true;
+    } else {
+      out.number = win.number || a.number || b.number;
+    }
+    a.seenAvatars.concat(b.seenAvatars).forEach(function (id) {
+      if (out.seenAvatars.indexOf(id) < 0 &&
+          out.seenAvatars.length < 88) out.seenAvatars.push(id);
+    });
+    [a, b].forEach(function (side) {
+      Object.keys(side.friends).forEach(function (n) {
+        var cur = out.friends[n], next = side.friends[n];
+        if (!cur || next.at > cur.at ||
+            (next.at === cur.at && next.del && !cur.del)) {
+          out.friends[n] = { at: next.at, del: next.del };
+        }
+      });
+    });
+    out.friends = sanitizeProfileFriends(out.friends);
+    return out;
+  }
+  // The exact public payload (playerNumbers doc). Whitelist only:
+  // age/gender/email can never ride along, whatever the caller passes.
+  function hagoraPublicProfilePayload(input) {
+    input = isPlainObj(input) ? input : {};
+    var avatar = hagoraAvatarParse(input.avatar);
+    var kind = input.avatarKind === "google" ? "google" : "shape";
+    var photo = typeof input.photo === "string" &&
+      input.photo.length <= 500 && /^https:\/\//.test(input.photo)
+      ? input.photo : "";
+    if (kind === "google" && !photo) kind = "shape";
+    var name = hagoraProfileName(input.name) || "Player";
+    return {
+      uid: String(input.uid || "").slice(0, 128),
+      name: name,
+      avatarKind: kind,
+      avatar: kind === "shape" ? (avatar ? avatar.id : "garden:0") : "",
+      photo: kind === "google" ? photo : "",
+      best: clampInt(input.best, 0, 10000000, 0),
+      maxLevel: clampInt(input.maxLevel, 0, MAX_LEVEL, 0),
+      updatedAt: clampInt(input.updatedAt, 0, 4102444800000, 0) ||
+        Date.now()
+    };
+  }
+  function sanitizePublicProfile(v, number) {
+    if (!isPlainObj(v)) return null;
+    var p = hagoraPublicProfilePayload(v);
+    if (!p.uid) return null;
+    p.number = hagoraPlayerNumberNormalize(number || v.number);
+    return p;
+  }
+  // Friends add/remove validation (pure). Lookup itself is Firestore.
+  function hagoraFriendAddCheck(profile, input, ownNumber) {
+    var number = hagoraPlayerNumberNormalize(input);
+    if (!number) return { ok: false, reason: "invalid", number: "" };
+    if (number === hagoraPlayerNumberNormalize(ownNumber)) {
+      return { ok: false, reason: "self", number: number };
+    }
+    var friends = hagoraProfileFriendNumbers(profile);
+    if (friends.indexOf(number) >= 0) {
+      return { ok: false, reason: "already", number: number };
+    }
+    if (friends.length >= PROFILE_FRIENDS_CAP) {
+      return { ok: false, reason: "full", number: number };
+    }
+    return { ok: true, reason: "ok", number: number };
+  }
+  function hagoraFriendSet(statsData, number, added, opts) {
+    var out = sanitizeStatsData(statsData);
+    var n = hagoraPlayerNumberNormalize(number);
+    if (!n) return { ok: false, reason: "invalid", stats: out };
+    opts = isPlainObj(opts) ? opts : {};
+    out.profile.friends[n] = {
+      at: clampInt(opts.now, 0, 4102444800000, 0) || Date.now(),
+      del: !added
+    };
+    out.profile.updatedAt = out.profile.friends[n].at;
+    return { ok: true, reason: added ? "added" : "removed",
+             number: n, stats: out };
+  }
+  // ---- Google sign-in reward: 500 coins + 1 hammer, once per account.
+  // Coins ride a synthetic earned key (max-merge pays once); the tool
+  // is a per-device bought entry, so a two-device double claim is
+  // compensated in mergeGoogleReward (comp flag, like login rewards).
+  // A hammer at the owned cap (9) converts to its shop price (80).
+  function sanitizeGoogleReward(v) {
+    v = isPlainObj(v) ? v : {};
+    return { claimed: v.claimed === true,
+      dev: String(v.dev || "").slice(0, 64),
+      at: clampInt(v.at, 0, 4102444800000, 0),
+      tool: v.tool === true,
+      overflow: v.overflow === SHOP_PRICES[GOOGLE_REWARD_TOOL]
+        ? SHOP_PRICES[GOOGLE_REWARD_TOOL] : 0,
+      comp: v.comp === true };
+  }
+  function assertGoogleRewardGrant(out) {
+    if (out.googleReward && out.googleReward.claimed) {
+      out.wallet.earned[GOOGLE_REWARD_KEY] = Math.max(
+        out.wallet.earned[GOOGLE_REWARD_KEY] || 0,
+        GOOGLE_REWARD_COINS + (out.googleReward.overflow || 0));
+    }
+  }
+  function hagoraGoogleRewardClaim(statsData, uid, deviceId, opts) {
+    var out = sanitizeStatsData(statsData);
+    opts = isPlainObj(opts) ? opts : {};
+    if (opts.trial) {
+      return { ok: false, reason: "trial", coins: 0, tool: "",
+        overflowCoins: 0, stats: out };
+    }
+    if (!uid) {
+      return { ok: false, reason: "guest", coins: 0, tool: "",
+        overflowCoins: 0, stats: out };
+    }
+    if (out.googleReward.claimed) {
+      return { ok: false, reason: "already", coins: 0, tool: "",
+        overflowCoins: 0, stats: out };
+    }
+    var dev = String(deviceId || "device").slice(0, 64) || "device";
+    var toolGranted = "", overflowCoins = 0;
+    if (walletOwned(out.wallet, GOOGLE_REWARD_TOOL) >= SHOP_OWNED_CAP) {
+      overflowCoins = SHOP_PRICES[GOOGLE_REWARD_TOOL];
+    } else {
+      if (!isPlainObj(out.wallet.bought[dev])) {
+        out.wallet.bought[dev] = { hammer: 0, bomb: 0, swap: 0,
+          shake: 0, shrink: 0 };
+      }
+      out.wallet.bought[dev][GOOGLE_REWARD_TOOL] =
+        (out.wallet.bought[dev][GOOGLE_REWARD_TOOL] || 0) + 1;
+      toolGranted = GOOGLE_REWARD_TOOL;
+    }
+    out.googleReward = { claimed: true, dev: dev,
+      at: clampInt(opts.now, 0, 4102444800000, 0) || Date.now(),
+      tool: !!toolGranted, overflow: overflowCoins, comp: false };
+    assertGoogleRewardGrant(out);
+    return { ok: true, reason: "claimed",
+      coins: GOOGLE_REWARD_COINS + overflowCoins, tool: toolGranted,
+      overflowCoins: overflowCoins,
+      balance: walletBalance(out.wallet), stats: out };
+  }
+  function mergeGoogleReward(a, b, wallet) {
+    a = sanitizeGoogleReward(a); b = sanitizeGoogleReward(b);
+    if (!a.claimed || !b.claimed) {
+      var only = a.claimed ? a : b;
+      if (only.claimed && wallet) {
+        wallet.earned[GOOGLE_REWARD_KEY] = Math.max(
+          wallet.earned[GOOGLE_REWARD_KEY] || 0,
+          GOOGLE_REWARD_COINS + only.overflow);
+      }
+      return only;
+    }
+    // Claimed on two devices before syncing: earlier claim is
+    // canonical; compensate the duplicate exactly once (comp flag
+    // stops a re-merge compensating again).
+    var keep = (a.at && b.at) ? (a.at <= b.at ? a : b)
+      : (a.dev <= b.dev ? a : b);
+    var dup = keep === a ? b : a;
+    var out = { claimed: true, dev: keep.dev, at: keep.at,
+      tool: keep.tool, overflow: keep.overflow,
+      comp: keep.comp || dup.comp };
+    if (wallet) {
+      wallet.earned[GOOGLE_REWARD_KEY] = Math.max(
+        wallet.earned[GOOGLE_REWARD_KEY] || 0,
+        GOOGLE_REWARD_COINS + keep.overflow);
+      if (!out.comp) {
+        if (dup.tool && dup.dev) {
+          if (!isPlainObj(wallet.used[dup.dev])) {
+            wallet.used[dup.dev] = { hammer: 0, bomb: 0, swap: 0,
+              shake: 0, shrink: 0 };
+          }
+          wallet.used[dup.dev][GOOGLE_REWARD_TOOL] =
+            (wallet.used[dup.dev][GOOGLE_REWARD_TOOL] || 0) + 1;
+        }
+        if (dup.overflow) {
+          wallet.spent[GOOGLE_REWARD_KEY + "-comp"] = Math.max(
+            wallet.spent[GOOGLE_REWARD_KEY + "-comp"] || 0, dup.overflow);
+        }
+        out.comp = true;
+      }
+    }
+    return out;
+  }
   function sanitizeStatsData(v) {
     v = isPlainObj(v) ? v : {};
     var out = {
@@ -408,7 +884,9 @@
       loginRewards: sanitizeLoginRewards(v.loginRewards),
       dodoGift: sanitizeDodoGift(v.dodoGift),
       coupons: sanitizeCoupons(v.coupons),
-      referral: sanitizeReferral(v.referral)
+      referral: sanitizeReferral(v.referral),
+      profile: sanitizeProfile(v.profile),
+      googleReward: sanitizeGoogleReward(v.googleReward)
     };
     // Re-assert claimed synthetic grants: if an older build or a
     // trimmed ledger dropped the key, the claimed flag restores
@@ -683,12 +1161,17 @@
       loginRewards: { day: 0, cycle: 0, lastDate: "", claims: {} },
       dodoGift: { claimed: false, dev: "", at: 0 },
       coupons: { claimed: {} },
-      referral: { ownCode: "", claimed: null, rewarded: {} }
+      referral: { ownCode: "", claimed: null, rewarded: {} },
+      profile: sanitizeProfile(null),
+      googleReward: { claimed: false, dev: "", at: 0, tool: false,
+        overflow: 0, comp: false }
     };
     out.loginRewards = mergeLoginRewards(a.loginRewards, b.loginRewards, out.wallet);
     out.dodoGift = mergeDodoGift(a.dodoGift, b.dodoGift, out.wallet);
     out.coupons = mergeCoupons(a.coupons, b.coupons, out.wallet);
     out.referral = mergeReferral(a.referral, b.referral, out.wallet);
+    out.profile = mergeProfile(a.profile, b.profile);
+    out.googleReward = mergeGoogleReward(a.googleReward, b.googleReward, out.wallet);
     if (a.lbOptInAt > b.lbOptInAt) out.lbOptIn = a.lbOptIn;
     else if (b.lbOptInAt > a.lbOptInAt) out.lbOptIn = b.lbOptIn;
     else out.lbOptIn = (a.lbOptIn === false || b.lbOptIn === false)
@@ -822,8 +1305,12 @@
     if (name && /[\uD800-\uDBFF]$/.test(name)) name = name.slice(0, -1);
     var photo = typeof v.photo === "string" && v.photo.length <= 500 &&
       /^https:\/\//.test(v.photo) ? v.photo : "";
+    var lbAvatar = hagoraAvatarParse(v.avatar);
     return {
       name: name, photo: photo,
+      playerNumber: hagoraPlayerNumberNormalize(v.playerNumber),
+      avatar: lbAvatar ? lbAvatar.id : "",
+      avatarKind: v.avatarKind === "google" ? "google" : "shape",
       best: clampInt(v.best, 0, LB_SCORE_CAP, 0),
       stageBest: stageBest,
       maxLevel: clampInt(v.maxLevel, 0, MAX_LEVEL, 0),
@@ -834,7 +1321,9 @@
   function hagoraLeaderboardPayload(input) {
     input = isPlainObj(input) ? input : {};
     var entry = sanitizeLeaderboardEntry({
-      name: input.name, photo: input.photo, best: input.best,
+      name: input.name, photo: input.photo,
+      playerNumber: input.playerNumber, avatar: input.avatar,
+      avatarKind: input.avatarKind, best: input.best,
       stageBest: input.stageBest, maxLevel: input.maxLevel,
       updatedAt: input.updatedAt
     });
@@ -849,7 +1338,10 @@
     if (!prev) return true;
     if (next.best > prev.best) return true;
     if (next.maxLevel > prev.maxLevel) return true;
-    if (next.name !== prev.name || next.photo !== prev.photo) return true;
+    if (next.name !== prev.name || next.photo !== prev.photo ||
+        next.playerNumber !== prev.playerNumber ||
+        next.avatar !== prev.avatar ||
+        next.avatarKind !== prev.avatarKind) return true;
     return LB_STAGE_KEYS.some(function (key) {
       return (next.stageBest[key] || 0) > (prev.stageBest[key] || 0);
     });
@@ -867,19 +1359,19 @@
       if (n > 0) stageBest[key] = n;
     });
     return {
-      name: b.name, photo: b.photo,
+      name: b.name, photo: b.photo, playerNumber: b.playerNumber,
+      avatar: b.avatar, avatarKind: b.avatarKind,
       best: Math.max(a.best, b.best), stageBest: stageBest,
       maxLevel: Math.max(a.maxLevel, b.maxLevel),
       updatedAt: Math.max(a.updatedAt, b.updatedAt)
     };
   }
-  // Submit decision: opt-in + signed-in + not trial + improvement +
+  // Submit decision (v8.2, no opt-in): signed-in + not trial + improvement +
   // >=60s throttle. Returns a reason string for tests/UI.
   function hagoraLeaderboardShouldSubmit(state) {
     state = isPlainObj(state) ? state : {};
     if (state.trial) return "trial";
     if (!state.signedIn) return "guest";
-    if (state.optedIn !== true) return "not-opted-in";
     if (!hagoraLeaderboardImproved(state.prev, state.next)) {
       return "not-improved";
     }
@@ -916,423 +1408,3 @@
     var own = null;
     clean.forEach(function (e) { if (uid && e.uid === uid) own = e; });
     return { top: clean.slice(0, 50), own: own,
-             ownInTop: !!(own && clean.slice(0, 50).indexOf(own) >= 0) };
-  }
-  // ---- v7.0 cloud-run conflict decision (pure, exposed for tests) -----
-  function runMeaningful(run) {
-    return !!(run && !run.deleted &&
-      (run.balls.length > 0 || run.score > 0 || run.dailyMode ||
-       run.friendMode));
-  }
-  function runSignature(run) {
-    if (!run || run.deleted) return "";
-    return [run.score, run.theme, run.dailyMode ? 1 : 0,
-      run.friendMode ? run.friendSeed + ":" + run.friendTarget : "",
-      run.balls.map(function (b) {
-        return b.level + ":" + Math.round(b.x) + ":" + Math.round(b.y);
-      }).join(",")].join("|");
-  }
-  // Decide what an incoming cloud run means for the local run:
-  //  "adopt"  apply the cloud run (fresh device, same device newer, or
-  //           a newer tombstone clearing a finished-elsewhere run)
-  //  "keep"   local run stands (it is newer, or a local tombstone is
-  //           newer than the cloud live run: never resurrect)
-  //  "prompt" newer live cloud run from another device AND a different
-  //           meaningful local live run: ask, never silently overwrite
-  //  "none"   nothing to do (no cloud run / identical run)
-  // Old payloads without v/deviceId are accepted; an unknown device is
-  // treated as another device, so they prompt instead of overwriting.
-  function hagoraRunConflict(localRun, cloudRun, deviceId) {
-    var local = sanitizeRunData(localRun, { toolCap: 10 });
-    var cloud = sanitizeRunData(cloudRun, { toolCap: 10 });
-    if (cloud && cloud.friendMode) return "none"; // local-only, ignore
-    if (local && local.friendMode) return "keep"; // never overwrite it
-    if (!cloud) return "none";
-    if (cloud.deleted) {
-      if (!local || local.deleted) return "none";
-      return cloud.savedAt > local.savedAt ? "adopt" : "keep";
-    }
-    if (!local) return "adopt";
-    if (local.deleted) {
-      return local.savedAt >= cloud.savedAt ? "keep" : "adopt";
-    }
-    if (runSignature(local) === runSignature(cloud)) {
-      return cloud.savedAt > local.savedAt ? "adopt" : "none";
-    }
-    if (cloud.deviceId && deviceId && cloud.deviceId === deviceId) {
-      return cloud.savedAt > local.savedAt ? "adopt" : "keep";
-    }
-    if (cloud.savedAt <= local.savedAt) return "keep";
-    if (!runMeaningful(local)) return "adopt";
-    return "prompt";
-  }
-  // Pure merge, exposed for tests: local = this device, cloud = Firestore doc.
-  function hagoraMergeProgress(local, cloud, nowMs, opts) {
-    local = isPlainObj(local) ? local : {};
-    cloud = cloudRestore(isPlainObj(cloud) ? cloud : {});
-    var now = isFinite(nowMs) ? nowMs : Date.now();
-    var localSettingsTs = clampTs(local.settingsUpdatedAt, now);
-    var cloudSettingsTs = clampTs(cloud.settingsUpdatedAt, now);
-    var localGames = clampInt(isPlainObj(local.stats) ? local.stats.games : 0, 0, 1000000, 0);
-    // Legacy data has no timestamps: a fresh install (no games yet)
-    // adopts the cloud settings/theme; an established device keeps its
-    // own (including garden) until a newer timestamp says otherwise.
-    var settingsFromCloud = cloudSettingsTs > localSettingsTs ||
-      (cloudSettingsTs === localSettingsTs && localGames === 0 && isPlainObj(cloud.settings));
-    var localThemeTs = clampTs(local.themeUpdatedAt, now);
-    var cloudThemeTs = clampTs(cloud.themeUpdatedAt, now);
-    var themeFromCloud = cloudThemeTs > localThemeTs ||
-      (cloudThemeTs === localThemeTs && localGames === 0 && !!cloud.theme);
-    return {
-      schemaVersion: Math.max(CLOUD_SCHEMA_VERSION,
-        clampInt(local.schemaVersion, 0, 99, 0), clampInt(cloud.schemaVersion, 0, 99, 0)),
-      rev: Math.max(clampInt(local.rev, 0, 1000000000, 0), clampInt(cloud.rev, 0, 1000000000, 0)),
-      settings: (function () {
-        var mergedSettings = sanitizeSettingsData(
-          settingsFromCloud ? cloud.settings : local.settings);
-        // Reminder opt-in/hour are device-local: a cloud settings win
-        // must never enable notifications on this device (or disable
-        // them) without the player choosing it here.
-        var localSettings = sanitizeSettingsData(local.settings);
-        mergedSettings.notifyDaily = localSettings.notifyDaily;
-        mergedSettings.notifyHour = localSettings.notifyHour;
-        mergedSettings.notifyChoiceMade = localSettings.notifyChoiceMade;
-        return mergedSettings;
-      })(),
-      settingsUpdatedAt: Math.max(localSettingsTs, cloudSettingsTs),
-      stats: cloudMergeStats(local.stats, cloud.stats, local.deviceId),
-      best: Math.max(clampInt(local.best, 0, 10000000, 0), clampInt(cloud.best, 0, 10000000, 0)),
-      dailyBest: cloudMergeDailyBest(local.dailyBest, cloud.dailyBest, now),
-      history: cloudMergeHistory(local.history, cloud.history, now),
-      // Garden ("") is a real choice: the newer theme wins, ties stay local.
-      theme: sanitizeThemeId(themeFromCloud ? cloud.theme : local.theme),
-      themeUpdatedAt: Math.max(localThemeTs, cloudThemeTs),
-      toolbank: (function () {
-        var lt = clampInt(local.toolbank, 0, TOOL_BANK_CAP, 0);
-        var ct = clampInt(cloud.toolbank, 0, TOOL_BANK_CAP, 0);
-        // A bank spent on this device must not resurrect from a stale
-        // cloud copy: if this device recorded a bank spend newer than
-        // the cloud doc, its (lower) bank stands. Otherwise max, so a
-        // bank earned on another device still arrives.
-        var spentAt = clampTs(local.toolbankSpentAt, now);
-        var cloudAt = clampTs(cloud.updatedAt, now);
-        if (spentAt && spentAt >= cloudAt && lt < ct) return lt;
-        return Math.max(lt, ct);
-      })(),
-      run: opts && "runOverride" in opts
-        ? sanitizeRunData(opts.runOverride, { nowMs: now, toolCap: 10 })
-        : cloudMergeRun(local.run, cloud.run, now),
-      updatedAt: Math.max(clampTs(local.updatedAt, now), clampTs(cloud.updatedAt, now)),
-      lastDevice: String(local.lastDevice || cloud.lastDevice || "").slice(0, 64),
-      deviceId: String(local.deviceId || "").slice(0, 64)
-    };
-  }
-
-if (typeof module !== "undefined" && module.exports) {
-  module.exports = {
-    FRUITS: FRUITS, makeBall: makeBall, stepPhysics: stepPhysics,
-    randomDropLevel: randomDropLevel, dropLevelForRoll: dropLevelForRoll,
-    seededDropLevel: seededDropLevel, dailyChallengeFor: dailyChallengeFor,
-    dailySeedFor: dailySeedFor, isDanger: isDanger, W: W, H: H, LINE_Y: LINE_Y, DANGER_SECONDS: DANGER_SECONDS,
-    STAGE_IDS: STAGE_IDS, LEGACY_STAGE_IDS: LEGACY_STAGE_IDS,
-    stageUnlockedFor: stageUnlockedFor,
-    STAGE_UNLOCK_PRICES: STAGE_UNLOCK_PRICES,
-    stageUnlockPrice: stageUnlockPrice,
-    hagoraPaidStageUnlock: hagoraPaidStageUnlock,
-    LOGIN_REWARDS: LOGIN_REWARDS,
-    sanitizeLoginRewards: sanitizeLoginRewards,
-    hagoraLoginState: hagoraLoginState,
-    hagoraLoginClaim: hagoraLoginClaim,
-    mergeLoginRewards: mergeLoginRewards,
-    DODO_GIFT_UID: DODO_GIFT_UID, DODO_GIFT_COINS: DODO_GIFT_COINS,
-    DODO_GIFT_KEY: DODO_GIFT_KEY, COUPON_AMOUNTS: COUPON_AMOUNTS,
-    hagoraSha256Hex: hagoraSha256Hex,
-    sanitizeDodoGift: sanitizeDodoGift,
-    hagoraDodoGiftEligible: hagoraDodoGiftEligible,
-    hagoraDodoGiftClaim: hagoraDodoGiftClaim,
-    mergeDodoGift: mergeDodoGift,
-    sanitizeCoupons: sanitizeCoupons,
-    hagoraCouponNormalize: hagoraCouponNormalize,
-    hagoraCouponLookup: hagoraCouponLookup,
-    hagoraCouponClaim: hagoraCouponClaim,
-    mergeCoupons: mergeCoupons,
-    hagoraCouponAttempt: hagoraCouponAttempt,
-    hagoraValidDateStr: hagoraValidDateStr,
-    REFERRAL_COINS: REFERRAL_COINS, REFERRAL_CAP: REFERRAL_CAP,
-    hagoraReferralCodeForUid: hagoraReferralCodeForUid,
-    hagoraReferralNormalize: hagoraReferralNormalize,
-    sanitizeReferral: sanitizeReferral,
-    hagoraReferralClaim: hagoraReferralClaim,
-    hagoraReferralReward: hagoraReferralReward,
-    mergeReferral: mergeReferral,
-    hagoraReferralRegister: hagoraReferralRegister,
-    hagoraReferralEnsurer: hagoraReferralEnsurer,
-    REFERRAL_ENSURE_TIMEOUT_MS: REFERRAL_ENSURE_TIMEOUT_MS,
-    dailyChallengeForStages: dailyChallengeForStages,
-    DAILY_PRIZE_COINS: DAILY_PRIZE_COINS,
-    DAILY_PRIZE_TOOLS: DAILY_PRIZE_TOOLS,
-    hagoraDailyPrizeFor: hagoraDailyPrizeFor,
-    hagoraDailyPrizeClaim: hagoraDailyPrizeClaim,
-    hagoraCairoDateStr: hagoraCairoDateStr,
-    TOOL_CAP: TOOL_CAP, TOOL_BANK_CAP: TOOL_BANK_CAP,
-    sanitizeStatsData: sanitizeStatsData, sanitizeRunData: sanitizeRunData,
-    sanitizeHistoryData: sanitizeHistoryData, sanitizeSettingsData: sanitizeSettingsData,
-    sanitizeDailyBestData: sanitizeDailyBestData, sanitizeToolsData: sanitizeToolsData,
-    hagoraMergeProgress: hagoraMergeProgress, cloudSanitize: cloudSanitize,
-    cloudRestore: cloudRestore, cloudMergeStats: cloudMergeStats,
-    cloudMergeRun: cloudMergeRun, clampTs: clampTs,
-    SHOP_PRICES: SHOP_PRICES, SHOP_BUNDLE_PRICES: SHOP_BUNDLE_PRICES,
-    SHOP_OWNED_CAP: SHOP_OWNED_CAP, COIN_RATES: COIN_RATES,
-    shopPrice: shopPrice, sanitizeWalletData: sanitizeWalletData,
-    walletBalance: walletBalance, walletBalanceRaw: walletBalanceRaw,
-    walletOwned: walletOwned, mergeWalletData: mergeWalletData,
-    hagoraRunToolsTopUp: hagoraRunToolsTopUp,
-    sanitizeStageStatsData: sanitizeStageStatsData,
-    LB_STAGE_KEYS: LB_STAGE_KEYS,
-    LB_SUBMIT_THROTTLE_MS: LB_SUBMIT_THROTTLE_MS,
-    sanitizeLeaderboardEntry: sanitizeLeaderboardEntry,
-    hagoraLeaderboardPayload: hagoraLeaderboardPayload,
-    hagoraLeaderboardImproved: hagoraLeaderboardImproved,
-    hagoraLeaderboardMerge: hagoraLeaderboardMerge,
-    hagoraLeaderboardShouldSubmit: hagoraLeaderboardShouldSubmit,
-    hagoraLeaderboardView: hagoraLeaderboardView,
-    hagoraRunConflict: hagoraRunConflict,
-    hagoraFriendEncode: hagoraFriendEncode,
-    hagoraFriendDecode: hagoraFriendDecode,
-    hagoraFriendParse: hagoraFriendParse,
-    hagoraFriendLink: hagoraFriendLink,
-    hagoraFriendLinkAttempted: hagoraFriendLinkAttempted,
-    hagoraFriendSanitizeName: hagoraFriendSanitizeName,
-    hagoraFriendResult: hagoraFriendResult,
-    hagoraNotifyNextFire: hagoraNotifyNextFire,
-    STR: STR, STAGE_NAMES: STAGE_NAMES, LOCALES: LOCALES,
-    SHAPE_TR: SHAPE_TR,
-    hagoraSetLangForTest: function (l) { LANG = l; },
-    shapeName: shapeName, stageName: stageName,
-    hagoraHighestReached: hagoraHighestReached,
-    hagoraHighestGridState: hagoraHighestGridState,
-    FRIEND_STAGE_SLUGS: FRIEND_STAGE_SLUGS,
-    FRIEND_TARGET_MAX: FRIEND_TARGET_MAX
-  };
-}
-
-
-  var canvas = document.getElementById("game");
-  var ctx = canvas.getContext("2d");
-  var scoreEl = document.getElementById("score");
-  var bestEl = document.getElementById("best");
-  var nextEl = document.getElementById("next");
-  var overlay = document.getElementById("overlay");
-  var balls, score, best = clampInt(+(storeGet("suika-best") || 0), 0, 10000000, 0);
-  var currentTheme = sanitizeThemeId(storeGet("suika-theme") || "");
-  var settingsUpdatedAt = clampTs(+(storeGet("hagora-settings-updated-at") || 0));
-  var themeUpdatedAt = clampTs(+(storeGet("hagora-theme-updated-at") || 0));
-  var current, next, aimX, cooldown, over, dangerTimer, particles, popups, lastTime;
-  var nowSec = 0;
-  var combo = 0, lastMergeAt = -10, comboBanner = null, nextMilestone = 300;
-  var playing = false, paused = false;
-  var maxLevelReached = 0, bestAtRunStart = 0;
-  var runBestCombo = 0, runCoins = 0, comboCoinMask = 0;
-  var runEarnedTools = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
-  var dailyEndSeq = 0;        // cancels a pending daily win/lose
-  var dailyEndPending = null; // "win" | "lose" | null (win beats lose)
-  var dailyGoalReached = false;
-  var lastEndState = null;    // for re-rendering the end overlay on language switch
-  // ---- lifetime stats + saved run (continue where you left off) -------
-  var stats = sanitizeStatsData(safeStoredJSON("suika-stats", null));
-  // Persist the v7.3 stage-order migration snapshot immediately.
-  try { localStorage.setItem(storeKey("suika-stats"), JSON.stringify(stats)); } catch (e) {}
-  function albumFor(theme) {
-    var key = theme || "garden";
-    if (!isPlainObj(stats.album[key])) stats.album[key] = { drop: [], made: [] };
-    ["drop", "made"].forEach(function (kind) {
-      if (!Array.isArray(stats.album[key][kind])) stats.album[key][kind] = [];
-      for (var i = 0; i < 11; i++) {
-        if (!isFinite(stats.album[key][kind][i]) || stats.album[key][kind][i] < 0) stats.album[key][kind][i] = 0;
-      }
-    });
-    return stats.album[key];
-  }
-  function saveStats() { storeSet("suika-stats", JSON.stringify(stats)); }
-  function walletDeviceId() {
-    var id = storeGet("hagora-device-id");
-    if (!id || typeof id !== "string" || id.length > 64) {
-      id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-      storeSet("hagora-device-id", id);
-    }
-    return id;
-  }
-  function coinBalance() { return walletBalance(stats.wallet); }
-  function ownedTools(name) { return walletOwned(stats.wallet, name); }
-  // Starter gift once per device (main build only; trial tools are full).
-  if (!TRIAL_ALL_UNLOCKED) {
-    var _giftDev = walletDeviceId();
-    // Starter gift under ONE synthetic key: reinstalls/new browsers
-    // signing into the same account merge by max and cannot stack
-    // +50 each time. Legacy per-device gifts still count via gift[].
-    if (!stats.wallet.gift[_giftDev] &&
-        !stats.wallet.earned["starter-gift-2026"] &&
-        walletBalanceRaw(stats.wallet) === 0 &&
-        !Object.keys(stats.wallet.earned).length) {
-      stats.wallet.gift[_giftDev] = 1;
-      stats.wallet.earned["starter-gift-2026"] = COIN_RATES.starterGift;
-      saveStats();
-    }
-  }
-  function awardCoins(amount, x, y) {
-    amount = clampInt(amount, 0, 100000, 0);
-    // Friends challenge: no coins ever (replaying a seed cannot farm).
-    if (!amount || TRIAL_ALL_UNLOCKED || friendMode) return 0;
-    var dev = walletDeviceId();
-    stats.wallet.earned[dev] = (stats.wallet.earned[dev] || 0) + amount;
-    runCoins += amount;
-    saveStats();
-    if (playing && !over && typeof popups !== "undefined" && Array.isArray(popups)) {
-      popups.push({ x: x || W / 2, y: y || 150,
-        text: "+" + fmtNum(amount) + " " + t("coinsShort"), life: 1.3 });
-    }
-    if (typeof refreshShopTile === "function") refreshShopTile();
-    return amount;
-  }
-  function awardRunEndCoins() {
-    var amount = Math.min(COIN_RATES.scoreCap,
-      Math.floor(Math.max(0, score) / COIN_RATES.scorePerCoin));
-    return awardCoins(amount);
-  }
-  function recordStageRun() {
-    if (friendMode) return; // challenge runs never touch stage stats
-    var key = stageStatsKey(currentTheme);
-    if (!isPlainObj(stats.stageStats[key])) stats.stageStats[key] = { best: 0, runs: 0 };
-    stats.stageStats[key].runs = Math.min(1000000, stats.stageStats[key].runs + 1);
-    if (score > stats.stageStats[key].best) stats.stageStats[key].best = score;
-  }
-  function setStartLabel(id, text) {
-    var btn = document.getElementById(id);
-    if (!btn) return;
-    var label = btn.querySelector(".btn-label");
-    if (label) label.textContent = text; else btn.textContent = text;
-  }
-  function refreshShopTile() {
-    setStartLabel("shop-btn", t("shopTile"));
-    var num = document.getElementById("shop-balance-num");
-    if (num) num.textContent = fmtNum(coinBalance());
-    setStartLabel("stats-btn", t("statsTile"));
-  }
-  var MISSIONS = [
-    { id: "combo5", goal: 5, value: function () { return stats.bestCombo; } },
-    { id: "peach3", goal: 3, value: function () { return stats.peachCount; } },
-    { id: "watermelon1", goal: 1, value: function () { return stats.watermelons; } },
-    { id: "score1000", goal: 1000, value: function () { return stats.bestScoreRun; } },
-    { id: "games10", goal: 10, value: function () { return stats.games; } },
-    { id: "daily1", goal: 1, value: function () { return stats.dailyDone; } }
-  ];
-  function toolCap() { return TRIAL_ALL_UNLOCKED ? 99 : TOOL_CAP; }
-  function toolRunCap() { return TRIAL_ALL_UNLOCKED ? 99 : 10; }
-  function toolBankCap() { return TRIAL_ALL_UNLOCKED ? 99 : TOOL_BANK_CAP; }
-  function getToolBank() { return clampInt(parseInt(storeGet("suika-toolbank") || "0", 10), 0, toolBankCap(), 0); }
-  function setToolBank(n) {
-    var before = getToolBank();
-    var after = clampInt(n, 0, toolBankCap(), 0);
-    storeSet("suika-toolbank", String(after));
-    if (after < before) storeSet("hagora-toolbank-spent-at", String(Date.now()));
-  }
-  // Banked tools are capped too: no farming an unlimited stockpile.
-  function addToolBank(n) {
-    var before = getToolBank();
-    setToolBank(before + n);
-    return getToolBank() - before;
-  }
-  function checkMissions() {
-    if (friendMode) return; // no mission progress/rewards in a challenge
-    MISSIONS.forEach(function (m) {
-      if (!stats.missionsClaimed[m.id] && m.value() >= m.goal) {
-        stats.missionsClaimed[m.id] = true;
-        saveStats();
-        comboBanner = { text: t("missionDone"), bonus: 0, until: nowSec + 1.8, born: nowSec };
-        awardCoins(COIN_RATES.mission, W / 2, 150);
-        yaaySound();
-        if (playing && !over) earnTool();
-        else addToolBank(1);
-      }
-    });
-  }
-  var MISSION_ICONS = ["flame", "star", "trophy", "star", "gamepad", "daily"];
-  function renderMissions() {
-    document.getElementById("missions-list").innerHTML = MISSIONS.map(function (m, mi) {
-      var v = Math.min(m.value(), m.goal);
-      var done = !!stats.missionsClaimed[m.id];
-      return '<div class="mission' + (done ? " done" : "") + '">' +
-        '<div class="m-title">' + uiIcon(MISSION_ICONS[mi]) +
-        escText(t("missionTitles")[mi].trim()) +
-        (done ? '<span class="done-check" aria-hidden="true"></span>' : "") + "</div>" +
-        '<div class="m-bar"><div class="m-fill" style="width:' + Math.round(v / m.goal * 100) + '%"></div></div>' +
-        '<div class="m-prog">' + t("missionProg")(v, m.goal) +
-        (done ? uiIcon("tools", "inline-icon") +
-          escText(t("missionReward").trim()) : "") + "</div></div>";
-    }).join("");
-  }
-  // ---- v6.9 tools shop + per-stage stats UI ---------------------------
-  var pendingPurchase = null; // {tool, qty, price} awaiting confirmation
-  var shopMessage = "", shopMessageGood = false;
-  var shopFromGame = false, shopHighlightTool = null;
-  var SHOP_ORDER = ["swap", "shake", "shrink", "hammer", "bomb"];
-  function toolDesc(name) {
-    return t("toolDesc" + name.charAt(0).toUpperCase() + name.slice(1));
-  }
-  function renderShop() {
-    var list = document.getElementById("shop-list");
-    if (!list) return;
-    setIconText("shop-title", "shop", t("shopTitle"));
-    setIconText("shop-balance", "coin", t("coinsBalance")(coinBalance()));
-    setText("shop-sub", TRIAL_ALL_UNLOCKED ? t("trialShopNote") : t("shopSub"));
-    var msg = document.getElementById("shop-message");
-    msg.textContent = shopMessage;
-    msg.classList.toggle("good", shopMessageGood);
-    var confirmBox = document.getElementById("shop-confirm");
-    if (pendingPurchase) {
-      confirmBox.hidden = false;
-      setText("shop-confirm-text", t("confirmBuy")(t(pendingPurchase.tool),
-        pendingPurchase.qty, pendingPurchase.price,
-        coinBalance() - pendingPurchase.price));
-      setText("shop-confirm-yes", t("confirmYes"));
-      setText("shop-confirm-no", t("cancelBuy"));
-    } else {
-      confirmBox.hidden = true;
-    }
-    list.innerHTML = SHOP_ORDER.map(function (name) {
-      var owned = TRIAL_ALL_UNLOCKED ? 9 : ownedTools(name);
-      var icon = '<img src="' + HUD_ICONS[name] + '" alt="">';
-      var full = owned >= SHOP_OWNED_CAP;
-      var disOne = TRIAL_ALL_UNLOCKED || full ? " disabled" : "";
-      var disBundle = TRIAL_ALL_UNLOCKED || owned > SHOP_OWNED_CAP - 3 ? " disabled" : "";
-      return '<div class="shop-item"' +
-        (shopHighlightTool === name ? ' style="border-color:#e8a00c;border-width:2.5px"' : "") + '>' +
-        '<div class="shop-item-main"><span class="shop-icon">' + icon + "</span>" +
-        '<span class="shop-info"><span class="shop-name">' + t(name) +
-        '</span><br><span class="shop-desc">' + toolDesc(name) + "</span></span>" +
-        '<span class="shop-owned">' + t("ownedTools")(owned) + "</span></div>" +
-        '<div class="shop-actions">' +
-        '<button type="button" class="buy-one" data-shop-tool="' + name + '" data-shop-qty="1"' + disOne + ">" +
-          uiIcon("coin") + escText(t("buyOne").trim()) + " · " +
-          fmtNum(shopPrice(name, 1)) + "</button>" +
-        '<button type="button" class="buy-bundle" data-shop-tool="' + name + '" data-shop-qty="3"' + disBundle + ">" +
-          uiIcon("coin") + escText(t("buyBundle").trim()) + " · " +
-          fmtNum(shopPrice(name, 3)) + "</button>" +
-        "</div></div>";
-    }).join("");
-    list.querySelectorAll("[data-shop-tool]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        requestPurchase(btn.dataset.shopTool, parseInt(btn.dataset.shopQty, 10));
-      });
-    });
-    document.getElementById("shop-earn").innerHTML =
-      "<b>" + uiIcon("coin") + escText(t("howEarnTitle").trim()) +
-      "</b><br>" + t("howEarn");
-    setText("close-shop", t("done"));
-    refreshShopTile();
-  }
-  function requestPurchase(tool, qty) {
-    if (TRIAL_ALL_UNLOCKED) return;
-    var price = shopPrice(tool, qty);
-    shopMessageGood = false;
-    if (ownedTools(tool) + qty > SHOP_OWNED_CAP) {

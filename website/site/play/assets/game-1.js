@@ -355,12 +355,14 @@ function seededRoll() {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 function dropLevelForRoll(roll) {
-  // drop weights levels 1-5: 34/28/20/12/6% (high levels rarer)
+  // drop weights levels 1-5: 40/32/18/7/3% (Amin 2026-12-15: level 5
+  // dropped too often at 6%, halved to 3%; level 4 12% -> 7%).
+  // Single source for normal, daily-seeded and friend-challenge drops.
   if (!isFinite(roll)) roll = 0;
-  if (roll < 0.34) return 0;
-  if (roll < 0.62) return 1;
-  if (roll < 0.82) return 2;
-  if (roll < 0.94) return 3;
+  if (roll < 0.40) return 0;
+  if (roll < 0.72) return 1;
+  if (roll < 0.90) return 2;
+  if (roll < 0.97) return 3;
   return 4;
 }
 function seededDropLevel(seed, index) {
@@ -1260,40 +1262,3 @@ function randomDropLevel() {
         : (a.dev <= b.dev ? a : b);
     }
     if (out.claimed && wallet) {
-      wallet.earned[DODO_GIFT_KEY] = Math.max(
-        wallet.earned[DODO_GIFT_KEY] || 0, DODO_GIFT_COINS);
-    }
-    return out;
-  }
-  function couponIdForAmount(amount) { return "coupon-" + amount; }
-  function couponKeyForAmount(amount) {
-    return "coupon-2026-12-14-" + amount;
-  }
-  function sanitizeCoupons(v) {
-    var out = { claimed: {} };
-    var claimed = isPlainObj(v) && isPlainObj(v.claimed) ? v.claimed : {};
-    COUPON_AMOUNTS.forEach(function (amount) {
-      var id = couponIdForAmount(amount);
-      if (!isPlainObj(claimed[id])) return;
-      out.claimed[id] = {
-        dev: String(claimed[id].dev || "").slice(0, 64),
-        at: clampInt(claimed[id].at, 0, 4102444800000, 0) };
-    });
-    return out;
-  }
-  function hagoraCouponNormalize(code) {
-    var s = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (s.indexOf("HAGORA") !== 0 && s.length === 12) s = "HAGORA" + s;
-    return s;
-  }
-  function hagoraCouponLookup(code) {
-    var norm = hagoraCouponNormalize(code);
-    if (norm.length !== 18 || norm.indexOf("HAGORA") !== 0) return null;
-    var hit = COUPON_HASHES[hagoraSha256Hex(COUPON_SALT + ":" + norm)];
-    return hit ? { id: hit.id, amount: hit.amount } : null;
-  }
-  function hagoraCouponClaim(statsData, coupon, deviceId, opts) {
-    var out = sanitizeStatsData(statsData);
-    var amount = coupon && COUPON_AMOUNTS.indexOf(coupon.amount) >= 0 &&
-      coupon.id === couponIdForAmount(coupon.amount) ? coupon.amount : 0;
-    if (opts && opts.trial) {
