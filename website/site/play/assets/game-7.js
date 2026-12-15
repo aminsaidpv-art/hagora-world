@@ -1,1218 +1,1214 @@
-      you: "أنت", remove: "إزالة الصديق",
-      inviteTitle: "ادعُ صديقًا واكسبا معًا",
-      inviteSub: "كود دعوتك في الإعدادات: كلاكما يأخذ 3000 عملة",
-      guestFriends: "سجّل الدخول بحساب Google لإضافة الأصدقاء ورؤية نتائجهم.",
-      trialNote: "في النسخة التجريبية الملف الشخصي محلي فقط، ولا أصدقاء ولا مكافأة تسجيل.",
-      invalidNumber: "رقم اللاعب غير صحيح. اكتبه هكذا: HG-123456",
-      selfFriend: "هذا رقمك أنت!", alreadyFriend: "هذا الصديق مضاف من قبل.",
-      friendFull: "قائمة الأصدقاء ممتلئة.", friendNotFound: "لم نجد لاعبًا بهذا الرقم.",
-      friendAdded: "أُضيف الصديق!", friendRemoved: "أُزيل الصديق.",
-      unavailable: "هذه الميزة غير متاحة الآن، حاول مرة أخرى لاحقًا. ملفك المحلي يعمل كالمعتاد.",
-      ageInvalid: "اكتب سنًا صحيحًا بين 3 و99، أو اتركه فارغًا.",
-      lockedAvatar: "هذا الشكل لم يُفتح بعد. صل إليه في اللعب لتختاره صورة.",
-      rewardGiftTitle: "مكافأة تسجيل الدخول",
-      rewardGiftSub: "شكرًا لتسجيل دخولك! اضغط لاستلام 500 عملة + مطرقة.",
-      rewardDone: function (coins, tool, overflow) {
-        return "وصلتك المكافأة! أُضيفت " + coins + " عملة" +
-          (tool ? " ومطرقة" : overflow ? " (المطرقة ممتلئة، فأخذت عملات بدلًا منها)" : "") +
-          " إلى رصيدك."; },
-      loading: "جارٍ تحميل الأصدقاء…", edit: "تعديل الاسم والسن والنوع" },
-    en: { setupTitle: "Create your profile",
-      setupSub: "Choose your name and picture so friends see you on the leaderboard",
-      name: "Name", namePh: "Write your name here", age: "Age", agePh: "Example: 9",
-      gender: "Gender", boy: "Boy", girl: "Girl", chooseAvatar: "Choose your picture",
-      avatarNote: "Every shape you reach in the game unlocks as a picture",
-      startPlay: "Start playing", or: "or", skip: "Skip for now",
-      rewardTitle: "Sign-in reward: 500 coins + a tool",
-      rewardSub: "Claimed once at your first Google sign-in",
-      rewardClaimed: "Google sign-in reward: claimed",
-      rewardClaimedSub: "500 coins + a tool",
-      profileTitle: "My Profile", createProfile: "Create your profile",
-      priv: function (age, gender) {
-        return (age ? "Age: " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
-          "Age and gender are private, never shown to other players"; },
-      picture: "My picture", gameShape: "Game shape",
-      googlePhoto: "Google photo",
-      changePicture: "Change your picture — shapes you reached are unlocked",
-      newTag: "New", bestScore: "Best score", biggestShape: "Biggest shape",
-      stagesOpen: "Stages open", friends: "My friends",
-      friendsEntrySub: "See friends' results and add a friend by player number",
-      save: "Save", saved: "Your profile was saved", copied: "Player number copied!",
-      copyHint: "Tap your player number to copy it",
-      numberPending: "Your number is saved on this device and will be fixed to your account when you sign in",
-      numberLinking: "Linking your number to your account…", retry: "Try again", tabChallenge: "Challenge",
-      friendsTitle: "My friends", friendsSub: "Your friends' results in Hagora World",
-      addFriend: "Add a friend by player number", add: "Add",
-      addHint: "The player number is in every player's profile",
-      emptyFriends: "No friends yet. Add a friend by player number to see their result here.",
-      you: "You", remove: "Remove friend",
-      inviteTitle: "Invite a friend and both win",
-      inviteSub: "Your invite code is in Settings: you both get 3000 coins",
-      guestFriends: "Sign in with Google to add friends and see their results.",
-      trialNote: "In the trial your profile is local only, with no friends or sign-in reward.",
-      invalidNumber: "That player number is not valid. Write it like this: HG-123456",
-      selfFriend: "That is your own number!", alreadyFriend: "That friend is already added.",
-      friendFull: "Your friends list is full.", friendNotFound: "No player found with that number.",
-      friendAdded: "Friend added!", friendRemoved: "Friend removed.",
-      unavailable: "This feature is not available right now; please try again later. Your local profile still works.",
-      ageInvalid: "Write a valid age between 3 and 99, or leave it empty.",
-      lockedAvatar: "That shape is not unlocked yet. Reach it in the game to choose it.",
-      rewardGiftTitle: "Sign-in reward",
-      rewardGiftSub: "Thanks for signing in! Tap to claim 500 coins + a hammer.",
-      rewardDone: function (coins, tool, overflow) {
-        return "Reward received! " + coins + " coins" +
-          (tool ? " and a hammer were" : overflow ? " were (hammer full, coins instead)" : " were") +
-          " added to your balance."; },
-      loading: "Loading friends…", edit: "Edit name, age and gender" },
-    fr: { setupTitle: "Crée ton profil",
-      setupSub: "Choisis ton nom et ta photo pour que tes amis te voient au classement",
-      name: "Nom", namePh: "Écris ton nom ici", age: "Âge", agePh: "Exemple : 9",
-      gender: "Genre", boy: "Garçon", girl: "Fille", chooseAvatar: "Choisis ta photo",
-      avatarNote: "Chaque forme atteinte dans le jeu se débloque comme photo",
-      startPlay: "Commencer à jouer", or: "ou", skip: "Passer pour l'instant",
-      rewardTitle: "Récompense de connexion : 500 pièces + un outil",
-      rewardSub: "À recevoir une fois à ta première connexion Google",
-      rewardClaimed: "Récompense Google : reçue",
-      rewardClaimedSub: "500 pièces + un outil",
-      profileTitle: "Mon profil", createProfile: "Crée ton profil",
-      priv: function (age, gender) {
-        return (age ? "Âge : " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
-          "L'âge et le genre sont privés, jamais montrés aux autres joueurs"; },
-      picture: "Ma photo", gameShape: "Forme du jeu",
-      googlePhoto: "Photo Google",
-      changePicture: "Change ta photo — les formes atteintes sont débloquées",
-      newTag: "Nouveau", bestScore: "Meilleur score", biggestShape: "Plus grande forme",
-      stagesOpen: "Niveaux ouverts", friends: "Mes amis",
-      friendsEntrySub: "Vois les résultats de tes amis et ajoute un ami par numéro de joueur",
-      save: "Enregistrer", saved: "Ton profil est enregistré", copied: "Numéro de joueur copié !",
-      copyHint: "Touche ton numéro de joueur pour le copier",
-      numberPending: "Ton numéro est gardé sur cet appareil et sera lié à ton compte à la connexion",
-      numberLinking: "Liaison de ton numéro à ton compte…", retry: "Réessayer", tabChallenge: "Défi",
-      friendsTitle: "Mes amis", friendsSub: "Les résultats de tes amis dans Hagora World",
-      addFriend: "Ajoute un ami par numéro de joueur", add: "Ajouter",
-      addHint: "Le numéro de joueur est dans le profil de chaque joueur",
-      emptyFriends: "Pas encore d'amis. Ajoute un ami par numéro de joueur pour voir son résultat ici.",
-      you: "Toi", remove: "Retirer l'ami",
-      inviteTitle: "Invite un ami et gagnez tous les deux",
-      inviteSub: "Ton code d'invitation est dans les réglages : 3000 pièces chacun",
-      guestFriends: "Connecte-toi avec Google pour ajouter des amis et voir leurs résultats.",
-      trialNote: "Dans la démo, ton profil est local seulement, sans amis ni récompense de connexion.",
-      invalidNumber: "Ce numéro de joueur n'est pas valide. Écris-le ainsi : HG-123456",
-      selfFriend: "C'est ton propre numéro !", alreadyFriend: "Cet ami est déjà ajouté.",
-      friendFull: "Ta liste d'amis est pleine.", friendNotFound: "Aucun joueur avec ce numéro.",
-      friendAdded: "Ami ajouté !", friendRemoved: "Ami retiré.",
-      unavailable: "Cette fonction n'est pas disponible pour le moment ; réessaie plus tard. Ton profil local fonctionne toujours.",
-      ageInvalid: "Écris un âge valide entre 3 et 99, ou laisse le champ vide.",
-      lockedAvatar: "Cette forme n'est pas encore débloquée. Atteins-la dans le jeu pour la choisir.",
-      rewardGiftTitle: "Récompense de connexion",
-      rewardGiftSub: "Merci pour ta connexion ! Touche pour recevoir 500 pièces + un marteau.",
-      rewardDone: function (coins, tool, overflow) {
-        return "Récompense reçue ! " + coins + " pièces" +
-          (tool ? " et un marteau ont été ajoutés" : overflow ? " ajoutées (marteau plein, pièces à la place)" : " ajoutées") +
-          " à ton solde."; },
-      loading: "Chargement des amis…", edit: "Modifier le nom, l'âge et le genre" },
-    de: { setupTitle: "Erstelle dein Profil",
-      setupSub: "Wähle Name und Bild, damit Freunde dich auf der Bestenliste sehen",
-      name: "Name", namePh: "Schreib deinen Namen hier", age: "Alter", agePh: "Beispiel: 9",
-      gender: "Geschlecht", boy: "Junge", girl: "Mädchen", chooseAvatar: "Wähle dein Bild",
-      avatarNote: "Jede erreichte Form im Spiel wird als Bild freigeschaltet",
-      startPlay: "Spielen starten", or: "oder", skip: "Jetzt überspringen",
-      rewardTitle: "Anmelde-Belohnung: 500 Münzen + ein Werkzeug",
-      rewardSub: "Einmal bei deiner ersten Google-Anmeldung",
-      rewardClaimed: "Google-Belohnung: abgeholt",
-      rewardClaimedSub: "500 Münzen + ein Werkzeug",
-      profileTitle: "Mein Profil", createProfile: "Profil erstellen",
-      priv: function (age, gender) {
-        return (age ? "Alter: " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
-          "Alter und Geschlecht sind privat und werden anderen Spielern nie gezeigt"; },
-      picture: "Mein Bild", gameShape: "Spielfigur",
-      googlePhoto: "Google-Foto",
-      changePicture: "Ändere dein Bild — erreichte Formen sind frei",
-      newTag: "Neu", bestScore: "Beste Punktzahl", biggestShape: "Größte Form",
-      stagesOpen: "Offene Welten", friends: "Meine Freunde",
-      friendsEntrySub: "Sieh die Ergebnisse deiner Freunde und füge einen Freund per Spielernummer hinzu",
-      save: "Speichern", saved: "Dein Profil wurde gespeichert", copied: "Spielernummer kopiert!",
-      copyHint: "Tippe auf deine Spielernummer, um sie zu kopieren",
-      numberPending: "Deine Nummer ist auf diesem Gerät gespeichert und wird bei der Anmeldung mit deinem Konto verbunden",
-      numberLinking: "Deine Nummer wird mit deinem Konto verbunden…", retry: "Nochmal versuchen", tabChallenge: "Duell",
-      friendsTitle: "Meine Freunde", friendsSub: "Die Ergebnisse deiner Freunde in Hagora World",
-      addFriend: "Freund per Spielernummer hinzufügen", add: "Hinzufügen",
-      addHint: "Die Spielernummer steht im Profil jedes Spielers",
-      emptyFriends: "Noch keine Freunde. Füge einen Freund per Spielernummer hinzu, um sein Ergebnis hier zu sehen.",
-      you: "Du", remove: "Freund entfernen",
-      inviteTitle: "Lade einen Freund ein und gewinnt beide",
-      inviteSub: "Dein Einladungscode ist in den Einstellungen: beide bekommen 3000 Münzen",
-      guestFriends: "Melde dich mit Google an, um Freunde hinzuzufügen und ihre Ergebnisse zu sehen.",
-      trialNote: "In der Testversion ist dein Profil nur lokal, ohne Freunde oder Anmelde-Belohnung.",
-      invalidNumber: "Diese Spielernummer ist ungültig. Schreib sie so: HG-123456",
-      selfFriend: "Das ist deine eigene Nummer!", alreadyFriend: "Dieser Freund ist schon hinzugefügt.",
-      friendFull: "Deine Freundesliste ist voll.", friendNotFound: "Kein Spieler mit dieser Nummer gefunden.",
-      friendAdded: "Freund hinzugefügt!", friendRemoved: "Freund entfernt.",
-      unavailable: "Diese Funktion ist gerade nicht verfügbar; versuch es später noch einmal. Dein lokales Profil funktioniert weiter.",
-      ageInvalid: "Schreib ein gültiges Alter zwischen 3 und 99 oder lass es leer.",
-      lockedAvatar: "Diese Form ist noch nicht frei. Erreiche sie im Spiel, um sie zu wählen.",
-      rewardGiftTitle: "Anmelde-Belohnung",
-      rewardGiftSub: "Danke fürs Anmelden! Tippe, um 500 Münzen + einen Hammer abzuholen.",
-      rewardDone: function (coins, tool, overflow) {
-        return "Belohnung erhalten! " + coins + " Münzen" +
-          (tool ? " und ein Hammer wurden" : overflow ? " wurden (Hammer voll, Münzen stattdessen)" : " wurden") +
-          " deinem Guthaben hinzugefügt."; },
-      loading: "Freunde werden geladen…", edit: "Name, Alter und Geschlecht ändern" },
-    tr: { setupTitle: "Profilini oluştur",
-      setupSub: "Arkadaşların seni liderlik tablosunda görsün diye adını ve resmini seç",
-      name: "Ad", namePh: "Adını buraya yaz", age: "Yaş", agePh: "Örnek: 9",
-      gender: "Cinsiyet", boy: "Erkek", girl: "Kız", chooseAvatar: "Resmini seç",
-      avatarNote: "Oyunda ulaştığın her şekil resim olarak açılır",
-      startPlay: "Oynamaya başla", or: "veya", skip: "Şimdilik geç",
-      rewardTitle: "Giriş ödülü: 500 para + bir araç",
-      rewardSub: "İlk Google girişinde bir kez alınır",
-      rewardClaimed: "Google giriş ödülü: alındı",
-      rewardClaimedSub: "500 para + bir araç",
-      profileTitle: "Profilim", createProfile: "Profilini oluştur",
-      priv: function (age, gender) {
-        return (age ? "Yaş: " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
-          "Yaş ve cinsiyet özeldir, diğer oyunculara asla gösterilmez"; },
-      picture: "Resmim", gameShape: "Oyun şekli",
-      googlePhoto: "Google fotoğrafı",
-      changePicture: "Resmini değiştir — ulaştığın şekiller açık",
-      newTag: "Yeni", bestScore: "En iyi puan", biggestShape: "En büyük şekil",
-      stagesOpen: "Açık bölümler", friends: "Arkadaşlarım",
-      friendsEntrySub: "Arkadaşlarının sonuçlarını gör ve oyuncu numarasıyla arkadaş ekle",
-      save: "Kaydet", saved: "Profilin kaydedildi", copied: "Oyuncu numarası kopyalandı!",
-      copyHint: "Kopyalamak için oyuncu numarana dokun",
-      numberPending: "Numaran bu cihazda kayıtlı; giriş yaptığında hesabına bağlanacak",
-      numberLinking: "Numaran hesabına bağlanıyor…", retry: "Tekrar dene", tabChallenge: "Meydan okuma",
-      friendsTitle: "Arkadaşlarım", friendsSub: "Arkadaşlarının Hagora World sonuçları",
-      addFriend: "Oyuncu numarasıyla arkadaş ekle", add: "Ekle",
-      addHint: "Oyuncu numarası her oyuncunun profilindedir",
-      emptyFriends: "Henüz arkadaş yok. Sonucunu burada görmek için oyuncu numarasıyla arkadaş ekle.",
-      you: "Sen", remove: "Arkadaşı kaldır",
-      inviteTitle: "Bir arkadaşını davet et, ikiniz de kazanın",
-      inviteSub: "Davet kodun Ayarlarda: ikiniz de 3000 para alırsınız",
-      guestFriends: "Arkadaş eklemek ve sonuçlarını görmek için Google ile giriş yap.",
-      trialNote: "Deneme sürümünde profilin yalnızca yereldir; arkadaş ve giriş ödülü yoktur.",
-      invalidNumber: "Bu oyuncu numarası geçerli değil. Şöyle yaz: HG-123456",
-      selfFriend: "Bu senin kendi numaran!", alreadyFriend: "Bu arkadaş zaten ekli.",
-      friendFull: "Arkadaş listen dolu.", friendNotFound: "Bu numaraya sahip oyuncu bulunamadı.",
-      friendAdded: "Arkadaş eklendi!", friendRemoved: "Arkadaş kaldırıldı.",
-      unavailable: "Bu özellik şu anda kullanılamıyor; lütfen daha sonra tekrar dene. Yerel profilin çalışmaya devam eder.",
-      ageInvalid: "3 ile 99 arasında geçerli bir yaş yaz veya boş bırak.",
-      lockedAvatar: "Bu şekil henüz açılmadı. Seçmek için oyunda ona ulaş.",
-      rewardGiftTitle: "Giriş ödülü",
-      rewardGiftSub: "Giriş yaptığın için teşekkürler! 500 para + bir çekiç almak için dokun.",
-      rewardDone: function (coins, tool, overflow) {
-        return "Ödül alındı! Bakiyene " + coins + " para" +
-          (tool ? " ve bir çekiç" : overflow ? " (çekiç dolu, onun yerine para)" : "") +
-          " eklendi."; },
-      loading: "Arkadaşlar yükleniyor…", edit: "Adı, yaşı ve cinsiyeti düzenle" }
-  };
-  function profileText() { return PROFILE_TEXT[LANG] || PROFILE_TEXT.ar; }
-  var profileDraft = null; // {name,age,gender,avatar,kind,slug}
-  var profileNewSet = [];
-  var profileSetupShown = false;
-  var profileCloudMsg = "";
-  var profileFriendsCache = {};
-  var profileNumberBusy = false;
-  var profileToastTimer = null;
-  function profileModalOpen() {
-    return ["profile-setup-screen", "profile-screen"]
-      .some(function (id) {
-        var el = document.getElementById(id);
-        return el && !el.classList.contains("hidden");
-      });
+      LOADING_TEXT[LANG] || LOADING_TEXT.ar);
   }
-  function showProfileToast(text) {
-    var el = document.getElementById("profile-toast");
-    if (!el) return;
-    el.textContent = text;
-    el.classList.add("show");
-    if (profileToastTimer) clearTimeout(profileToastTimer);
-    profileToastTimer = setTimeout(function () {
-      el.classList.remove("show");
-    }, 2200);
-  }
-  function profileAvatarSrc(avatarId) {
-    var p = hagoraAvatarParse(avatarId) || hagoraAvatarParse("garden:0");
-    var name = stageItem(p.stageId, p.level).name;
-    if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[name]) {
-      return ANIMAL_SPRITES[name].base;
-    }
-    return START_ICONS.watermelon;
-  }
-  function profileDisplayName() {
-    if (stats.profile && stats.profile.name) return stats.profile.name;
-    if (typeof cloudUser !== "undefined" && cloudUser &&
-        cloudUser.displayName) return cloudUser.displayName;
-    return "";
-  }
-  function profileBestScore() {
-    return Math.max(clampInt(best, 0, LB_SCORE_CAP, 0),
-      stats.bestScoreRun || 0);
-  }
-  function profileMaxLevel() {
-    var m = 0;
-    STAGE_IDS.forEach(function (id) {
-      m = Math.max(m, stats.stageMax[id] || 0);
-    });
-    return m;
-  }
-  function profilePublicInput() {
-    var p = stats.profile;
-    return { uid: typeof cloudUser !== "undefined" && cloudUser
-        ? cloudUser.uid : "",
-      name: profileDisplayName() || t("lbPlayer"),
-      avatarKind: p.avatarKind, avatar: p.avatar,
-      photo: typeof cloudUser !== "undefined" && cloudUser
-        ? (cloudUser.photoURL || "") : "",
-      best: profileBestScore(), maxLevel: profileMaxLevel(),
-      updatedAt: Date.now() };
-  }
-  function genderSvg(gender) {
-    if (gender === "girl") {
-      return '<svg viewBox="0 0 48 48" aria-hidden="true">' +
-        '<path d="M10 26c-2-12 5-20 14-20s16 8 14 20c-1 6-4 9-6 9V20H16v15c-2 0-5-3-6-9z" fill="#7a4a21"/>' +
-        '<circle cx="24" cy="26" r="12" fill="#ffd9b3"/>' +
-        '<path d="M12 24c1-8 6-12 12-12s11 4 12 12c-4-5-8-7-12-7s-8 2-12 7z" fill="#7a4a21"/>' +
-        '<path d="M24 8l-7-4c-2 3-2 6 0 8l7-2 7 2c2-2 2-5 0-8z" fill="#ff7aa8"/>' +
-        '<circle cx="19" cy="27" r="1.8" fill="#4a3208"/><circle cx="29" cy="27" r="1.8" fill="#4a3208"/>' +
-        '<path d="M20 33c2.5 2 5.5 2 8 0" fill="none" stroke="#b35a3c" stroke-width="2.2" stroke-linecap="round"/>' +
-        '<circle cx="15.5" cy="31.5" r="2.4" fill="#ffb3c2"/><circle cx="32.5" cy="31.5" r="2.4" fill="#ffb3c2"/></svg>';
-    }
-    return '<svg viewBox="0 0 48 48" aria-hidden="true">' +
-      '<circle cx="24" cy="26" r="13" fill="#ffd9b3"/>' +
-      '<path d="M11 25c0-9 6-15 13-15s13 6 13 15c-3-6-7-9-13-9s-10 3-13 9z" fill="#4a3220"/>' +
-      '<circle cx="19" cy="27" r="1.8" fill="#4a3208"/><circle cx="29" cy="27" r="1.8" fill="#4a3208"/>' +
-      '<path d="M20 33c2.5 2 5.5 2 8 0" fill="none" stroke="#b35a3c" stroke-width="2.2" stroke-linecap="round"/>' +
-      '<circle cx="15.5" cy="31.5" r="2.4" fill="#ffb3c2"/><circle cx="32.5" cy="31.5" r="2.4" fill="#ffb3c2"/></svg>';
-  }
-  function renderGenderButtons(hostId, selected, onPick) {
-    var host = document.getElementById(hostId);
+  function initStartBgShapes() {
+    var host = document.getElementById("start-bg-shapes");
     if (!host) return;
-    var pt = profileText();
-    host.innerHTML = ["boy", "girl"].map(function (g) {
-      return '<button type="button" class="prof-gbtn' +
-        (selected === g ? " sel" : "") + '" data-gender="' + g +
-        '" aria-pressed="' + (selected === g) + '">' + genderSvg(g) +
-        "<div>" + escHtml(pt[g]) + "</div></button>";
-    }).join("");
-    host.querySelectorAll("[data-gender]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        onPick(btn.getAttribute("data-gender"));
+    var names = ["بطيخ", "حوت", "أسد", "هرم", "مجرة", "تاج الحلويات"];
+    names.forEach(function (n) {
+      var spr = (typeof ANIMAL_SPRITES !== "undefined" &&
+        ANIMAL_SPRITES[n] && ANIMAL_SPRITES[n].base) ||
+        START_ICONS.watermelon;
+      var img = document.createElement("img");
+      img.src = spr; img.alt = ""; img.setAttribute("aria-hidden", "true");
+      host.appendChild(img);
+    });
+    document.addEventListener("visibilitychange", function () {
+      document.body.classList.toggle("doc-hidden", document.hidden);
+    });
+  }
+
+  // ---- v7.6 reference-inspired top bar + animated characters ----
+  // ONE fixed coin design everywhere: START_ICONS.coin is the single
+  // coin artwork (gold coin, watermelon emblem); every coin in the
+  // game (top bar, shop, stage unlock, login rewards, stats, toasts)
+  // renders this same asset, only the size changes.
+  var COIN_ICON = START_ICONS.coin;
+  function initStartCharacters() {
+    var host = document.getElementById("start-characters");
+    if (!host || host.children.length) return;
+    var cast = ["بطيخ", "حوت", "أسد", "تاج الحلويات"];
+    var frames = ["base", "blink", "happy", "left", "right", "base"];
+    cast.forEach(function (name, idx) {
+      var spr = (typeof ANIMAL_SPRITES !== "undefined" &&
+        ANIMAL_SPRITES[name]) || null;
+      var img = document.createElement("img");
+      img.alt = ""; img.setAttribute("aria-hidden", "true");
+      img.src = spr ? spr.base : START_ICONS.watermelon;
+      host.appendChild(img);
+      if (!spr) return;
+      var step = idx;
+      setInterval(function () {
+        if (document.hidden || !host.offsetParent ||
+            startScreen.classList.contains("hidden") ||
+            (window.matchMedia &&
+             matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+        step = (step + 1) % frames.length;
+        var src = spr[frames[step]] || spr.base;
+        if (img.src !== src) img.src = src;
+      }, 950 + idx * 170);
+    });
+    var coinPill = document.getElementById("start-coin-pill");
+    if (coinPill) {
+      var coinImg = coinPill.querySelector("img");
+      if (coinImg) coinImg.src = COIN_ICON;
+      coinPill.addEventListener("click", function () { openShop(null, false); });
+    }
+  }
+  function preloadStartAssets() {
+    var scr = document.getElementById("loading-screen");
+    if (!scr) return;
+    refreshStartLogo();
+    if (typeof renderLoginReward === "function") renderLoginReward();
+    var urls = [], seen = {};
+    function add(u) {
+      if (u && typeof u === "string" && u.indexOf("data:image") === 0 &&
+          !seen[u]) { seen[u] = 1; urls.push(u); }
+    }
+    add(logoSrcForLang()); add(SHARE_PLANET_SRC);
+    add(PLAY_WORD_SRC);
+    [START_ICONS, HUD_ICONS, UI_ICONS].forEach(function (set) {
+      Object.keys(set || {}).forEach(function (k) { add(set[k]); });
+    });
+    // Start-screen + first-stage shapes first; the rest decode lazily
+    // in game, so entry stays fast and never waits on all 792 drawings.
+    ["بطيخ", "حوت", "أسد", "هرم", "مجرة", "تاج الحلويات", "جرار",
+     "زلاجة بابا نويل"].concat(FRUITS.map(function (f) { return f.name; }))
+      .forEach(function (n) {
+        if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[n])
+          add(ANIMAL_SPRITES[n].base);
+      });
+    ["بطيخ", "حوت", "أسد", "تاج الحلويات"].forEach(function (n) {
+      var spr = typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[n];
+      if (spr) ["blink", "happy", "left", "right"].forEach(function (v) {
+        add(spr[v]);
       });
     });
-  }
-  function renderAvatarPicker(tabsId, gridId) {
-    var pt = profileText();
-    var tabs = document.getElementById(tabsId);
-    var grid = document.getElementById(gridId);
-    if (!tabs || !grid || !profileDraft) return;
-    tabs.innerHTML = PROFILE_AVATAR_STAGES.map(function (stage) {
-      return '<button type="button" class="prof-tab' +
-        (profileDraft.slug === stage.slug ? " active" : "") +
-        '" data-prof-stage="' + stage.slug + '">' +
-        escHtml(stageName(stage.id).trim()) + "</button>";
-    }).join("");
-    tabs.querySelectorAll("[data-prof-stage]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        profileDraft.slug = btn.getAttribute("data-prof-stage");
-        renderAvatarPicker(tabsId, gridId);
-      });
+    var audioJobs = [];
+    try {
+      if (typeof MUSIC_CHUNKS !== "undefined" && MUSIC_CHUNKS > 0)
+        audioJobs.push("assets/music/00.bin");
+      if (typeof SFX_URLS !== "undefined")
+        Object.keys(SFX_URLS).slice(0, 4).forEach(function (k) {
+          audioJobs.push(SFX_URLS[k]);
+        });
+    } catch (e) {}
+    var total = urls.length + audioJobs.length, done = 0, finished = false;
+    // v8.3: if an account was signed in last time, keep the loading
+    // screen up until Firebase Auth reports the real state, so the
+    // start screen opens ready (no guest->signed-in flicker). Hard
+    // timeout below still guarantees entry.
+    var authPending = !TRIAL_ALL_UNLOCKED &&
+      typeof storeGet === "function" &&
+      (storeGet("hagora-cloud-signed-in") === "1" ||
+       storeGet("hagora-cloud-pending-signin") === "1");
+    if (authPending && typeof cloudEnsureFirebase === "function") {
+      cloudEnsureFirebase().catch(function () {});
+      if (window.__hagoraAuthReady) {
+        window.__hagoraAuthReady.then(function () {
+          authPending = false;
+          if (typeof refreshProfileChip === "function") {
+            refreshProfileChip();
+          }
+          if (done >= total) finish();
+        });
+      } else authPending = false;
+    } else authPending = false;
+    var bar = document.getElementById("loading-bar");
+    var pct = document.getElementById("loading-pct");
+    function finish() {
+      if (finished) return; finished = true;
+      if (bar) bar.style.width = "100%";
+      if (pct) pct.textContent = "100%";
+      scr.classList.add("done");
+      setTimeout(function () { scr.remove(); }, 520);
+      setTimeout(function () { if (typeof maybeShowProfileSetup === "function") maybeShowProfileSetup(); }, 560);
+      setTimeout(function () { if (typeof maybeShowLoginReward === "function") maybeShowLoginReward(); }, 900);
+      setTimeout(function () { if (typeof maybeShowDodoGift === "function") maybeShowDodoGift(); }, 1500);
+      setTimeout(function () { if (typeof maybeShowUpdateReward === "function") maybeShowUpdateReward(); }, 2200);
+    }
+    function tick() {
+      done++;
+      var p = total ? Math.min(100, Math.round(done / total * 100)) : 100;
+      if (bar) bar.style.width = Math.max(4, p) + "%";
+      if (pct) pct.textContent = p + "%";
+      if (done >= total && !authPending) finish();
+    }
+    // Never hang entry on a slow decode or slow auth.
+    setTimeout(finish, 4000);
+    if (!total && !authPending) { finish(); return; }
+    urls.forEach(function (u) {
+      var img = new Image(), called = false;
+      function once() { if (!called) { called = true; tick(); } }
+      img.onload = img.onerror = once;
+      img.src = u;
+      if (img.decode) img.decode().then(once, once);
+      setTimeout(once, 2500);
     });
-    var slug = profileDraft.slug;
-    var stageId = "";
-    PROFILE_AVATAR_STAGES.forEach(function (s) {
-      if (s.slug === slug) stageId = s.id;
-    });
-    var html = "";
-    for (var level = 0; level <= MAX_LEVEL; level++) {
-      var id = slug + ":" + level;
-      var unlocked = hagoraAvatarUnlocked(stats, id, TRIAL_ALL_UNLOCKED);
-      var name = shapeName(stageItem(stageId, level).name);
-      html += '<button type="button" class="prof-av' +
-        (profileDraft.avatar === id ? " sel" : "") +
-        (unlocked ? "" : " locked") + '" data-prof-avatar="' + id +
-        '" aria-label="' + escHtml(name) + '" title="' + escHtml(name) + '">' +
-        (profileNewSet.indexOf(id) >= 0
-          ? '<span class="prof-newtag">' + escHtml(pt.newTag) + "</span>" : "") +
-        '<img src="' + profileAvatarSrc(id) + '" alt="">' +
-        (unlocked ? "" : '<img class="prof-lock" src="' + UI_ICONS.lock +
-          '" alt="" aria-hidden="true">') + "</button>";
-    }
-    grid.innerHTML = html;
-    grid.querySelectorAll("[data-prof-avatar]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var id = btn.getAttribute("data-prof-avatar");
-        if (!hagoraAvatarUnlocked(stats, id, TRIAL_ALL_UNLOCKED)) {
-          profileStatus(profileText().lockedAvatar, false,
-            tabsId === "prof-setup-tabs" ? "prof-setup-status" : "prof-status");
-          return;
-        }
-        profileDraft.avatar = id;
-        profileDraft.kind = "shape";
-        renderAvatarPicker(tabsId, gridId);
-        if (tabsId === "prof-tabs") renderProfileHead();
-      });
+    audioJobs.forEach(function (u) {
+      var called = false;
+      function once() { if (!called) { called = true; tick(); } }
+      try {
+        var a = new Audio(); a.preload = "metadata";
+        a.onloadedmetadata = a.onerror = once; a.src = u;
+      } catch (e) { once(); }
+      setTimeout(once, 1200);
     });
   }
-  function profileStatus(text, good, id) {
-    var el = document.getElementById(id || "prof-status");
-    if (!el) return;
-    el.textContent = text || "";
-    el.classList.toggle("good", !!good);
+  // Sprites/sounds are defined later in this script; start once the
+  // whole document (and therefore every asset table) is parsed.
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      initStartBgShapes(); initStartCharacters(); preloadStartAssets();
+    });
+  } else { initStartBgShapes(); initStartCharacters(); preloadStartAssets(); }
+
+  // Daily login rewards UI (v7.6). Texts live outside STR so the
+  // 5-language STR parity is untouched.
+  var LOGIN_TEXT = {
+    ar: { title: "مكافأة الدخول اليومية", sub: "ادخل كل يوم واحصل على مكافأة جديدة، ويتجدد الأسبوع بعد اليوم السابع!",
+      gift: "مكافأة", day: function (n) { return "اليوم " + n; }, claim: "استلم المكافأة",
+      later: "لاحقًا", claimed: "استلمت مكافأة اليوم، عد غدًا!",
+      note: "إذا فاتك يوم فلا تقلق؛ ستكمل من حيث توقفت.",
+      trial: "في النسخة التجريبية الأدوات كاملة، لذا فالمكافأة للعرض فقط.",
+      coins: function (n) { return n + " عملة"; }, done: "تم",
+      overflow: function (n) { return "الأداة ممتلئة، لذا حصلت على " + n + " عملة بدلًا منها"; } },
+    en: { title: "Daily login reward", sub: "Come back every day for a new reward. A fresh week starts after day 7!",
+      gift: "Reward", day: function (n) { return "Day " + n; }, claim: "Claim reward",
+      later: "Later", claimed: "You claimed today's reward. Come back tomorrow!",
+      note: "Missed a day? No problem, you continue where you left off.",
+      trial: "In the trial, tools are already full, so this is just a preview.",
+      coins: function (n) { return n + " coins"; }, done: "Done",
+      overflow: function (n) { return "That tool is full, so you got " + n + " coins instead"; } },
+    fr: { title: "Récompense de connexion", sub: "Reviens chaque jour pour une nouvelle récompense. Une nouvelle semaine commence après le jour 7 !",
+      gift: "Cadeau", day: function (n) { return "Jour " + n; }, claim: "Recevoir",
+      later: "Plus tard", claimed: "Récompense du jour reçue. Reviens demain !",
+      note: "Un jour manqué ? Pas de souci, tu continues où tu t'es arrêté.",
+      trial: "Dans la démo, les outils sont déjà pleins : ceci est un aperçu.",
+      coins: function (n) { return n + " pièces"; }, done: "Fait",
+      overflow: function (n) { return "Outil plein : tu reçois " + n + " pièces à la place"; } },
+    de: { title: "Tägliche Login-Belohnung", sub: "Komm jeden Tag für eine neue Belohnung. Nach Tag 7 beginnt eine neue Woche!",
+      gift: "Bonus", day: function (n) { return "Tag " + n; }, claim: "Abholen",
+      later: "Später", claimed: "Heutige Belohnung abgeholt. Komm morgen wieder!",
+      note: "Einen Tag verpasst? Kein Problem, du machst weiter, wo du warst.",
+      trial: "In der Testversion sind die Werkzeuge schon voll, dies ist nur eine Vorschau.",
+      coins: function (n) { return n + " Münzen"; }, done: "Fertig",
+      overflow: function (n) { return "Werkzeug voll, du bekommst " + n + " Münzen stattdessen"; } },
+    tr: { title: "Günlük giriş ödülü", sub: "Her gün gel, yeni ödül al. 7. günden sonra yeni bir hafta başlar!",
+      gift: "Ödül", day: function (n) { return n + ". gün"; }, claim: "Ödülü al",
+      later: "Sonra", claimed: "Bugünkü ödülü aldın. Yarın yine gel!",
+      note: "Bir gün kaçırdın mı? Sorun değil, kaldığın yerden devam edersin.",
+      trial: "Deneme sürümünde araçlar zaten dolu, bu sadece bir önizleme.",
+      coins: function (n) { return n + " para"; }, done: "Tamam",
+      overflow: function (n) { return "Araç dolu, onun yerine " + n + " para aldın"; } }
+  };
+  var loginPopupShownFor = "";
+  function loginText() { return LOGIN_TEXT[LANG] || LOGIN_TEXT.ar; }
+  function loginRewardLabel(reward) {
+    var parts = [];
+    if (reward.coins) parts.push(loginText().coins(fmtNum(reward.coins)));
+    if (reward.tool) parts.push(t(reward.tool));
+    return parts.join(" + ");
   }
-  function ensureGuestNumber() {
-    if (!stats.profile.number) {
-      stats.profile.number = hagoraGuestPlayerNumber(Math.random());
-      saveStats();
+  function loginRewardIcon(reward) {
+    if (reward.tool && typeof HUD_ICONS !== "undefined" && HUD_ICONS[reward.tool]) {
+      return HUD_ICONS[reward.tool];
     }
+    return COIN_ICON || "";
   }
-  function refreshProfileChip() {
-    var chip = document.getElementById("account-chip");
-    if (!chip || typeof stats === "undefined" || !stats) return;
-    var pt = profileText();
-    chip.hidden = false; // profile entry for everyone (guest/trial too)
-    var signedIn = typeof cloudUser !== "undefined" && !!cloudUser;
-    // Account name stays on top when signed in (v8.1); otherwise the
-    // profile name, or the create-profile invitation after a skip.
-    var hint = null;
-    if (!signedIn && !TRIAL_ALL_UNLOCKED &&
-        storeGet("hagora-cloud-signed-in") === "1") {
-      try { hint = JSON.parse(storeGet("hagora-account-hint") || "null"); }
-      catch (e) { hint = null; }
+  function renderLoginReward() {
+    var btn = document.getElementById("login-gift-btn");
+    if (!btn || typeof stats === "undefined" || !stats) return;
+    var state = hagoraLoginState(stats, localDateStr());
+    var giftImg = btn.querySelector("img.start-icon");
+    if (!giftImg) {
+      giftImg = document.createElement("img");
+      giftImg.className = "start-icon"; giftImg.alt = "";
+      btn.insertBefore(giftImg, btn.firstChild);
     }
-    var chipName = signedIn
-      ? (cloudUser.displayName || stats.profile.name || t("cloudSignedIn"))
-      : (hint && hint.name) || stats.profile.name || pt.createProfile;
-    setText("account-chip-name", chipName);
-    setText("account-chip-sub-text", pt.profileTitle);
-    chip.setAttribute("aria-label", chipName + " — " + pt.profileTitle);
-    chip.title = pt.profileTitle;
-    var photo = document.getElementById("account-chip-photo");
-    var initial = document.getElementById("account-chip-initial");
-    var fallback = chip.querySelector(".account-fallback");
-    var avatarWrap = chip.querySelector(".account-avatar");
-    var dot = document.getElementById("profile-dot");
-    if (!dot && avatarWrap) {
-      dot = document.createElement("span");
-      dot.id = "profile-dot"; dot.hidden = true;
-      avatarWrap.appendChild(dot);
-    }
-    if (dot) dot.hidden = hagoraNewAvatars(stats, TRIAL_ALL_UNLOCKED)
-      .length === 0;
-    if (!photo || !initial) return;
-    var p = stats.profile;
-    var useGoogle = signedIn && cloudUser.photoURL &&
-      (p.avatarKind === "google" || !p.setupDone && !p.name);
-    var hintPhoto = !signedIn && hint && hint.photo &&
-      (p.avatarKind === "google" || !p.setupDone && !p.name)
-      ? hint.photo : "";
-    var skippedGuest = !signedIn && !hint && !p.name;
-    photo.hidden = false; initial.hidden = true;
-    if (fallback) fallback.hidden = true;
-    if (useGoogle) {
-      photo.src = cloudUser.photoURL;
-      photo.classList.remove("prof-shape");
-    } else if (hintPhoto) {
-      photo.src = hintPhoto;
-      photo.classList.remove("prof-shape");
-    } else if (skippedGuest && p.skipped) {
-      photo.src = logoSrcForLang();
-      photo.classList.add("prof-shape");
+    if (typeof UI_ICONS !== "undefined" && UI_ICONS.gift) giftImg.src = UI_ICONS.gift;
+    document.getElementById("login-gift-label").textContent = loginText().gift;
+    btn.classList.toggle("claimable", state.claimable && !TRIAL_ALL_UNLOCKED);
+    btn.setAttribute("aria-label", loginText().title);
+    var screen = document.getElementById("login-screen");
+    if (!screen || screen.classList.contains("hidden")) return;
+    var lt = loginText();
+    document.getElementById("login-title").textContent = lt.title;
+    document.getElementById("login-sub").textContent = lt.sub;
+    document.getElementById("login-note").textContent =
+      TRIAL_ALL_UNLOCKED ? lt.trial : lt.note;
+    var hero = document.getElementById("login-hero");
+    if (typeof UI_ICONS !== "undefined" && UI_ICONS.gift) hero.src = UI_ICONS.gift;
+    var week = document.getElementById("login-week");
+    week.innerHTML = "";
+    LOGIN_REWARDS.forEach(function (reward, i) {
+      var dayNum = i + 1;
+      var cell = document.createElement("div");
+      cell.className = "login-day";
+      var done = state.claimedToday ? dayNum <= state.day
+        : (state.day < 7 && dayNum <= state.day);
+      if (done) cell.classList.add("done");
+      if (state.claimable && dayNum === state.nextDay) cell.classList.add("today");
+      var dnum = document.createElement("div");
+      dnum.className = "dnum"; dnum.textContent = lt.day(dayNum);
+      var img = document.createElement("img");
+      img.alt = ""; img.src = loginRewardIcon(reward);
+      var val = document.createElement("div");
+      val.className = "dval"; val.textContent = loginRewardLabel(reward);
+      var check = document.createElement("div");
+      check.className = "dcheck"; check.textContent = done ? lt.done : "";
+      cell.appendChild(dnum); cell.appendChild(img);
+      cell.appendChild(val); cell.appendChild(check);
+      week.appendChild(cell);
+    });
+    var claimBtn = document.getElementById("login-claim");
+    claimBtn.innerHTML = "";
+    var cimg = document.createElement("img");
+    cimg.alt = "";
+    if (typeof UI_ICONS !== "undefined" && UI_ICONS.gift) cimg.src = UI_ICONS.gift;
+    var cspan = document.createElement("span");
+    if (TRIAL_ALL_UNLOCKED) {
+      cspan.textContent = lt.trial;
+      claimBtn.disabled = true;
+    } else if (state.claimable) {
+      cspan.textContent = lt.claim + " — " +
+        loginRewardLabel(LOGIN_REWARDS[state.nextDay - 1]);
+      claimBtn.disabled = false;
     } else {
-      photo.src = profileAvatarSrc(p.avatar);
-      photo.classList.add("prof-shape");
+      cspan.textContent = lt.claimed;
+      claimBtn.disabled = true;
     }
+    claimBtn.appendChild(cimg); claimBtn.appendChild(cspan);
+    document.getElementById("login-later").textContent = lt.later;
   }
-  function profileDraftFromStats() {
-    var p = stats.profile;
-    var parsed = hagoraAvatarParse(p.avatar) ||
-      hagoraAvatarParse("garden:0");
-    return { name: p.name ||
-        (typeof cloudUser !== "undefined" && cloudUser
-          ? (cloudUser.displayName || "") : ""),
-      age: p.age || "", gender: p.gender, avatar: p.avatar,
-      kind: p.avatarKind, slug: parsed.slug };
+  function openLoginReward() {
+    var screen = document.getElementById("login-screen");
+    if (!screen) return;
+    screen.classList.remove("hidden");
+    renderLoginReward();
   }
-  function markPickerViewed() {
-    profileNewSet = hagoraNewAvatars(stats, TRIAL_ALL_UNLOCKED);
-    var before = JSON.stringify(stats.profile.seenAvatars);
-    stats = hagoraProfileMarkAvatarsSeen(stats, TRIAL_ALL_UNLOCKED);
-    if (JSON.stringify(stats.profile.seenAvatars) !== before) {
-      saveStats();
-      if (typeof cloudScheduleSync === "function") cloudScheduleSync();
-    }
-    refreshProfileChip();
+  function closeLoginReward() {
+    var screen = document.getElementById("login-screen");
+    if (screen) screen.classList.add("hidden");
+    renderLoginReward();
   }
-  function renderProfileSetup() {
-    var pt = profileText();
-    setText("prof-setup-title", pt.setupTitle);
-    setText("prof-setup-sub", pt.setupSub);
-    setText("prof-setup-name-label", pt.name);
-    setText("prof-setup-age-label", pt.age);
-    setText("prof-setup-gender-label", pt.gender);
-    setText("prof-setup-avatar-label", pt.chooseAvatar);
-    setText("prof-setup-avatar-note", pt.avatarNote);
-    setText("prof-setup-start", pt.startPlay);
-    setText("prof-setup-or", pt.or);
-    setText("prof-setup-skip", pt.skip);
-    var name = document.getElementById("prof-setup-name");
-    var age = document.getElementById("prof-setup-age");
-    if (name) { name.placeholder = pt.namePh; name.value = profileDraft.name; }
-    if (age) { age.placeholder = pt.agePh; age.value = profileDraft.age; }
-    var logo = document.getElementById("prof-setup-logo");
-    if (logo) logo.src = logoSrcForLang();
-    renderGenderButtons("prof-setup-gender", profileDraft.gender,
-      function (g) {
-        readDraftInputs("prof-setup-");
-        profileDraft.gender = profileDraft.gender === g ? "" : g;
-        renderProfileSetup();
-      });
-    renderAvatarPicker("prof-setup-tabs", "prof-setup-grid");
-    var signedIn = typeof cloudUser !== "undefined" && !!cloudUser;
-    var reward = document.getElementById("prof-setup-reward");
-    var google = document.getElementById("prof-setup-google");
-    var orEl = document.getElementById("prof-setup-or");
-    var claimed = stats.googleReward && stats.googleReward.claimed;
-    if (reward) reward.hidden = TRIAL_ALL_UNLOCKED || !!claimed;
-    if (google) google.hidden = TRIAL_ALL_UNLOCKED || signedIn;
-    if (orEl) orEl.hidden = TRIAL_ALL_UNLOCKED;
-    setText("prof-setup-reward-title",
-      claimed ? pt.rewardClaimed : pt.rewardTitle);
-    setText("prof-setup-reward-sub",
-      claimed ? pt.rewardClaimedSub : pt.rewardSub);
-    var rimg = document.getElementById("prof-setup-reward-img");
-    if (rimg) rimg.src = COIN_ICON;
-    setText("prof-setup-google-label", t("cloudSignIn"));
-  }
-  function openProfileSetup() {
-    profileDraft = profileDraftFromStats();
-    if (typeof cloudUser !== "undefined" && cloudUser &&
-        cloudUser.photoURL && !stats.profile.name) {
-      profileDraft.kind = "google"; // prefill Google name/photo
-    }
-    markPickerViewed();
-    document.getElementById("profile-setup-screen")
-      .classList.remove("hidden");
-    renderProfileSetup();
-  }
-  function closeProfileSetup() {
-    document.getElementById("profile-setup-screen")
-      .classList.add("hidden");
-    refreshProfileChip();
-    setTimeout(function () {
-      if (typeof maybeShowLoginReward === "function") {
-        maybeShowLoginReward();
-      }
-      maybeShowGoogleReward();
-      if (typeof maybeShowDodoGift === "function") maybeShowDodoGift();
-    }, 350);
-  }
-  var profileSetupRetries = 0;
-  function maybeShowProfileSetup() {
-    if (profileSetupShown || profileModalOpen()) return;
-    if (!hagoraProfileShouldShowSetup(stats)) return;
-    if (profileSetupRetries < 40) {
-      profileSetupRetries++;
-      setTimeout(maybeShowProfileSetup, 700);
-    }
-    var loading = document.getElementById("loading-screen");
-    if (loading && !loading.classList.contains("done")) return;
+  function maybeShowLoginReward() {
+    if (typeof profileModalOpen === "function" && profileModalOpen()) return;
+    if (typeof hagoraProfileShouldShowSetup === "function" &&
+        hagoraProfileShouldShowSetup(stats)) return; // setup first
+    if (TRIAL_ALL_UNLOCKED) return; // trial never grants: no daily popup
+    if (typeof stats === "undefined" || !stats) return;
     var start = document.getElementById("start-screen");
     if (!start || start.classList.contains("hidden")) return;
-    if (window.__hagoraUpdateBlocking &&
-        window.__hagoraUpdateBlocking()) return; // never over the blocker
+    var today = localDateStr();
+    if (loginPopupShownFor === today) return;
+    var state = hagoraLoginState(stats, today);
+    if (!state.claimable) return;
+    loginPopupShownFor = today;
+    openLoginReward();
+  }
+  function claimLoginReward() {
+    var result = hagoraLoginClaim(stats, localDateStr(), walletDeviceId(),
+      { trial: TRIAL_ALL_UNLOCKED });
+    if (!result.ok) { renderLoginReward(); return; }
+    stats = result.stats;
+    saveStats();
+    if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+    if (result.overflowCoins > 0) {
+      document.getElementById("login-note").textContent =
+        loginText().overflow(fmtNum(result.overflowCoins));
+    }
+    refreshStartScreen();
+    renderLoginReward();
+    if (result.overflowCoins > 0) {
+      document.getElementById("login-note").textContent =
+        loginText().overflow(fmtNum(result.overflowCoins));
+    }
+    setTimeout(closeLoginReward, 1400);
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    var gift = document.getElementById("login-gift-btn");
+    if (gift) gift.addEventListener("click", openLoginReward);
+    var close = document.getElementById("login-close");
+    if (close) close.addEventListener("click", closeLoginReward);
+    var later = document.getElementById("login-later");
+    if (later) later.addEventListener("click", closeLoginReward);
+    var claim = document.getElementById("login-claim");
+    if (claim) claim.addEventListener("click", claimLoginReward);
+    var screen = document.getElementById("login-screen");
+    if (screen) screen.addEventListener("click", function (e) {
+      if (e.target === screen) closeLoginReward();
+    });
+    renderLoginReward();
+    initV78();
+    initV79();
+    initProfile();
+  });
+
+  // ---- v7.8 close icons, stage coins, gift window, coupons (UI) ----
+  var V78_TEXT = {
+    ar: { close: "إغلاق", giftTitle: "هدية من دودو",
+      giftSub: "عندك هدية خاصة! اضغط لاستلام عملاتك.",
+      couponGiftTitle: "هدية",
+      couponGiftSub: "أحسنت! كوبونك صحيح، اضغط لاستلام عملاتك.",
+      claim: "استلم الهدية", later: "لاحقًا", entry: "هدية",
+      claimed: function (n) { return "وصلتك الهدية! أضيفت " + n + " عملة إلى رصيدك."; },
+      couponLabel: "كوبون هدية", couponHint: "عندك كوبون هدية؟ اكتبه هنا واستلم عملاتك.",
+      couponPlaceholder: "اكتب الكوبون هنا", couponRedeem: "استلم",
+      couponInvalid: "هذا الكوبون غير صحيح، تأكد منه وحاول مرة أخرى.",
+      couponAlready: "لقد استلمت هذا الكوبون من قبل.",
+      couponTrial: "الكوبونات لا تُستلم في النسخة التجريبية؛ استلمها في النسخة الأساسية.",
+      couponLocked: function (s) { return "محاولات كثيرة غير صحيحة، انتظر " + s + " ثانية ثم حاول مرة أخرى."; } },
+    en: { close: "Close", giftTitle: "A gift from Dodo",
+      giftSub: "You have a special gift! Tap to claim your coins.",
+      couponGiftTitle: "Gift",
+      couponGiftSub: "Well done! Your coupon is valid, tap to claim your coins.",
+      claim: "Claim gift", later: "Later", entry: "Gift",
+      claimed: function (n) { return "Gift received! " + n + " coins were added to your balance."; },
+      couponLabel: "Gift coupon", couponHint: "Have a gift coupon? Enter it here to claim your coins.",
+      couponPlaceholder: "Enter your coupon", couponRedeem: "Redeem",
+      couponInvalid: "That coupon is not valid. Check it and try again.",
+      couponAlready: "You have already claimed this coupon.",
+      couponTrial: "Coupons cannot be claimed in the trial; claim yours in the main version.",
+      couponLocked: function (s) { return "Too many wrong tries. Wait " + s + " seconds and try again."; } },
+    fr: { close: "Fermer", giftTitle: "Un cadeau de Dodo",
+      giftSub: "Tu as un cadeau spécial ! Touche pour recevoir tes pièces.",
+      couponGiftTitle: "Cadeau",
+      couponGiftSub: "Bravo ! Ton coupon est valide, touche pour recevoir tes pièces.",
+      claim: "Recevoir le cadeau", later: "Plus tard", entry: "Cadeau",
+      claimed: function (n) { return "Cadeau reçu ! " + n + " pièces ont été ajoutées à ton solde."; },
+      couponLabel: "Coupon cadeau", couponHint: "Tu as un coupon cadeau ? Entre-le ici pour recevoir tes pièces.",
+      couponPlaceholder: "Entre ton coupon", couponRedeem: "Recevoir",
+      couponInvalid: "Ce coupon n'est pas valide. Vérifie-le et réessaie.",
+      couponAlready: "Tu as déjà reçu ce coupon.",
+      couponTrial: "Les coupons ne se reçoivent pas dans la démo ; reçois le tien dans la version principale.",
+      couponLocked: function (s) { return "Trop d'essais incorrects. Attends " + s + " secondes et réessaie."; } },
+    de: { close: "Schließen", giftTitle: "Ein Geschenk von Dodo",
+      giftSub: "Du hast ein besonderes Geschenk! Tippe, um deine Münzen abzuholen.",
+      couponGiftTitle: "Geschenk",
+      couponGiftSub: "Gut gemacht! Dein Coupon ist gültig, tippe, um deine Münzen abzuholen.",
+      claim: "Geschenk abholen", later: "Später", entry: "Geschenk",
+      claimed: function (n) { return "Geschenk erhalten! " + n + " Münzen wurden deinem Guthaben hinzugefügt."; },
+      couponLabel: "Geschenk-Coupon", couponHint: "Hast du einen Geschenk-Coupon? Gib ihn hier ein und hole deine Münzen ab.",
+      couponPlaceholder: "Coupon eingeben", couponRedeem: "Einlösen",
+      couponInvalid: "Dieser Coupon ist nicht gültig. Prüfe ihn und versuche es erneut.",
+      couponAlready: "Du hast diesen Coupon schon eingelöst.",
+      couponTrial: "Coupons können in der Testversion nicht eingelöst werden; löse deinen in der Hauptversion ein.",
+      couponLocked: function (s) { return "Zu viele falsche Versuche. Warte " + s + " Sekunden und versuche es erneut."; } },
+    tr: { close: "Kapat", giftTitle: "Dodo'dan bir hediye",
+      giftSub: "Özel bir hediyen var! Paranı almak için dokun.",
+      couponGiftTitle: "Hediye",
+      couponGiftSub: "Aferin! Kuponun geçerli, paranı almak için dokun.",
+      claim: "Hediyeyi al", later: "Sonra", entry: "Hediye",
+      claimed: function (n) { return "Hediye alındı! Bakiyene " + n + " para eklendi."; },
+      couponLabel: "Hediye kuponu", couponHint: "Hediye kuponun var mı? Paranı almak için buraya yaz.",
+      couponPlaceholder: "Kuponunu yaz", couponRedeem: "Kullan",
+      couponInvalid: "Bu kupon geçerli değil. Kontrol edip tekrar dene.",
+      couponAlready: "Bu kuponu zaten aldın.",
+      couponTrial: "Kuponlar deneme sürümünde alınamaz; kuponunu ana sürümde al.",
+      couponLocked: function (s) { return "Çok fazla yanlış deneme. " + s + " saniye bekleyip tekrar dene."; } }
+  };
+  function v78Text() { return V78_TEXT[LANG] || V78_TEXT.ar; }
+
+  var UPDATE_TEXT = {
+    ar: { title: "مكافأة التحديث", sub: "شكرًا لتحديثك اللعبة! هذه هديتك عن هذا الإصدار." },
+    en: { title: "Update reward", sub: "Thanks for updating the game! Here is your gift for this version." },
+    fr: { title: "Récompense de mise à jour", sub: "Merci d'avoir mis le jeu à jour ! Voici ton cadeau pour cette version." },
+    de: { title: "Update-Belohnung", sub: "Danke für das Update! Hier ist dein Geschenk für diese Version." },
+    tr: { title: "Güncelleme ödülü", sub: "Oyunu güncellediğin için teşekkürler! İşte bu sürümün hediyesi." }
+  };
+  function updateText() { return UPDATE_TEXT[LANG] || UPDATE_TEXT.ar; }
+  function hasExistingProgress() {
+    if (!stats) return false;
+    if (stats.games > 0 || stats.dailyDone > 0 || best > 0) return true;
+    if (stats.profile && (stats.profile.name || stats.profile.setupDone)) return true;
+    if (stats.loginRewards && Object.keys(stats.loginRewards.claims || {}).length) return true;
+    if ((stats.unlockedStages || []).length > 1) return true;
+    return Object.keys(stats.wallet.earned || {}).some(function (k) {
+      return k !== "starter-gift-2026";
+    });
+  }
+  var updateGiftShownThisEntry = false;
+  function maybeShowUpdateReward() {
+    if (TRIAL_ALL_UNLOCKED || updateGiftShownThisEntry || giftPending) return;
+    var start = document.getElementById("start-screen");
+    if (!start || start.classList.contains("hidden")) return;
     var login = document.getElementById("login-screen");
     if (login && !login.classList.contains("hidden")) return;
     var gift = document.getElementById("gift-screen");
     if (gift && !gift.classList.contains("hidden")) return;
-    profileSetupShown = true;
-    openProfileSetup();
+    if (typeof profileModalOpen === "function" && profileModalOpen()) return;
+    if (typeof hagoraProfileShouldShowSetup === "function" &&
+        hagoraProfileShouldShowSetup(stats)) return;
+    if (!hagoraUpdateRewardEligible(stats, GAME_VERSION,
+        hasExistingProgress(), TRIAL_ALL_UNLOCKED)) {
+      // Fresh install (or already current): record version, no gift.
+      if (hagoraVersionCmp(stats.updateRewards.seenVersion,
+          GAME_VERSION) < 0 &&
+          !stats.updateRewards.claimed[GAME_VERSION]) {
+        stats.updateRewards.seenVersion = GAME_VERSION;
+        saveStats();
+      }
+      return;
+    }
+    updateGiftShownThisEntry = true;
+    openGiftWindow({ kind: "updateReward", version: GAME_VERSION });
   }
-  function readDraftInputs(prefix) {
-    if (!profileDraft) profileDraft = profileDraftFromStats();
-    var name = document.getElementById(prefix + "name" +
-      (prefix === "prof-" ? "-input" : ""));
-    var age = document.getElementById(prefix + "age" +
-      (prefix === "prof-" ? "-input" : ""));
-    if (name) profileDraft.name = name.value;
-    if (age) profileDraft.age = age.value;
+
+  var giftPending = null; // { kind: "dodo" } | { kind: "coupon", coupon }
+  var giftShownThisEntry = false;
+  function dodoGiftEligibleNow() {
+    return typeof cloudUser !== "undefined" && !!cloudUser &&
+      hagoraDodoGiftEligible(stats, cloudUser.uid, TRIAL_ALL_UNLOCKED);
   }
-  function saveProfileDraft(statusId) {
-    if (!profileDraft) profileDraft = profileDraftFromStats();
-    var pt = profileText();
-    var signedIn = typeof cloudUser !== "undefined" && !!cloudUser;
-    var result = hagoraProfileSave(stats, {
-      name: profileDraft.name, age: profileDraft.age,
-      gender: profileDraft.gender, avatar: profileDraft.avatar,
-      avatarKind: profileDraft.kind
-    }, { trial: TRIAL_ALL_UNLOCKED,
-         hasGooglePhoto: signedIn && !!cloudUser.photoURL });
+  function renderGiftEntry() {
+    var btn = document.getElementById("gift-entry-btn");
+    if (!btn) return;
+    var show = dodoGiftEligibleNow();
+    btn.hidden = !show;
+    if (show) {
+      var img = btn.querySelector("img");
+      if (img && typeof UI_ICONS !== "undefined" && UI_ICONS.gift) {
+        img.src = UI_ICONS.gift;
+      }
+      var label = document.getElementById("gift-entry-label");
+      if (label) label.textContent = v78Text().entry;
+      btn.setAttribute("aria-label", v78Text().giftTitle);
+    }
+  }
+  function openGiftWindow(pending) {
+    giftPending = pending;
+    var screen = document.getElementById("gift-screen");
+    if (!screen) return;
+    var vt = v78Text();
+    var amount = pending.kind === "updateReward" ? UPDATE_REWARD_COINS
+      : pending.kind === "dodo" ? DODO_GIFT_COINS
+      : pending.kind === "googleReward" ? GOOGLE_REWARD_COINS
+      : pending.kind === "referral" ? REFERRAL_COINS
+      : pending.kind === "referralReward" ? pending.amount
+      : pending.coupon.amount;
+    var rt = v79Text();
+    document.getElementById("gift-title").textContent =
+      pending.kind === "updateReward" ? updateText().title
+      : pending.kind === "googleReward" ? profileText().rewardGiftTitle
+      : pending.kind === "dodo" ? vt.giftTitle
+      : pending.kind === "referral" ? rt.giftTitle
+      : pending.kind === "referralReward" ? rt.rewardTitle
+      : vt.couponGiftTitle;
+    document.getElementById("gift-sub").textContent =
+      pending.kind === "updateReward" ? updateText().sub
+      : pending.kind === "googleReward" ? profileText().rewardGiftSub
+      : pending.kind === "dodo" ? vt.giftSub
+      : pending.kind === "referral" ? rt.giftSub
+      : pending.kind === "referralReward" ? rt.rewardSub
+      : vt.couponGiftSub;
+    var hero = document.getElementById("gift-hero");
+    if (typeof UI_ICONS !== "undefined" && UI_ICONS.gift) {
+      hero.src = UI_ICONS.gift;
+    }
+    var coinImg = document.getElementById("gift-coin-img");
+    if (coinImg) coinImg.src = COIN_ICON;
+    document.getElementById("gift-amount-num").textContent =
+      fmtNum(amount);
+    document.getElementById("gift-amount-label").textContent =
+      t("coinsShort");
+    var claimBtn = document.getElementById("gift-claim");
+    claimBtn.disabled = false;
+    var cimg = claimBtn.querySelector("img");
+    if (cimg && typeof UI_ICONS !== "undefined" && UI_ICONS.gift) {
+      cimg.src = UI_ICONS.gift;
+    }
+    document.getElementById("gift-claim-label").textContent = vt.claim;
+    document.getElementById("gift-later").textContent = vt.later;
+    document.getElementById("gift-note").textContent = "";
+    screen.classList.remove("hidden");
+  }
+  function closeGiftWindow() {
+    var screen = document.getElementById("gift-screen");
+    if (screen) screen.classList.add("hidden");
+    giftPending = null;
+    renderGiftEntry();
+  }
+  function maybeShowDodoGift() {
+    renderGiftEntry();
+    if (giftShownThisEntry || giftPending) return;
+    var start = document.getElementById("start-screen");
+    if (!start || start.classList.contains("hidden")) return;
+    var login = document.getElementById("login-screen");
+    if (login && !login.classList.contains("hidden")) return;
+    if (typeof profileModalOpen === "function" && profileModalOpen()) return;
+    if (typeof hagoraProfileShouldShowSetup === "function" &&
+        hagoraProfileShouldShowSetup(stats)) return;
+    if (!dodoGiftEligibleNow()) return;
+    giftShownThisEntry = true;
+    openGiftWindow({ kind: "dodo" });
+  }
+  function claimGiftWindow() {
+    if (!giftPending) return;
+    var pending = giftPending;
+    if (pending.kind === "googleReward") {
+      var gr = hagoraGoogleRewardClaim(stats,
+        typeof cloudUser !== "undefined" && cloudUser
+          ? cloudUser.uid : "", walletDeviceId(),
+        { trial: TRIAL_ALL_UNLOCKED });
+      if (!gr.ok) {
+        document.getElementById("gift-note").textContent =
+          profileText().unavailable;
+        document.getElementById("gift-claim").disabled = true;
+        return;
+      }
+      stats = gr.stats;
+      saveStats();
+      if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+      document.getElementById("gift-note").textContent =
+        profileText().rewardDone(fmtNum(gr.coins), gr.tool,
+          gr.overflowCoins);
+      document.getElementById("gift-claim").disabled = true;
+      refreshStartScreen();
+      setTimeout(closeGiftWindow, 1800);
+      return;
+    }
+    if (pending.kind === "updateReward") {
+      var ur = hagoraUpdateRewardClaim(stats, pending.version,
+        walletDeviceId(), { trial: TRIAL_ALL_UNLOCKED,
+          hasExistingProgress: hasExistingProgress(), now: Date.now() });
+      if (!ur.ok) {
+        document.getElementById("gift-note").textContent =
+          v78Text().couponAlready;
+        document.getElementById("gift-claim").disabled = true;
+        return;
+      }
+      stats = ur.stats;
+      saveStats();
+      if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+      document.getElementById("gift-note").textContent =
+        v78Text().claimed(fmtNum(ur.coins));
+      document.getElementById("gift-claim").disabled = true;
+      refreshStartScreen();
+      setTimeout(closeGiftWindow, 1600);
+      return;
+    }
+    if (pending.kind === "referral") { claimReferralGift(pending); return; }
+    if (pending.kind === "referralReward") {
+      document.getElementById("gift-note").textContent =
+        v78Text().claimed(fmtNum(pending.amount));
+      document.getElementById("gift-claim").disabled = true;
+      setTimeout(closeGiftWindow, 1200);
+      return;
+    }
+    var result = pending.kind === "dodo"
+      ? hagoraDodoGiftClaim(stats,
+          typeof cloudUser !== "undefined" && cloudUser
+            ? cloudUser.uid : "", walletDeviceId(),
+          { trial: TRIAL_ALL_UNLOCKED })
+      : hagoraCouponClaim(stats, pending.coupon, walletDeviceId(),
+          { trial: TRIAL_ALL_UNLOCKED, requireUid: true,
+            uid: typeof cloudUser !== "undefined" && cloudUser
+              ? cloudUser.uid : "" });
+    var vt = v78Text();
     if (!result.ok) {
-      profileStatus(result.reason === "age" ? pt.ageInvalid
-        : pt.lockedAvatar, false, statusId);
-      return false;
+      document.getElementById("gift-note").textContent =
+        result.reason === "already" ? vt.couponAlready : vt.couponInvalid;
+      document.getElementById("gift-claim").disabled = true;
+      renderGiftEntry();
+      return;
     }
     stats = result.stats;
-    ensureGuestNumber();
     saveStats();
     if (typeof cloudScheduleSync === "function") cloudScheduleSync();
-    refreshProfileChip();
-    publishPublicProfile();
-    if (typeof maybeSubmitLeaderboard === "function") {
-      maybeSubmitLeaderboard(true);
-    }
-    return true;
+    document.getElementById("gift-note").textContent =
+      vt.claimed(fmtNum(result.coins));
+    document.getElementById("gift-claim").disabled = true;
+    refreshStartScreen();
+    renderThemes();
+    renderGiftEntry();
+    setTimeout(closeGiftWindow, 1600);
   }
-  function renderProfileHead() {
-    var pt = profileText();
-    var p = stats.profile;
-    var signedIn = typeof cloudUser !== "undefined" && !!cloudUser;
-    setText("prof-title", pt.profileTitle);
-    setText("prof-name", profileDraft.name || profileDisplayName() ||
-      pt.createProfile);
-    var num = document.getElementById("prof-number");
-    if (num) {
-      num.textContent = p.number || "HG-······";
-      num.title = pt.copyHint;
-      num.setAttribute("aria-label", (p.number || "") + " — " + pt.copyHint);
-    }
-    var genderLabel = profileDraft.gender ? pt[profileDraft.gender] : "";
-    var priv = document.getElementById("prof-priv");
-    if (priv) priv.innerHTML = pt.priv(profileDraft.age || 0, genderLabel) +
-      (p.numberClaimed || TRIAL_ALL_UNLOCKED ? ""
-        : "<br>" + escHtml(signedIn ? pt.numberLinking
-          : pt.numberPending));
-    var img = document.getElementById("prof-bigav-img");
-    if (img) {
-      if (profileDraft.kind === "google" && signedIn &&
-          cloudUser.photoURL) {
-        img.src = cloudUser.photoURL; img.classList.add("prof-photo");
-      } else {
-        img.src = profileAvatarSrc(profileDraft.avatar);
-        img.classList.remove("prof-photo");
-      }
-    }
-    var shapeBtn = document.getElementById("prof-kind-shape");
-    var googleBtn = document.getElementById("prof-kind-google");
-    if (shapeBtn) shapeBtn.classList.toggle("sel",
-      profileDraft.kind !== "google");
-    if (googleBtn) {
-      googleBtn.classList.toggle("sel", profileDraft.kind === "google");
-      googleBtn.disabled = !signedIn || !cloudUser.photoURL;
-    }
-    var shapeImg = document.getElementById("prof-kind-shape-img");
-    if (shapeImg) shapeImg.src = profileAvatarSrc(profileDraft.avatar);
-    var gIcon = document.getElementById("prof-kind-google-icon");
-    if (gIcon) {
-      gIcon.innerHTML = signedIn && cloudUser.photoURL
-        ? '<img class="prof-photo" src="' + escHtml(cloudUser.photoURL) +
-          '" alt="" referrerpolicy="no-referrer">'
-        : '<svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.6 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
-    }
+  function couponGuardState() {
+    try {
+      var v = JSON.parse(storeGet("hagora-coupon-guard") || "null");
+      return isPlainObj(v) ? v : { fails: 0, lockedUntil: 0 };
+    } catch (e) { return { fails: 0, lockedUntil: 0 }; }
   }
-  function renderProfile() {
-    var pt = profileText();
-    if (!profileDraft) profileDraft = profileDraftFromStats();
-    renderProfileHead();
-    setText("prof-name-label", pt.name);
-    setText("prof-age-label", pt.age);
-    setText("prof-gender-label", pt.gender);
-    setText("prof-picture-label", pt.picture);
-    setText("prof-kind-shape-label", pt.gameShape);
-    setText("prof-kind-google-label", pt.googlePhoto);
-    setText("prof-change-label", pt.changePicture);
-    setText("prof-stat-best-label", pt.bestScore);
-    setText("prof-stat-biggest-label", pt.biggestShape);
-    setText("prof-stat-stages-label", pt.stagesOpen);
-    setText("prof-save", pt.save);
-    var editBtn = document.getElementById("prof-edit-btn");
-    if (editBtn) editBtn.setAttribute("aria-label", pt.edit);
-    var name = document.getElementById("prof-name-input");
-    var age = document.getElementById("prof-age-input");
-    if (name) { name.placeholder = pt.namePh; name.value = profileDraft.name; }
-    if (age) { age.placeholder = pt.agePh; age.value = profileDraft.age; }
-    renderGenderButtons("prof-gender", profileDraft.gender, function (g) {
-      readDraftInputs("prof-");
-      profileDraft.gender = profileDraft.gender === g ? "" : g;
-      renderProfile();
+  function couponStatus(text, good) {
+    var el = document.getElementById("coupon-status");
+    if (!el) return;
+    el.textContent = text || "";
+    el.classList.toggle("good", !!good);
+  }
+  function redeemCoupon() {
+    var vt = v78Text();
+    var earlyInput = document.getElementById("coupon-input");
+    if (hagoraReferralNormalize(earlyInput ? earlyInput.value : "")) {
+      redeemReferralCode(earlyInput.value);
+      return;
+    }
+    if (TRIAL_ALL_UNLOCKED) { couponStatus(vt.couponTrial, false); return; }
+    if (typeof cloudUser === "undefined" || !cloudUser) {
+      // Coupons are once per account: guests must sign in first, so
+      // clearing storage cannot farm them into paid unlocks.
+      couponStatus(v79Text().needSignIn, false);
+      return;
+    }
+    var now = Date.now();
+    var guard = hagoraCouponAttempt(couponGuardState(), now, true);
+    if (guard.locked) {
+      couponStatus(vt.couponLocked(guard.retryAfterSec), false);
+      return;
+    }
+    var input = document.getElementById("coupon-input");
+    var coupon = hagoraCouponLookup(input ? input.value : "");
+    if (!coupon) {
+      guard = hagoraCouponAttempt(couponGuardState(), now, false);
+      storeSet("hagora-coupon-guard", JSON.stringify(
+        { fails: guard.fails, lockedUntil: guard.lockedUntil }));
+      couponStatus(guard.locked
+        ? vt.couponLocked(guard.retryAfterSec) : vt.couponInvalid, false);
+      return;
+    }
+    storeSet("hagora-coupon-guard",
+      JSON.stringify({ fails: 0, lockedUntil: 0 }));
+    if (stats.coupons && stats.coupons.claimed[coupon.id]) {
+      couponStatus(vt.couponAlready, false);
+      return;
+    }
+    couponStatus("", true);
+    if (input) input.value = "";
+    openGiftWindow({ kind: "coupon", coupon: coupon });
+  }
+  function refreshV78Text() {
+    var vt = v78Text();
+    document.querySelectorAll("[data-v78-label]").forEach(function (btn) {
+      btn.setAttribute("aria-label",
+        btn.getAttribute("data-v78-label") === "back"
+          ? String(t("back")).trim() : vt.close);
+      btn.title = btn.getAttribute("aria-label");
     });
-    renderAvatarPicker("prof-tabs", "prof-grid");
-    setText("prof-stat-best", fmtNum(profileBestScore()));
-    var biggest = document.getElementById("prof-stat-biggest");
-    if (biggest) biggest.innerHTML = '<img src="' +
-      profileAvatarSrc("garden:" + profileMaxLevel()) + '" alt="">';
-    var open = 0;
-    STAGE_IDS.forEach(function (_, idx) {
-      if (TRIAL_ALL_UNLOCKED || stageUnlocked(idx)) open++;
+    setIconText("coupon-label", "gift", vt.couponLabel);
+    setText("coupon-hint", vt.couponHint);
+    var input = document.getElementById("coupon-input");
+    if (input) input.placeholder = vt.couponPlaceholder;
+    setText("coupon-redeem", vt.couponRedeem);
+    renderGiftEntry();
+    renderReferralSetting();
+    if (giftPending) openGiftWindow(giftPending);
+  }
+  function initV78() {
+    document.querySelectorAll("img[data-v78-close-icon]")
+      .forEach(function (img) {
+        if (typeof UI_ICONS !== "undefined" && UI_ICONS.close) {
+          img.src = UI_ICONS.close;
+        }
+      });
+    document.querySelectorAll("[data-v78-close]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var target = document.getElementById(
+          btn.getAttribute("data-v78-close"));
+        if (target) target.click();
+      });
     });
-    setText("prof-stat-stages", fmtNum(open) + " / " + fmtNum(8));
-    var stagesEl = document.getElementById("prof-stat-stages");
-    if (stagesEl) stagesEl.dir = "ltr";
-    var signedIn = typeof cloudUser !== "undefined" && !!cloudUser;
-    var claimed = stats.googleReward && stats.googleReward.claimed;
-    var reward = document.getElementById("prof-reward");
-    if (reward) reward.hidden = TRIAL_ALL_UNLOCKED || !!claimed;
-    setText("prof-reward-title", claimed ? pt.rewardClaimed
-      : pt.rewardTitle);
-    setText("prof-reward-sub", claimed ? pt.rewardClaimedSub
-      : signedIn ? pt.rewardSub : pt.rewardSub + " — " + t("cloudSignIn"));
-    var rimg = document.getElementById("prof-reward-img");
-    if (rimg) rimg.src = COIN_ICON;
-    if (profileCloudMsg) profileStatus(profileCloudMsg, false);
-    var retryBtn = document.getElementById("prof-retry");
+    var giftClose = document.getElementById("gift-close");
+    if (giftClose) giftClose.addEventListener("click", closeGiftWindow);
+    var giftLater = document.getElementById("gift-later");
+    if (giftLater) giftLater.addEventListener("click", closeGiftWindow);
+    var giftClaim = document.getElementById("gift-claim");
+    if (giftClaim) giftClaim.addEventListener("click", claimGiftWindow);
+    var giftScreen = document.getElementById("gift-screen");
+    if (giftScreen) giftScreen.addEventListener("click", function (e) {
+      if (e.target === giftScreen) closeGiftWindow();
+    });
+    var giftEntry = document.getElementById("gift-entry-btn");
+    if (giftEntry) giftEntry.addEventListener("click", function () {
+      if (dodoGiftEligibleNow()) openGiftWindow({ kind: "dodo" });
+    });
+    var redeem = document.getElementById("coupon-redeem");
+    if (redeem) redeem.addEventListener("click", redeemCoupon);
+    var input = document.getElementById("coupon-input");
+    if (input) input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") redeemCoupon();
+    });
+    refreshV78Text();
+  }
+
+  // ---- v7.9 referral codes (UI + Firestore) --------------------------
+  var V79_TEXT = {
+    ar: { label: "كود الدعوة الخاص بك",
+      hint: "ابعته لصاحبك يكتبه في خانة الكوبون، وانتوا الاتنين تاخدوا 3000 عملة.",
+      guest: "سجل دخولك بحسابك عشان يبقى عندك كود دعوة خاص بيك.",
+      copy: "انسخ", share: "ابعت لصاحبك", copied: "اتنسخ الكود!",
+      count: function (n, cap) { return "أصحاب سجلوا بكودك: " + n + " من " + cap + "."; },
+      shareText: function (code) { return "العب معايا «عالم هجورة» واكتب كود الدعوة بتاعي " + code + " في خانة الكوبون في الإعدادات، وهناخد احنا الاتنين 3000 عملة! https://hagora-world.pages.dev/"; },
+      giftTitle: "هدية دعوة",
+      giftSub: "كود صاحبك صحيح! اضغط لاستلام عملاتك، وصاحبك هياخد عملاته هو كمان.",
+      rewardTitle: "هدية دعوة",
+      rewardSub: "صاحب سجل بكود الدعوة بتاعك! اضغط لاستلام عملاتك.",
+      needSignIn: "سجل دخولك بحسابك الأول عشان تستلم هدية الدعوة.",
+      self: "ده كودك انت! ابعته لصاحبك وهو يكتبه عنده.",
+      already: "لقد استلمت هدية دعوة من قبل، مرة واحدة لكل حساب.",
+      unavailable: "هدايا الدعوة مش متاحة دلوقتي، حاول مرة أخرى بعد شوية.",
+      trial: "أكواد الدعوة لا تُستلم في النسخة التجريبية؛ استلمها في النسخة الأساسية.",
+      pending: "جارٍ تجهيز كود الدعوة…",
+      failed: "تعذّر تجهيز كود الدعوة. تأكد من الاتصال وحاول مرة أخرى.",
+      retry: "حاول مرة أخرى" },
+    en: { label: "Your invite code",
+      hint: "Send it to a friend to enter in the coupon field, and you both get 3000 coins.",
+      guest: "Sign in with your account to get your own invite code.",
+      copy: "Copy", share: "Send to a friend", copied: "Code copied!",
+      count: function (n, cap) { return "Friends who joined with your code: " + n + " of " + cap + "."; },
+      shareText: function (code) { return "Play Hagora World with me and enter my invite code " + code + " in the coupon field in Settings, and we both get 3000 coins! https://hagora-world.pages.dev/"; },
+      giftTitle: "Invite gift",
+      giftSub: "Your friend's code is valid! Tap to claim your coins, and your friend gets theirs too.",
+      rewardTitle: "Invite gift",
+      rewardSub: "A friend joined with your invite code! Tap to claim your coins.",
+      needSignIn: "Sign in with your account first to claim the invite gift.",
+      self: "That is your own code! Send it to a friend to enter on their account.",
+      already: "You have already claimed an invite gift, once per account.",
+      unavailable: "Invite gifts are not available right now, please try again later.",
+      trial: "Invite codes cannot be claimed in the trial; claim yours in the main version.",
+      pending: "Preparing your invite code…",
+      failed: "Your invite code could not be prepared. Check your connection and try again.",
+      retry: "Try again" },
+    fr: { label: "Ton code d'invitation",
+      hint: "Envoie-le à un ami pour l'écrire dans le champ coupon, et vous recevez tous les deux 3000 pièces.",
+      guest: "Connecte-toi avec ton compte pour avoir ton propre code d'invitation.",
+      copy: "Copier", share: "Envoyer à un ami", copied: "Code copié !",
+      count: function (n, cap) { return "Amis inscrits avec ton code : " + n + " sur " + cap + "."; },
+      shareText: function (code) { return "Joue à Hagora World avec moi et écris mon code d'invitation " + code + " dans le champ coupon des réglages, et on reçoit tous les deux 3000 pièces ! https://hagora-world.pages.dev/"; },
+      giftTitle: "Cadeau d'invitation",
+      giftSub: "Le code de ton ami est valide ! Touche pour recevoir tes pièces, ton ami recevra les siennes aussi.",
+      rewardTitle: "Cadeau d'invitation",
+      rewardSub: "Un ami s'est inscrit avec ton code d'invitation ! Touche pour recevoir tes pièces.",
+      needSignIn: "Connecte-toi d'abord avec ton compte pour recevoir le cadeau d'invitation.",
+      self: "C'est ton propre code ! Envoie-le à un ami pour l'écrire sur son compte.",
+      already: "Tu as déjà reçu un cadeau d'invitation, une fois par compte.",
+      unavailable: "Les cadeaux d'invitation ne sont pas disponibles pour le moment, réessaie plus tard.",
+      trial: "Les codes d'invitation ne se reçoivent pas dans la démo ; reçois le tien dans la version principale.",
+      pending: "Préparation de ton code d'invitation…",
+      failed: "Ton code d'invitation n'a pas pu être préparé. Vérifie ta connexion et réessaie.",
+      retry: "Réessayer" },
+    de: { label: "Dein Einladungscode",
+      hint: "Schick ihn einem Freund, der ihn ins Coupon-Feld einträgt, und ihr bekommt beide 3000 Münzen.",
+      guest: "Melde dich mit deinem Konto an, um deinen eigenen Einladungscode zu bekommen.",
+      copy: "Kopieren", share: "An Freund senden", copied: "Code kopiert!",
+      count: function (n, cap) { return "Freunde, die sich mit deinem Code angemeldet haben: " + n + " von " + cap + "."; },
+      shareText: function (code) { return "Spiel Hagora World mit mir und trag meinen Einladungscode " + code + " ins Coupon-Feld in den Einstellungen ein, dann bekommen wir beide 3000 Münzen! https://hagora-world.pages.dev/"; },
+      giftTitle: "Einladungs-Geschenk",
+      giftSub: "Der Code deines Freundes ist gültig! Tippe, um deine Münzen abzuholen, dein Freund bekommt seine auch.",
+      rewardTitle: "Einladungs-Geschenk",
+      rewardSub: "Ein Freund hat sich mit deinem Einladungscode angemeldet! Tippe, um deine Münzen abzuholen.",
+      needSignIn: "Melde dich zuerst mit deinem Konto an, um das Einladungs-Geschenk abzuholen.",
+      self: "Das ist dein eigener Code! Schick ihn einem Freund, der ihn bei sich einträgt.",
+      already: "Du hast schon ein Einladungs-Geschenk abgeholt, einmal pro Konto.",
+      unavailable: "Einladungs-Geschenke sind gerade nicht verfügbar, versuch es später noch einmal.",
+      trial: "Einladungscodes können in der Testversion nicht eingelöst werden; löse deinen in der Hauptversion ein.",
+      pending: "Dein Einladungscode wird vorbereitet…",
+      failed: "Dein Einladungscode konnte nicht vorbereitet werden. Prüfe deine Verbindung und versuch es noch einmal.",
+      retry: "Noch einmal versuchen" },
+    tr: { label: "Davet kodun",
+      hint: "Bir arkadaşına gönder, kupon alanına yazsın, ikiniz de 3000 para alın.",
+      guest: "Kendi davet kodunu almak için hesabınla giriş yap.",
+      copy: "Kopyala", share: "Arkadaşına gönder", copied: "Kod kopyalandı!",
+      count: function (n, cap) { return "Kodunla katılan arkadaşlar: " + n + " / " + cap + "."; },
+      shareText: function (code) { return "Benimle Hagora World oyna ve davet kodumu " + code + " Ayarlardaki kupon alanına yaz, ikimiz de 3000 para alalım! https://hagora-world.pages.dev/"; },
+      giftTitle: "Davet hediyesi",
+      giftSub: "Arkadaşının kodu geçerli! Paranı almak için dokun, arkadaşın da parasını alacak.",
+      rewardTitle: "Davet hediyesi",
+      rewardSub: "Bir arkadaşın davet kodunla katıldı! Paranı almak için dokun.",
+      needSignIn: "Davet hediyesini almak için önce hesabınla giriş yap.",
+      self: "Bu senin kendi kodun! Bir arkadaşına gönder, o kendi hesabında yazsın.",
+      already: "Davet hediyesini zaten aldın, hesap başına bir kez.",
+      unavailable: "Davet hediyeleri şu an kullanılamıyor, lütfen sonra tekrar dene.",
+      trial: "Davet kodları deneme sürümünde alınamaz; kodunu ana sürümde al.",
+      pending: "Davet kodun hazırlanıyor…",
+      failed: "Davet kodun hazırlanamadı. Bağlantını kontrol edip tekrar dene.",
+      retry: "Tekrar dene" }
+  };
+  function v79Text() { return V79_TEXT[LANG] || V79_TEXT.ar; }
+  var referralEnsuredForUid = "";
+  var referralConfirmedCode = ""; // only shown/shared once registered
+  var referralClaimBusy = false;
+  var referralRewardCheckedForUid = "";
+  function referralOwnCode() {
+    // Only a code confirmed registered to this uid may be shown or
+    // shared; an unconfirmed derivation could belong to a squatter
+    // or collision owner and would reward them instead.
+    return referralConfirmedCode || "";
+  }
+  function referralDerivedCode() {
+    if (stats && stats.referral && stats.referral.ownCode) {
+      return stats.referral.ownCode;
+    }
+    return typeof cloudUser !== "undefined" && cloudUser
+      ? hagoraReferralCodeForUid(cloudUser.uid, 0) : "";
+  }
+  var referralStatusIsEnsure = false; // status line owned by ensure state
+  function renderReferralSetting() {
+    var vt = v79Text();
+    setIconText("referral-label", "friend", vt.label);
+    var signedIn = typeof cloudUser !== "undefined" && !!cloudUser &&
+      !TRIAL_ALL_UNLOCKED;
+    setText("referral-hint", signedIn ? vt.hint : vt.guest);
+    var codeEl = document.getElementById("referral-own-code");
+    if (codeEl) codeEl.textContent = signedIn && referralOwnCode()
+      ? referralOwnCode() : "HAG-·····-·····";
+    ["referral-copy", "referral-share"].forEach(function (id) {
+      var btn = document.getElementById(id);
+      if (!btn) return;
+      btn.disabled = !signedIn || !referralOwnCode();
+      var img = btn.querySelector("img");
+      var friendIcon = (typeof UI_ICONS !== "undefined" && UI_ICONS.friend) ||
+        (typeof START_ICONS !== "undefined" && START_ICONS.friend);
+      if (img && friendIcon) img.src = friendIcon;
+    });
+    setText("referral-copy-label", vt.copy);
+    setText("referral-share-label", vt.share);
+    var n = stats && stats.referral
+      ? referralRewardCount(stats.referral) : 0;
+    setText("referral-count", signedIn ? vt.count(fmtNum(n),
+      fmtNum(REFERRAL_CAP)) : "");
+    // Never silently dead (v8.1): while registration is pending or has
+    // failed, say so in the status line and offer a manual retry.
+    var ensureState = referralEnsurer.state();
+    var statusEl = document.getElementById("referral-status");
+    if (signedIn && !referralOwnCode() && ensureState === "pending") {
+      referralStatusIsEnsure = true;
+      if (statusEl) statusEl.classList.remove("error");
+      setText("referral-status", vt.pending);
+    } else if (signedIn && !referralOwnCode() && ensureState === "error") {
+      referralStatusIsEnsure = true;
+      if (statusEl) statusEl.classList.add("error");
+      setText("referral-status", vt.failed +
+        (referralEnsurer.error() ? " [" + referralEnsurer.error() + "]" : ""));
+    } else if (referralStatusIsEnsure) {
+      referralStatusIsEnsure = false;
+      if (statusEl) statusEl.classList.remove("error");
+      setText("referral-status", "");
+    }
+    var retryBtn = document.getElementById("referral-retry");
     if (retryBtn) {
-      retryBtn.textContent = pt.retry;
-      retryBtn.hidden = !(profileCloudMsg && signedIn &&
-        !stats.profile.numberClaimed);
+      var showRetry = signedIn && !referralOwnCode() &&
+        ensureState === "error";
+      retryBtn.classList.toggle("hidden", !showRetry);
+      retryBtn.disabled = !showRetry;
     }
+    setText("referral-retry-label", vt.retry);
   }
-  function openProfile() {
-    ensureGuestNumber();
-    profileDraft = profileDraftFromStats();
-    markPickerViewed();
-    document.getElementById("profile-screen").classList.remove("hidden");
-    renderProfile();
-    ensurePlayerNumber();
+  function referralStatus(text) {
+    referralStatusIsEnsure = false;
+    var statusEl = document.getElementById("referral-status");
+    if (statusEl) statusEl.classList.remove("error");
+    setText("referral-status", text || "");
   }
-  function closeProfile() {
-    document.getElementById("profile-screen").classList.add("hidden");
-    refreshProfileChip();
-  }
-  function copyPlayerNumber() {
-    var number = stats.profile.number;
-    if (!number) return;
-    var pt = profileText();
-    function done() { showProfileToast(pt.copied); }
-    function fallback() {
-      try {
-        var ta = document.createElement("textarea");
-        ta.value = number;
-        ta.style.position = "fixed"; ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.focus(); ta.select();
-        try { ta.setSelectionRange(0, number.length); } catch (e2) {}
-        var ok = document.execCommand && document.execCommand("copy");
-        ta.remove();
-        if (ok) { done(); return; }
-      } catch (e) {}
-      showProfileToast(number);
-    }
-    // Android native bridge first (WebView clipboard is unreliable),
-    // then the async clipboard API, then a textarea fallback.
-    if (window.Android && typeof Android.copyText === "function") {
-      try { Android.copyText(number); done(); return; } catch (e) {}
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(number).then(done, fallback);
-    } else fallback();
-  }
-  // ---- player number claim + public profile (Firestore) -------------
-  function profileFirestoreReady() {
-    return !TRIAL_ALL_UNLOCKED &&
-      typeof cloudUser !== "undefined" && !!cloudUser &&
-      typeof cloudDb !== "undefined" && !!cloudDb &&
-      !(typeof cloudDeleting !== "undefined" && cloudDeleting);
-  }
-  function publishPublicProfile() {
-    if (!profileFirestoreReady() || !stats.profile.numberClaimed ||
-        !stats.profile.number) return Promise.resolve(false);
-    var number = stats.profile.number;
-    var payload = hagoraPublicProfilePayload(profilePublicInput());
-    return cloudDb.collection("playerNumbers").doc(number).set(payload)
-      .then(function () { profileCloudMsg = ""; return true; })
-      .catch(function (err) {
-        // v8.4: already claimed — refresh is best-effort, silent retry
-        // on next open/sign-in/reconnect, never a scary profile error.
-        cloudWarn("public-profile", err);
-        profileCloudMsg = "";
-        return false;
-      });
-  }
-  // v8.3: plain get + set + verify instead of a transaction. On
-  // Amin's phone the transaction claim kept failing (number stayed
-  // unclaimed with a generic error) while plain reads/writes worked;
-  // rules still enforce owner-only update + uid immutability, and the
-  // verify read confirms the doc is really ours before we mark the
-  // number claimed. A doc owned by someone else = collision, next
-  // candidate.
-  function claimPlayerNumberCandidate(number) {
-    var uid = cloudUser.uid;
-    var ref = cloudDb.collection("playerNumbers").doc(number);
-    var payload = hagoraPublicProfilePayload(profilePublicInput());
-    function collision() {
-      var err = new Error("number-collision");
-      err.code = "number-collision";
-      return err;
-    }
-    return ref.get().then(function (snap) {
-      if (snap && snap.exists) {
-        var data = snap.data() || {};
-        if (data.uid !== uid) throw collision();
-        // v8.4: doc already ours (claim succeeded server-side earlier,
-        // e.g. Amin HG-740520) = claimed now, even if fields differ.
-        // Never re-set here: a refresh failure must not resurrect the
-        // scary error. publishPublicProfile refreshes silently later.
-        return number;
+  // Register referralCodes/{code} -> uid so friends can address the
+  // reward (v8.1 state machine; see hagoraReferralEnsurer). Retried
+  // on Settings open, foreground/online return and the retry button,
+  // so one transient failure can no longer leave the code masked
+  // with dead buttons and no explanation.
+  var referralEnsurer = hagoraReferralEnsurer({
+    get: function (code) {
+      return cloudDb.collection("referralCodes").doc(code).get();
+    },
+    set: function (code) {
+      return cloudDb.collection("referralCodes").doc(code)
+        .set({ uid: cloudUser.uid, createdAt: Date.now() });
+    },
+    onState: function (state, code, error) {
+      if (state === "confirmed" && code) {
+        referralEnsuredForUid = referralEnsurer.uid();
+        referralConfirmedCode = code;
+        if (!stats.referral || typeof stats.referral !== "object") {
+          stats.referral = sanitizeReferral(null);
+        }
+        if (stats.referral.ownCode !== code) {
+          stats.referral.ownCode = code;
+          saveStats();
+          if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+        }
+      } else {
+        // Pending/error/idle: nothing confirmed to show or share, and
+        // a previous account's code must never leak into this one.
+        referralEnsuredForUid = "";
+        referralConfirmedCode = "";
+        if (state === "error") {
+          try {
+            console.warn("[hagora] referral code registration failed:",
+              error);
+          } catch (e) {}
+        }
       }
-      return ref.set(payload).then(function () {
-        return ref.get().then(function (snap2) {
-          var data2 = snap2 && snap2.exists ? (snap2.data() || {}) : {};
-          if (data2.uid !== uid) throw collision();
-          return number;
-        });
-      });
-    });
-  }
-  function profileClaimError(err) {
-    var code = err && err.code ? String(err.code) : "unknown";
-    return profileText().unavailable + " (" + code + ")";
-  }
-  function ensurePlayerNumber() {
-    if (profileNumberBusy) return Promise.resolve(false);
-    if (!profileFirestoreReady()) {
-      if (stats.profile.numberClaimed && stats.profile.number) {
-        return Promise.resolve(false); // already claimed: publish is
-        // best-effort only when Firestore is ready, never an error
-      }
-      // Signed-in account but Firestore not loaded yet: load it, then
-      // claim (instead of silently leaving the number unclaimed).
-      if (!TRIAL_ALL_UNLOCKED &&
-          typeof cloudEnsureFirebase === "function" &&
-          (storeGet("hagora-cloud-signed-in") === "1" ||
-           (typeof cloudUser !== "undefined" && cloudUser))) {
+      renderReferralSetting();
+    }
+  });
+  function ensureReferralCode() { return ensureReferralCodeInner(false); }
+  function ensureReferralCodeInner(dbRetried) {
+    if (TRIAL_ALL_UNLOCKED || typeof cloudUser === "undefined" ||
+        !cloudUser) {
+      return Promise.resolve(false);
+    }
+    if ((typeof cloudDb === "undefined" || !cloudDb) && !dbRetried) {
+      // Signed in but Firestore not ready yet: load it, then register
+      // (instead of silently leaving the code masked).
+      if (typeof cloudEnsureFirebase === "function") {
         return cloudEnsureFirebase().then(function () {
-          return profileFirestoreReady() ? ensurePlayerNumber()
-            : Promise.resolve(false);
+          return ensureReferralCodeInner(true);
         }).catch(function (err) {
-          profileCloudMsg = profileClaimError(err);
-          if (profileModalOpen()) renderProfile();
+          try {
+            console.warn("[hagora] referral code registration failed:",
+              referralErrorCode(err));
+          } catch (e) {}
           return false;
         });
       }
       return Promise.resolve(false);
     }
-    if (stats.profile.numberClaimed && stats.profile.number) {
-      profileCloudMsg = "";
-      return publishPublicProfile();
+    if (typeof cloudDb === "undefined" || !cloudDb) {
+      return Promise.resolve(false);
     }
-    profileNumberBusy = true;
+    if (!stats.referral || typeof stats.referral !== "object") {
+      stats.referral = sanitizeReferral(null);
+    }
+    return referralEnsurer.ensure(cloudUser.uid,
+      stats.referral.ownCode || "").then(function (r) { return r.ok; });
+  }
+  // Retry hook for Settings open / foreground / online return: only
+  // when signed in and not yet confirmed (pending shares the attempt).
+  function referralRetryIfNeeded() {
+    if (TRIAL_ALL_UNLOCKED || typeof cloudUser === "undefined" ||
+        !cloudUser || referralOwnCode()) {
+      return;
+    }
+    ensureReferralCode();
+  }
+  // Referrer discovery: referrals addressed to me, self-grant once
+  // per friend (cap 10), gift window for the new coins.
+  function checkReferralRewards() {
+    if (TRIAL_ALL_UNLOCKED || typeof cloudUser === "undefined" ||
+        !cloudUser || typeof cloudDb === "undefined" || !cloudDb) {
+      return Promise.resolve(false);
+    }
     var uid = cloudUser.uid;
-    // Guest number first: it stays the player's number if claimable;
-    // only a collision moves them to a uid-derived candidate.
-    var candidates = [];
-    if (stats.profile.number) candidates.push(stats.profile.number);
-    for (var attempt = 0; attempt < 10; attempt++) {
-      var c = hagoraPlayerNumberForUid(uid, attempt);
-      if (candidates.indexOf(c) < 0) candidates.push(c);
+    var lastCheck = referralRewardCheckedForUid.split("|");
+    if (lastCheck[0] === uid && Date.now() - (+lastCheck[1] || 0) < 60000) {
+      return Promise.resolve(false);
     }
-    function tryNext(i) {
-      if (i >= candidates.length) {
-        profileNumberBusy = false;
-        profileCloudMsg = profileClaimError({ code: "number-collision" });
-        if (profileModalOpen()) renderProfile();
-        return Promise.resolve(false);
-      }
-      return claimPlayerNumberCandidate(candidates[i])
-        .then(function (number) {
-          profileNumberBusy = false;
-          if (!cloudUser || cloudUser.uid !== uid) return false;
-          var changed = stats.profile.number !== number ||
-            !stats.profile.numberClaimed;
-          stats.profile.number = number;
-          stats.profile.numberClaimed = true;
-          saveStats();
-          profileCloudMsg = "";
-          refreshProfileChip();
-          if (profileModalOpen()) renderProfile();
-          if (changed) {
-            if (typeof cloudScheduleSync === "function") {
-              cloudScheduleSync();
-            }
-            if (typeof maybeSubmitLeaderboard === "function") {
-              maybeSubmitLeaderboard(true);
-            }
-          }
-          return true;
-        })
-        .catch(function (err) {
-          if (err && err.code === "number-collision") {
-            return tryNext(i + 1);
-          }
-          // Rules not published yet / offline: local profile keeps
-          // working, friendly message, retry on next open/sign-in.
-          profileNumberBusy = false;
-          cloudWarn("player-number", err);
-          profileCloudMsg = profileClaimError(err);
-          if (profileModalOpen()) renderProfile();
-          return false;
-        });
-    }
-    return tryNext(0);
-  }
-  function maybeShowGoogleReward() {
-    if (TRIAL_ALL_UNLOCKED || profileModalOpen()) return;
-    if (typeof cloudUser === "undefined" || !cloudUser) return;
-    if (stats.googleReward && stats.googleReward.claimed) return;
-    var start = document.getElementById("start-screen");
-    if (!start || start.classList.contains("hidden")) return;
-    if (window.__hagoraUpdateBlocking &&
-        window.__hagoraUpdateBlocking()) return;
-    var login = document.getElementById("login-screen");
-    if (login && !login.classList.contains("hidden")) return;
-    var gift = document.getElementById("gift-screen");
-    if (gift && !gift.classList.contains("hidden")) return;
-    if (typeof openGiftWindow === "function") {
-      openGiftWindow({ kind: "googleReward" });
-    }
-  }
-  function profileOnSignedIn() {
-    ensureGuestNumber();
-    refreshProfileChip();
-    ensurePlayerNumber().then(function () {
-      maybeShowProfileSetup();
-      if (!profileModalOpen()) maybeShowGoogleReward();
-      if (!document.getElementById("friend-screen")
-            .classList.contains("hidden")) renderFriends(true);
-    });
-  }
-  // ---- friends -------------------------------------------------------
-  function friendsStatus(text, good) {
-    profileStatus(text, good, "friends-status");
-  }
-  function friendRowHtml(entry, own) {
-    var pt = profileText();
-    var avatar = entry.avatarKind === "google" && entry.photo
-      ? '<img class="prof-photo" src="' + escHtml(entry.photo) +
-        '" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">'
-      : '<img src="' + profileAvatarSrc(entry.avatar) + '" alt="">';
-    return '<div class="prof-frow"><span class="prof-pa">' + avatar +
-      '</span><span style="min-width:0"><span class="prof-fn" style="display:block">' +
-      escHtml(entry.name) + (own ? " (" + escHtml(pt.you) + ")" : "") +
-      '</span><span class="prof-fid">' + escHtml(entry.number) +
-      '</span></span><span class="prof-fs"><b>' + fmtNum(entry.best) +
-      "</b><span>" + escHtml(pt.bestScore) + '</span></span>' +
-      '<span class="prof-fs"><img src="' +
-      profileAvatarSrc("garden:" + entry.maxLevel) + '" alt=""><span style="display:block">' +
-      escHtml(pt.biggestShape) + "</span></span>" +
-      (own ? "" : '<button type="button" class="prof-remove" data-remove-friend="' +
-        escHtml(entry.number) + '" aria-label="' + escHtml(pt.remove) +
-        '"><img src="' + UI_ICONS.close + '" alt=""></button>') + "</div>";
-  }
-  function renderFriends(fetchFresh) {
-    var pt = profileText();
-    setText("friends-title", pt.friendsTitle);
-    setText("friends-sub", pt.friendsSub);
-    setText("friends-add-label", pt.addFriend);
-    setText("friends-add", pt.add);
-    setText("friends-add-hint", pt.addHint);
-    setText("friends-invite-title", pt.inviteTitle);
-    setText("friends-invite-sub", pt.inviteSub);
-    var inviteImg = document.getElementById("friends-invite-img");
-    if (inviteImg) inviteImg.src = UI_ICONS.gift;
-    var list = document.getElementById("friends-list");
-    if (!list) return;
-    var ownPayload = hagoraPublicProfilePayload(profilePublicInput());
-    var own = { uid: ownPayload.uid,
-      name: profileDisplayName() || t("lbPlayer"),
-      avatarKind: ownPayload.avatarKind, avatar: ownPayload.avatar,
-      photo: ownPayload.photo, best: ownPayload.best,
-      maxLevel: ownPayload.maxLevel, updatedAt: ownPayload.updatedAt,
-      number: stats.profile.number };
-    var numbers = hagoraProfileFriendNumbers(stats.profile);
-    if (TRIAL_ALL_UNLOCKED) {
-      list.innerHTML = '<div class="prof-empty"><img src="' +
-        START_ICONS.friend + '" alt="">' + escHtml(pt.trialNote) + "</div>";
-      return;
-    }
-    var signedIn = typeof cloudUser !== "undefined" && !!cloudUser;
-    if (!signedIn) {
-      list.innerHTML = friendRowHtml(own, true) +
-        '<div class="prof-empty">' + escHtml(pt.guestFriends) + "</div>";
-      return;
-    }
-    var entries = [own];
-    var missing = [];
-    numbers.forEach(function (n) {
-      var cached = profileFriendsCache[n];
-      if (cached && cached.entry) entries.push(cached.entry);
-      else if (!cached || fetchFresh) missing.push(n);
-    });
-    entries.sort(function (a, b) { return b.best - a.best; });
-    var html = entries.map(function (e) {
-      return friendRowHtml(e, e.number === own.number);
-    }).join("");
-    if (!numbers.length) {
-      html += '<div class="prof-empty"><img src="' + START_ICONS.friend +
-        '" alt="">' + escHtml(pt.emptyFriends) + "</div>";
-    } else if (missing.length) {
-      html += '<div class="prof-empty">' + escHtml(pt.loading) + "</div>";
-    }
-    list.innerHTML = html;
-    list.querySelectorAll("[data-remove-friend]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var result = hagoraFriendSet(stats,
-          btn.getAttribute("data-remove-friend"), false);
-        if (result.ok) {
-          stats = result.stats; saveStats();
-          if (typeof cloudScheduleSync === "function") {
-            cloudScheduleSync();
-          }
-          friendsStatus(pt.friendRemoved, true);
-          renderFriends(false);
-        }
-      });
-    });
-    if (missing.length && profileFirestoreReady()) {
-      Promise.all(missing.map(function (n) {
-        return cloudDb.collection("playerNumbers").doc(n).get()
-          .then(function (snap) {
-            profileFriendsCache[n] = { at: Date.now(),
-              entry: snap && snap.exists
-                ? sanitizePublicProfile(snap.data(), n) : null };
-          })
-          .catch(function (err) {
-            cloudWarn("friend-fetch", err);
-            profileFriendsCache[n] = { at: Date.now(), entry: null };
-            friendsStatus(pt.unavailable, false);
-          });
-      })).then(function () {
-        if (!document.getElementById("friend-screen")
-              .classList.contains("hidden")) renderFriends(false);
-      });
-    }
-  }
-  var friendTab = "challenge";
-  function setFriendTab(tab) {
-    friendTab = tab === "friends" ? "friends" : "challenge";
-    var pt = profileText();
-    var pf = document.getElementById("friend-panel-friends");
-    var pc = document.getElementById("friend-panel-challenge");
-    if (pf) pf.hidden = friendTab !== "friends";
-    if (pc) pc.hidden = friendTab !== "challenge";
-    var bf = document.getElementById("friend-tab-friends");
-    var bc = document.getElementById("friend-tab-challenge");
-    if (bf) bf.classList.toggle("active", friendTab === "friends");
-    if (bc) bc.classList.toggle("active", friendTab === "challenge");
-    setText("friend-tab-friends-label", pt.friends);
-    setText("friend-tab-challenge-label", pt.tabChallenge);
-    var fi = document.getElementById("friend-tab-friends-img");
-    if (fi) fi.src = START_ICONS.friend;
-    var ci = document.getElementById("friend-tab-challenge-img");
-    if (ci) ci.src = START_ICONS.friend;
-    var title = document.getElementById("friend-title");
-    if (title) title.textContent = friendTab === "friends"
-      ? pt.friends : t("friendTile");
-    if (friendTab === "friends") {
-      friendsStatus("", true);
-      renderFriends(true);
-      ensurePlayerNumber();
-    }
-  }
-  function openFriends() {
-    document.getElementById("friend-screen").classList.remove("hidden");
-    setFriendTab("friends");
-  }
-  function closeFriends() {
-    document.getElementById("friend-screen").classList.add("hidden");
-  }
-  function addFriend() {
-    var pt = profileText();
-    var input = document.getElementById("friends-input");
-    var check = hagoraFriendAddCheck(stats.profile,
-      input ? input.value : "", stats.profile.number);
-    if (!check.ok) {
-      friendsStatus(check.reason === "self" ? pt.selfFriend
-        : check.reason === "already" ? pt.alreadyFriend
-        : check.reason === "full" ? pt.friendFull
-        : pt.invalidNumber, false);
-      return;
-    }
-    if (TRIAL_ALL_UNLOCKED) { friendsStatus(pt.trialNote, false); return; }
-    if (typeof cloudUser === "undefined" || !cloudUser) {
-      friendsStatus(pt.guestFriends, false);
-      return;
-    }
-    if (!profileFirestoreReady()) {
-      friendsStatus(pt.unavailable, false);
-      return;
-    }
-    friendsStatus(pt.loading, true);
-    cloudDb.collection("playerNumbers").doc(check.number).get()
+    referralRewardCheckedForUid = uid + "|" + Date.now();
+    return cloudDb.collection("referrals")
+      .where("referrerUid", "==", uid).limit(50).get()
       .then(function (snap) {
-        if (!snap || !snap.exists) {
-          friendsStatus(pt.friendNotFound, false);
-          return;
+        var refereeUids = [];
+        snap.forEach(function (doc) {
+          var data = doc.data() || {};
+          if (data.refereeUid) refereeUids.push(data.refereeUid);
+        });
+        var result = hagoraReferralReward(stats, refereeUids,
+          { uid: uid, trial: TRIAL_ALL_UNLOCKED });
+        renderReferralSetting();
+        if (!result.ok) return false;
+        stats = result.stats;
+        saveStats();
+        if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+        refreshStartScreen();
+        renderReferralSetting();
+        var start = document.getElementById("start-screen");
+        if (start && !start.classList.contains("hidden") && !giftPending) {
+          openGiftWindow({ kind: "referralReward",
+            amount: result.coins });
         }
-        var entry = sanitizePublicProfile(snap.data(), check.number);
-        if (!entry) { friendsStatus(pt.friendNotFound, false); return; }
-        if (entry.uid === cloudUser.uid) {
-          friendsStatus(pt.selfFriend, false);
-          return;
-        }
-        var result = hagoraFriendSet(stats, check.number, true);
+        return true;
+      }).catch(function () {
+        referralRewardCheckedForUid = "";
+        return false;
+      });
+  }
+  function recoverReferralClaim() {
+    // Crash between creating referrals/{uid} and the local grant:
+    // the server record exists, so grant locally from it (once).
+    if (TRIAL_ALL_UNLOCKED || typeof cloudUser === "undefined" ||
+        !cloudUser || typeof cloudDb === "undefined" || !cloudDb ||
+        (stats.referral && stats.referral.claimed)) {
+      return Promise.resolve(false);
+    }
+    var uid = cloudUser.uid;
+    return cloudDb.collection("referrals").doc(uid).get()
+      .then(function (snap) {
+        if (!snap || !snap.exists) return false;
+        var data = snap.data() || {};
+        if (!data.referrerUid || data.referrerUid === uid) return false;
+        var result = hagoraReferralClaim(stats,
+          { code: data.code, referrerUid: data.referrerUid, uid: uid },
+          walletDeviceId(), { trial: TRIAL_ALL_UNLOCKED });
+        if (!result.ok) return false;
         stats = result.stats; saveStats();
         if (typeof cloudScheduleSync === "function") cloudScheduleSync();
-        profileFriendsCache[check.number] = { at: Date.now(), entry: entry };
-        if (input) input.value = "";
-        friendsStatus(pt.friendAdded, true);
-        renderFriends(false);
-      })
-      .catch(function (err) {
-        cloudWarn("friend-add", err);
-        friendsStatus(pt.unavailable, false);
-      });
+        refreshStartScreen(); renderThemes();
+        return true;
+      }).catch(function () { return false; });
   }
-  function refreshProfileTexts() {
-    refreshProfileChip();
-    if (!document.getElementById("profile-setup-screen")
-          .classList.contains("hidden") && profileDraft) {
-      readDraftInputs("prof-setup-");
-      renderProfileSetup();
-    }
-    if (!document.getElementById("profile-screen")
-          .classList.contains("hidden") && profileDraft) {
-      readDraftInputs("prof-");
-      renderProfile();
-    }
-    if (!document.getElementById("friend-screen")
-          .classList.contains("hidden") && friendTab === "friends") {
-      renderFriends(false);
-    }
-    setFriendTab(friendTab);
+  function referralOnSignedIn() {
+    renderReferralSetting();
+    ensureReferralCode().then(function () {
+      return recoverReferralClaim();
+    }).then(function () {
+      return checkReferralRewards();
+    });
   }
-  function initProfile() {
-    // Baseline for the red dot: shapes reached before v8.2 are seen.
-    stats = hagoraProfileEnsureSeenBaseline(stats, TRIAL_ALL_UNLOCKED);
-    ensureGuestNumber();
-    saveStats();
-    document.querySelectorAll(
-      "#profile-screen img[data-v78-close-icon]").forEach(function (img) {
-        img.src = UI_ICONS.close;
-      });
-    var start = document.getElementById("prof-setup-start");
-    if (start) start.addEventListener("click", function () {
-      readDraftInputs("prof-setup-");
-      if (saveProfileDraft("prof-setup-status")) {
-        showProfileToast(profileText().saved);
-        closeProfileSetup();
-      }
-    });
-    var skip = document.getElementById("prof-setup-skip");
-    if (skip) skip.addEventListener("click", function () {
-      stats = hagoraProfileSkip(stats).stats;
-      ensureGuestNumber(); saveStats();
-      if (typeof cloudScheduleSync === "function") cloudScheduleSync();
-      closeProfileSetup();
-    });
-    function googleFromSetup() {
-      readDraftInputs("prof-setup-");
-      if (!saveProfileDraft("prof-setup-status")) return;
-      closeProfileSetup();
-      if (typeof cloudSignIn === "function") cloudSignIn();
+  // Referee entry from the coupon field. Returns true when the input
+  // was a referral code (handled here), false to fall through to the
+  // gift-coupon path.
+  function redeemReferralCode(raw) {
+    var code = hagoraReferralNormalize(raw);
+    if (!code) return false;
+    var vt = v79Text();
+    if (TRIAL_ALL_UNLOCKED) { couponStatus(vt.trial, false); return true; }
+    if (typeof cloudUser === "undefined" || !cloudUser) {
+      couponStatus(vt.needSignIn, false);
+      return true;
     }
-    var google = document.getElementById("prof-setup-google");
-    if (google) google.addEventListener("click", googleFromSetup);
-    var setupReward = document.getElementById("prof-setup-reward");
-    if (setupReward) setupReward.addEventListener("click", function () {
-      if (stats.googleReward && stats.googleReward.claimed) return;
-      if (typeof cloudUser !== "undefined" && cloudUser) {
-        readDraftInputs("prof-setup-");
-        if (saveProfileDraft("prof-setup-status")) {
-          closeProfileSetup();
-          setTimeout(maybeShowGoogleReward, 400);
+    var now = Date.now();
+    var guard = hagoraCouponAttempt(couponGuardState(), now, true);
+    if (guard.locked) {
+      couponStatus(v78Text().couponLocked(guard.retryAfterSec), false);
+      return true;
+    }
+    if (stats.referral && stats.referral.claimed) {
+      couponStatus(vt.already, false);
+      return true;
+    }
+    if (code === referralOwnCode() || code === referralDerivedCode() ||
+        code === hagoraReferralCodeForUid(cloudUser.uid, 0)) {
+      couponStatus(vt.self, false);
+      return true;
+    }
+    if (typeof cloudDb === "undefined" || !cloudDb) {
+      couponStatus(vt.unavailable, false);
+      return true;
+    }
+    couponStatus("", true);
+    cloudDb.collection("referralCodes").doc(code).get()
+      .then(function (snap) {
+        if (!snap || !snap.exists || !(snap.data() || {}).uid) {
+          var g = hagoraCouponAttempt(couponGuardState(), Date.now(),
+            false);
+          storeSet("hagora-coupon-guard", JSON.stringify(
+            { fails: g.fails, lockedUntil: g.lockedUntil }));
+          couponStatus(g.locked
+            ? v78Text().couponLocked(g.retryAfterSec)
+            : v78Text().couponInvalid, false);
+          return;
         }
-      } else googleFromSetup();
-    });
-    var edit = document.getElementById("prof-edit-btn");
-    if (edit) edit.addEventListener("click", function () {
-      var box = document.getElementById("prof-edit-box");
-      if (box) box.hidden = !box.hidden;
-    });
-    var num = document.getElementById("prof-number");
-    if (num) num.addEventListener("click", copyPlayerNumber);
-    var kindShape = document.getElementById("prof-kind-shape");
-    if (kindShape) kindShape.addEventListener("click", function () {
-      profileDraft.kind = "shape"; renderProfileHead();
-    });
-    var kindGoogle = document.getElementById("prof-kind-google");
-    if (kindGoogle) kindGoogle.addEventListener("click", function () {
-      if (typeof cloudUser !== "undefined" && cloudUser &&
-          cloudUser.photoURL) {
-        profileDraft.kind = "google"; renderProfileHead();
-      }
-    });
-    var save = document.getElementById("prof-save");
-    if (save) save.addEventListener("click", function () {
-      readDraftInputs("prof-");
-      if (saveProfileDraft("prof-status")) {
-        showProfileToast(profileText().saved);
-        closeProfile();
-      }
-    });
-    var closeP = document.getElementById("close-profile");
-    if (closeP) closeP.addEventListener("click", closeProfile);
-    var profRetry = document.getElementById("prof-retry");
-    if (profRetry) profRetry.addEventListener("click", function () {
-      profileCloudMsg = "";
-      ensurePlayerNumber();
-    });
-    var reward = document.getElementById("prof-reward");
-    if (reward) reward.addEventListener("click", function () {
-      if (stats.googleReward && stats.googleReward.claimed) return;
-      if (typeof cloudUser !== "undefined" && cloudUser) {
-        closeProfile();
-        setTimeout(maybeShowGoogleReward, 250);
-      } else if (typeof cloudSignIn === "function") {
-        closeProfile(); cloudSignIn();
-      }
-    });
-    var tabF = document.getElementById("friend-tab-friends");
-    if (tabF) tabF.addEventListener("click", function () {
-      setFriendTab("friends");
-    });
-    var tabC = document.getElementById("friend-tab-challenge");
-    if (tabC) tabC.addEventListener("click", function () {
-      setFriendTab("challenge");
-    });
-    var add = document.getElementById("friends-add");
-    if (add) add.addEventListener("click", addFriend);
-    var finput = document.getElementById("friends-input");
-    if (finput) finput.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") addFriend();
-    });
-    var invite = document.getElementById("friends-invite");
-    if (invite) invite.addEventListener("click", function () {
-      closeFriends();
-      if (typeof openSettings === "function") openSettings();
-      var section = document.getElementById("referral-setting");
-      if (section) requestAnimationFrame(function () {
-        try { section.scrollIntoView({ block: "center" }); } catch (e) {}
+        var referrerUid = snap.data().uid;
+        if (referrerUid === cloudUser.uid) {
+          couponStatus(vt.self, false);
+          return;
+        }
+        storeSet("hagora-coupon-guard",
+          JSON.stringify({ fails: 0, lockedUntil: 0 }));
+        var input = document.getElementById("coupon-input");
+        if (input) input.value = "";
+        openGiftWindow({ kind: "referral", code: code,
+          referrerUid: referrerUid });
+      }).catch(function () {
+        // Rules not published yet / offline: friendly, no grant,
+        // gift coupons keep working.
+        couponStatus(vt.unavailable, false);
       });
-    });
-    refreshProfileChip();
-  }
-  function refreshTools() {
-    ["hammer", "bomb", "swap", "shake", "shrink"].forEach(function (name) {
-      var cnt = document.getElementById("count-" + name);
-      cnt.textContent = tools[name];
-      cnt.classList.toggle("zero", tools[name] <= 0);
-      var btn = document.getElementById("tool-" + name);
-      btn.classList.toggle("empty", tools[name] <= 0);
-      btn.classList.toggle("active", toolMode === name);
-    });
-    
-  }
-  function earnTool() {
-    // Fixed challenge loadout for both sides: no earned/banked tools.
-    if (friendMode) return false;
-    var names = TOOL_NAMES.filter(function (n) { return tools[n] < toolCap(); });
-    if (!names.length) { if (!dailyMode) addToolBank(1); return false; }
-    var name = names[Math.floor(Math.random() * names.length)];
-    tools[name]++;
-    runEarnedTools[name]++;
-    refreshTools();
-    popups.push({ x: W / 2, y: 210, text: t("newTool") + t(name), life: 1.4 });
     return true;
   }
-  function burst(x, y, color, n) {
-    for (var i = 0; i < n; i++) {
+  function claimReferralGift(pending) {
+    if (referralClaimBusy) return;
+    referralClaimBusy = true;
+    document.getElementById("gift-claim").disabled = true;
+    var vt = v79Text();
+    var uid = typeof cloudUser !== "undefined" && cloudUser
+      ? cloudUser.uid : "";
+    if (!uid || typeof cloudDb === "undefined" || !cloudDb) {
+      referralClaimBusy = false;
+      document.getElementById("gift-claim").disabled = false;
+      document.getElementById("gift-note").textContent = vt.unavailable;
+      return;
+    }
+    var ref = cloudDb.collection("referrals").doc(uid);
+    var record = { referrerUid: pending.referrerUid, refereeUid: uid,
+      code: pending.code, amount: REFERRAL_COINS,
+      createdAt: Date.now() };
+    cloudDb.runTransaction(function (tx) {
+      return tx.get(ref).then(function (snap) {
+        if (snap && snap.exists) {
+          var err = new Error("already");
+          err.code = "hagora-already";
+          throw err;
+        }
+        tx.set(ref, record);
+      });
+    }).then(function () {
+      referralClaimBusy = false;
+      var result = hagoraReferralClaim(stats,
+        { code: pending.code, referrerUid: pending.referrerUid,
+          uid: uid }, walletDeviceId(), { trial: TRIAL_ALL_UNLOCKED });
+      if (!result.ok) {
+        document.getElementById("gift-note").textContent =
+          result.reason === "already" ? vt.already : vt.unavailable;
+        document.getElementById("gift-claim").disabled = true;
+        return;
+      }
+      stats = result.stats;
+      saveStats();
+      if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+      document.getElementById("gift-note").textContent =
+        v78Text().claimed(fmtNum(result.coins));
+      document.getElementById("gift-claim").disabled = true;
+      refreshStartScreen();
+      renderThemes();
+      setTimeout(closeGiftWindow, 1600);
+    }).catch(function (err) {
+      referralClaimBusy = false;
+      if (err && err.code === "hagora-already") {
+        // Server record exists: recover the local grant if missing
+        // (crash between create and grant), else truly already.
+        recoverReferralClaim().then(function (granted) {
+          document.getElementById("gift-note").textContent = granted
+            ? v78Text().claimed(fmtNum(REFERRAL_COINS)) : vt.already;
+          document.getElementById("gift-claim").disabled = true;
+          if (granted) { refreshStartScreen(); renderThemes(); }
+        });
+        return;
+      }
+      document.getElementById("gift-note").textContent = vt.unavailable;
+      document.getElementById("gift-claim").disabled = false;
+    });
+  }
+  function initV79() {
+    var copy = document.getElementById("referral-copy");
+    if (copy) copy.addEventListener("click", function () {
+      var code = referralOwnCode();
+      if (!code) return;
+      function done() { referralStatus(v79Text().copied); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(done, function () {
+          referralStatus(code);
+        });
+      } else {
+        referralStatus(code);
+      }
+    });
+    var share = document.getElementById("referral-share");
+    if (share) share.addEventListener("click", function () {
+      var code = referralOwnCode();
+      if (!code) return;
+      var text = v79Text().shareText(code);
+      if (window.Android && Android.shareText) {
+        Android.shareText(text);
+      } else if (navigator.share) {
+        navigator.share({ text: text }).catch(function () {});
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          referralStatus(v79Text().copied);
+        }, function () { referralStatus(code); });
+      } else {
+        referralStatus(code);
+      }
+    });
+    var retry = document.getElementById("referral-retry");
+    if (retry) retry.addEventListener("click", function () {
+      ensureReferralCode();
+    });
+    if (!referralListenersBound) {

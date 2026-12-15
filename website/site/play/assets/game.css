@@ -2756,6 +2756,50 @@
     font-family:inherit;cursor:pointer;min-height:44px}
   .prof-retry[hidden]{display:none}
   .prof-reward[hidden]{display:none}
+  /* v8.5 friend card: name gets the flexible column (never mid-word),
+     score + biggest shape move to a meta row under the name. */
+  .prof-frow{display:grid;grid-template-columns:48px minmax(0,1fr) auto;
+    grid-template-areas:"av main rm" "av meta meta" "act act act";
+    column-gap:11px;row-gap:5px;align-items:center}
+  .prof-frow .prof-pa{grid-area:av;align-self:center}
+  .prof-fmain{grid-area:main;min-width:0}
+  .prof-fn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+    overflow:hidden;overflow-wrap:normal;word-break:normal;hyphens:none;
+    text-overflow:ellipsis}
+  .prof-fid{display:block;white-space:nowrap}
+  .prof-fmeta{grid-area:meta;display:flex;gap:18px;align-items:center;
+    min-width:0}
+  .prof-fstat{display:flex;align-items:center;gap:6px;min-width:0}
+  .prof-fstat b{font-size:16px;color:#5a3a1a;white-space:nowrap}
+  .prof-fstat span{font-size:11px;color:#8a6a45;font-weight:700;
+    white-space:nowrap}
+  .prof-fstat img{width:30px;height:30px;object-fit:contain;flex:none}
+  .prof-frow .prof-remove{grid-area:rm}
+  .prof-fact{grid-area:act;display:flex;gap:8px}
+  .prof-fact:empty{display:none}
+  .prof-accept,.prof-decline{flex:1;border:none;border-radius:999px;
+    min-height:44px;font-family:inherit;font-weight:900;font-size:15px;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    gap:7px;padding:8px 10px}
+  .prof-accept{background:linear-gradient(180deg,#6fce7c,#46a758);color:#fff;
+    box-shadow:0 4px 0 #357a41}
+  .prof-accept svg{width:19px;height:19px;flex:none}
+  .prof-decline{background:#ffe3e3;color:#c92a2a;box-shadow:0 4px 0 #f0b4b4}
+  .prof-decline img{width:18px;height:18px}
+  .prof-pending-tag{display:inline-block;background:#fff3d6;
+    border:2px dashed #e8c87a;color:#7a4416;border-radius:999px;
+    padding:2px 10px;font-size:12px;font-weight:900;white-space:nowrap}
+  /* v8.5 incoming friend-request red dot on start entry + friends tab */
+  #friend-btn{position:relative}
+  #friend-req-dot{position:absolute;top:2px;inset-inline-end:8px;width:13px;
+    height:13px;border-radius:50%;background:#e5484d;border:2px solid #fff;
+    display:none;z-index:2}
+  #friend-btn.has-requests #friend-req-dot{display:block}
+  .friend-tab{position:relative}
+  .friend-tab-dot{position:absolute;top:-4px;inset-inline-end:-2px;width:13px;
+    height:13px;border-radius:50%;background:#e5484d;border:2px solid #fff;
+    z-index:2}
+  .friend-tab-dot[hidden]{display:none}
   @media (max-height:700px){
     #profile-setup-screen,#profile-screen,#friends-screen{padding:10px 13px 16px;gap:8px}
     .prof-h1{font-size:21px}.prof-card{padding:10px 13px}.prof-av{height:43px}
@@ -2763,4 +2807,55 @@
     .prof-input{padding:8px 12px;min-height:44px}.prof-btn{padding:11px}
     .prof-bigav{width:64px;height:64px}.prof-chip{min-height:62px}
     .prof-logo{height:38px}
+  }
+
+  /* --- v8.5 challenges page: daily cards + weekly card --- */
+  #daily-screen *{box-sizing:border-box}
+  #daily-screen{justify-content:flex-start;gap:8px;padding:12px 12px 10px;overflow:hidden}
+  #daily-screen .screen-title{flex:none;margin:0}
+  #daily-cards{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;width:100%;max-width:380px;
+    display:flex;flex-direction:column;gap:10px;padding:2px 2px 6px;scrollbar-width:none}
+  #daily-cards::-webkit-scrollbar{display:none}
+  .chal-head{flex:none;text-align:center;color:#6e4e28;font-size:13px;font-weight:700;line-height:1.5;max-width:360px}
+  .chal-card{box-sizing:border-box;position:relative;border-radius:22px;padding:10px 12px;text-align:start;
+    background:linear-gradient(180deg,rgba(255,253,247,.97),rgba(255,248,230,.95));
+    border:2px solid rgba(122,74,0,.16);box-shadow:0 6px 18px rgba(91,58,30,.13),inset 0 1px 0 #fff;
+    animation:chalIn .35s ease both}
+  .chal-card:nth-child(2){animation-delay:.06s}.chal-card:nth-child(3){animation-delay:.12s}
+  .chal-card:nth-child(4){animation-delay:.18s}.chal-card:nth-child(5){animation-delay:.24s}
+  @keyframes chalIn{from{transform:translateY(10px) scale(.99)}to{transform:none}}
+  .chal-card.easy{border-color:rgba(43,138,62,.45);background:linear-gradient(180deg,#f2fbee,#e4f7dc)}
+  .chal-card.medium{border-color:rgba(232,140,0,.5);background:linear-gradient(180deg,#fff8e6,#ffeecb)}
+  .chal-card.hard{border-color:rgba(214,51,108,.45);background:linear-gradient(180deg,#fff0f5,#ffdfe9)}
+  .chal-card.weekly{border-color:rgba(112,72,232,.5);background:linear-gradient(180deg,#f3f0ff,#e5dbff)}
+  .chal-card.done{opacity:.92}
+  .chal-top{display:flex;align-items:center;gap:12px}
+  .chal-shape{flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 35% 30%,#fff,#ffe9bd);border:3px solid #ffd166;
+    box-shadow:0 5px 12px rgba(122,74,0,.22);overflow:hidden}
+  .chal-shape img{width:84%;height:84%;object-fit:contain;animation:chalBob 2.2s ease-in-out infinite}
+  .chal-card.medium .chal-shape img{animation-delay:.35s}
+  .chal-card.hard .chal-shape img{animation-delay:.7s}
+  .chal-card.weekly .chal-shape img{animation-delay:1.05s}
+  @keyframes chalBob{0%,100%{transform:translateY(2px) rotate(-2deg) scale(1)}50%{transform:translateY(-5px) rotate(2deg) scale(1.05)}}
+  .chal-main{flex:1;min-width:0}
+  .chal-diff{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:900;color:#fff;background:#2b8a3e}
+  .medium .chal-diff{background:#e88c00}.hard .chal-diff{background:#d6336c}.weekly .chal-diff{background:#7048e8}
+  .chal-goal{margin-top:5px;font-size:16px;font-weight:900;color:#4e3013;line-height:1.4}
+  .chal-meta{margin-top:3px;font-size:13px;font-weight:700;color:#6e4e28;line-height:1.5}
+  .chal-prize{margin-top:4px;font-size:14px;font-weight:900;color:#1e7a34;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .chal-prize .ui-icon{width:20px;height:20px}
+  .chal-best{font-size:12.5px;font-weight:800;color:#7a4a00;margin-top:2px}
+  .chal-start{margin-top:8px;width:100%;min-height:46px;border-radius:999px;font-size:17px}
+  .chal-done-chip{position:absolute;top:10px;inset-inline-end:12px;background:#2b8a3e;color:#fff;
+    font-size:12px;font-weight:900;padding:3px 10px;border-radius:999px}
+  .chal-progress{height:16px;border-radius:999px;background:rgba(112,72,232,.18);overflow:hidden;margin-top:9px;
+    border:1.5px solid rgba(112,72,232,.35)}
+  .chal-progress-fill{height:100%;border-radius:999px;width:0;
+    background:linear-gradient(90deg,#9775fa,#7048e8);transition:width .8s ease}
+  .chal-week-note{font-size:12.5px;font-weight:700;color:#5f3dc4;margin-top:5px;line-height:1.5}
+  #daily-cancel{flex:none;min-height:46px;min-width:150px}
+  @media (prefers-reduced-motion: reduce){
+    .chal-card,.chal-shape img{animation:none!important}
+    .chal-progress-fill{transition:none}
   }

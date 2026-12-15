@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=cd7a278c">
+<link rel="stylesheet" href="assets/game.css?v=9f57b927">
 </head>
 <body>
   <div id="loading-screen" role="status" aria-live="polite" aria-label="جارٍ تجهيز اللعبة…">
@@ -117,7 +117,7 @@
       </div>
       <div class="start-row">
         <button id="leaderboard-btn" class="v77-bare" type="button"><img class="start-icon" data-start-icon="leaderboard" alt="" aria-hidden="true"><span class="btn-label">لوحة الصدارة</span></button>
-        <button id="friend-btn" class="v77-bare" type="button"><img class="start-icon" data-start-icon="friend" alt="" aria-hidden="true"><span class="btn-label">تحدي صديق</span></button>
+        <button id="friend-btn" class="v77-bare" type="button"><span id="friend-req-dot" aria-hidden="true"></span><img class="start-icon" data-start-icon="friend" alt="" aria-hidden="true"><span class="btn-label">أصدقائي</span></button>
         <button id="feedback-open" class="v77-bare" type="button"><img class="start-icon" data-start-icon="feedback" alt="" aria-hidden="true"><span class="btn-label">ملاحظاتك</span></button>
       </div>
       <div id="start-shape-grid" role="group" aria-label="أعلى شكل في كل مرحلة"></div>
@@ -174,25 +174,23 @@
     </div>
     <div id="daily-screen" class="screen hidden">
       <button class="v78-close-btn" type="button" data-v78-close="daily-cancel" data-v78-label="back" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
-      <div class="screen-title small" id="daily-title"> تحدي اليوم</div>
-      <p class="screen-sub" style="max-width:320px; line-height:1.9;">
-<span id="daily-goal-text"></span><br><br><span id="daily-intro">إذا نجحت فستحصل على أداة هدية <br>وإذا انتهت مرات الإسقاط قبل بلوغ الهدف، فيمكنك المحاولة مرة أخرى.</span>
-      </p>
-      <div id="daily-prize-line" class="screen-sub" style="font-weight:800; color:#1e7a34;"></div>
-      <div id="daily-best-line" class="screen-sub" style="font-weight:800; color:#7a4a00;"></div>
-      <button id="daily-start" class="big-btn" type="button"> ابدأ التحدي</button>
+      <div class="screen-title small" id="daily-title"> التحديات</div>
+      <div class="chal-head" id="daily-intro"></div>
+      <div id="daily-cards"></div>
       <button id="daily-cancel" class="ghost-btn" type="button">رجوع</button>
     </div>
     <div id="friend-screen" class="screen hidden">
       <button class="v78-close-btn" type="button" data-v78-close="close-friend" data-v78-label="back" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
       <div class="screen-title small" id="friend-title"> تحدي صديق</div>
       <div class="friend-tabs" role="tablist">
-        <button class="friend-tab" id="friend-tab-friends" type="button" role="tab"><img id="friend-tab-friends-img" alt="" aria-hidden="true"><span id="friend-tab-friends-label"></span></button>
+        <button class="friend-tab" id="friend-tab-friends" type="button" role="tab"><img id="friend-tab-friends-img" alt="" aria-hidden="true"><span class="friend-tab-dot" id="friend-tab-dot" hidden aria-hidden="true"></span><span id="friend-tab-friends-label"></span></button>
         <button class="friend-tab" id="friend-tab-challenge" type="button" role="tab"><img id="friend-tab-challenge-img" alt="" aria-hidden="true"><span id="friend-tab-challenge-label"></span></button>
       </div>
       <div id="friend-panel-friends" hidden>
         <div class="prof-sub" id="friends-sub"></div>
+        <div id="friends-requests"></div>
         <div class="prof-card" id="friends-list-card"><div id="friends-list"></div></div>
+        <div id="friends-pending"></div>
         <div class="prof-card">
           <div class="prof-sect" id="friends-add-label"></div>
           <div class="prof-row">
@@ -1055,19 +1053,21 @@
 })();
 </script>
 <!-- UPDATE-UI-END -->
-<script src="assets/game-0.js?v=cdcb7985"></script>
-<script src="assets/game-1.js?v=7e7c9731"></script>
-<script src="assets/game-2.js?v=686e8126"></script>
-<script src="assets/game-3.js?v=d93a7935"></script>
-<script src="assets/game-4.js?v=d88c1a4f"></script>
-<script src="assets/game-5.js?v=0faa150f"></script>
-<script src="assets/game-6.js?v=b0374755"></script>
-<script src="assets/game-7.js?v=47d78c86"></script>
-<script src="assets/game-8.js?v=72f95612"></script>
-<script src="assets/game-9.js?v=e32d433d"></script>
-<script src="assets/game-10.js?v=8968bb7e"></script>
-<script src="assets/game-11.js?v=34397c07"></script>
-<script src="assets/game-12.js?v=b17ee49d"></script>
+<script src="assets/game-0.js?v=8625bc95"></script>
+<script src="assets/game-1.js?v=4d658ee1"></script>
+<script src="assets/game-2.js?v=49467d1c"></script>
+<script src="assets/game-3.js?v=10137b8b"></script>
+<script src="assets/game-4.js?v=2fd24ffd"></script>
+<script src="assets/game-5.js?v=d88c1a4f"></script>
+<script src="assets/game-6.js?v=0faa150f"></script>
+<script src="assets/game-7.js?v=5d9dae46"></script>
+<script src="assets/game-8.js?v=968bb08a"></script>
+<script src="assets/game-9.js?v=03892630"></script>
+<script src="assets/game-10.js?v=bcbf15e5"></script>
+<script src="assets/game-11.js?v=71e19525"></script>
+<script src="assets/game-12.js?v=6adc6444"></script>
+<script src="assets/game-13.js?v=ac73a5e1"></script>
+<script src="assets/game-14.js?v=3d83332c"></script>
 <script src="../pwa.js" defer></script>
 
 </body>

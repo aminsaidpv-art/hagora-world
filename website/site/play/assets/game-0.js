@@ -140,7 +140,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.4";
+  var GAME_VERSION = "8.5";
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }
@@ -337,7 +337,7 @@ function isDanger(balls) {
       runConflictUseCloud: "تابع جولة الجهاز الآخر",
       runConflictKeepLocal: "احتفظ بجولة هذا الجهاز",
 
-      friendTile: "الأصدقاء والتحدي",
+      friendTile: "أصدقائي",
       friendTitle: " تحدي صديق",
       friendSub: "العب جولة بالأشكال نفسها وبالترتيب نفسه، ثم أرسل التحدي إلى صديق ليحاول تجاوز نقاطك. لا تؤثر جولات التحدي في تقدمك أو عملاتك أو فتح المراحل، وجولتك العادية تبقى محفوظة كما هي.",
       friendCreateTitle: "أنشئ تحديًا جديدًا",
@@ -565,7 +565,7 @@ function isDanger(balls) {
       runConflictUseCloud: "Continue the other device's run",
       runConflictKeepLocal: "Keep this device's run",
 
-      friendTile: "Friends & challenge",
+      friendTile: "My friends",
       friendTitle: " Friend challenge",
       friendSub: "Play a run with the same shapes in the same order, then send the challenge to a friend to beat your score. Challenge runs never affect your progress, coins or stage unlocking, and your normal run stays saved as it is.",
       friendCreateTitle: "Create a new challenge",
@@ -809,7 +809,7 @@ function isDanger(balls) {
       runConflictLocal: function (score, stage) { return " Partie sur cet appareil<br>Score : " + fmtNum(score) + " · Niveau " + stage; },
       runConflictUseCloud: "Continuer la partie de l'autre appareil",
       runConflictKeepLocal: "Garder la partie de cet appareil",
-      friendTile: "Amis et défi",
+      friendTile: "Mes amis",
       friendTitle: " Défi entre amis",
       friendSub: "Joue une partie avec les mêmes formes dans le même ordre, puis envoie le défi à un ami pour qu'il batte ton score. Les parties de défi n'affectent jamais ta progression, tes pièces ni le déblocage des niveaux, et ta partie normale reste sauvegardée telle quelle.",
       friendCreateTitle: "Créer un nouveau défi",
@@ -1053,7 +1053,7 @@ function isDanger(balls) {
       runConflictLocal: function (score, stage) { return " Runde auf diesem Gerät<br>Punkte: " + fmtNum(score) + " · Welt " + stage; },
       runConflictUseCloud: "Runde vom anderen Gerät fortsetzen",
       runConflictKeepLocal: "Runde dieses Geräts behalten",
-      friendTile: "Freunde & Duell",
+      friendTile: "Meine Freunde",
       friendTitle: " Freunde-Herausforderung",
       friendSub: "Spiele eine Runde mit denselben Formen in derselben Reihenfolge und sende die Herausforderung dann an einen Freund, der deine Punktzahl schlagen soll. Herausforderungsrunden beeinflussen niemals deinen Fortschritt, deine Münzen oder das Freischalten der Welten, und deine normale Runde bleibt gespeichert, wie sie ist.",
       friendCreateTitle: "Neue Herausforderung erstellen",
@@ -1313,7 +1313,7 @@ function isDanger(balls) {
       runConflictLocal: function (score, stage) { return " Bu cihazdaki oyun<br>Puan: " + fmtNum(score) + " · " + stage + " bölümü"; },
       runConflictUseCloud: "Diğer cihazın oyununa devam et",
       runConflictKeepLocal: "Bu cihazın oyununu koru",
-      friendTile: "Arkadaşlar ve meydan okuma",
+      friendTile: "Arkadaşlarım",
       friendTitle: " Arkadaş meydan okuması",
       friendSub: "Aynı şekillerle aynı sırayla bir oyun oyna, sonra puanını geçmesi için meydan okumayı bir arkadaşına gönder. Meydan okuma oyunları ilerlemeni, paranı ya da bölüm açmayı hiç etkilemez; normal oyunun olduğu gibi kayıtlı kalır.",
       friendCreateTitle: "Yeni meydan okuma oluştur",

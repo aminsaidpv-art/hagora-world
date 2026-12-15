@@ -1,1371 +1,190 @@
-      Android.shareText(text);
-    } else if (navigator.share) {
-      navigator.share({ text: text }).catch(function () { copyShareText(text, btn); });
+    } else if (theme === "theme-snow") {
+      ctx.globalAlpha = 0.5; ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.ellipse(50, H + 34, 250, 88, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 106, 0, Math.PI, Math.PI * 2); ctx.fill();
+      for (var sn = 0; sn < 26; sn++) {
+        var snx = (sn * 67 + nowSec * (10 + sn % 5 * 4)) % W;
+        var sny = (sn * 131 + nowSec * (26 + sn % 4 * 9)) % Math.max(H, 200);
+        ctx.globalAlpha = 0.35 + (sn % 3) * 0.2;
+        drawSnowflake(snx, sny, 5 + (sn % 3) * 2);
+      }
+      ctx.globalAlpha = 0.55;
+      decorSprite("بيت إسكيمو", 34, H - 28, 54);
+      decorSprite("رجل التلج", W - 34, H - 28, 54);
+    } else if (theme === "theme-candy") {
+      ctx.globalAlpha = 0.16; ctx.fillStyle = "#f783ac";
+      ctx.beginPath(); ctx.ellipse(50 + Math.sin(nowSec * 0.6) * 10, H + 34, 250, 88, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 106, 0, Math.PI, Math.PI * 2); ctx.fill();
+      for (var cd = 0; cd < 5; cd++) {
+        var cdx = ((nowSec * (12 + cd * 4) + cd * 110) % (W + 60)) - 30;
+        var cdy = 100 + cd * 120 + Math.sin(nowSec * 1.7 + cd * 2) * 15;
+        ctx.globalAlpha = 0.45;
+        decorSprite(cd % 2 ? "بونبوني" : "مصاصة", cdx, cdy, 34);
+      }
+      ctx.globalAlpha = 0.55;
+      decorSprite("كب كيك", 34, H - 28, 52);
+      decorSprite("كوكيز", W - 34, H - 28, 52);
+    } else if (theme === "theme-farm") {
+      ctx.globalAlpha = 0.5; ctx.fillStyle = "#ffd43b";
+      ctx.beginPath(); ctx.arc(56, 72, 27 + Math.sin(nowSec * 1.5) * 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.18; ctx.fillStyle = "#94d82d";
+      ctx.beginPath(); ctx.ellipse(50 + Math.sin(nowSec * 0.45) * 10, H + 34, 250, 88, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 106, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.5;
+      for (var fm = 0; fm < 4; fm++) {
+        var fmx = ((nowSec * (11 + fm * 5) + fm * 140) % (W + 60)) - 30;
+        decorSprite(fm % 2 ? "عباد الشمس" : "كتكوت", fmx,
+          110 + fm * 130 + Math.sin(nowSec * 1.9 + fm * 2) * 14, 34);
+      }
+      decorSprite("عباد الشمس", 34, H - 28, 52);
+      decorSprite("بطة", W - 34, H - 28, 52);
+    } else if (theme === "theme-jungle") {
+      ctx.globalAlpha = 0.2; ctx.fillStyle = "#2b8a3e";
+      ctx.beginPath(); ctx.ellipse(40 + Math.sin(nowSec * 0.5) * 8, H + 34, 250, 92, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 108, 0, Math.PI, Math.PI * 2); ctx.fill();
+      for (var jg = 0; jg < 5; jg++) {
+        var jgx = ((nowSec * (10 + jg * 4) + jg * 105) % (W + 60)) - 30;
+        ctx.globalAlpha = 0.45;
+        decorSprite(jg % 2 ? "فراشة" : "ببغاء", jgx,
+          95 + jg * 118 + Math.sin(nowSec * 1.8 + jg * 2.1) * 15, 34);
+      }
+      ctx.globalAlpha = 0.55;
+      decorSprite("ضفدع", 34, H - 28, 52);
+      decorSprite("فراشة", W - 34, H - 28, 52);
     } else {
-      copyShareText(text, btn);
-    }
-  }
-  function copyShareText(text, btn) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () {
-        flashShareBtn(btn, t("copied"));
-      }).catch(function () {});
-    }
-  }
-  function flashShareBtn(btn, label) {
-    var old = btn.innerHTML;
-    btn.textContent = label.trim();
-    setTimeout(function () { btn.innerHTML = old; }, 1800);
-  }
-  document.getElementById("share-btn").addEventListener("click", function () {
-    var btn = document.getElementById("share-btn");
-    var text = t("title") + "\n" +
-      (friendMode ? t("shareFriend")
-        : dailyMode ? t("shareDaily") : t("shareNormal")) +
-      "\n" + t("shareScore")(score) +
-      "\n" + t("shareBiggest")("", shapeName(setItem(maxLevelReached).name)) +
-      "\n" + t("shareChallenge") +
-      "\nhttps://hagora-world.pages.dev/";
-    if (friendMode && typeof friendShareText === "function") {
-      var fch = friendChallengeForShare();
-      if (fch) text += "\n" + friendShareText(fch);
-    }
-    if (btn.disabled) return;
-    btn.disabled = true;
-    makeShareImage().then(function (canvas) {
-      btn.disabled = false;
-      var dataUrl = canvas.toDataURL("image/png");
-      // APK: native share sheet with the PNG file via FileProvider.
-      if (window.Android && Android.shareImage) {
-        try {
-          Android.shareImage(dataUrl.split(",")[1], text);
-          return;
-        } catch (e) { /* fall through to text share */ }
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = "#51cf66";
+      ctx.beginPath(); ctx.ellipse(40 + Math.sin(nowSec * 0.5) * 10, H + 36, 240, 86, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W - 30, H + 52, 280, 104, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.45;
+      for (var lf = 0; lf < 4; lf++) {
+        var lx = ((nowSec * (13 + lf * 5) + lf * 130) % (W + 60)) - 30;
+        var ly = 90 + lf * 130 + Math.sin(nowSec * 1.8 + lf * 2.2) * 16;
+        decorSprite(lf % 2 ? "كرز" : "فراولة", lx, ly, 32);
       }
-      if (window.Android && Android.shareText) { shareTextOnly(text, btn); return; }
-      // Web/PWA: share the image file where supported.
-      if (navigator.share && canvas.toBlob) {
-        canvas.toBlob(function (blob) {
-          var file = null;
-          try { file = new File([blob], "hagora-result.png", { type: "image/png" }); } catch (e) {}
-          if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-            navigator.share({ files: [file], text: text }).catch(function (err) {
-              if (err && err.name === "AbortError") return; // user cancelled
-              downloadShareImage(dataUrl, btn);
-            });
-          } else {
-            downloadShareImage(dataUrl, btn);
-          }
-        }, "image/png");
-        return;
+      ctx.globalAlpha = 0.55;
+      decorSprite("عنب", 32 + Math.sin(nowSec * 1.4) * 3, H - 26, 50);
+      decorSprite("خوخ", W - 32 + Math.cos(nowSec * 1.2) * 3,
+        H - 26 + Math.sin(nowSec * 1.7) * 2, 50);
+    }
+    ctx.restore();
+  }
+  // each themed shape moves with its own personality (the drawing itself
+  // is untouched; life comes from how it moves and reacts)
+  function shapePersonality(f, b, seed, expr) {
+    var t = nowSec, r = b.r;
+    switch (f.name) {
+      case "سلطعون": ctx.translate(Math.sin(t * 2.2 + seed) * r * 0.22, -Math.abs(Math.sin(t * 4.4 + seed)) * r * 0.05); ctx.rotate(Math.sin(t * 2.2 + seed) * 0.06); break;
+      case "أخطبوط": case "حبار":
+        ctx.translate(0, -Math.abs(Math.sin(t * 3.2 + seed)) * r * 0.14);
+        ctx.scale(1 + Math.sin(t * 3.2 + seed) * 0.07, 1 - Math.sin(t * 3.2 + seed) * 0.07);
+        ctx.transform(1, Math.sin(t * 2.6 + seed) * 0.05, 0, 1, 0, 0); break;
+      case "سمكة": case "قرش": case "دولفين":
+        ctx.translate(Math.sin(t * 2.8 + seed) * r * 0.12, Math.sin(t * 3.6 + seed) * r * 0.05);
+        ctx.rotate(Math.sin(t * 2.8 + seed) * 0.08); break;
+      case "حوت":
+        ctx.translate(0, Math.sin(t * 1.6 + seed) * r * 0.06);
+        if ((t + seed) % 4 < 0.7) {
+          drawDroplet(0, -r * 1.15 - ((t + seed) % 4) * r * 0.25,
+            r * 0.22);
+        } break;
+      case "جمبري": ctx.rotate(Math.sin(t * 5 + seed) * 0.07); break;
+      case "سمكة منتفخة": { var pu = 1 + Math.sin(t * 2.4 + seed) * 0.06; ctx.scale(pu, pu); } break;
+      case "سلحفاة": ctx.translate(Math.sin(t * 0.9 + seed) * r * 0.05, 0); break;
+      case "صدفة": ctx.rotate(Math.sin(t * 1.4 + seed) * 0.05); break;
+      case "عقرب": ctx.rotate(Math.sin(t * 3.8 + seed) * 0.09); break;
+      case "سحلية": ctx.translate(Math.sin(t * 4.4 + seed) * r * 0.07, 0); break;
+      case "ثعبان": ctx.rotate(Math.sin(t * 3 + seed) * 0.13); ctx.transform(1, 0, Math.sin(t * 3.4 + seed) * 0.08, 1, 0, 0); break;
+      case "جمل": case "خيمة":
+        ctx.translate(0, Math.abs(Math.sin(t * 2.6 + seed)) * r * 0.05);
+        ctx.rotate(Math.sin(t * 2.6 + seed) * 0.06); break;
+      case "صبار صغير": ctx.rotate(Math.sin(t * 1.8 + seed) * 0.05); break;
+      case "نخلة": ctx.rotate(Math.sin(t * 1.5 + seed) * 0.07); break;
+      case "واحة": { var rip = 1 + Math.sin(t * 2 + seed) * 0.03; ctx.scale(rip, 1); } break;
+      case "شمس": case "الشمس": { var pu2 = 1 + Math.sin(t * 2.2 + seed) * 0.05; ctx.scale(pu2, pu2); } break;
+      case "نجمة صغيرة": { var tw = 1 + Math.sin(t * 4 + seed) * 0.09; ctx.scale(tw, tw); ctx.rotate(Math.sin(t * 2 + seed) * 0.1); } break;
+      case "هلال": ctx.translate(Math.sin(t * 6 + seed) * r * 0.05, Math.cos(t * 6 + seed) * r * 0.05); break;
+      case "قمر كامل": ctx.rotate(Math.sin(t * 1.2 + seed) * 0.08); break;
+      case "كوكب صغير": case "زحل": case "كوكب الأرض": ctx.rotate(Math.sin(t * 0.8 + seed) * 0.07); break;
+      case "صاروخ": ctx.translate(Math.sin(t * 23 + seed) * r * 0.018, Math.sin(t * 7 + seed) * r * 0.04); break;
+      case "رائد فضاء":
+        ctx.translate(0, Math.sin(t * 1.7 + seed) * r * 0.1);
+        ctx.rotate(Math.sin(t * 1.1 + seed) * 0.12); break;
+      case "طبق طائر": ctx.translate(Math.sin(t * 2 + seed) * r * 0.1, Math.sin(t * 3.4 + seed) * r * 0.07); break;
+      case "مجرة": ctx.rotate(Math.sin(t * 0.6 + seed) * 0.16); break;
+      case "بطريق": ctx.rotate(Math.sin(t * 5.2 + seed) * 0.18); ctx.translate(Math.sin(t * 2.6 + seed) * r * 0.1, -Math.abs(Math.sin(t * 5.2 + seed)) * r * 0.09); break;
+      case "أرنب قطبي": case "أرنب": ctx.translate(0, -Math.abs(Math.sin(t * 3.4 + seed)) * r * 0.13); break;
+      case "فقمة": ctx.rotate(Math.sin(t * 2.2 + seed) * 0.1); ctx.translate(Math.sin(t * 2.2 + seed) * r * 0.08, 0); break;
+      case "بومة": ctx.rotate(Math.sin(t * 1.6 + seed) * 0.14); break;
+      case "ثعلب قطبي": case "نمر": ctx.translate(Math.sin(t * 3 + seed) * r * 0.09, -Math.abs(Math.sin(t * 3.8 + seed)) * r * 0.05); break;
+      case "رنة": case "حصان": case "حمار وحشي": ctx.translate(0, Math.abs(Math.sin(t * 3.2 + seed)) * r * 0.06); ctx.rotate(Math.sin(t * 3.2 + seed) * 0.05); break;
+      case "دب قطبي": case "فرس النهر": case "فيل": ctx.translate(Math.sin(t * 1.4 + seed) * r * 0.05, Math.sin(t * 1.8 + seed) * r * 0.03); break;
+      case "رجل التلج": ctx.rotate(Math.sin(t * 1.8 + seed) * 0.07); break;
+      case "زلاجة بابا نويل": ctx.translate(Math.sin(t * 2.4 + seed) * r * 0.14, Math.sin(t * 3.2 + seed) * r * 0.07); ctx.rotate(Math.sin(t * 2.4 + seed) * 0.09); break;
+      case "بابا نويل": ctx.translate(0, -Math.abs(Math.sin(t * 2.6 + seed)) * r * 0.09); ctx.rotate(Math.sin(t * 2.6 + seed) * 0.07); { var ho = 1 + Math.max(0, Math.sin(t * 2.6 + seed)) * 0.04; ctx.scale(ho, ho); } break;
+      case "ندفة تلج": ctx.rotate(t * 0.35 + seed); { var tw2 = 1 + Math.sin(t * 3.6 + seed) * 0.07; ctx.scale(tw2, tw2); } break;
+      case "جبل تلج": case "بيت إسكيمو": ctx.rotate(Math.sin(t * 0.9 + seed) * 0.03); break;
+      case "بونبوني": ctx.rotate(Math.sin(t * 3 + seed) * 0.2); ctx.translate(0, -Math.abs(Math.sin(t * 3 + seed)) * r * 0.08); break;
+      case "مصاصة": ctx.rotate(Math.sin(t * 2.2 + seed) * 0.16); { var lp = 1 + Math.sin(t * 3.4 + seed) * 0.05; ctx.scale(lp, lp); } break;
+      case "كب كيك": case "بان كيك": case "كيكة فراولة": case "تورتة": { var sq = Math.sin(t * 3 + seed) * 0.045; ctx.scale(1 + sq, 1 - sq); } break;
+      case "آيس كريم": ctx.rotate(Math.sin(t * 2 + seed) * 0.09); break;
+      case "كوكيز": case "شوكولاتة": case "كريم كراميل": ctx.rotate(Math.sin(t * 2.3 + seed) * 0.07); break;
+      case "تاج الحلويات": { var gl = 1 + Math.sin(t * 2.4 + seed) * 0.055; ctx.scale(gl, gl); ctx.rotate(Math.sin(t * 1.6 + seed) * 0.06); } break;
+      case "بيضة": ctx.rotate(Math.sin(t * 2.8 + seed) * 0.11); break;
+      case "كتكوت": ctx.translate(0, -Math.abs(Math.sin(t * 5.6 + seed)) * r * 0.14); ctx.rotate(Math.sin(t * 5.6 + seed) * 0.12); break;
+      case "بطة": ctx.rotate(Math.sin(t * 5 + seed) * 0.17); ctx.translate(Math.sin(t * 2.5 + seed) * r * 0.08, -Math.abs(Math.sin(t * 5 + seed)) * r * 0.05); break;
+      case "خروف": case "ماعز": ctx.translate(0, -Math.abs(Math.sin(t * 2.8 + seed)) * r * 0.07); break;
+      case "حمار": ctx.rotate(Math.sin(t * 3.6 + seed) * 0.09); break;
+      case "بقرة": ctx.rotate(Math.sin(t * 1.7 + seed) * 0.06); ctx.translate(0, Math.sin(t * 2.1 + seed) * r * 0.03); break;
+      case "جرار": ctx.translate(Math.sin(t * 21 + seed) * r * 0.015, Math.abs(Math.sin(t * 6 + seed)) * r * 0.03); break;
+      case "عباد الشمس": ctx.rotate(Math.sin(t * 1.6 + seed) * 0.1); break;
+      case "دودة": ctx.rotate(Math.sin(t * 2.1 + seed) * 0.18); ctx.translate(Math.sin(t * 1.7 + seed) * r * 0.07, Math.sin(t * 2.4 + seed) * r * 0.05); break;
+      case "فراشة": ctx.translate(Math.sin(t * 3.4 + seed) * r * 0.16, Math.sin(t * 5 + seed) * r * 0.14); { var fl = 1 + Math.sin(t * 11 + seed) * 0.09; ctx.scale(fl, 1); } ctx.rotate(Math.sin(t * 3.4 + seed) * 0.12); break;
+      case "ضفدع": { var hop = Math.pow(Math.abs(Math.sin(t * 2.2 + seed)), 2); ctx.translate(0, -hop * r * 0.24); ctx.scale(1 + hop * 0.05, 1 - hop * 0.05); } break;
+      case "قرد": ctx.rotate(Math.sin(t * 3.8 + seed) * 0.2); ctx.translate(Math.sin(t * 3.8 + seed) * r * 0.12, -Math.abs(Math.sin(t * 3.8 + seed)) * r * 0.12); break;
+      case "ببغاء": ctx.rotate(Math.sin(t * 3.8 + seed) * 0.11); ctx.translate(0, -Math.abs(Math.sin(t * 3.8 + seed)) * r * 0.06); break;
+      case "زرافة": ctx.rotate(Math.sin(t * 1.5 + seed) * 0.07); break;
+      case "أسد": { var roar = Math.max(0, Math.sin(t * 1.4 + seed)); ctx.translate(0, -roar * r * 0.05); var rs = 1 + roar * roar * 0.06; ctx.scale(rs, rs); ctx.rotate(Math.sin(t * 1.3 + seed) * 0.05); } break;
+    }
+    // excitement: a same-shape neighbour nearby, or falling toward one
+    var excited = false;
+    if (typeof balls !== "undefined" && balls) {
+      for (var i = 0; i < balls.length; i++) {
+        var o = balls[i];
+        if (o === b || o.level !== b.level || o.dead) continue;
+        var dx = o.x - b.x, dy = o.y - b.y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < (b.r + o.r) * 1.45) { excited = true; break; }
+        if (b.vy > 170 && dy > 0 && Math.abs(dx) < b.r * 1.3 && dy < 300) { excited = true; break; }
       }
-      downloadShareImage(dataUrl, btn);
-    }).catch(function () {
-      btn.disabled = false;
-      shareTextOnly(text, btn); // never break the existing share button
-    });
-  });
-  function downloadShareImage(dataUrl, btn) {
-    try {
-      var a = document.createElement("a");
-      a.href = dataUrl;
-      a.download = "hagora-result.png";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      flashShareBtn(btn, t("shareSaved"));
-    } catch (e) {
-      shareTextOnly(t("title") + "\nhttps://hagora-world.pages.dev/", btn);
+    }
+    if (excited && expr !== "dead") {
+      ctx.translate(Math.sin(t * 9 + seed) * r * 0.03, -Math.abs(Math.sin(t * 7 + seed)) * r * 0.05);
+      ctx.rotate(Math.sin(t * 8 + seed) * 0.05);
+    }
+    // giggle hop when touched
+    if (b.giggleUntil && t < b.giggleUntil) {
+      var gp = 1 - (b.giggleUntil - t) / 0.55;
+      ctx.translate(0, -Math.sin(gp * Math.PI) * r * 0.3);
+      ctx.rotate(Math.sin(gp * Math.PI * 4) * 0.14);
     }
   }
-  document.getElementById("continue-btn").addEventListener("click", function () {
-    var run = loadRun();
-    if (!run) return;
-    ensureAudio();
-    friendMode = false; friendPrevTheme = null;
-    playing = true;
-    paused = false;
-    startScreen.classList.add("hidden");
-    showGameUI(true);
-    start(true); // keep saved run + banked tools; state restored below
-    applyTheme(run.theme, { keepTs: true });
-    score = run.score;
-    current = run.current; next = run.next;
-    bestAtRunStart = run.bestAtRunStart;
-    nextMilestone = run.nextMilestone;
-    dangerTimer = run.dangerTimer;
-    aimX = run.aimX;
-    maxLevelReached = run.maxLevel;
-    runBestCombo = run.runBestCombo || 0;
-    runCoins = run.runCoins || 0;
-    comboCoinMask = run.comboCoinMask || 0;
-    runId = run.runId || "";
-    runLegendary = run.runLegendary || 0;
-    runEarnedTools = sanitizeToolsData(run.earnedTools, 10);
-    tools = sanitizeToolsData(run.tools, toolRunCap());
-    topUpRunTools();
-    balls = run.balls.map(function (sb) {
-      var b = makeBall(sb.level, sb.x, Math.min(sb.y, H - sb.r));
-      b.r = sb.r;
-      b.vx = sb.vx;
-      b.vy = sb.vy;
-      b.age = sb.age;
-      b.lastTouched = nowSec;
-      if (b.level > maxLevelReached) maxLevelReached = b.level;
-      return b;
-    });
-    // A daily run from a previous day continues as a normal run: its
-    // result must never be credited to today's challenge. Legacy saves
-    // without a date fall back to the save timestamp's day.
-    var runDailyDate = run.dailyDate ||
-      (run.savedAt ? (function () {
-        var d = new Date(run.savedAt);
-        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
-          "-" + String(d.getDate()).padStart(2, "0");
-      })() : "");
-    dailyMode = !!run.dailyMode && runDailyDate === localDateStr();
-    if (dailyMode) {
-      dailySeed = run.dailySeed;
-      dailyIndex = run.dailyIndex;
-      dailyDateStr = runDailyDate;
-      dailyGoalLevel = run.dailyGoalLevel;
-      dailyDropsLeft = run.dailyDropsLeft;
-      dailyStageId = run.dailyStageId;
-    }
-    updateScoreLabel();
-    refreshTools();
-    renderEvolution();
-    updateBar();
-    applyMusic();
-    if (dailyMode && maxLevelReached >= dailyGoalLevel) scheduleDailyEnd(true, 600);
-    else if (dailyMode && dailyDropsLeft <= 0) scheduleDailyEnd(false, 900);
-  });
-  document.getElementById("exit-btn").addEventListener("click", askExit);
-  document.getElementById("overlay-exit").addEventListener("click", exitToStart);
-  document.getElementById("pause-exit").addEventListener("click", askExit);
-  document.getElementById("pause-btn").addEventListener("click", function () {
-    if (!playing || over) return;
-    paused = true;
-    saveRun();
-    renderEvolution();
-    pauseScreen.classList.remove("hidden");
-    applyMusic();
-    if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
-  });
-  document.getElementById("resume").addEventListener("click", function () {
-    pauseScreen.classList.add("hidden");
-    paused = false;
-    applyMusic();
-  });
-  document.getElementById("pause-restart").addEventListener("click", function () {
-    pauseScreen.classList.add("hidden");
-    paused = false;
-    if (friendMode) friendIndex = 0;
-    else if (dailyMode) resetDailyChallenge();
-    start();
-    updateScoreLabel();
-    applyMusic();
-  });
-  var settingsReturnToPause = false;
-  document.getElementById("pause-settings").addEventListener("click", function () {
-    settingsReturnToPause = true;
-    pauseScreen.classList.add("hidden");
-    openSettings();
-  });
-  var settingsWasPaused = false;
-  function openSettings() {
-    settingsWasPaused = paused;
-    if (playing && !over) paused = true; // start screen keeps animating
-    settingsScreen.classList.remove("hidden");
-    applyMusic();
-    // v8.1: opening Settings retries invite-code registration when
-    // signed in and unconfirmed (was: masked forever after one
-    // silent failure at sign-in).
-    if (typeof referralRetryIfNeeded === "function") {
-      referralRetryIfNeeded();
-    }
-  }
-  function closeSettings() {
-    settingsScreen.classList.add("hidden");
-    if (settingsReturnToPause && playing && !over) {
-      pauseScreen.classList.remove("hidden");
-      paused = true;
-    } else {
-      paused = playing && !over ? settingsWasPaused : false;
-    }
-    settingsReturnToPause = false;
-    applyMusic();
-  }
-  document.getElementById("open-settings").addEventListener("click", function () {
-    settingsReturnToPause = false; openSettings();
-  });
-  document.getElementById("start-settings").addEventListener("click", function () {
-    settingsReturnToPause = false; openSettings();
-  });
-  // Tapping the top avatar/name chip opens the profile (v8.2).
-  var accountChipBtn = document.getElementById("account-chip");
-  if (accountChipBtn) accountChipBtn.addEventListener("click", function () {
-    if (typeof openProfile === "function") openProfile();
-  });
-  document.getElementById("close-settings").addEventListener("click", closeSettings);
-
-  var setSfx = document.getElementById("set-sfx");
-  var setSfxVol = document.getElementById("set-sfx-vol");
-  var setMusic = document.getElementById("set-music");
-  var setMusicVol = document.getElementById("set-music-vol");
-  var setTilt = document.getElementById("set-tilt");
-  var setTiltSens = document.getElementById("set-tilt-sens");
-  var setVibrate = document.getElementById("set-vibrate");
-  function refreshSettingsUI() {
-    setSfx.checked = settings.sfx;
-    setSfxVol.value = Math.round(settings.sfxVol * 100);
-    setMusic.checked = settings.music;
-    setMusicVol.value = Math.round(settings.musicVol * 100);
-    setTilt.checked = settings.tilt;
-    setTiltSens.value = Math.round(settings.tiltSens * 100);
-    setVibrate.checked = settings.vibrate;
-  }
-  function onSettingsChange() {
-    settings.sfx = setSfx.checked;
-    settings.sfxVol = setSfxVol.value / 100;
-    settings.music = setMusic.checked;
-    settings.musicVol = setMusicVol.value / 100;
-    settings.tilt = setTilt.checked;
-    settings.tiltSens = setTiltSens.value / 100;
-    settings.vibrate = setVibrate.checked;
-    soundOn = settings.sfx;
-    saveSettings();
-    if (settings.tilt && !tiltOn) enableTilt();
-    if (!settings.tilt) tiltTarget = 0;
-    ensureAudio();
-    applyMusic();
-  }
-  [setSfx, setSfxVol, setMusic, setMusicVol, setTilt, setTiltSens, setVibrate].forEach(function (el) {
-    el.addEventListener("input", onSettingsChange);
-    el.addEventListener("change", onSettingsChange);
-  });
-  refreshSettingsUI();
-
-  // ---- apply language to every static + dynamic string -----------------
-  var tiltStatusKey = null;
-  function setText(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
-  function updateScoreLabel() {
-    var el = document.querySelector("#score-box .label");
-    if (friendMode && friendCreator) {
-      el.innerHTML = uiIcon("friend") +
-        "<span>" + escText(t("friendHudCreator").trim()) + "</span>";
-    } else if (friendMode) {
-      el.innerHTML = uiIcon("target") + "<span>" +
-        escText(t("friendHudTarget")(friendTarget).trim()) + "</span>";
-    } else if (dailyMode) {
-      el.innerHTML = uiIcon("target") + "<span>" +
-        escText(t("dropsLeft")(Math.max(dailyDropsLeft, 0)).trim()) + "</span>";
-    } else {
-      el.textContent = t("score");
-    }
-  }
-  function refreshDailyScreen() {
-    var todayStr = localDateStr();
-    var dailyBest = sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null));
-    document.getElementById("daily-goal-text").innerHTML =
-      uiIcon("target") + "<span>" +
-      escText(t("dailyGoalToday")(challengeGoalText(todaysChallenge())).trim()) +
-      "</span>";
-    document.getElementById("daily-best-line").textContent =
-      dailyBest && dailyBest.date === todayStr
-        ? t("dailyBestToday")(dailyBest.score) : t("dailyNotPlayed");
-    var prizeEl = document.getElementById("daily-prize-line");
-    if (prizeEl) prizeEl.textContent = dailyPrizeLine(todayStr);
-  }
-
-  /* Feedback: set Amin's Web3Forms access key here when provided.
-     Empty = form is ready but sending is unavailable; text is preserved. */
-  var WEB3FORMS_ACCESS_KEY = "98a4140c-0643-43f5-a0f2-18c75d2639f5";
-  var feedbackType = "idea";
-  var feedbackSending = false;
-  function refreshFeedbackText() {
-    setIconText("feedback-title", "feedback", t("feedbackTitle"));
-    setText("feedback-intro", t("feedbackIntro"));
-    setIconText("feedback-type-idea", "lightbulb", t("feedbackIdea"));
-    setIconText("feedback-type-bug", "bug", t("feedbackBug"));
-    setIconText("feedback-type-other", "feedback", t("feedbackOther"));
-    document.getElementById("feedback-message").placeholder = t("feedbackPlaceholder");
-    document.getElementById("feedback-email").placeholder = t("feedbackEmailPlaceholder");
-    setText("feedback-privacy", t("feedbackPrivacy"));
-    setText("feedback-send", t("feedbackSend"));
-    setText("close-feedback", t("back"));
-  }
-  function saveFeedbackDraft() {
-    storeSet("hagora-feedback-draft", JSON.stringify({
-      type: feedbackType,
-      message: document.getElementById("feedback-message").value.slice(0, 2000),
-      email: document.getElementById("feedback-email").value.slice(0, 160)
-    }));
-  }
-  function setFeedbackType(type) {
-    feedbackType = ["idea", "bug", "other"].indexOf(type) >= 0 ? type : "idea";
-    document.querySelectorAll(".feedback-type").forEach(function (b) {
-      b.classList.toggle("active", b.dataset.feedbackType === feedbackType);
-    });
-  }
-  // Honeypot: a field humans never see or fill; bots that fill it are
-  // silently dropped. Created in JS so no layout changes are needed.
-  var feedbackHoneypot = document.createElement("input");
-  feedbackHoneypot.type = "text";
-  feedbackHoneypot.name = "website";
-  feedbackHoneypot.tabIndex = -1;
-  feedbackHoneypot.autocomplete = "off";
-  feedbackHoneypot.setAttribute("aria-hidden", "true");
-  feedbackHoneypot.style.display = "none";
-  document.getElementById("feedback-screen").appendChild(feedbackHoneypot);
-  document.getElementById("feedback-open").addEventListener("click", function () {
-    refreshFeedbackText();
-    document.getElementById("feedback-screen").classList.remove("hidden");
-  });
-  document.getElementById("close-feedback").addEventListener("click", function () {
-    saveFeedbackDraft();
-    document.getElementById("feedback-screen").classList.add("hidden");
-  });
-  document.querySelectorAll(".feedback-type").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      setFeedbackType(btn.dataset.feedbackType);
-      saveFeedbackDraft();
-    });
-  });
-  ["feedback-message", "feedback-email"].forEach(function (id) {
-    document.getElementById(id).addEventListener("input", saveFeedbackDraft);
-  });
-  document.getElementById("feedback-send").addEventListener("click", function () {
-    if (feedbackSending) return;
-    var msgEl = document.getElementById("feedback-message");
-    var emailEl = document.getElementById("feedback-email");
-    var statusEl = document.getElementById("feedback-status");
-    var sendBtn = document.getElementById("feedback-send");
-    var message = msgEl.value.trim().slice(0, 2000);
-    var email = emailEl.value.trim().slice(0, 160);
-    if (!message) { statusEl.textContent = t("feedbackEmpty"); return; }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      statusEl.textContent = t("feedbackEmailInvalid");
-      return;
-    }
-    saveFeedbackDraft();
-    if (feedbackHoneypot.value) { statusEl.textContent = t("feedbackSent"); return; }
-    if (!WEB3FORMS_ACCESS_KEY) { statusEl.textContent = t("feedbackUnavailable"); return; }
-    feedbackSending = true;
-    sendBtn.disabled = true;
-    statusEl.textContent = t("feedbackSending");
-    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    var timeout = setTimeout(function () { if (controller) controller.abort(); }, 15000);
-    fetch("https://api.web3forms.com/submit", {
-      method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      signal: controller ? controller.signal : undefined,
-      body: JSON.stringify({ access_key: WEB3FORMS_ACCESS_KEY, subject: "Hagora World feedback (" + feedbackType + ")",
-        message: message, email: email || undefined, feedback_type: feedbackType,
-        botcheck: false, website: feedbackHoneypot.value,
-        language: LANG, stage: currentTheme, version: GAME_VERSION, platform: navigator.userAgent })
-    }).then(function (r) { return r.json(); }).then(function (data) {
-      if (data && data.success) {
-        statusEl.textContent = t("feedbackSent"); msgEl.value = ""; emailEl.value = "";
-        storeRemove("hagora-feedback-draft");
-      } else statusEl.textContent = t("feedbackError");
-    }).catch(function () { statusEl.textContent = t("feedbackError"); })
-    .then(function () {
-      clearTimeout(timeout);
-      feedbackSending = false;
-      sendBtn.disabled = false;
-    });
-  });
-  (function restoreFeedbackDraft() {
-    var draft = safeStoredJSON("hagora-feedback-draft", null);
-    if (!isPlainObj(draft)) return;
-    document.getElementById("feedback-message").value =
-      typeof draft.message === "string" ? draft.message.slice(0, 2000) : "";
-    document.getElementById("feedback-email").value =
-      typeof draft.email === "string" ? draft.email.slice(0, 160) : "";
-    setFeedbackType(draft.type);
-  })();
-  // ---- cloud save (Firebase Auth + Firestore) --------------------------
-  // REPLACE null below with the Firebase web config object from the
-  // Firebase console (Project settings > Your apps > Web app), e.g.
-  // { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." }.
-  // While it is null the game is guest-only: no SDK is loaded, no network
-  // calls are made, and the sign-in button shows a friendly message.
-  window.HAGORA_FIREBASE_CONFIG = { apiKey: "AIzaSyDLgzusX399qszaylSq15-zoTI6yruoy-0", authDomain: "hagora-world.firebaseapp.com", projectId: "hagora-world", storageBucket: "hagora-world.firebasestorage.app", messagingSenderId: "945204905543", appId: "1:945204905543:web:8b708de0953987e6c51362" };
-  // REPLACE with the OAuth 2.0 Web client ID if the native Android bridge
-  // needs it to request a Google ID token (see Android.googleSignIn()).
-  window.HAGORA_FIREBASE_WEB_CLIENT_ID = "945204905543-sfatvpcjts7spf4l114p4sdm5tiu5f2e.apps.googleusercontent.com";
-  var cloudUser = null, cloudAuth = null, cloudDb = null;
-  var cloudAuthReadyResolve = null;
-  var cloudAuthReady = new Promise(function (res) {
-    cloudAuthReadyResolve = res;
-  });
-  window.__hagoraAuthReady = cloudAuthReady;
-  var cloudStatusKey = null, cloudStatusArg = null;
-  var cloudLastHash = "", cloudSyncTimer = null;
-  var cloudLastSyncAt = clampTs(+(storeGet("hagora-cloud-last-sync") || 0));
-  var cloudMergedForUid = "", cloudBusy = false, cloudSyncPromise = null;
-  var cloudKnownRev = -1, cloudUnsubscribe = null;
-  var cloudExplicitSignIn = false, cloudDeleting = false;
-  var cloudPendingTheme = null;
-  var cloudLastHashNoRun = "";
-  function cloudEnabled() { return !TRIAL_ALL_UNLOCKED; }
-  function cloudConfigured() {
-    return cloudEnabled() && !!window.HAGORA_FIREBASE_CONFIG &&
-      typeof window.HAGORA_FIREBASE_CONFIG === "object" &&
-      !!window.HAGORA_FIREBASE_CONFIG.apiKey && !!window.HAGORA_FIREBASE_CONFIG.projectId;
-  }
-  window.__hagoraMergeProgress = hagoraMergeProgress;
-  window.__hagoraCloudSanitize = cloudSanitize;
-  window.__hagoraCloudRestore = cloudRestore;
-  function cloudDeviceLabel() {
-    try {
-      if (window.Android) return "android-app";
-      return (navigator.platform || "web") + " web";
-    } catch (e) { return "web"; }
-  }
-  function cloudDeviceId() {
-    var id = storeGet("hagora-device-id");
-    if (!id || typeof id !== "string" || id.length > 64) {
-      id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-      storeSet("hagora-device-id", id);
-    }
-    return id;
-  }
-  function cloudSyncSuppressed() {
-    return cloudDeleting || !!(cloudUser && storeGet("hagora-cloud-deleted-uid") === cloudUser.uid);
-  }
-  // Local progress owner binding (v8.0): local data belongs to the
-  // last signed-in uid (or to the guest). A different account signing
-  // in on this device must never merge the previous player's coins,
-  // unlocks, claims or leaderboard opt-in. Guest -> first sign-in
-  // still merges (intended); owner -> different owner resets local
-  // progress to a fresh profile before that account's cloud merge.
-  function cloudLocalOwner() { return storeGet("hagora-local-owner") || ""; }
-  function cloudResetLocalProgress() {
-    ["suika-stats", "suika-best", "suika-run", "suika-history",
-     "suika-daily-best", "suika-toolbank", "hagora-toolbank-spent-at",
-     "hagora-lb-optin", "hagora-lb-submitted", "hagora-coupon-guard",
-     "hagora-precloud-backup", "hagora-cloud-dirty",
-     "hagora-cloud-last-sync"].forEach(function (k) { storeRemove(k); });
-    Object.keys(stats).forEach(function (k) { delete stats[k]; });
-    Object.assign(stats, sanitizeStatsData(null));
-    best = 0;
-    cloudKnownRev = -1; cloudLastHash = ""; cloudLastHashNoRun = "";
-    lbCache = {}; lbOwn = null; lbOwnRank = null;
-    try {
-      refreshStartScreen(); renderThemes(); renderAlbum();
-      renderMissions(); refreshDailyScreen(); renderShop();
-      renderStatsPage(); refreshLeaderboardUI();
-      if (typeof renderReferralSetting === "function") renderReferralSetting();
-    } catch (e) {}
-  }
-  function cloudBindOwner(uid) {
-    var owner = cloudLocalOwner();
-    if (owner && uid && owner !== uid) {
-      // Archive nothing into the new account: fresh local profile.
-      cloudResetLocalProgress();
-    }
-    if (uid) storeSet("hagora-local-owner", uid);
-  }
-  function cloudCollect() {
-    if (playing && !over) { try { saveRun(); } catch (e) {} }
-    var deviceId = cloudDeviceId();
-    var statsCopy = sanitizeStatsData(stats);
-    // This device's additive contribution = lifetime totals minus every
-    // other device's known contribution (see cloudMergeStats).
-    var contrib = statsCopy._contrib || {};
-    var others = {};
-    Object.keys(contrib).forEach(function (dev) {
-      if (dev !== deviceId) others[dev] = contrib[dev];
-    });
-    contrib[deviceId] = contribDelta(contribBucketFromTotals(statsCopy), contribTotals(others));
-    statsCopy._contrib = contrib;
-    return {
-      schemaVersion: CLOUD_SCHEMA_VERSION,
-      rev: cloudKnownRev > 0 ? cloudKnownRev : 0,
-      settings: sanitizeSettingsData(settings),
-      settingsUpdatedAt: settingsUpdatedAt,
-      stats: statsCopy,
-      best: Math.max(clampInt(best, 0, 10000000, 0),
-                     clampInt(+(storeGet("suika-best") || 0), 0, 10000000, 0)),
-      dailyBest: sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null)),
-      history: loadHistory(),
-      theme: (friendMode && friendPrevTheme !== null
-        ? friendPrevTheme : currentTheme) || "",
-      themeUpdatedAt: themeUpdatedAt,
-      toolbank: getToolBank(),
-      toolbankSpentAt: clampTs(+(storeGet("hagora-toolbank-spent-at") || 0)),
-      run: sanitizeRunData(safeStoredJSON("suika-run", null), { toolCap: 10 }),
-      updatedAt: Date.now(),
-      lastDevice: cloudDeviceLabel(),
-      deviceId: deviceId
-    };
-  }
-  function cloudHash(data, ignoreRun) {
-    var copy = cloudSanitize(data);
-    delete copy.updatedAt; delete copy.lastDevice;
-    delete copy.rev; delete copy.deviceId;
-    if (isPlainObj(copy.stats) && isPlainObj(copy.stats._sync)) {
-      delete copy.stats._sync.rev; delete copy.stats._sync.deviceId;
-    }
-    if (copy.run) delete copy.run.savedAt; // saveRun refreshes it on collect
-    if (ignoreRun) delete copy.run; // pending run conflict: run excluded
-    var str = "";
-    try { str = JSON.stringify(copy); } catch (e) { return ""; }
-    var h = 5381;
-    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
-    return h.toString(36) + ":" + str.length;
-  }
-  // While a run conflict awaits the player's choice, the run
-  // difference alone must not mark us dirty (that would rewrite the
-  // cloud doc every sync tick); everything else still syncs.
-  function cloudLocalDirty(data) {
-    if (typeof runConflictPending !== "undefined" && runConflictPending) {
-      return cloudHash(data, true) !== cloudLastHashNoRun;
-    }
-    return cloudHash(data) !== cloudLastHash;
-  }
-  function cloudApply(data) {
-    if (!isPlainObj(data)) return null;
-    // Always merge with the current local state first: progress made
-    // while a sync was in flight can never be rolled back by applying.
-    var before = cloudCollect();
-    var restored = cloudRestore(data);
-    var decision = hagoraRunConflict(before.run, restored.run,
-                                     cloudDeviceId());
-    var mergeOpts = {};
-    if (decision === "prompt" && restored.run &&
-        runConflictDismissedAt() ===
-          sanitizeRunData(restored.run, { toolCap: 10 }).savedAt) {
-      decision = "keep"; // already chose local for this cloud run
-      mergeOpts.runOverride = before.run;
-    } else if (decision === "prompt") {
-      // Never silently overwrite the local run: keep it locally,
-      // keep the cloud run in the cloud, and ask the player.
-      runConflictPending = {
-        cloudRun: sanitizeRunData(restored.run, { toolCap: 10 }) };
-      mergeOpts.runOverride = before.run;
-    } else {
-      runConflictPending = null;
-    }
-    var merged = hagoraMergeProgress(before, restored,
-                                     undefined, mergeOpts);
-    if (cloudHash(merged) !== cloudHash(before)) {
-      try { storeSet("hagora-precloud-backup", JSON.stringify({ at: Date.now(), data: before })); } catch (e) {}
-    }
-    Object.keys(stats).forEach(function (k) { delete stats[k]; });
-    Object.assign(stats, sanitizeStatsData(merged.stats));
-    saveStats();
-    best = Math.max(clampInt(best, 0, 10000000, 0), merged.best);
-    storeSet("suika-best", String(best));
-    if (merged.dailyBest) storeSet("suika-daily-best", JSON.stringify(merged.dailyBest));
-    else storeRemove("suika-daily-best");
-    storeSet("suika-history", JSON.stringify(merged.history));
-    setToolBank(merged.toolbank);
-    if (merged.run) storeSet("suika-run", JSON.stringify(merged.run));
-    else storeRemove("suika-run");
-    // Settings sync too (newer timestamp wins in the merge), including
-    // language; the daily/end overlay is re-rendered, not reset.
-    var langChanged = merged.settings.lang !== LANG;
-    settings = sanitizeSettingsData(merged.settings);
-    settingsUpdatedAt = merged.settingsUpdatedAt;
-    storeSet("suika-settings", JSON.stringify(settings));
-    storeSet("hagora-settings-updated-at", String(settingsUpdatedAt));
-    soundOn = settings.sfx;
-    if (!playing || over) {
-      applyTheme(merged.theme, { ts: merged.themeUpdatedAt });
-      cloudPendingTheme = null;
-    } else if (merged.theme !== currentTheme) {
-      cloudPendingTheme = { id: merged.theme, ts: merged.themeUpdatedAt };
-    }
-    try {
-      refreshSettingsUI();
-      if (typeof refreshNotifyUI === "function") refreshNotifyUI();
-      refreshStartScreen(); renderThemes();
-      renderAlbum(); renderMissions(); refreshDailyScreen();
-      renderShop(); renderStatsPage();
-      lastBarKey = ""; updateBar();
-    } catch (e) {}
-    if (langChanged) { LANG = settings.lang; applyLanguage(); }
-    // A mission completed by the other device is rewarded here too
-    // (claimed missions are unioned, so this cannot double-pay).
-    checkMissions();
-    refreshProfileChip();
-    maybeShowRunConflict();
-    lbAutoJoinMigrate(); maybeSubmitLeaderboard();
-    return merged;
-  }
-  function cloudSetStatus(key, arg) {
-    cloudStatusKey = key; cloudStatusArg = arg || null;
-    refreshCloudUI();
-  }
-  function cloudStatusText() {
-    if (cloudStatusKey) {
-      var v = t(cloudStatusKey);
-      return typeof v === "function" ? v(cloudStatusArg) : v;
-    }
-    if (cloudUser && cloudLastSyncAt) {
-      return t("cloudLastSync")(new Date(cloudLastSyncAt).toLocaleString(LOCALES[LANG] || "ar-EG-u-nu-latn"));
-    }
-    return "";
-  }
-  function refreshCloudUI() {
-    var card = document.getElementById("cloud-card");
-    var section = document.getElementById("cloud-settings");
-    var chip = document.getElementById("account-chip");
-    if (!card || !section) return;
-    if (!cloudEnabled()) { card.hidden = true; section.hidden = true; refreshProfileChip(); return; }
-    section.hidden = false;
-    // Start screen: guests get the sign-in card; signed-in players get
-    // only a small account chip button (full card + status stay in Settings).
-    card.hidden = !!cloudUser;
-    card.classList.toggle("cloud-chip", !!cloudUser);
-    refreshProfileChip();
-    ["cloud-title-start", "cloud-benefit-start", "cloud-status-start"]
-      .forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el) el.hidden = !!cloudUser;
-      });
-    ["start", "settings"].forEach(function (where) {
-      if (where === "settings") {
-        setIconText("cloud-title-settings", "cloud", t("cloudTitle"));
-      } else {
-        setText("cloud-title-" + where, t("cloudTitle"));
-      }
-      setText("cloud-benefit-" + where, t("cloudBenefit"));
-      setText("cloud-signin-label-" + where, t("cloudSignIn"));
-      setText("cloud-status-" + where, cloudStatusText());
-      var signin = document.getElementById("cloud-signin-" + where);
-      var userRow = document.getElementById("cloud-user-" + where);
-      if (signin) signin.hidden = !!cloudUser;
-      if (userRow) userRow.hidden = !cloudUser;
-      if (cloudUser) {
-        setText("cloud-name-" + where, cloudUser.displayName || cloudUser.email || t("cloudSignedIn"));
-        var photo = document.getElementById("cloud-photo-" + where);
-        if (photo) {
-          if (cloudUser.photoURL) { photo.src = cloudUser.photoURL; photo.hidden = false; }
-          else { photo.removeAttribute("src"); photo.hidden = true; }
-        }
-      }
-    });
-    setText("cloud-signout", t("cloudSignOut"));
-    setText("cloud-delete", t("cloudDelete"));
-    var signout = document.getElementById("cloud-signout");
-    var del = document.getElementById("cloud-delete");
-    if (signout) signout.hidden = !cloudUser;
-    if (del) del.hidden = !cloudUser;
-    refreshProfileChip();
-  }
-  var cloudSdkPromise = null;
-  function cloudLoadSdk() {
-    if (!cloudConfigured()) return Promise.reject(new Error("cloud-not-configured"));
-    if (window.firebase && window.firebase.auth && window.firebase.firestore) return Promise.resolve(window.firebase);
-    if (cloudSdkPromise) return cloudSdkPromise;
-    var base = "https://www.gstatic.com/firebasejs/10.12.2/";
-    var files = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js"];
-    cloudSdkPromise = files.reduce(function (chain, file) {
-      return chain.then(function () {
-        return new Promise(function (resolve, reject) {
-          var s = document.createElement("script");
-          s.src = base + file; s.async = true;
-          s.onload = resolve; s.onerror = function () { reject(new Error("cloud-sdk-load")); };
-          document.head.appendChild(s);
-        });
-      });
-    }, Promise.resolve()).then(function () {
-      if (!window.firebase.apps.length) window.firebase.initializeApp(window.HAGORA_FIREBASE_CONFIG);
-      return window.firebase;
-    }).catch(function (err) { cloudSdkPromise = null; throw err; });
-    return cloudSdkPromise;
-  }
-  function cloudEnsureFirebase() {
-    return cloudLoadSdk().then(function (firebase) {
-      if (!cloudAuth) {
-        cloudAuth = firebase.auth();
-        cloudDb = firebase.firestore();
-        cloudAuth.onAuthStateChanged(function (user) {
-          cloudUser = user || null;
-          if (cloudAuthReadyResolve) {
-            var resolveAuth = cloudAuthReadyResolve;
-            cloudAuthReadyResolve = null;
-            resolveAuth(!!user);
-          }
-          try {
-            if (user) {
-              storeSet("hagora-account-hint", JSON.stringify({
-                name: user.displayName || "",
-                photo: user.photoURL || "" }));
-            } else storeRemove("hagora-account-hint");
-          } catch (e) {}
-          if (!user) {
-            cloudStopListener();
-            cloudMergedForUid = "";
-            cloudKnownRev = -1;
-            cloudLastHash = "";
-            storeRemove("hagora-cloud-signed-in");
-            referralEnsuredForUid = ""; referralConfirmedCode = "";
-            referralRewardCheckedForUid = "";
-            if (typeof referralEnsurer !== "undefined" && referralEnsurer) {
-              referralEnsurer.reset();
-            }
-            refreshCloudUI();
-            if (typeof renderReferralSetting === "function") {
-              renderReferralSetting();
-            }
-            lbCache = {}; lbOwn = null;
-            lbOwnRank = null; refreshLeaderboardUI();
-            refreshProfileChip();
-            return;
-          }
-          if (typeof referralEnsurer !== "undefined" && referralEnsurer &&
-              referralEnsurer.uid() && referralEnsurer.uid() !== user.uid) {
-            referralEnsurer.reset(); // never carry a code across accounts
-          }
-          cloudBindOwner(user.uid);
-          storeSet("hagora-cloud-signed-in", "1");
-          storeRemove("hagora-cloud-pending-signin");
-          if (cloudExplicitSignIn && storeGet("hagora-cloud-deleted-uid") === user.uid) {
-            storeRemove("hagora-cloud-deleted-uid");
-          }
-          cloudExplicitSignIn = false;
-          refreshCloudUI();
-          lbCache = {}; refreshLeaderboardUI();
-          lbAutoJoinMigrate();
-          if (cloudSyncSuppressed()) {
-            cloudSetStatus("cloudReauth");
-            return;
-          }
-          if (cloudMergedForUid !== user.uid) {
-            cloudMergedForUid = user.uid;
-            cloudInitialSync().then(function () {
-              if (typeof maybeShowDodoGift === "function") {
-                maybeShowDodoGift();
-              }
-              if (typeof referralOnSignedIn === "function") {
-                referralOnSignedIn();
-              }
-              if (typeof profileOnSignedIn === "function") {
-                profileOnSignedIn();
-              }
-            });
-          }
-        });
-        if (cloudAuth.getRedirectResult && storeGet("hagora-cloud-pending-signin") === "1") {
-          cloudAuth.getRedirectResult().then(function () {
-            storeRemove("hagora-cloud-pending-signin");
-          }).catch(function (err) {
-            storeRemove("hagora-cloud-pending-signin");
-            cloudWarn("redirect-result", err);
-            cloudSetStatus("cloudSignInError");
-          });
-        }
-      }
-      return firebase;
-    });
-  }
-  function cloudDocRef() {
-    return cloudDb.collection("players").doc(cloudUser.uid);
-  }
-  function cloudMarkDirty(dirty) {
-    if (dirty) storeSet("hagora-cloud-dirty", "1");
-    else storeRemove("hagora-cloud-dirty");
-  }
-  function cloudStopListener() {
-    if (cloudUnsubscribe) {
-      try { cloudUnsubscribe(); } catch (e) {}
-      cloudUnsubscribe = null;
-    }
-  }
-  function cloudStartListener() {
-    if (!cloudUser || !cloudDb || cloudUnsubscribe || cloudSyncSuppressed()) return;
-    var uid = cloudUser.uid;
-    cloudUnsubscribe = cloudDocRef().onSnapshot(function (snap) {
-      if (!cloudUser || cloudUser.uid !== uid || cloudSyncSuppressed()) return;
-      if (!snap || !snap.exists) return;
-      var data = snap.data();
-      var rev = clampInt(cloudRestore(data).rev, 0, 1000000000, 0);
-      if (rev <= cloudKnownRev) return; // our own write / already applied
-      cloudKnownRev = rev;
-      var merged = cloudApply(data);
-      if (!merged) return;
-      cloudLastHash = cloudHash(merged);
-      cloudLastHashNoRun = cloudHash(merged, true);
-      cloudLastSyncAt = Date.now();
-      storeSet("hagora-cloud-last-sync", String(cloudLastSyncAt));
-      cloudSetStatus("cloudSynced",
-        new Date(cloudLastSyncAt).toLocaleTimeString(LOCALES[LANG] || "ar-EG-u-nu-latn"));
-      // Local-only progress merged in above still needs pushing.
-      if (cloudHash(merged, !!runConflictPending) !==
-          cloudHash(cloudRestore(data), !!runConflictPending)) {
-        cloudScheduleSync();
-      }
-    }, function (err) {
-      cloudWarn("listener", err);
-      if (cloudUser) {
-        cloudSetStatus(typeof navigator !== "undefined" && navigator.onLine === false
-          ? "cloudOffline" : "cloudError");
-      }
-    });
-  }
-  // Every write is a transaction: read the current cloud doc, merge,
-  // write back with rev+1. A stale device can never overwrite newer
-  // progress from another device, however long it was offline.
-  function cloudWrite(force) {
-    if (!cloudConfigured() || !cloudUser || !cloudDb || cloudSyncSuppressed()) {
-      return Promise.resolve(false);
-    }
-    if (cloudBusy && cloudSyncPromise) {
-      return cloudSyncPromise.then(function () { return cloudWrite(force); });
-    }
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      cloudMarkDirty(true);
-      cloudSetStatus("cloudOffline");
-      return Promise.resolve(false);
-    }
-    var localData = cloudCollect();
-    if (!force && cloudKnownRev >= 0 && !cloudLocalDirty(localData)) {
-      return Promise.resolve(true);
-    }
-    var uid = cloudUser.uid;
-    var ref = cloudDocRef();
-    cloudBusy = true;
-    cloudMarkDirty(true);
-    cloudSyncPromise = cloudDb.runTransaction(function (tx) {
-      return tx.get(ref).then(function (snap) {
-        var cloudData = snap && snap.exists ? snap.data() : null;
-        var cloudRun = cloudRestore(cloudData || {}).run;
-        var decision = hagoraRunConflict(localData.run, cloudRun,
-                                         cloudDeviceId());
-        var mergeOpts = {};
-        if (decision === "prompt" && cloudRun &&
-            runConflictDismissedAt() ===
-              sanitizeRunData(cloudRun, { toolCap: 10 }).savedAt) {
-          // Player already kept the local run: push it newer so it
-          // wins on every device.
-          var kept = sanitizeRunData(localData.run, { toolCap: 10 });
-          if (kept && !kept.deleted) {
-            kept.savedAt = Math.max(Date.now(),
-              sanitizeRunData(cloudRun, { toolCap: 10 }).savedAt + 1);
-            kept.deviceId = cloudDeviceId(); kept.v = 2;
-            mergeOpts.runOverride = kept;
-          }
-        } else if (decision === "prompt") {
-          // Undecided conflict: preserve the cloud run in the cloud
-          // (local run stays on this device) until the player picks.
-          mergeOpts.runOverride = cloudRun;
-        }
-        var merged = hagoraMergeProgress(localData, cloudData || {},
-                                         undefined, mergeOpts);
-        merged.rev = clampInt(cloudRestore(cloudData || {}).rev,
-          0, 1000000000, 0) + 1;
-        merged.updatedAt = Date.now();
-        tx.set(ref, cloudSanitize(merged));
-        return merged;
-      });
-    }).then(function (merged) {
-      cloudApply(merged);
-      if (cloudUser && cloudUser.uid === uid) {
-        cloudKnownRev = merged.rev;
-        cloudLastHash = cloudHash(merged);
-        cloudLastHashNoRun = cloudHash(merged, true);
-        cloudLastSyncAt = Date.now();
-        storeSet("hagora-cloud-last-sync", String(cloudLastSyncAt));
-        var stillDirty = cloudLocalDirty(cloudCollect());
-        cloudMarkDirty(stillDirty);
-        cloudSetStatus("cloudSynced",
-          new Date(cloudLastSyncAt).toLocaleTimeString(LOCALES[LANG] || "ar-EG-u-nu-latn"));
-        if (stillDirty) cloudScheduleSync();
-      }
-      return true;
-    }).catch(function (err) {
-      cloudWarn("write", err);
-      cloudMarkDirty(true);
-      if (cloudUser && cloudUser.uid === uid) {
-        cloudSetStatus(typeof navigator !== "undefined" && navigator.onLine === false
-          ? "cloudOffline" : "cloudError");
-      }
-      return false;
-    }).then(function (result) {
-      cloudBusy = false;
-      cloudSyncPromise = null;
-      return result;
-    });
-    return cloudSyncPromise;
-  }
-  function cloudScheduleSync() {
-    if (!cloudConfigured() || !cloudUser || cloudSyncSuppressed()) return;
-    if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
-    cloudSyncTimer = setTimeout(function () { cloudSyncTimer = null; cloudWrite(false); }, 1500);
-  }
-  function cloudInitialSync() {
-    if (!cloudUser || !cloudDb || cloudSyncSuppressed()) return Promise.resolve(false);
-    cloudSetStatus("cloudSyncing");
-    return cloudWrite(true).then(function (ok) {
-      cloudStartListener();
-      return ok;
-    });
-  }
-  function cloudSignIn() {
-    if (!cloudEnabled()) return;
-    if (!cloudConfigured()) { cloudSetStatus("cloudComingSoon"); return; }
-    cloudExplicitSignIn = true;
-    cloudSetStatus("cloudSyncing");
-    cloudEnsureFirebase().then(function (firebase) {
-      if (window.Android && typeof Android.googleSignIn === "function") {
-        Android.googleSignIn();
-        return null;
-      }
-      var provider = new firebase.auth.GoogleAuthProvider();
-      return cloudAuth.signInWithPopup(provider).catch(function (err) {
-        var code = err && err.code ? err.code : "";
-        if (code === "auth/popup-blocked" ||
-            code === "auth/operation-not-supported-in-this-environment" ||
-            code === "auth/web-storage-unsupported") {
-          storeSet("hagora-cloud-pending-signin", "1");
-          return cloudAuth.signInWithRedirect(provider);
-        }
-        throw err;
-      });
-    }).catch(function (err) {
-      cloudExplicitSignIn = false;
-      storeRemove("hagora-cloud-pending-signin");
-      cloudWarn("sign-in", err);
-      var code = err && err.code ? err.code : "";
-      cloudSetStatus(code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request"
-        ? "cloudCancelled" : "cloudSignInError");
-    });
-  }
-  // Native Android bridge callbacks (Credential Manager / One Tap in the app).
-  window.__onGoogleIdToken = function (token) {
-    if (!cloudEnabled()) return;
-    if (!cloudConfigured() || !token) { cloudSetStatus("cloudComingSoon"); return; }
-    cloudExplicitSignIn = true;
-    cloudSetStatus("cloudSyncing");
-    cloudEnsureFirebase().then(function (firebase) {
-      var credential = firebase.auth.GoogleAuthProvider.credential(token);
-      return cloudAuth.signInWithCredential(credential);
-    }).catch(function (err) {
-      cloudExplicitSignIn = false;
-      cloudWarn("credential-sign-in", err);
-      cloudSetStatus("cloudSignInError");
-    });
-  };
-  window.__onGoogleSignInError = function (code) {
-    if (!cloudEnabled()) return;
-    cloudExplicitSignIn = false;
-    cloudSetStatus(code === "cancelled" || code === "canceled" ? "cloudCancelled" : "cloudSignInError");
-  };
-  function cloudSignOut() {
-    if (!cloudAuth) { cloudUser = null; refreshCloudUI(); return; }
-    cloudWrite(false).then(function () {
-      cloudStopListener();
-      return cloudAuth.signOut();
-    }).then(function () {
-      cloudUser = null;
-      cloudMergedForUid = "";
-      cloudKnownRev = -1;
-      cloudLastHash = "";
-      storeRemove("hagora-cloud-signed-in");
-      storeRemove("hagora-cloud-pending-signin");
-      cloudSetStatus(null);
-      refreshCloudUI();
-    }).catch(function (err) { cloudWarn("sign-out", err); cloudSetStatus("cloudError"); });
-  }
-  function cloudDeleteAccount() {
-    if (!cloudUser || !cloudDb || cloudDeleting) return;
-    if (!window.confirm(t("cloudDeleteConfirm"))) return;
-    var user = cloudUser;
-    cloudDeleting = true;
-    cloudStopListener();
-    if (cloudSyncTimer) { clearTimeout(cloudSyncTimer); cloudSyncTimer = null; }
-    // Suppress sync for this uid BEFORE deleting: if deleting the auth
-    // user then fails (recent-login required), no later sync, listener
-    // or reconnect can re-upload the just-deleted document. An explicit
-    // sign-in clears the suppression.
-    storeSet("hagora-cloud-deleted-uid", user.uid);
-    cloudMarkDirty(false);
-    cloudSetStatus("cloudSyncing");
-    // Leaderboard delete must succeed first: proceeding after a
-    // failure would orphan the public name/photo entry forever
-    // (rules allow delete only by the deleted owner's uid).
-    cloudDb.collection("leaderboard").doc(user.uid).delete()
-      .then(function () {
-        var ownNumber = stats.profile && stats.profile.number;
-        if (!ownNumber) return null;
-        return cloudDb.collection("playerNumbers").doc(ownNumber)
-          .delete().catch(function () { return null; });
-      })
-      .then(function () {
-        // Best effort: own referral code mapping (rules v8.0 allow
-        // owner delete; older rules deny and the doc remains — the
-        // privacy policy discloses this honestly).
-        var code = referralConfirmedCode || referralDerivedCode();
-        if (!code) return null;
-        return cloudDb.collection("referralCodes").doc(code).delete()
-          .catch(function () { return null; })
-          .then(function () {
-            // Own referee claim record too (rules v8.0 allow the
-            // referee to delete it). Claims other players addressed
-            // to this account remain: they are those players' records
-            // and the privacy policy discloses this.
-            return cloudDb.collection("referrals").doc(user.uid)
-              .delete().catch(function () { return null; });
-          });
-      })
-      .then(function () {
-        return cloudDb.collection("players").doc(user.uid).delete();
-      })
-      .then(function () { return user.delete(); })
-      .then(function () {
-        cloudDeleting = false;
-        cloudUser = null;
-        cloudMergedForUid = "";
-        cloudKnownRev = -1;
-        cloudLastHash = "";
-        storeRemove("hagora-cloud-deleted-uid");
-        storeRemove("hagora-cloud-signed-in");
-        storeRemove("hagora-local-owner");
-        cloudResetLocalProgress();
-        cloudMarkDirty(false);
-        cloudSetStatus("cloudDeleted");
-        refreshCloudUI();
-      })
-      .catch(function (err) {
-        cloudDeleting = false;
-        cloudWarn("delete-account", err);
-        var code = err && err.code ? err.code : "";
-        cloudSetStatus(code === "auth/requires-recent-login" ? "cloudReauth" : "cloudError");
-        refreshCloudUI();
-      });
-  }
-
-  // ---- v7.0 leaderboard UI + cloud-run conflict ------------------------
-  // Trial: no leaderboard submission and no cloud run (cloudEnabled()
-  // is false); the leaderboard entry is hidden. Guests may view the
-  // board (public read) but never submit. v8.2 (Amin): every signed-in
-  // player appears automatically, no opt-in/leave choice; name/photo/
-  // best are public, the email is never published. Account deletion
-  // still removes the entry.
-  // Quota (Spark free tier): opening/switching a board tab costs at
-  // most 50 row reads + 1 own-doc read + 1 count aggregation (cached
-  // 60s per tab); submits happen only on improvement, >=60s apart,
-  // 1 read + 1 write each. Cloud-run sync below is throttled to one
-  // transactional write per 60s of play (plus pause/hide/finish), so
-  // a full hour of play is at most ~60 writes + ~60 reads per device,
-  // far inside Spark's 20k writes / 50k reads per day.
-  var lbTab = "overall";
-  var lbState = "idle"; // idle|loading|ready|empty|offline|unavailable
-  var lbRows = [], lbOwn = null, lbOwnRank = null, lbCache = {};
-  var lbSubmitTimer = null;
-  var runConflictPending = null; // {cloudRun} awaiting the player's choice
-  function escHtml(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;",
-               '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-  // v8.2 migration: a previous opt-out/leave (incl. a pending delete
-  // from the old leave button) no longer applies. Clear its traces once
-  // so the stale submitted-cache cannot block recreating the entry.
-  function lbAutoJoinMigrate() {
-    if (!cloudUser) return;
-    var pending = storeGet("hagora-lb-pending-delete");
-    var stored = safeStoredJSON("hagora-lb-optin", null);
-    var wasOut = pending === cloudUser.uid ||
-      (stored && stored.uid === cloudUser.uid && stored.v === false) ||
-      (stats.lbOptIn === false &&
-       (!cloudLocalOwner() || cloudLocalOwner() === cloudUser.uid));
-    if (!wasOut) return;
-    if (pending === cloudUser.uid) {
-      storeRemove("hagora-lb-pending-delete");
-      storeRemove("hagora-lb-submitted");
-    }
-    storeRemove("hagora-lb-optin");
-    if (!cloudLocalOwner() || cloudLocalOwner() === cloudUser.uid) {
-      stats.lbOptIn = true; stats.lbOptInAt = Date.now(); saveStats();
-    }
-  }
-  function lbLastSubmitted() {
-    var stored = safeStoredJSON("hagora-lb-submitted", null);
-    if (!stored || !cloudUser || stored.uid !== cloudUser.uid) return null;
-    var payload = sanitizeLeaderboardEntry(stored.payload);
-    return payload ? { payload: payload,
-      at: clampInt(stored.at, 0, 4102444800000, 0) } : null;
-  }
-  function lbBuildPayload() {
-    var stageBest = {};
-    LB_STAGE_KEYS.forEach(function (key) {
-      var entry = stats.stageStats[key];
-      if (entry && entry.best > 0) stageBest[key] = entry.best;
-    });
-    var maxLevel = 0;
-    STAGE_IDS.forEach(function (id) {
-      maxLevel = Math.max(maxLevel, stats.stageMax[id] || 0);
-    });
-    return hagoraLeaderboardPayload({
-      name: profileDisplayName() || t("lbPlayer"),
-      photo: stats.profile.avatarKind === "google" && cloudUser
-        ? (cloudUser.photoURL || "") : "",
-      playerNumber: stats.profile.number || "",
-      avatar: stats.profile.avatar,
-      avatarKind: stats.profile.avatarKind,
-      best: Math.max(clampInt(best, 0, LB_SCORE_CAP, 0),
-                     stats.bestScoreRun || 0),
-      stageBest: stageBest, maxLevel: maxLevel, updatedAt: Date.now()
-    });
-  }
-  function lbDocRef() {
-    return cloudDb.collection("leaderboard").doc(cloudUser.uid);
-  }
-  // Submit only on improvement, throttled; failure (offline, rules not
-  // yet published, ...) never blocks play and is retried on the next
-  // run finish / board open / reconnect.
-  function maybeSubmitLeaderboard(force) {
-    if (!cloudEnabled() || !cloudUser || cloudDeleting) {
-      return Promise.resolve(false);
-    }
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      return Promise.resolve(false);
-    }
-    var last = lbLastSubmitted();
-    var next = lbBuildPayload();
-    var decision = hagoraLeaderboardShouldSubmit({
-      trial: TRIAL_ALL_UNLOCKED, signedIn: !!cloudUser,
-      prev: last ? last.payload : null, next: next,
-      lastSubmitAt: last ? last.at : 0, now: Date.now()
-    });
-    if (decision === "throttled") {
-      if (!lbSubmitTimer) {
-        lbSubmitTimer = setTimeout(function () {
-          lbSubmitTimer = null; maybeSubmitLeaderboard();
-        }, LB_SUBMIT_THROTTLE_MS);
-      }
-      return Promise.resolve(false);
-    }
-    if (decision !== "submit" && !force) return Promise.resolve(false);
-    // v8.4 force: after number claim / profile save, always reconcile
-    // with the server doc (it may lack playerNumber/avatar fields even
-    // when the local submitted-cache already matches the next payload).
-    var uid = cloudUser.uid;
-    return cloudEnsureFirebase().then(function () {
-      if (!cloudUser || cloudUser.uid !== uid || cloudDeleting) {
-        return false;
-      }
-      return lbDocRef().get().then(function (snap) {
-        var existing = snap && snap.exists
-          ? sanitizeLeaderboardEntry(snap.data()) : null;
-        if (existing && !hagoraLeaderboardImproved(existing, next)) {
-          storeSet("hagora-lb-submitted", JSON.stringify(
-            { uid: uid, payload: existing, at: Date.now() }));
-          return false;
-        }
-        var merged = hagoraLeaderboardMerge(existing, next);
-        merged.updatedAt = Date.now();
-        if (!cloudUser || cloudUser.uid !== uid || cloudDeleting) {
-          return false; // account deletion started mid-submit
-        }
-        return lbDocRef().set(merged).then(function () {
-          storeSet("hagora-lb-submitted", JSON.stringify(
-            { uid: uid, payload: merged, at: Date.now() }));
-          lbCache = {};
-          if (!document.getElementById("leaderboard-screen")
-                .classList.contains("hidden")) fetchLeaderboard();
-          return true;
-        });
-      });
-    }).catch(function (err) {
-      cloudWarn("leaderboard-submit", err);
-      return false;
-    });
-  }
-  function lbFieldForTab(tab) {
-    return tab === "overall" ? "best" : "stageBest." + tab;
-  }
-  function fetchLeaderboard() {
-    if (!cloudEnabled()) { lbState = "unavailable"; renderLeaderboard(); return; }
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      lbState = "offline"; renderLeaderboard(); return;
-    }
-    var cached = lbCache[lbTab];
-    if (cached && Date.now() - cached.at < 60000) {
-      lbRows = cached.rows; lbOwn = cached.own;
-      lbOwnRank = cached.ownRank; lbState = cached.state;
-      renderLeaderboard(); return;
-    }
-    lbState = "loading"; renderLeaderboard();
-    var tab = lbTab, field = lbFieldForTab(tab);
-    var timeout = new Promise(function (_, reject) {
-      setTimeout(function () { reject(new Error("lb-timeout")); }, 12000);
-    });
-    var work = cloudEnsureFirebase().then(function () {
-      var col = cloudDb.collection("leaderboard");
-      var topP = col.orderBy(field, "desc").limit(50).get();
-      var ownP = cloudUser ? lbDocRef().get()
-        : Promise.resolve(null);
-      return Promise.all([topP, ownP]).then(function (res) {
-        var rows = [];
-        res[0].forEach(function (doc) {
-          var e = sanitizeLeaderboardEntry(doc.data());
-          if (e) { e.uid = doc.id; rows.push(e); }
-        });
-        var own = null;
-        if (res[1] && res[1].exists) {
-          own = sanitizeLeaderboardEntry(res[1].data());
-          if (own) own.uid = cloudUser.uid;
-        }
-        var view = hagoraLeaderboardView(rows,
-          cloudUser ? cloudUser.uid : "", tab);
-        var ownScore = own ? leaderboardScoreOf(own, tab) : 0;
-        if (!own || ownScore <= 0) {
-          return { rows: rows, own: own, ownRank: null };
-        }
-        if (view.ownInTop) {
-          return { rows: rows, own: own, ownRank: view.own.rank };
-        }
-        // Own rank outside the top 50: one count aggregation over the
-        // score field (fallback: a bounded >score query) instead of
-        // reading the whole board.
-        var countP;
-        try {
-          countP = col.where(field, ">", ownScore).count().get()
-            .then(function (snap) { return snap.data().count; });
-        } catch (e) { countP = Promise.reject(e); }
-        return countP.catch(function () {
-          return col.where(field, ">", ownScore).limit(501).get()
-            .then(function (snap) {
-              return snap.size > 500 ? null : snap.size;
-            });
-        }).then(function (above) {
-          return { rows: rows, own: own,
-                   ownRank: above === null ? null : above + 1 };
-        });
-      });
-    });
-    Promise.race([work, timeout]).then(function (res) {
-      if (tab !== lbTab) return;
-      lbRows = res.rows; lbOwn = res.own; lbOwnRank = res.ownRank;
-      lbState = res.rows.length ? "ready" : "empty";
-      lbCache[tab] = { at: Date.now(), rows: lbRows, own: lbOwn,
-                       ownRank: lbOwnRank, state: lbState };
-      renderLeaderboard();
-    }).catch(function (err) {
-      cloudWarn("leaderboard-fetch", err);
-      if (tab !== lbTab) return;
-      lbState = (typeof navigator !== "undefined" &&
-                 navigator.onLine === false) ? "offline" : "unavailable";
-      renderLeaderboard();
-    });
-  }
-  function lbRowHtml(entry, stageKey) {
-    var own = cloudUser && entry.uid === cloudUser.uid;
-    var medal = entry.rank === 1 ? uiIcon("medal_gold")
-      : entry.rank === 2 ? uiIcon("medal_silver")
-      : entry.rank === 3 ? uiIcon("medal_bronze")
-      : (typeof entry.rank === "number" ? fmtNum(entry.rank) : "—");
-    var initial = escHtml((entry.name || "?").charAt(0));
-    var avatar = '<span class="lb-avatar">' + initial +
-      (entry.avatarKind === "google" && entry.photo
-        ? '<img src="' + escHtml(entry.photo) +
-          '" alt="" referrerpolicy="no-referrer" ' +
-          'onerror="this.style.display=\'none\'">'
-        : entry.avatar
-          ? '<img class="lb-shape" src="' +
-            profileAvatarSrc(entry.avatar) + '" alt="">'
-          : entry.photo
-            ? '<img src="' + escHtml(entry.photo) +
-              '" alt="" referrerpolicy="no-referrer" ' +
-              'onerror="this.style.display=\'none\'">'
-            : "") + "</span>";
-    var meta = (entry.playerNumber
-        ? '<span class="lb-number">' + escHtml(entry.playerNumber) +
-          "</span> · " : "") +
-      (stageKey === "overall"
-        ? t("lbBiggestLevel")(entry.maxLevel)
-        : stageName(stageKey === "garden" ? "" : stageKey));
-    return '<div class="lb-row' + (own ? " own" : "") + '">' +
-      '<span class="lb-rank">' + medal + "</span>" + avatar +
-      '<span class="lb-info"><span class="lb-name">' +
-      escHtml(entry.name) + (own ? " (" + t("lbYou") + ")" : "") +
-      '</span><br><span class="lb-meta">' + meta +
-      '</span></span><span class="lb-score">' +
-      fmtNum(entry.score) + "</span></div>";
-  }
-  function renderLeaderboard() {
-    var screen = document.getElementById("leaderboard-screen");
-    if (!screen) return;
-    setIconText("lb-title", "leaderboard", t("lbTitle"));
-    setText("lb-sub", t("lbSub"));
-    setText("close-leaderboard", t("done"));
-    var tabs = [{ key: "overall", label: t("lbOverall") }]
-      .concat(STAGE_IDS.map(function (id) {
-        return { key: stageStatsKey(id), label: stageName(id) };
-      }));
-    document.getElementById("lb-tabs").innerHTML = tabs.map(function (tab) {
-      return '<button type="button" role="tab" class="lb-tab' +
-        (lbTab === tab.key ? " active" : "") + '" data-lb-tab="' +
-        tab.key + '">' +
-        (tab.key === "overall" ? uiIcon("trophy") : "") +
-        escHtml(tab.label.trim()) + "</button>";
-    }).join("");
-    document.querySelectorAll("[data-lb-tab]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        lbTab = btn.getAttribute("data-lb-tab");
-        fetchLeaderboard();
-      });
-    });
-    // v8.2: no join/leave choice. Guests get a sign-in note;
-    // signed-in players are on the board automatically.
-    var actions = document.getElementById("lb-actions");
-    if (!cloudEnabled()) {
-      actions.innerHTML = "";
-    } else if (!cloudUser) {
-      actions.innerHTML = '<div class="lb-state">' +
-        escHtml(t("lbGuestNote")) + "</div>";
-    } else {
-      actions.innerHTML = '<div class="lb-card-actions" style="margin-top:0">' +
-        '<span class="lb-own-note" style="flex:1;align-self:center">' +
-        escHtml(t("lbJoinedNote")) + "</span></div>";
-    }
-    var list = document.getElementById("lb-list");
-    if (lbState === "loading") {
-      list.innerHTML = '<div class="lb-state">' + uiIcon("hourglass") +
-        escHtml(t("lbLoading").trim()) + "</div>";
-    } else if (lbState === "offline") {
-      list.innerHTML = '<div class="lb-state">' +
-        escHtml(t("lbOffline")) + "</div>";
-    } else if (lbState === "unavailable") {
-      list.innerHTML = '<div class="lb-state">' +
-        escHtml(t("lbUnavailable")) + "</div>";
-    } else if (lbState === "empty") {
-      list.innerHTML = '<div class="lb-state">' + uiIcon("star") +
-        escHtml(t("lbEmpty").trim()) + "</div>";
-    } else if (lbState === "ready") {
-      var view = hagoraLeaderboardView(lbRows,
-        cloudUser ? cloudUser.uid : "", lbTab);
-      var html = view.top.map(function (e) {
-        return lbRowHtml(e, lbTab);
-      }).join("");
-      if (cloudUser && lbOwn && !view.ownInTop &&
-          leaderboardScoreOf(lbOwn, lbTab) > 0) {
-        var ownRow = sanitizeLeaderboardEntry(lbOwn);
-        ownRow.uid = lbOwn.uid;
-        ownRow.score = leaderboardScoreOf(lbOwn, lbTab);
-        ownRow.rank = lbOwnRank || "—";
-        html += lbRowHtml(ownRow, lbTab);
-      }
-      list.innerHTML = html;
-    } else {
-      list.innerHTML = "";
-    }
-    setText("lb-own-note", cloudUser && lbOwnRank
-      ? t("lbYourRank")(lbOwnRank) : "");
-    setIconText("run-conflict-title", "cloud", t("runConflictTitle"));
-    setText("run-conflict-text", t("runConflictText"));
-    setText("run-conflict-use-cloud", t("runConflictUseCloud"));
-    setText("run-conflict-keep-local", t("runConflictKeepLocal"));
-  }
-  function refreshLeaderboardUI() { renderLeaderboard(); }
-  function openLeaderboard() {
-    if (!cloudEnabled()) return; // trial: hidden/disabled cleanly
-    document.getElementById("leaderboard-screen")
-      .classList.remove("hidden");
+  // animal sprites (Noto Emoji artwork, Apache-2.0) with the animal's OWN
+  // eyes shifted/blinked per character, so eyes really move
+  var ANIMAL_SPRITES = {"سلطعون": {"base": "assets/sprites/00-base.webp", "left": "assets/sprites/00-left.webp", "right": "assets/sprites/00-right.webp", "up": "assets/sprites/00-up.webp", "blink": "assets/sprites/00-blink.webp", "happy": "assets/sprites/00-happy.webp", "bored": "assets/sprites/00-bored.webp", "fear": "assets/sprites/00-fear.webp", "dead": "assets/sprites/00-dead.webp"}, "جمبري": {"base": "assets/sprites/01-base.webp", "left": "assets/sprites/01-left.webp", "right": "assets/sprites/01-right.webp", "up": "assets/sprites/01-up.webp", "blink": "assets/sprites/01-blink.webp", "happy": "assets/sprites/01-happy.webp", "bored": "assets/sprites/01-bored.webp", "fear": "assets/sprites/01-fear.webp", "dead": "assets/sprites/01-dead.webp"}, "سمكة": {"base": "assets/sprites/02-base.webp", "left": "assets/sprites/02-left.webp", "right": "assets/sprites/02-right.webp", "up": "assets/sprites/02-up.webp", "blink": "assets/sprites/02-blink.webp", "happy": "assets/sprites/02-happy.webp", "bored": "assets/sprites/02-bored.webp", "fear": "assets/sprites/02-fear.webp", "dead": "assets/sprites/02-dead.webp"}, "أخطبوط": {"base": "assets/sprites/03-base.webp", "left": "assets/sprites/03-left.webp", "right": "assets/sprites/03-right.webp", "up": "assets/sprites/03-up.webp", "blink": "assets/sprites/03-blink.webp", "happy": "assets/sprites/03-happy.webp", "bored": "assets/sprites/03-bored.webp", "fear": "assets/sprites/03-fear.webp", "dead": "assets/sprites/03-dead.webp"}, "سمكة منتفخة": {"base": "assets/sprites/04-base.webp", "left": "assets/sprites/04-left.webp", "right": "assets/sprites/04-right.webp", "up": "assets/sprites/04-up.webp", "blink": "assets/sprites/04-blink.webp", "happy": "assets/sprites/04-happy.webp", "bored": "assets/sprites/04-bored.webp", "fear": "assets/sprites/04-fear.webp", "dead": "assets/sprites/04-dead.webp"}, "حبار": {"base": "assets/sprites/05-base.webp", "left": "assets/sprites/05-left.webp", "right": "assets/sprites/05-right.webp", "up": "assets/sprites/05-up.webp", "blink": "assets/sprites/05-blink.webp", "happy": "assets/sprites/05-happy.webp", "bored": "assets/sprites/05-bored.webp", "fear": "assets/sprites/05-fear.webp", "dead": "assets/sprites/05-dead.webp"}, "سلحفاة": {"base": "assets/sprites/06-base.webp", "left": "assets/sprites/06-left.webp", "right": "assets/sprites/06-right.webp", "up": "assets/sprites/06-up.webp", "blink": "assets/sprites/06-blink.webp", "happy": "assets/sprites/06-happy.webp", "bored": "assets/sprites/06-bored.webp", "fear": "assets/sprites/06-fear.webp", "dead": "assets/sprites/06-dead.webp"}, "قرش": {"base": "assets/sprites/07-base.webp", "left": "assets/sprites/07-left.webp", "right": "assets/sprites/07-right.webp", "up": "assets/sprites/07-up.webp", "blink": "assets/sprites/07-blink.webp", "happy": "assets/sprites/07-happy.webp", "bored": "assets/sprites/07-bored.webp", "fear": "assets/sprites/07-fear.webp", "dead": "assets/sprites/07-dead.webp"}, "دولفين": {"base": "assets/sprites/08-base.webp", "left": "assets/sprites/08-left.webp", "right": "assets/sprites/08-right.webp", "up": "assets/sprites/08-up.webp", "blink": "assets/sprites/08-blink.webp", "happy": "assets/sprites/08-happy.webp", "bored": "assets/sprites/08-bored.webp", "fear": "assets/sprites/08-fear.webp", "dead": "assets/sprites/08-dead.webp"}, "حوت": {"base": "assets/sprites/09-base.webp", "left": "assets/sprites/09-left.webp", "right": "assets/sprites/09-right.webp", "up": "assets/sprites/09-up.webp", "blink": "assets/sprites/09-blink.webp", "happy": "assets/sprites/09-happy.webp", "bored": "assets/sprites/09-bored.webp", "fear": "assets/sprites/09-fear.webp", "dead": "assets/sprites/09-dead.webp"}, "عقرب": {"base": "assets/sprites/10-base.webp", "left": "assets/sprites/10-left.webp", "right": "assets/sprites/10-right.webp", "up": "assets/sprites/10-up.webp", "blink": "assets/sprites/10-blink.webp", "happy": "assets/sprites/10-happy.webp", "bored": "assets/sprites/10-bored.webp", "fear": "assets/sprites/10-fear.webp", "dead": "assets/sprites/10-dead.webp"}, "سحلية": {"base": "assets/sprites/11-base.webp", "left": "assets/sprites/11-left.webp", "right": "assets/sprites/11-right.webp", "up": "assets/sprites/11-up.webp", "blink": "assets/sprites/11-blink.webp", "happy": "assets/sprites/11-happy.webp", "bored": "assets/sprites/11-bored.webp", "fear": "assets/sprites/11-fear.webp", "dead": "assets/sprites/11-dead.webp"}, "ثعبان": {"base": "assets/sprites/12-base.webp", "left": "assets/sprites/12-left.webp", "right": "assets/sprites/12-right.webp", "up": "assets/sprites/12-up.webp", "blink": "assets/sprites/12-blink.webp", "happy": "assets/sprites/12-happy.webp", "bored": "assets/sprites/12-bored.webp", "fear": "assets/sprites/12-fear.webp", "dead": "assets/sprites/12-dead.webp"}, "جمل": {"base": "assets/sprites/13-base.webp", "left": "assets/sprites/13-left.webp", "right": "assets/sprites/13-right.webp", "up": "assets/sprites/13-up.webp", "blink": "assets/sprites/13-blink.webp", "happy": "assets/sprites/13-happy.webp", "bored": "assets/sprites/13-bored.webp", "fear": "assets/sprites/13-fear.webp", "dead": "assets/sprites/13-dead.webp"}, "رائد فضاء": {"base": "assets/sprites/14-base.webp", "left": "assets/sprites/14-left.webp", "right": "assets/sprites/14-right.webp", "up": "assets/sprites/14-up.webp", "blink": "assets/sprites/14-blink.webp", "happy": "assets/sprites/14-happy.webp", "bored": "assets/sprites/14-bored.webp", "fear": "assets/sprites/14-fear.webp", "dead": "assets/sprites/14-dead.webp"}, "صدفة": {"base": "assets/sprites/15-base.webp", "left": "assets/sprites/15-left.webp", "right": "assets/sprites/15-right.webp", "up": "assets/sprites/15-up.webp", "blink": "assets/sprites/15-blink.webp", "happy": "assets/sprites/15-happy.webp", "bored": "assets/sprites/15-bored.webp", "fear": "assets/sprites/15-fear.webp", "dead": "assets/sprites/15-dead.webp"}, "صبار صغير": {"base": "assets/sprites/16-base.webp", "left": "assets/sprites/16-left.webp", "right": "assets/sprites/16-right.webp", "up": "assets/sprites/16-up.webp", "blink": "assets/sprites/16-blink.webp", "happy": "assets/sprites/16-happy.webp", "bored": "assets/sprites/16-bored.webp", "fear": "assets/sprites/16-fear.webp", "dead": "assets/sprites/16-dead.webp"}, "نخلة": {"base": "assets/sprites/17-base.webp", "left": "assets/sprites/17-left.webp", "right": "assets/sprites/17-right.webp", "up": "assets/sprites/17-up.webp", "blink": "assets/sprites/17-blink.webp", "happy": "assets/sprites/17-happy.webp", "bored": "assets/sprites/17-bored.webp", "fear": "assets/sprites/17-fear.webp", "dead": "assets/sprites/17-dead.webp"}, "واحة": {"base": "assets/sprites/18-base.webp", "left": "assets/sprites/18-left.webp", "right": "assets/sprites/18-right.webp", "up": "assets/sprites/18-up.webp", "blink": "assets/sprites/18-blink.webp", "happy": "assets/sprites/18-happy.webp", "bored": "assets/sprites/18-bored.webp", "fear": "assets/sprites/18-fear.webp", "dead": "assets/sprites/18-dead.webp"}, "شمس": {"base": "assets/sprites/19-base.webp", "left": "assets/sprites/19-left.webp", "right": "assets/sprites/19-right.webp", "up": "assets/sprites/19-up.webp", "blink": "assets/sprites/19-blink.webp", "happy": "assets/sprites/19-happy.webp", "bored": "assets/sprites/19-bored.webp", "fear": "assets/sprites/19-fear.webp", "dead": "assets/sprites/19-dead.webp"}, "الشمس": {"base": "assets/sprites/20-base.webp", "left": "assets/sprites/20-left.webp", "right": "assets/sprites/20-right.webp", "up": "assets/sprites/20-up.webp", "blink": "assets/sprites/20-blink.webp", "happy": "assets/sprites/20-happy.webp", "bored": "assets/sprites/20-bored.webp", "fear": "assets/sprites/20-fear.webp", "dead": "assets/sprites/20-dead.webp"}, "نجمة صغيرة": {"base": "assets/sprites/21-base.webp", "left": "assets/sprites/21-left.webp", "right": "assets/sprites/21-right.webp", "up": "assets/sprites/21-up.webp", "blink": "assets/sprites/21-blink.webp", "happy": "assets/sprites/21-happy.webp", "bored": "assets/sprites/21-bored.webp", "fear": "assets/sprites/21-fear.webp", "dead": "assets/sprites/21-dead.webp"}, "صاروخ": {"base": "assets/sprites/22-base.webp", "left": "assets/sprites/22-left.webp", "right": "assets/sprites/22-right.webp", "up": "assets/sprites/22-up.webp", "blink": "assets/sprites/22-blink.webp", "happy": "assets/sprites/22-happy.webp", "bored": "assets/sprites/22-bored.webp", "fear": "assets/sprites/22-fear.webp", "dead": "assets/sprites/22-dead.webp"}, "طبق طائر": {"base": "assets/sprites/23-base.webp", "left": "assets/sprites/23-left.webp", "right": "assets/sprites/23-right.webp", "up": "assets/sprites/23-up.webp", "blink": "assets/sprites/23-blink.webp", "happy": "assets/sprites/23-happy.webp", "bored": "assets/sprites/23-bored.webp", "fear": "assets/sprites/23-fear.webp", "dead": "assets/sprites/23-dead.webp"}, "كوكب الأرض": {"base": "assets/sprites/24-base.webp", "left": "assets/sprites/24-left.webp", "right": "assets/sprites/24-right.webp", "up": "assets/sprites/24-up.webp", "blink": "assets/sprites/24-blink.webp", "happy": "assets/sprites/24-happy.webp", "bored": "assets/sprites/24-bored.webp", "fear": "assets/sprites/24-fear.webp", "dead": "assets/sprites/24-dead.webp"}, "زحل": {"base": "assets/sprites/25-base.webp", "left": "assets/sprites/25-left.webp", "right": "assets/sprites/25-right.webp", "up": "assets/sprites/25-up.webp", "blink": "assets/sprites/25-blink.webp", "happy": "assets/sprites/25-happy.webp", "bored": "assets/sprites/25-bored.webp", "fear": "assets/sprites/25-fear.webp", "dead": "assets/sprites/25-dead.webp"}, "مجرة": {"base": "assets/sprites/26-base.webp", "left": "assets/sprites/26-left.webp", "right": "assets/sprites/26-right.webp", "up": "assets/sprites/26-up.webp", "blink": "assets/sprites/26-blink.webp", "happy": "assets/sprites/26-happy.webp", "bored": "assets/sprites/26-bored.webp", "fear": "assets/sprites/26-fear.webp", "dead": "assets/sprites/26-dead.webp"}, "ندفة تلج": {"base": "assets/sprites/27-base.webp", "left": "assets/sprites/27-left.webp", "right": "assets/sprites/27-right.webp", "up": "assets/sprites/27-up.webp", "blink": "assets/sprites/27-blink.webp", "happy": "assets/sprites/27-happy.webp", "bored": "assets/sprites/27-bored.webp", "fear": "assets/sprites/27-fear.webp", "dead": "assets/sprites/27-dead.webp"}, "بطريق": {"base": "assets/sprites/28-base.webp", "left": "assets/sprites/28-left.webp", "right": "assets/sprites/28-right.webp", "up": "assets/sprites/28-up.webp", "blink": "assets/sprites/28-blink.webp", "happy": "assets/sprites/28-happy.webp", "bored": "assets/sprites/28-bored.webp", "fear": "assets/sprites/28-fear.webp", "dead": "assets/sprites/28-dead.webp"}, "فقمة": {"base": "assets/sprites/29-base.webp", "left": "assets/sprites/29-left.webp", "right": "assets/sprites/29-right.webp", "up": "assets/sprites/29-up.webp", "blink": "assets/sprites/29-blink.webp", "happy": "assets/sprites/29-happy.webp", "bored": "assets/sprites/29-bored.webp", "fear": "assets/sprites/29-fear.webp", "dead": "assets/sprites/29-dead.webp"}, "بومة": {"base": "assets/sprites/30-base.webp", "left": "assets/sprites/30-left.webp", "right": "assets/sprites/30-right.webp", "up": "assets/sprites/30-up.webp", "blink": "assets/sprites/30-blink.webp", "happy": "assets/sprites/30-happy.webp", "bored": "assets/sprites/30-bored.webp", "fear": "assets/sprites/30-fear.webp", "dead": "assets/sprites/30-dead.webp"}, "رنة": {"base": "assets/sprites/31-base.webp", "left": "assets/sprites/31-left.webp", "right": "assets/sprites/31-right.webp", "up": "assets/sprites/31-up.webp", "blink": "assets/sprites/31-blink.webp", "happy": "assets/sprites/31-happy.webp", "bored": "assets/sprites/31-bored.webp", "fear": "assets/sprites/31-fear.webp", "dead": "assets/sprites/31-dead.webp"}, "جبل تلج": {"base": "assets/sprites/32-base.webp", "left": "assets/sprites/32-left.webp", "right": "assets/sprites/32-right.webp", "up": "assets/sprites/32-up.webp", "blink": "assets/sprites/32-blink.webp", "happy": "assets/sprites/32-happy.webp", "bored": "assets/sprites/32-bored.webp", "fear": "assets/sprites/32-fear.webp", "dead": "assets/sprites/32-dead.webp"}, "رجل التلج": {"base": "assets/sprites/33-base.webp", "left": "assets/sprites/33-left.webp", "right": "assets/sprites/33-right.webp", "up": "assets/sprites/33-up.webp", "blink": "assets/sprites/33-blink.webp", "happy": "assets/sprites/33-happy.webp", "bored": "assets/sprites/33-bored.webp", "fear": "assets/sprites/33-fear.webp", "dead": "assets/sprites/33-dead.webp"}, "بونبوني": {"base": "assets/sprites/34-base.webp", "left": "assets/sprites/34-left.webp", "right": "assets/sprites/34-right.webp", "up": "assets/sprites/34-up.webp", "blink": "assets/sprites/34-blink.webp", "happy": "assets/sprites/34-happy.webp", "bored": "assets/sprites/34-bored.webp", "fear": "assets/sprites/34-fear.webp", "dead": "assets/sprites/34-dead.webp"}, "مصاصة": {"base": "assets/sprites/35-base.webp", "left": "assets/sprites/35-left.webp", "right": "assets/sprites/35-right.webp", "up": "assets/sprites/35-up.webp", "blink": "assets/sprites/35-blink.webp", "happy": "assets/sprites/35-happy.webp", "bored": "assets/sprites/35-bored.webp", "fear": "assets/sprites/35-fear.webp", "dead": "assets/sprites/35-dead.webp"}, "كب كيك": {"base": "assets/sprites/36-base.webp", "left": "assets/sprites/36-left.webp", "right": "assets/sprites/36-right.webp", "up": "assets/sprites/36-up.webp", "blink": "assets/sprites/36-blink.webp", "happy": "assets/sprites/36-happy.webp", "bored": "assets/sprites/36-bored.webp", "fear": "assets/sprites/36-fear.webp", "dead": "assets/sprites/36-dead.webp"}, "بان كيك": {"base": "assets/sprites/37-base.webp", "left": "assets/sprites/37-left.webp", "right": "assets/sprites/37-right.webp", "up": "assets/sprites/37-up.webp", "blink": "assets/sprites/37-blink.webp", "happy": "assets/sprites/37-happy.webp", "bored": "assets/sprites/37-bored.webp", "fear": "assets/sprites/37-fear.webp", "dead": "assets/sprites/37-dead.webp"}, "آيس كريم": {"base": "assets/sprites/38-base.webp", "left": "assets/sprites/38-left.webp", "right": "assets/sprites/38-right.webp", "up": "assets/sprites/38-up.webp", "blink": "assets/sprites/38-blink.webp", "happy": "assets/sprites/38-happy.webp", "bored": "assets/sprites/38-bored.webp", "fear": "assets/sprites/38-fear.webp", "dead": "assets/sprites/38-dead.webp"}, "كوكيز": {"base": "assets/sprites/39-base.webp", "left": "assets/sprites/39-left.webp", "right": "assets/sprites/39-right.webp", "up": "assets/sprites/39-up.webp", "blink": "assets/sprites/39-blink.webp", "happy": "assets/sprites/39-happy.webp", "bored": "assets/sprites/39-bored.webp", "fear": "assets/sprites/39-fear.webp", "dead": "assets/sprites/39-dead.webp"}, "شوكولاتة": {"base": "assets/sprites/40-base.webp", "left": "assets/sprites/40-left.webp", "right": "assets/sprites/40-right.webp", "up": "assets/sprites/40-up.webp", "blink": "assets/sprites/40-blink.webp", "happy": "assets/sprites/40-happy.webp", "bored": "assets/sprites/40-bored.webp", "fear": "assets/sprites/40-fear.webp", "dead": "assets/sprites/40-dead.webp"}, "تورتة": {"base": "assets/sprites/41-base.webp", "left": "assets/sprites/41-left.webp", "right": "assets/sprites/41-right.webp", "up": "assets/sprites/41-up.webp", "blink": "assets/sprites/41-blink.webp", "happy": "assets/sprites/41-happy.webp", "bored": "assets/sprites/41-bored.webp", "fear": "assets/sprites/41-fear.webp", "dead": "assets/sprites/41-dead.webp"}, "كريم كراميل": {"base": "assets/sprites/42-base.webp", "left": "assets/sprites/42-left.webp", "right": "assets/sprites/42-right.webp", "up": "assets/sprites/42-up.webp", "blink": "assets/sprites/42-blink.webp", "happy": "assets/sprites/42-happy.webp", "bored": "assets/sprites/42-bored.webp", "fear": "assets/sprites/42-fear.webp", "dead": "assets/sprites/42-dead.webp"}, "كيكة فراولة": {"base": "assets/sprites/43-base.webp", "left": "assets/sprites/43-left.webp", "right": "assets/sprites/43-right.webp", "up": "assets/sprites/43-up.webp", "blink": "assets/sprites/43-blink.webp", "happy": "assets/sprites/43-happy.webp", "bored": "assets/sprites/43-bored.webp", "fear": "assets/sprites/43-fear.webp", "dead": "assets/sprites/43-dead.webp"}, "تاج الحلويات": {"base": "assets/sprites/44-base.webp", "left": "assets/sprites/44-left.webp", "right": "assets/sprites/44-right.webp", "up": "assets/sprites/44-up.webp", "blink": "assets/sprites/44-blink.webp", "happy": "assets/sprites/44-happy.webp", "bored": "assets/sprites/44-bored.webp", "fear": "assets/sprites/44-fear.webp", "dead": "assets/sprites/44-dead.webp"}, "بيضة": {"base": "assets/sprites/45-base.webp", "left": "assets/sprites/45-left.webp", "right": "assets/sprites/45-right.webp", "up": "assets/sprites/45-up.webp", "blink": "assets/sprites/45-blink.webp", "happy": "assets/sprites/45-happy.webp", "bored": "assets/sprites/45-bored.webp", "fear": "assets/sprites/45-fear.webp", "dead": "assets/sprites/45-dead.webp"}, "كتكوت": {"base": "assets/sprites/46-base.webp", "left": "assets/sprites/46-left.webp", "right": "assets/sprites/46-right.webp", "up": "assets/sprites/46-up.webp", "blink": "assets/sprites/46-blink.webp", "happy": "assets/sprites/46-happy.webp", "bored": "assets/sprites/46-bored.webp", "fear": "assets/sprites/46-fear.webp", "dead": "assets/sprites/46-dead.webp"}, "بطة": {"base": "assets/sprites/47-base.webp", "left": "assets/sprites/47-left.webp", "right": "assets/sprites/47-right.webp", "up": "assets/sprites/47-up.webp", "blink": "assets/sprites/47-blink.webp", "happy": "assets/sprites/47-happy.webp", "bored": "assets/sprites/47-bored.webp", "fear": "assets/sprites/47-fear.webp", "dead": "assets/sprites/47-dead.webp"}, "أرنب": {"base": "assets/sprites/48-base.webp", "left": "assets/sprites/48-left.webp", "right": "assets/sprites/48-right.webp", "up": "assets/sprites/48-up.webp", "blink": "assets/sprites/48-blink.webp", "happy": "assets/sprites/48-happy.webp", "bored": "assets/sprites/48-bored.webp", "fear": "assets/sprites/48-fear.webp", "dead": "assets/sprites/48-dead.webp"}, "خروف": {"base": "assets/sprites/49-base.webp", "left": "assets/sprites/49-left.webp", "right": "assets/sprites/49-right.webp", "up": "assets/sprites/49-up.webp", "blink": "assets/sprites/49-blink.webp", "happy": "assets/sprites/49-happy.webp", "bored": "assets/sprites/49-bored.webp", "fear": "assets/sprites/49-fear.webp", "dead": "assets/sprites/49-dead.webp"}, "ماعز": {"base": "assets/sprites/50-base.webp", "left": "assets/sprites/50-left.webp", "right": "assets/sprites/50-right.webp", "up": "assets/sprites/50-up.webp", "blink": "assets/sprites/50-blink.webp", "happy": "assets/sprites/50-happy.webp", "bored": "assets/sprites/50-bored.webp", "fear": "assets/sprites/50-fear.webp", "dead": "assets/sprites/50-dead.webp"}, "بقرة": {"base": "assets/sprites/51-base.webp", "left": "assets/sprites/51-left.webp", "right": "assets/sprites/51-right.webp", "up": "assets/sprites/51-up.webp", "blink": "assets/sprites/51-blink.webp", "happy": "assets/sprites/51-happy.webp", "bored": "assets/sprites/51-bored.webp", "fear": "assets/sprites/51-fear.webp", "dead": "assets/sprites/51-dead.webp"}, "حصان": {"base": "assets/sprites/52-base.webp", "left": "assets/sprites/52-left.webp", "right": "assets/sprites/52-right.webp", "up": "assets/sprites/52-up.webp", "blink": "assets/sprites/52-blink.webp", "happy": "assets/sprites/52-happy.webp", "bored": "assets/sprites/52-bored.webp", "fear": "assets/sprites/52-fear.webp", "dead": "assets/sprites/52-dead.webp"}, "جرار": {"base": "assets/sprites/53-base.webp", "left": "assets/sprites/53-left.webp", "right": "assets/sprites/53-right.webp", "up": "assets/sprites/53-up.webp", "blink": "assets/sprites/53-blink.webp", "happy": "assets/sprites/53-happy.webp", "bored": "assets/sprites/53-bored.webp", "fear": "assets/sprites/53-fear.webp", "dead": "assets/sprites/53-dead.webp"}, "عباد الشمس": {"base": "assets/sprites/54-base.webp", "left": "assets/sprites/54-left.webp", "right": "assets/sprites/54-right.webp", "up": "assets/sprites/54-up.webp", "blink": "assets/sprites/54-blink.webp", "happy": "assets/sprites/54-happy.webp", "bored": "assets/sprites/54-bored.webp", "fear": "assets/sprites/54-fear.webp", "dead": "assets/sprites/54-dead.webp"}, "دودة": {"base": "assets/sprites/55-base.webp", "left": "assets/sprites/55-left.webp", "right": "assets/sprites/55-right.webp", "up": "assets/sprites/55-up.webp", "blink": "assets/sprites/55-blink.webp", "happy": "assets/sprites/55-happy.webp", "bored": "assets/sprites/55-bored.webp", "fear": "assets/sprites/55-fear.webp", "dead": "assets/sprites/55-dead.webp"}, "فراشة": {"base": "assets/sprites/56-base.webp", "left": "assets/sprites/56-left.webp", "right": "assets/sprites/56-right.webp", "up": "assets/sprites/56-up.webp", "blink": "assets/sprites/56-blink.webp", "happy": "assets/sprites/56-happy.webp", "bored": "assets/sprites/56-bored.webp", "fear": "assets/sprites/56-fear.webp", "dead": "assets/sprites/56-dead.webp"}, "ضفدع": {"base": "assets/sprites/57-base.webp", "left": "assets/sprites/57-left.webp", "right": "assets/sprites/57-right.webp", "up": "assets/sprites/57-up.webp", "blink": "assets/sprites/57-blink.webp", "happy": "assets/sprites/57-happy.webp", "bored": "assets/sprites/57-bored.webp", "fear": "assets/sprites/57-fear.webp", "dead": "assets/sprites/57-dead.webp"}, "قرد": {"base": "assets/sprites/58-base.webp", "left": "assets/sprites/58-left.webp", "right": "assets/sprites/58-right.webp", "up": "assets/sprites/58-up.webp", "blink": "assets/sprites/58-blink.webp", "happy": "assets/sprites/58-happy.webp", "bored": "assets/sprites/58-bored.webp", "fear": "assets/sprites/58-fear.webp", "dead": "assets/sprites/58-dead.webp"}, "ببغاء": {"base": "assets/sprites/59-base.webp", "left": "assets/sprites/59-left.webp", "right": "assets/sprites/59-right.webp", "up": "assets/sprites/59-up.webp", "blink": "assets/sprites/59-blink.webp", "happy": "assets/sprites/59-happy.webp", "bored": "assets/sprites/59-bored.webp", "fear": "assets/sprites/59-fear.webp", "dead": "assets/sprites/59-dead.webp"}, "حمار وحشي": {"base": "assets/sprites/60-base.webp", "left": "assets/sprites/60-left.webp", "right": "assets/sprites/60-right.webp", "up": "assets/sprites/60-up.webp", "blink": "assets/sprites/60-blink.webp", "happy": "assets/sprites/60-happy.webp", "bored": "assets/sprites/60-bored.webp", "fear": "assets/sprites/60-fear.webp", "dead": "assets/sprites/60-dead.webp"}, "زرافة": {"base": "assets/sprites/61-base.webp", "left": "assets/sprites/61-left.webp", "right": "assets/sprites/61-right.webp", "up": "assets/sprites/61-up.webp", "blink": "assets/sprites/61-blink.webp", "happy": "assets/sprites/61-happy.webp", "bored": "assets/sprites/61-bored.webp", "fear": "assets/sprites/61-fear.webp", "dead": "assets/sprites/61-dead.webp"}, "فرس النهر": {"base": "assets/sprites/62-base.webp", "left": "assets/sprites/62-left.webp", "right": "assets/sprites/62-right.webp", "up": "assets/sprites/62-up.webp", "blink": "assets/sprites/62-blink.webp", "happy": "assets/sprites/62-happy.webp", "bored": "assets/sprites/62-bored.webp", "fear": "assets/sprites/62-fear.webp", "dead": "assets/sprites/62-dead.webp"}, "نمر": {"base": "assets/sprites/63-base.webp", "left": "assets/sprites/63-left.webp", "right": "assets/sprites/63-right.webp", "up": "assets/sprites/63-up.webp", "blink": "assets/sprites/63-blink.webp", "happy": "assets/sprites/63-happy.webp", "bored": "assets/sprites/63-bored.webp", "fear": "assets/sprites/63-fear.webp", "dead": "assets/sprites/63-dead.webp"}, "فيل": {"base": "assets/sprites/64-base.webp", "left": "assets/sprites/64-left.webp", "right": "assets/sprites/64-right.webp", "up": "assets/sprites/64-up.webp", "blink": "assets/sprites/64-blink.webp", "happy": "assets/sprites/64-happy.webp", "bored": "assets/sprites/64-bored.webp", "fear": "assets/sprites/64-fear.webp", "dead": "assets/sprites/64-dead.webp"}, "أسد": {"base": "assets/sprites/65-base.webp", "left": "assets/sprites/65-left.webp", "right": "assets/sprites/65-right.webp", "up": "assets/sprites/65-up.webp", "blink": "assets/sprites/65-blink.webp", "happy": "assets/sprites/65-happy.webp", "bored": "assets/sprites/65-bored.webp", "fear": "assets/sprites/65-fear.webp", "dead": "assets/sprites/65-dead.webp"}, "زلاجة بابا نويل": {"base": "assets/sprites/66-base.webp", "left": "assets/sprites/66-left.webp", "right": "assets/sprites/66-right.webp", "up": "assets/sprites/66-up.webp", "blink": "assets/sprites/66-blink.webp", "happy": "assets/sprites/66-happy.webp", "bored": "assets/sprites/66-bored.webp", "fear": "assets/sprites/66-fear.webp", "dead": "assets/sprites/66-dead.webp"}, "بابا نويل": {"base": "assets/sprites/67-base.webp", "left": "assets/sprites/67-left.webp", "right": "assets/sprites/67-right.webp", "up": "assets/sprites/67-up.webp", "blink": "assets/sprites/67-blink.webp", "happy": "assets/sprites/67-happy.webp", "bored": "assets/sprites/67-bored.webp", "fear": "assets/sprites/67-fear.webp", "dead": "assets/sprites/67-dead.webp"}, "بيت إسكيمو": {"base": "assets/sprites/68-base.webp", "left": "assets/sprites/68-left.webp", "right": "assets/sprites/68-right.webp", "up": "assets/sprites/68-up.webp", "blink": "assets/sprites/68-blink.webp", "happy": "assets/sprites/68-happy.webp", "bored": "assets/sprites/68-bored.webp", "fear": "assets/sprites/68-fear.webp", "dead": "assets/sprites/68-dead.webp"}, "تمرة": {"base": "assets/sprites/69-base.webp", "left": "assets/sprites/69-left.webp", "right": "assets/sprites/69-right.webp", "up": "assets/sprites/69-up.webp", "blink": "assets/sprites/69-blink.webp", "happy": "assets/sprites/69-happy.webp", "bored": "assets/sprites/69-bored.webp", "fear": "assets/sprites/69-fear.webp", "dead": "assets/sprites/69-dead.webp"}, "هرم": {"base": "assets/sprites/70-base.webp", "left": "assets/sprites/70-left.webp", "right": "assets/sprites/70-right.webp", "up": "assets/sprites/70-up.webp", "blink": "assets/sprites/70-blink.webp", "happy": "assets/sprites/70-happy.webp", "bored": "assets/sprites/70-bored.webp", "fear": "assets/sprites/70-fear.webp", "dead": "assets/sprites/70-dead.webp"}, "كوكب صغير": {"base": "assets/sprites/71-base.webp", "left": "assets/sprites/71-left.webp", "right": "assets/sprites/71-right.webp", "up": "assets/sprites/71-up.webp", "blink": "assets/sprites/71-blink.webp", "happy": "assets/sprites/71-happy.webp", "bored": "assets/sprites/71-bored.webp", "fear": "assets/sprites/71-fear.webp", "dead": "assets/sprites/71-dead.webp"}, "كرز": {"base": "assets/sprites/72-base.webp", "left": "assets/sprites/72-left.webp", "right": "assets/sprites/72-right.webp", "up": "assets/sprites/72-up.webp", "blink": "assets/sprites/72-blink.webp", "happy": "assets/sprites/72-happy.webp", "bored": "assets/sprites/72-bored.webp", "fear": "assets/sprites/72-fear.webp", "dead": "assets/sprites/72-dead.webp"}, "فراولة": {"base": "assets/sprites/73-base.webp", "left": "assets/sprites/73-left.webp", "right": "assets/sprites/73-right.webp", "up": "assets/sprites/73-up.webp", "blink": "assets/sprites/73-blink.webp", "happy": "assets/sprites/73-happy.webp", "bored": "assets/sprites/73-bored.webp", "fear": "assets/sprites/73-fear.webp", "dead": "assets/sprites/73-dead.webp"}, "عنب": {"base": "assets/sprites/74-base.webp", "left": "assets/sprites/74-left.webp", "right": "assets/sprites/74-right.webp", "up": "assets/sprites/74-up.webp", "blink": "assets/sprites/74-blink.webp", "happy": "assets/sprites/74-happy.webp", "bored": "assets/sprites/74-bored.webp", "fear": "assets/sprites/74-fear.webp", "dead": "assets/sprites/74-dead.webp"}, "يوسفي": {"base": "assets/sprites/75-base.webp", "left": "assets/sprites/75-left.webp", "right": "assets/sprites/75-right.webp", "up": "assets/sprites/75-up.webp", "blink": "assets/sprites/75-blink.webp", "happy": "assets/sprites/75-happy.webp", "bored": "assets/sprites/75-bored.webp", "fear": "assets/sprites/75-fear.webp", "dead": "assets/sprites/75-dead.webp"}, "كاكا": {"base": "assets/sprites/76-base.webp", "left": "assets/sprites/76-left.webp", "right": "assets/sprites/76-right.webp", "up": "assets/sprites/76-up.webp", "blink": "assets/sprites/76-blink.webp", "happy": "assets/sprites/76-happy.webp", "bored": "assets/sprites/76-bored.webp", "fear": "assets/sprites/76-fear.webp", "dead": "assets/sprites/76-dead.webp"}, "تفاح": {"base": "assets/sprites/77-base.webp", "left": "assets/sprites/77-left.webp", "right": "assets/sprites/77-right.webp", "up": "assets/sprites/77-up.webp", "blink": "assets/sprites/77-blink.webp", "happy": "assets/sprites/77-happy.webp", "bored": "assets/sprites/77-bored.webp", "fear": "assets/sprites/77-fear.webp", "dead": "assets/sprites/77-dead.webp"}, "كمثرى": {"base": "assets/sprites/78-base.webp", "left": "assets/sprites/78-left.webp", "right": "assets/sprites/78-right.webp", "up": "assets/sprites/78-up.webp", "blink": "assets/sprites/78-blink.webp", "happy": "assets/sprites/78-happy.webp", "bored": "assets/sprites/78-bored.webp", "fear": "assets/sprites/78-fear.webp", "dead": "assets/sprites/78-dead.webp"}, "خوخ": {"base": "assets/sprites/79-base.webp", "left": "assets/sprites/79-left.webp", "right": "assets/sprites/79-right.webp", "up": "assets/sprites/79-up.webp", "blink": "assets/sprites/79-blink.webp", "happy": "assets/sprites/79-happy.webp", "bored": "assets/sprites/79-bored.webp", "fear": "assets/sprites/79-fear.webp", "dead": "assets/sprites/79-dead.webp"}, "أناناس": {"base": "assets/sprites/80-base.webp", "left": "assets/sprites/80-left.webp", "right": "assets/sprites/80-right.webp", "up": "assets/sprites/80-up.webp", "blink": "assets/sprites/80-blink.webp", "happy": "assets/sprites/80-happy.webp", "bored": "assets/sprites/80-bored.webp", "fear": "assets/sprites/80-fear.webp", "dead": "assets/sprites/80-dead.webp"}, "شمام": {"base": "assets/sprites/81-base.webp", "left": "assets/sprites/81-left.webp", "right": "assets/sprites/81-right.webp", "up": "assets/sprites/81-up.webp", "blink": "assets/sprites/81-blink.webp", "happy": "assets/sprites/81-happy.webp", "bored": "assets/sprites/81-bored.webp", "fear": "assets/sprites/81-fear.webp", "dead": "assets/sprites/81-dead.webp"}, "بطيخ": {"base": "assets/sprites/82-base.webp", "left": "assets/sprites/82-left.webp", "right": "assets/sprites/82-right.webp", "up": "assets/sprites/82-up.webp", "blink": "assets/sprites/82-blink.webp", "happy": "assets/sprites/82-happy.webp", "bored": "assets/sprites/82-bored.webp", "fear": "assets/sprites/82-fear.webp", "dead": "assets/sprites/82-dead.webp"}, "هلال": {"base": "assets/sprites/83-base.webp", "left": "assets/sprites/83-left.webp", "right": "assets/sprites/83-right.webp", "up": "assets/sprites/83-up.webp", "blink": "assets/sprites/83-blink.webp", "happy": "assets/sprites/83-happy.webp", "bored": "assets/sprites/83-bored.webp", "fear": "assets/sprites/83-fear.webp", "dead": "assets/sprites/83-dead.webp"}, "قمر كامل": {"base": "assets/sprites/84-base.webp", "left": "assets/sprites/84-left.webp", "right": "assets/sprites/84-right.webp", "up": "assets/sprites/84-up.webp", "blink": "assets/sprites/84-blink.webp", "happy": "assets/sprites/84-happy.webp", "bored": "assets/sprites/84-bored.webp", "fear": "assets/sprites/84-fear.webp", "dead": "assets/sprites/84-dead.webp"}, "حمار": {"base": "assets/sprites/85-base.webp", "left": "assets/sprites/85-left.webp", "right": "assets/sprites/85-right.webp", "up": "assets/sprites/85-up.webp", "blink": "assets/sprites/85-blink.webp", "happy": "assets/sprites/85-happy.webp", "bored": "assets/sprites/85-bored.webp", "fear": "assets/sprites/85-fear.webp", "dead": "assets/sprites/85-dead.webp"}, "خيمة": {"base": "assets/sprites/86-base.webp", "left": "assets/sprites/86-left.webp", "right": "assets/sprites/86-right.webp", "up": "assets/sprites/86-up.webp", "blink": "assets/sprites/86-blink.webp", "happy": "assets/sprites/86-happy.webp", "bored": "assets/sprites/86-bored.webp", "fear": "assets/sprites/86-fear.webp", "dead": "assets/sprites/86-dead.webp"}, "دب قطبي": {"base": "assets/sprites/87-base.webp", "left": "assets/sprites/87-left.webp", "right": "assets/sprites/87-right.webp", "up": "assets/sprites/87-up.webp", "blink": "assets/sprites/87-blink.webp", "happy": "assets/sprites/87-happy.webp", "bored": "assets/sprites/87-bored.webp", "fear": "assets/sprites/87-fear.webp", "dead": "assets/sprites/87-dead.webp"}};
+var SPRITE_BOOST = {"سلطعون": 1.16, "جمبري": 1.18, "سمكة": 1.027, "أخطبوط": 1.0, "سمكة منتفخة": 1.028, "حبار": 1.046, "سلحفاة": 1.098, "قرش": 1.145, "دولفين": 1.103, "حوت": 1.08, "عقرب": 1.038, "سحلية": 1.02, "ثعبان": 1.031, "جمل": 1.135, "رائد فضاء": 1.18, "صدفة": 1.18, "صبار صغير": 1.046, "نخلة": 1.085, "واحة": 1.003, "شمس": 1.007, "الشمس": 1.007, "نجمة صغيرة": 1.02, "صاروخ": 1.043, "طبق طائر": 1.18, "كوكب الأرض": 1.025, "زحل": 1.18, "مجرة": 1.09, "ندفة تلج": 1.053, "بطريق": 1.106, "فقمة": 1.053, "بومة": 1.081, "رنة": 1.18, "جبل تلج": 1.135, "رجل التلج": 1.084, "بونبوني": 1.18, "مصاصة": 1.18, "كب كيك": 1.116, "بان كيك": 1.067, "آيس كريم": 1.18, "كوكيز": 1.01, "شوكولاتة": 1.165, "تورتة": 1.013, "كريم كراميل": 1.18, "كيكة فراولة": 1.007, "تاج الحلويات": 1.107, "بيضة": 1.112, "كتكوت": 1.155, "بطة": 1.135, "أرنب": 1.18, "خروف": 1.038, "ماعز": 1.09, "بقرة": 1.073, "حصان": 1.18, "جرار": 1.035, "عباد الشمس": 1.103, "دودة": 1.18, "فراشة": 1.081, "ضفدع": 1.053, "قرد": 1.106, "ببغاء": 1.18, "حمار وحشي": 1.18, "زرافة": 1.18, "فرس النهر": 1.155, "نمر": 1.135, "فيل": 1.065, "أسد": 1.075, "زلاجة بابا نويل": 1.135, "بابا نويل": 1.18, "بيت إسكيمو": 1.18, "تمرة": 1.18, "هرم": 1.103, "كوكب صغير": 1.003, "كرز": 1.035, "فراولة": 1.107, "عنب": 1.09, "يوسفي": 1.0, "كاكا": 1.003, "تفاح": 1.013, "كمثرى": 1.121, "خوخ": 1.038, "أناناس": 1.18, "شمام": 1.069, "بطيخ": 1.027, "هلال": 1.057, "قمر كامل": 1.035, "حمار": 1.135, "خيمة": 1.075, "دب قطبي": 1.16};
+function spriteBoost(nm) { return (typeof SPRITE_BOOST !== "undefined" && SPRITE_BOOST[nm]) || 1; }
+function chainSprites(names) {
+  return names.map(function (nm, i) {
+    var g = (0.62 + i * 0.038).toFixed(3);
+    if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm])
+      return '<img class="chain-sprite" src="' + ANIMAL_SPRITES[nm].base +
+        '" alt="" style="--s:' + spriteBoost(nm) + ';--g:' + g + '">';
+    return nm;
+  }).join("");
+}
+var SPRITE_NORM = {"سلطعون": {"base": [1.0, 0.0, 0.0], "left": [1.009, 0.0, -0.0063], "right": [1.0229, 0.0, -0.0031], "up": [1.0277, 0.0, 0.0001], "blink": [1.0229, 0.0, -0.0031], "happy": [1.0, 0.0, 0.0], "bored": [1.0045, 0.0, -0.0031], "fear": [1.0135, 0.0, -0.0031], "dead": [1.009, 0.0, 0.0]}, "جمبري": {"base": [1.0, 0.0, 0.0], "left": [1.0403, 0.0001, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9815, -0.0031, 0.0], "blink": [0.9876, -0.0, 0.0], "happy": [0.9815, -0.0031, 0.0], "bored": [0.9876, -0.0, 0.0], "fear": [0.9876, -0.0, 0.0], "dead": [0.9815, -0.0031, 0.0]}, "سمكة": {"base": [1.0, 0.0, 0.0], "left": [1.0215, 0.0, 0.0], "right": [1.029, 0.0, 0.0], "up": [0.9965, 0.0031, 0.0], "blink": [0.9931, 0.0, 0.0], "happy": [0.9864, 0.0, 0.0], "bored": [0.9931, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9864, 0.0, 0.0]}, "أخطبوط": {"base": [0.94, 0.0, -0.01], "left": [0.8855, 0.0, 0.0028], "right": [0.889, 0.0, 0.0], "up": [0.889, 0.0, 0.0], "blink": [0.889, 0.0, 0.0], "happy": [0.8821, 0.0, 0.0], "bored": [0.8821, 0.0, 0.0], "fear": [0.889, 0.0, 0.0], "dead": [0.8855, 0.0, -0.0028]}, "سمكة منتفخة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9929, 0.0, 0.0], "up": [0.9929, 0.0, 0.0], "blink": [0.9929, 0.0, 0.0], "happy": [0.9929, 0.0, 0.0], "bored": [0.9929, 0.0, 0.0], "fear": [0.986, 0.0, 0.0], "dead": [0.9929, 0.0, 0.0]}, "حبار": {"base": [1.0, 0.0, 0.0], "left": [1.0036, 0.0031, 0.0], "right": [1.011, 0.0031, 0.0], "up": [0.9929, 0.0062, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9964, 0.0031, 0.0], "bored": [0.9964, 0.0031, 0.0], "fear": [1.0, 0.0063, 0.0], "dead": [0.9964, 0.0031, 0.0]}, "سلحفاة": {"base": [1.0, 0.0, 0.0], "left": [1.008, 0.0, 0.0], "right": [0.9922, 0.0, 0.0], "up": [1.008, 0.0, 0.0], "blink": [1.0163, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.008, 0.0, 0.0], "fear": [1.0163, 0.0, 0.0], "dead": [1.0121, 0.0, 0.0032]}, "قرش": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0]}, "دولفين": {"base": [1.0, 0.0, 0.0], "left": [1.0612, 0.0002, 0.0], "right": [1.0, -0.0063, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [1.004, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0081, 0.0, 0.0], "fear": [1.0081, 0.0, 0.0], "dead": [1.004, -0.0031, 0.0]}, "حوت": {"base": [1.0, 0.0, 0.0], "left": [1.0555, -0.0031, 0.0], "right": [1.012, -0.0031, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [0.9961, -0.0031, 0.0], "happy": [1.0, -0.0063, 0.0], "bored": [0.9961, -0.0031, 0.0], "fear": [0.9961, -0.0031, 0.0], "dead": [0.9961, -0.0031, 0.0]}, "عقرب": {"base": [1.0, 0.0, 0.0], "left": [0.9959, -0.0031, 0.0], "right": [0.9761, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.993, -0.0, 0.0], "happy": [0.9965, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9965, -0.0031, 0.0]}, "سحلية": {"base": [1.0, 0.0, 0.0], "left": [0.9801, 0.0, 0.0], "right": [0.9932, 0.0, 0.0], "up": [0.9932, 0.0, 0.0], "blink": [0.9932, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9899, 0.0031, 0.0], "fear": [0.9801, 0.0, 0.0], "dead": [0.9866, 0.0, 0.0]}, "ثعبان": {"base": [1.0, 0.0, 0.0], "left": [1.0071, 0.0, 0.0], "right": [1.0107, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.9965, -0.0031, 0.0], "happy": [0.9897, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9897, -0.0031, 0.0]}, "جمل": {"base": [1.0, 0.0, 0.0], "left": [1.0756, 0.0, 0.0], "right": [1.031, 0.0032, 0.0], "up": [0.9916, 0.0, 0.0], "blink": [0.9916, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [0.9958, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "رائد فضاء": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9905, 0.0, 0.0], "happy": [0.9905, 0.0, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صدفة": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0049, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9903, 0.0, 0.0], "fear": [1.01, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صبار صغير": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, -0.0031, 0.0], "up": [1.0137, 0.0, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0278, -0.0031, 0.0]}, "نخلة": {"base": [1.0, 0.0, 0.0], "left": [0.9961, -0.0031, 0.0], "right": [0.9886, -0.0031, 0.0], "up": [0.9775, -0.0001, 0.0], "blink": [0.9812, -0.0031, 0.0], "happy": [0.9961, -0.0031, 0.0], "bored": [0.9812, -0.0031, 0.0], "fear": [0.9812, -0.0031, 0.0], "dead": [0.9775, -0.0001, 0.0]}, "واحة": {"base": [1.0, 0.0, 0.0], "left": [1.0104, 0.0, -0.0031], "right": [1.0104, 0.0, -0.0031], "up": [1.0104, 0.0, -0.0031], "blink": [1.0104, 0.0, -0.0031], "happy": [1.0104, 0.0, -0.0031], "bored": [1.0104, 0.0, -0.0031], "fear": [1.0104, 0.0, -0.0031], "dead": [1.0069, 0.0, 0.0]}, "شمس": {"base": [1.0, 0.0, 0.0], "left": [1.0067, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0136, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [1.0136, 0.0, 0.0], "bored": [1.0136, 0.0, 0.0], "fear": [1.0102, 0.0, 0.0032], "dead": [1.0067, 0.0, 0.0]}, "الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.9934, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0067, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0034, 0.0, 0.0031], "dead": [1.0067, 0.0, 0.0]}, "نجمة صغيرة": {"base": [1.0, 0.0, 0.0], "left": [0.9932, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.014, 0.0, 0.0], "blink": [1.0069, 0.0, 0.0], "happy": [1.014, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0032], "fear": [1.0069, 0.0, 0.0], "dead": [1.0104, 0.0, 0.0032]}, "صاروخ": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [0.9927, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9963, -0.0031, 0.0], "dead": [0.9963, 0.0031, 0.0]}, "طبق طائر": {"base": [1.0, 0.0, 0.0], "left": [1.0157, 0.0, 0.0032], "right": [1.0104, 0.0, 0.0], "up": [1.0104, 0.0, 0.0], "blink": [1.0157, 0.0, -0.0032], "happy": [1.0211, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0], "fear": [1.0051, 0.0, 0.0031], "dead": [1.0157, 0.0, 0.0032]}, "كوكب الأرض": {"base": [1.0337, -0.032, 0.0112], "left": [0.9897, 0.0139, -0.0021], "right": [0.9827, 0.0138, -0.0041], "up": [0.9897, 0.0139, -0.0021], "blink": [0.9827, 0.0138, -0.0031], "happy": [0.9827, 0.0138, -0.0031], "bored": [0.9827, 0.0138, -0.0031], "fear": [0.9967, 0.014, -0.0031], "dead": [0.9827, 0.0138, -0.0031]}, "زحل": {"base": [1.0, 0.0, 0.0], "left": [1.0106, 0.0, 0.0], "right": [1.0215, 0.0, 0.0], "up": [1.0215, 0.0, 0.0], "blink": [1.0106, 0.0, 0.0], "happy": [1.0106, 0.0, 0.0], "bored": [1.0106, 0.0, 0.0], "fear": [1.0106, 0.0, 0.0], "dead": [1.0106, 0.0, 0.0]}, "مجرة": {"base": [1.0, 0.0, 0.0], "left": [1.0039, 0.0, 0.0031], "right": [0.9774, 0.0, 0.0], "up": [1.0039, 0.0, 0.0031], "blink": [1.0079, 0.0, 0.0], "happy": [1.0243, 0.0, 0.0], "bored": [1.0079, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0039, 0.0, 0.0031]}, "ندفة تلج": {"base": [1.0, 0.0, 0.0], "left": [0.9857, -0.0, 0.0], "right": [0.9857, -0.0, 0.0], "up": [0.9928, -0.0, 0.0], "blink": [0.9857, -0.0, 0.0], "happy": [0.9857, -0.0, 0.0], "bored": [0.9892, -0.0031, 0.0], "fear": [0.9857, -0.0, 0.0], "dead": [0.9857, -0.0, 0.0]}, "بطريق": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [0.9932, -0.0031, -0.0031], "up": [0.9932, -0.0031, -0.0031], "blink": [1.0, -0.0031, 0.0], "happy": [0.9865, -0.0031, -0.0062], "bored": [1.0657, -0.0065, -0.0029], "fear": [0.9865, -0.0155, -0.0062], "dead": [1.0, -0.075, 0.0]}, "فقمة": {"base": [1.0, 0.0, 0.0], "left": [1.0324, -0.0031, 0.0], "right": [1.0134, 0.0, 0.0], "up": [1.0171, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0037, -0.0031, 0.0], "fear": [1.0037, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "بومة": {"base": [1.0, 0.0, 0.0], "left": [0.9887, 0.0031, 0.0], "right": [0.9962, 0.0031, 0.0], "up": [0.9924, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9962, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "رنة": {"base": [1.0, 0.0, 0.0], "left": [0.9905, 0.0, 0.0], "right": [1.0198, 0.0, 0.0], "up": [0.9952, 0.0031, 0.0], "blink": [0.9952, 0.0031, 0.0], "happy": [0.9952, -0.0031, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [0.9859, 0.0031, 0.0], "dead": [0.9859, 0.0031, 0.0]}, "جبل تلج": {"base": [1.0, 0.0, 0.0], "left": [1.0667, -0.0384, 0.0034], "right": [0.9573, 0.0115, 0.0055], "up": [1.0467, -0.0304, 0.0024], "blink": [0.8875, -0.016, 0.0752], "happy": [1.0467, -0.0324, 0.0034], "bored": [0.9106, 0.0118, 0.0583], "fear": [1.0, -0.013, 0.002], "dead": [1.0, -0.014, 0.002]}, "رجل التلج": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.005, 0.006], "right": [1.0, -0.041, -0.02], "up": [0.9452, -0.0416, -0.0162], "blink": [1.0, 0.013, -0.008], "happy": [1.0, -0.001, -0.01], "bored": [0.9511, -0.0371, -0.0117], "fear": [1.0, 0.007, -0.002], "dead": [1.0, 0.012, -0.008]}, "بونبوني": {"base": [1.0, 0.0, 0.0], "left": [1.023, 0.0, 0.0], "right": [1.0171, 0.0, 0.0032], "up": [1.0113, 0.0, 0.0], "blink": [1.0351, 0.0, 0.0], "happy": [1.023, 0.0, 0.0], "bored": [1.023, 0.0, 0.0], "fear": [1.0171, 0.0, 0.0032], "dead": [1.0171, 0.0, 0.0032]}, "مصاصة": {"base": [1.0, 0.0, 0.0], "left": [0.9865, -0.0031, 0.0], "right": [0.9865, -0.0031, 0.0], "up": [0.991, -0.0, 0.0], "blink": [0.9865, -0.0031, 0.0], "happy": [0.9865, -0.0031, 0.0], "bored": [0.9865, -0.0031, 0.0], "fear": [0.9821, -0.0001, 0.0], "dead": [0.9821, -0.0001, 0.0]}, "كب كيك": {"base": [1.0, 0.0, 0.0], "left": [0.9919, 0.0, 0.0], "right": [0.9879, 0.0031, 0.0], "up": [0.9919, 0.0, 0.0], "blink": [0.9879, 0.0031, 0.0], "happy": [0.9959, 0.0031, 0.0], "bored": [0.9959, -0.0031, 0.0], "fear": [0.9879, -0.0031, 0.0], "dead": [0.984, 0.0, 0.0]}, "بان كيك": {"base": [1.0, 0.0, 0.0], "left": [1.0023, 0.0, 0.0], "right": [1.0357, 0.0, 0.0], "up": [1.0551, -0.0099, 0.0], "blink": [0.9944, 0.0, 0.0], "happy": [0.9906, 0.0, 0.0031], "bored": [1.0103, 0.0, 0.0], "fear": [0.9944, 0.0, 0.0], "dead": [0.9944, 0.0, 0.0]}, "آيس كريم": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0051, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كوكيز": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, -0.0031], "right": [1.0068, 0.0, 0.0], "up": [1.0102, 0.0, -0.0031], "blink": [1.0034, 0.0, -0.0031], "happy": [1.0102, 0.0, -0.0031], "bored": [1.0034, 0.0, -0.0031], "fear": [1.0068, 0.0, 0.0], "dead": [1.0102, 0.0, -0.0031]}, "شوكولاتة": {"base": [1.0, 0.0, 0.0], "left": [1.0045, 0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9956, 0.0031, 0.0], "blink": [0.9826, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9956, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.009, 0.0, 0.0]}, "تورتة": {"base": [0.9856, 0.0197, -0.0132], "left": [0.9721, 0.0399, 0.0333], "right": [1.0138, 0.0497, 0.0187], "up": [1.1002, 0.0616, -0.002], "blink": [1.0436, 0.0501, -0.0039], "happy": [1.0138, 0.0223, -0.0097], "bored": [0.9721, 0.0321, 0.0255], "fear": [1.1088, 0.061, -0.0023], "dead": [1.0285, 0.0226, -0.0104]}, "كريم كراميل": {"base": [1.0, 0.0, 0.0], "left": [1.0047, 0.0, -0.0031], "right": [1.0095, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0378, -0.0032, -0.0031], "happy": [1.0192, 0.0, 0.0001], "bored": [1.0, 0.0, 0.0], "fear": [0.9954, 0.0, -0.0031], "dead": [1.0143, 0.0, -0.0031]}, "كيكة فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0032, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [0.9934, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0102, 0.0032, 0.0], "dead": [0.9934, 0.0, 0.0]}, "تاج الحلويات": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0041, 0.0, 0.0031], "up": [0.996, 0.0, 0.0031], "blink": [1.0041, 0.0, 0.0031], "happy": [0.996, 0.0, 0.0031], "bored": [0.992, 0.0, 0.0], "fear": [1.0082, 0.0, 0.0], "dead": [0.996, 0.0, 0.0031]}, "بيضة": {"base": [1.0, 0.0, 0.0], "left": [1.0082, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0041, -0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.996, -0.0031, 0.0], "bored": [1.0082, 0.0, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "كتكوت": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.004, 0.001], "right": [1.0541, 0.0042, 0.017], "up": [1.0, 0.003, -0.003], "blink": [1.0, 0.003, -0.002], "happy": [1.0, 0.002, -0.001], "bored": [1.0, 0.005, -0.016], "fear": [1.0, 0.005, 0.002], "dead": [1.0068, 0.004, -0.0082]}, "بطة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9958, 0.0031, 0.0], "happy": [0.9958, 0.0031, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0043, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "أرنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0031, 0.0], "up": [1.0, -0.0969, 0.0], "blink": [1.0, -0.0438, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خروف": {"base": [1.0, 0.0, 0.0], "left": [1.0258, -0.0031, 0.0], "right": [1.0108, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [1.0072, 0.0, 0.0], "happy": [0.9895, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.022, -0.0063, 0.0], "dead": [1.0, 0.0, 0.0]}, "ماعز": {"base": [1.0, 0.0, 0.0], "left": [0.9643, 0.0039, -0.0035], "right": [1.0, 0.025, -0.001], "up": [0.9505, 0.0038, 0.0087], "blink": [0.946, 0.0028, 0.0029], "happy": [1.0, 0.002, 0.012], "bored": [0.946, 0.0028, 0.001], "fear": [1.0, 0.006, 0.013], "dead": [1.0, -0.002, 0.026]}, "بقرة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0155, 0.0, 0.0], "up": [0.9925, 0.0, 0.0], "blink": [0.9852, 0.0, 0.0], "happy": [0.9888, -0.0031, 0.0], "bored": [0.9852, 0.0, 0.0], "fear": [0.9925, 0.0, 0.0], "dead": [0.9888, 0.0031, 0.0]}, "حصان": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9948, -0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.039, -0.0031, 0.0], "bored": [1.039, -0.0031, 0.0], "fear": [0.9948, -0.0031, 0.0], "dead": [1.045, 0.0001, 0.0]}, "جرار": {"base": [1.0, 0.0, 0.0], "left": [0.993, 0.0, 0.0], "right": [0.9862, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9896, 0.0031, 0.0], "happy": [0.993, 0.0, 0.0], "bored": [0.993, 0.0, 0.0], "fear": [0.993, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "عباد الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.996, -0.0031, 0.0], "right": [0.996, -0.0031, 0.0], "up": [0.9882, -0.0031, 0.0], "blink": [0.996, -0.0031, 0.0], "happy": [0.9921, -0.0, 0.0], "bored": [0.9921, -0.0, 0.0], "fear": [0.9882, -0.0031, 0.0], "dead": [0.9882, -0.0031, 0.0]}, "دودة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9931, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "فراشة": {"base": [1.0, 0.0, 0.0], "left": [0.985, 0.0, 0.0], "right": [0.985, 0.0, 0.0], "up": [0.985, 0.0, 0.0], "blink": [0.9777, 0.0, 0.0], "happy": [0.985, 0.0, 0.0], "bored": [0.985, 0.0, 0.0], "fear": [0.9777, 0.0, 0.0], "dead": [0.9777, 0.0, 0.0]}, "ضفدع": {"base": [1.0, 0.0, 0.0], "left": [0.9964, -0.0031, 0.0], "right": [0.9964, -0.0031, 0.0], "up": [0.9892, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0037, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9928, -0.0, 0.0]}, "قرد": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.006, -0.003], "right": [1.0, -0.003, -0.002], "up": [1.0, -0.003, -0.004], "blink": [1.0, -0.004, -0.003], "happy": [1.0, -0.007, -0.003], "bored": [1.0, -0.039, -0.004], "fear": [1.0, -0.003, -0.002], "dead": [1.0, -0.002, -0.004]}, "ببغاء": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9856, 0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9856, 0.0031, 0.0], "dead": [0.9903, 0.0, 0.0]}, "حمار وحشي": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0882, 0.0139, 0.0272], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, -0.0031, 0.0]}, "زرافة": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.005, -0.018], "right": [1.052, 0.0053, -0.02], "up": [1.0, 0.004, 0.001], "blink": [1.0, -0.003, -0.014], "happy": [1.0, -0.006, -0.004], "bored": [0.9442, -0.0066, 0.0055], "fear": [1.0, 0.007, 0.014], "dead": [1.0, 0.003, -0.009]}, "فرس النهر": {"base": [1.0, 0.0, 0.0], "left": [0.9913, 0.0, 0.0], "right": [0.9913, 0.0, 0.0], "up": [0.9913, 0.0, 0.0], "blink": [0.9913, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9913, 0.0, 0.0], "fear": [0.9913, 0.0, 0.0], "dead": [0.9913, 0.0, 0.0]}, "نمر": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.004, 0.002], "right": [1.0, -0.004, 0.0], "up": [1.0, -0.004, 0.001], "blink": [1.0, -0.034, 0.002], "happy": [1.0, -0.006, 0.0], "bored": [1.0, -0.069, -0.013], "fear": [1.0, -0.001, 0.0], "dead": [1.0, -0.001, 0.001]}, "فيل": {"base": [1.0, 0.0, 0.0], "left": [1.0075, 0.0, 0.0], "right": [1.0114, 0.0, 0.0032], "up": [1.0114, 0.0, 0.0032], "blink": [1.0075, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0075, 0.0, 0.0], "fear": [1.0038, 0.0, 0.0031], "dead": [1.0075, 0.0, 0.0]}, "أسد": {"base": [1.0, 0.0, 0.0], "left": [0.9717, 0.0, 0.0], "right": [0.9868, 0.0, 0.0], "up": [0.9868, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [0.9868, 0.0, 0.0], "bored": [0.9791, 0.0, 0.0], "fear": [0.9791, 0.0, 0.0], "dead": [0.9868, 0.0, 0.0]}, "زلاجة بابا نويل": {"base": [1.0, 0.0, 0.0], "left": [1.0219, 0.0, 0.0032], "right": [1.0174, 0.0, 0.0], "up": [1.0174, 0.0, 0.0], "blink": [1.0174, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0086, 0.0, 0.0], "fear": [1.0086, 0.0, 0.0], "dead": [1.0264, 0.0, 0.0]}, "بابا نويل": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.056, -0.01], "right": [1.0, 0.003, -0.016], "up": [1.0, 0.006, -0.016], "blink": [1.0, -0.001, -0.01], "happy": [0.9165, 0.0018, -0.015], "bored": [1.0, -0.004, -0.016], "fear": [0.9238, -0.0046, -0.0075], "dead": [1.0, 0.001, -0.011]}, "بيت إسكيمو": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9953, 0.0, -0.0031], "up": [0.9953, 0.0, -0.0031], "blink": [1.0048, 0.0, -0.0031], "happy": [1.0048, 0.0, -0.0031], "bored": [1.0048, 0.0, -0.0031], "fear": [1.0, 0.0, 0.0], "dead": [1.0048, 0.0, -0.0031]}, "تمرة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9901, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "هرم": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0344, -0.0031], "right": [1.0, 0.0344, -0.0094], "up": [1.0, 0.0188, -0.0062], "blink": [1.0, 0.0, -0.0031], "happy": [1.0, 0.0, 0.0], "bored": [1.0, -0.0031, -0.0062], "fear": [1.0, 0.0125, -0.0031], "dead": [1.0, 0.0, -0.0031]}, "كوكب صغير": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [0.9967, -0.0031, 0.0], "up": [1.0, -0.0031, 0.0031], "blink": [1.0236, -0.0031, 0.0], "happy": [1.0236, -0.0031, 0.0], "bored": [1.0236, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0031]}, "كرز": {"base": [1.0, 0.0, 0.0], "left": [1.0107, 0.0, 0.0032], "right": [1.0107, 0.0, 0.0032], "up": [1.0181, 0.0, 0.0032], "blink": [1.0218, 0.0, 0.0], "happy": [1.0181, 0.0, 0.0032], "bored": [1.0071, 0.0, 0.0], "fear": [1.0035, 0.0, 0.0031], "dead": [1.0218, 0.0, 0.0]}, "فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0123, 0.0032, 0.0], "right": [1.0123, 0.0032, 0.0], "up": [0.996, 0.0031, 0.0], "blink": [0.9881, 0.0031, 0.0], "happy": [0.996, 0.0031, 0.0], "bored": [0.9881, 0.0031, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "عنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9885, 0.0031, 0.0], "blink": [0.9774, 0.0, 0.0], "happy": [0.9847, 0.0, 0.0], "bored": [0.9847, 0.0, 0.0], "fear": [0.9885, 0.0031, 0.0], "dead": [0.9923, 0.0, 0.0]}, "يوسفي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0066, 0.0, 0.0], "up": [1.0066, 0.0, 0.0], "blink": [1.0134, 0.0, 0.0], "happy": [1.01, 0.0, 0.0032], "bored": [1.0134, 0.0, 0.0], "fear": [1.0134, 0.0, 0.0], "dead": [1.0033, 0.0, -0.0031]}, "كاكا": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [1.0033, -0.0031, 0.0], "up": [0.9967, -0.0031, 0.0], "blink": [0.9967, -0.0031, 0.0], "happy": [0.9967, -0.0031, 0.0], "bored": [0.9967, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0033, -0.0031, 0.0]}, "تفاح": {"base": [1.0, 0.0, 0.0], "left": [1.0173, 0.0032, 0.0], "right": [1.0245, 0.0032, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0068, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كمثرى": {"base": [1.0, 0.0, 0.0], "left": [1.0126, -0.0031, 0.0], "right": [1.0126, -0.0031, 0.0], "up": [0.9918, -0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0126, -0.0031, 0.0], "bored": [1.0042, -0.0031, 0.0], "fear": [1.0042, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خوخ": {"base": [1.0, 0.0, 0.0], "left": [0.9895, -0.0031, 0.0], "right": [0.9794, -0.0001, 0.0], "up": [0.9761, -0.0031, 0.0], "blink": [0.9761, -0.0031, 0.0], "happy": [0.9794, -0.0001, 0.0], "bored": [0.9827, -0.0031, 0.0], "fear": [0.9827, -0.0031, 0.0], "dead": [0.9827, -0.0031, 0.0]}, "أناناس": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9903, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [0.9951, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9903, 0.0, 0.0], "dead": [0.9951, 0.0031, 0.0]}, "شمام": {"base": [1.0, 0.0, 0.0], "left": [0.9712, -0.0001, 0.0], "right": [0.9817, -0.0031, 0.0], "up": [0.9817, -0.0031, 0.0], "blink": [0.9817, -0.0031, 0.0], "happy": [0.9712, -0.0001, 0.0], "bored": [0.9889, -0.0031, 0.0], "fear": [0.9853, -0.0, 0.0], "dead": [0.9817, -0.0031, 0.0]}, "بطيخ": {"base": [1.0431, -0.025, 0.0014], "left": [1.029, 0.0041, 0.0031], "right": [1.036, 0.0052, -0.0003], "up": [1.029, 0.0021, -0.001], "blink": [1.029, 0.0031, 0.001], "happy": [1.029, 0.0041, 0.0], "bored": [1.029, 0.0062, 0.001], "fear": [1.029, 0.0021, -0.001], "dead": [1.029, 0.0031, 0.0051]}, "هلال": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [1.0037, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9963, 0.0031, 0.0], "fear": [0.9963, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "قمر كامل": {"base": [1.0, 0.0, 0.0], "left": [0.9896, 0.0031, 0.0], "right": [0.993, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9896, 0.0031, 0.0], "happy": [0.993, 0.0, 0.0], "bored": [0.993, 0.0, 0.0], "fear": [0.993, 0.0, 0.0], "dead": [0.9896, 0.0031, 0.0]}, "حمار": {"base": [1.0, 0.0, 0.0], "left": [0.9916, 0.0, 0.0], "right": [0.9916, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9916, 0.0, 0.0]}, "خيمة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "دب قطبي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0046, 0.0031, 0.0], "bored": [1.0046, 0.0031, 0.0], "fear": [1.0092, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}};
+  var spriteImgs = {};
+  function spriteImg(name, v) {
+    if (!spriteImgs[name]) spriteImgs[name] = {};
+    if (!spriteImgs[name][v]) {

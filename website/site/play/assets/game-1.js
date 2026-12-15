@@ -246,6 +246,7 @@ function hagoraCairoDateStr(ms) {
 function localDateStr() { return hagoraCairoDateStr(Date.now()); }
 var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
   var dailyGoalLevel = 8, dailyDropsLeft = 0, dailyStageId = "";
+  var dailyCard = "medium";
   var STAGE_IDS = ["", "theme-farm", "theme-sea", "theme-desert",
                    "theme-jungle", "theme-snow", "theme-night", "theme-candy"];
   // Pre-v7.3 order, kept only for the one-time unlock migration and
@@ -324,16 +325,292 @@ var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
       tool: toolGranted, overflowCoins: overflowCoins, prize: prize,
       balance: walletBalance(out.wallet), stats: out };
   }
-  function todaysChallenge() {
-    if (TRIAL_ALL_UNLOCKED) return dailyChallengeForStages(localDateStr(), STAGE_IDS);
+
+  // ---- v8.5 challenge cards: 3 daily + weekly (pure) -----------------
+  // Easy 50 coins; medium = the legacy daily (same seed/stage/level/
+  // drops, 100 + rotating tool) so today's progress carries over;
+  // hard 200 + rotating tool. Weekly: complete 9 daily cards in the
+  // Africa/Cairo week (Mon-Sun) for 500 coins + hammer + bomb.
+  // Prizes use synthetic wallet keys (grant-daily-<date>-<card>,
+  // grant-weekly-<monday>) merged by max, so two devices completing
+  // the same card/week grant exactly once. Trial grants nothing.
+  var CHAL_CARDS = ["easy", "medium", "hard"];
+  var CHAL_PRIZES = { easy: { coins: 50, tool: "" },
+    medium: { coins: 100, tool: "rotate" },
+    hard: { coins: 200, tool: "rotate" } };
+  var WEEKLY_GOAL = 9, WEEKLY_COINS = 500;
+  var WEEKLY_TOOLS = ["hammer", "bomb"];
+  function hagoraWeekStart(dateStr) {
+    var p = String(dateStr || "").split("-");
+    if (p.length !== 3) return "";
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    if (isNaN(d.getTime())) return "";
+    var back = (d.getUTCDay() + 6) % 7; // Monday = 0
+    d.setUTCDate(d.getUTCDate() - back);
+    return d.getUTCFullYear() + "-" +
+      String(d.getUTCMonth() + 1).padStart(2, "0") + "-" +
+      String(d.getUTCDate()).padStart(2, "0");
+  }
+  function hagoraDailyCardsFor(dateStr, stageIds) {
+    var ids = (Array.isArray(stageIds) && stageIds.length)
+      ? stageIds.filter(function (id) { return STAGE_IDS.indexOf(id) >= 0; })
+      : [""];
+    if (!ids.length) ids = [""];
+    var seed = dailySeedFor(dateStr);
+    var med = dailyChallengeForStages(dateStr, ids);
+    function pick(off) { return ids[(seed + off) % ids.length]; }
+    var easyLevel = 5 + ((seed >>> 5) % 2);        // 5 or 6
+    var hardLevel = 8 + ((seed >>> 7) % 2);        // 8 or 9
+    return [
+      { card: "easy", seed: (seed ^ 0x9e3779b9) >>> 0,
+        stageId: pick(1), level: easyLevel, drops: 70,
+        date: String(dateStr || "") },
+      { card: "medium", seed: med.seed, stageId: med.stageId,
+        level: med.level, drops: med.drops, date: med.date },
+      { card: "hard", seed: (seed ^ 0x85ebca6b) >>> 0,
+        stageId: pick(2), level: hardLevel, drops: 95,
+        date: String(dateStr || "") }
+    ];
+  }
+  function hagoraCardPrizeFor(dateStr, card) {
+    var base = CHAL_PRIZES[card] || CHAL_PRIZES.medium;
+    var tool = "";
+    if (base.tool === "rotate") {
+      var idx = dailySeedFor(dateStr) % DAILY_PRIZE_TOOLS.length;
+      if (card === "hard") idx = (idx + 2) % DAILY_PRIZE_TOOLS.length;
+      tool = DAILY_PRIZE_TOOLS[idx];
+    }
+    return { coins: base.coins, tool: tool };
+  }
+  function sanitizeChallenges(v) {
+    v = isPlainObj(v) ? v : {};
+    var out = { daily: { date: "", cards: {} },
+      weekly: { week: "", done: {}, claimed: null } };
+    var d = isPlainObj(v.daily) ? v.daily : {};
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d.date || "")) out.daily.date = d.date;
+    CHAL_CARDS.forEach(function (c) {
+      var raw = isPlainObj(d.cards) && isPlainObj(d.cards[c]) ? d.cards[c] : {};
+      out.daily.cards[c] = { best: clampInt(raw.best, 0, 10000000, 0),
+        won: raw.won === true };
+    });
+    var w = isPlainObj(v.weekly) ? v.weekly : {};
+    if (/^\d{4}-\d{2}-\d{2}$/.test(w.week || "")) out.weekly.week = w.week;
+    if (isPlainObj(w.done)) {
+      Object.keys(w.done).sort().slice(0, 21).forEach(function (k) {
+        if (/^\d{4}-\d{2}-\d{2}:(easy|medium|hard)$/.test(k) && w.done[k]) {
+          out.weekly.done[k] = true;
+        }
+      });
+    }
+    if (isPlainObj(w.claimed)) {
+      out.weekly.claimed = {
+        dev: String(w.claimed.dev || "").slice(0, 64),
+        at: clampInt(w.claimed.at, 0, 4102444800000, 0) };
+    }
+    return out;
+  }
+  function mergeChallenges(a, b) {
+    a = sanitizeChallenges(a); b = sanitizeChallenges(b);
+    var out = sanitizeChallenges(null);
+    // Daily: later date wins; same date merges per card.
+    var src = a.daily.date >= b.daily.date ? a : b;
+    var other = src === a ? b : a;
+    out.daily.date = src.daily.date;
+    CHAL_CARDS.forEach(function (c) {
+      var s = src.daily.cards[c];
+      var o = other.daily.date === src.daily.date
+        ? other.daily.cards[c] : { best: 0, won: false };
+      out.daily.cards[c] = { best: Math.max(s.best, o.best),
+        won: s.won || o.won };
+    });
+    // Weekly: later week wins; same week unions completions.
+    var wsrc = a.weekly.week >= b.weekly.week ? a : b;
+    var wother = wsrc === a ? b : a;
+    out.weekly.week = wsrc.weekly.week;
+    out.weekly.done = {};
+    [wsrc, wother].forEach(function (s) {
+      if (s.weekly.week !== out.weekly.week) return;
+      Object.keys(s.weekly.done).forEach(function (k) {
+        out.weekly.done[k] = true;
+      });
+    });
+    var claims = [a.weekly, b.weekly].filter(function (w) {
+      return w.week === out.weekly.week && w.claimed;
+    }).map(function (w) { return w.claimed; });
+    if (claims.length) {
+      claims.sort(function (x, y) { return (x.at || 0) - (y.at || 0); });
+      out.weekly.claimed = claims[0];
+    }
+    return out;
+  }
+  function hagoraWeeklyProgress(challenges, dateStr) {
+    var c = sanitizeChallenges(challenges);
+    var week = hagoraWeekStart(dateStr);
+    var done = c.weekly.week === week
+      ? Object.keys(c.weekly.done).length : 0;
+    return { week: week, done: Math.min(done, WEEKLY_GOAL),
+      goal: WEEKLY_GOAL,
+      claimed: !!(c.weekly.week === week && c.weekly.claimed),
+      ready: done >= WEEKLY_GOAL &&
+        !(c.weekly.week === week && c.weekly.claimed) };
+  }
+  // Grant coins+tools under a synthetic key; cap overflow -> coins.
+  function hagoraGrantPrize(out, key, coins, tools) {
+    var grantedTools = [], overflow = 0;
+    (tools || []).forEach(function (tool) {
+      if (!tool) return;
+      if (walletOwned(out.wallet, tool) >= SHOP_OWNED_CAP) {
+        overflow += (SHOP_PRICES && SHOP_PRICES[tool]) || 0;
+      } else {
+        if (!isPlainObj(out.wallet.bought[key])) {
+          out.wallet.bought[key] = { hammer: 0, bomb: 0, swap: 0,
+            shake: 0, shrink: 0 };
+        }
+        out.wallet.bought[key][tool] =
+          Math.max(out.wallet.bought[key][tool] || 0, 1);
+        grantedTools.push(tool);
+      }
+    });
+    var total = coins + overflow;
+    out.wallet.earned[key] = Math.max(out.wallet.earned[key] || 0, total);
+    return { coins: total, tools: grantedTools, overflowCoins: overflow };
+  }
+  // First completion of a daily card: record + prize + weekly progress.
+  function hagoraCardComplete(statsData, dateStr, card, scoreVal, opts) {
+    var out = sanitizeStatsData(statsData);
+    if (CHAL_CARDS.indexOf(card) < 0) card = "medium";
+    var c = out.challenges;
+    if (c.daily.date !== dateStr) {
+      c.daily = { date: dateStr, cards: {} };
+      CHAL_CARDS.forEach(function (x) {
+        c.daily.cards[x] = { best: 0, won: false };
+      });
+    }
+    var slot = c.daily.cards[card];
+    slot.best = Math.max(slot.best, clampInt(scoreVal, 0, 10000000, 0));
+    var first = !slot.won;
+    slot.won = true;
+    var week = hagoraWeekStart(dateStr);
+    if (c.weekly.week !== week) {
+      c.weekly = { week: week, done: {}, claimed: null };
+    }
+    c.weekly.done[dateStr + ":" + card] = true;
+    var prize = hagoraCardPrizeFor(dateStr, card);
+    var grant = { coins: 0, tools: [], overflowCoins: 0 };
+    if (first && !(opts && opts.trial)) {
+      grant = hagoraGrantPrize(out,
+        "grant-daily-" + dateStr + "-" + card,
+        prize.coins, prize.tool ? [prize.tool] : []);
+    }
+    return { first: first, prize: prize, granted: grant,
+      weekly: hagoraWeeklyProgress(c, dateStr), stats: out };
+  }
+  function hagoraWeeklyClaim(statsData, dateStr, deviceId, opts) {
+    var out = sanitizeStatsData(statsData);
+    var prog = hagoraWeeklyProgress(out.challenges, dateStr);
+    if (opts && opts.trial) return { ok: false, reason: "trial", stats: out };
+    if (prog.claimed) return { ok: false, reason: "already", stats: out };
+    if (!prog.ready) return { ok: false, reason: "not-ready", stats: out };
+    var grant = hagoraGrantPrize(out, "grant-weekly-" + prog.week,
+      WEEKLY_COINS, WEEKLY_TOOLS.slice());
+    out.challenges.weekly.claimed = {
+      dev: String(deviceId || "device").slice(0, 64),
+      at: clampInt(opts && opts.now, 0, 4102444800000, 0) || Date.now() };
+    return { ok: true, reason: "claimed", granted: grant,
+      weekly: hagoraWeeklyProgress(out.challenges, dateStr), stats: out };
+  }
+
+
+  // ---- v8.5 update reward (pure) --------------------------------------
+  // 500 coins once per version for players who UPDATE from an older
+  // version (Amin: every update). Fresh installs get nothing: with no
+  // seen-version marker and no existing progress the version is just
+  // recorded. Existing players upgrading to v8.5 (progress but no
+  // marker yet) are eligible. Synthetic wallet key
+  // grant-update-<version> merges by max: reinstall / second device
+  // can never grant twice for the same version. Trial: none.
+  var UPDATE_REWARD_COINS = 500;
+  function hagoraVersionCmp(a, b) {
+    var pa = String(a || "").split("."), pb = String(b || "").split(".");
+    for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
+      var d = (parseInt(pa[i], 10) || 0) - (parseInt(pb[i], 10) || 0);
+      if (d) return d < 0 ? -1 : 1;
+    }
+    return 0;
+  }
+  function sanitizeUpdateRewards(v) {
+    v = isPlainObj(v) ? v : {};
+    var out = { seenVersion: /^\d+(\.\d+)*$/.test(v.seenVersion || "")
+        ? v.seenVersion : "", claimed: {} };
+    if (isPlainObj(v.claimed)) {
+      Object.keys(v.claimed).sort().slice(-40).forEach(function (ver) {
+        if (!/^\d+(\.\d+)*$/.test(ver)) return;
+        var raw = isPlainObj(v.claimed[ver]) ? v.claimed[ver] : {};
+        out.claimed[ver] = { dev: String(raw.dev || "").slice(0, 64),
+          at: clampInt(raw.at, 0, 4102444800000, 0) };
+      });
+    }
+    return out;
+  }
+  function mergeUpdateRewards(a, b) {
+    a = sanitizeUpdateRewards(a); b = sanitizeUpdateRewards(b);
+    var out = { seenVersion: hagoraVersionCmp(a.seenVersion,
+        b.seenVersion) >= 0 ? a.seenVersion : b.seenVersion,
+      claimed: {} };
+    [a, b].forEach(function (s) {
+      Object.keys(s.claimed).forEach(function (ver) {
+        if (!out.claimed[ver] ||
+            (s.claimed[ver].at || 0) < (out.claimed[ver].at || 0)) {
+          out.claimed[ver] = s.claimed[ver];
+        }
+      });
+    });
+    return out;
+  }
+  function hagoraUpdateRewardEligible(statsData, version,
+      hasExistingProgress, trial) {
+    if (trial) return false;
+    var ur = sanitizeUpdateRewards(
+      isPlainObj(statsData) ? statsData.updateRewards : null);
+    if (ur.claimed[version]) return false;
+    if (ur.seenVersion) return hagoraVersionCmp(ur.seenVersion, version) < 0;
+    return !!hasExistingProgress;
+  }
+  function hagoraUpdateRewardClaim(statsData, version, deviceId, opts) {
+    var out = sanitizeStatsData(statsData);
+    opts = opts || {};
+    if (opts.trial) return { ok: false, reason: "trial", stats: out };
+    if (out.updateRewards.claimed[version]) {
+      return { ok: false, reason: "already", stats: out };
+    }
+    if (!hagoraUpdateRewardEligible(out, version,
+        opts.hasExistingProgress, false)) {
+      return { ok: false, reason: "not-eligible", stats: out };
+    }
+    var key = "grant-update-" + version;
+    out.wallet.earned[key] = Math.max(out.wallet.earned[key] || 0,
+      UPDATE_REWARD_COINS);
+    out.updateRewards.claimed[version] = {
+      dev: String(deviceId || "device").slice(0, 64),
+      at: clampInt(opts.now, 0, 4102444800000, 0) || Date.now() };
+    if (hagoraVersionCmp(out.updateRewards.seenVersion, version) < 0) {
+      out.updateRewards.seenVersion = version;
+    }
+    return { ok: true, reason: "claimed", coins: UPDATE_REWARD_COINS,
+      stats: out };
+  }
+
+  function todaysCards() {
+    if (TRIAL_ALL_UNLOCKED) return hagoraDailyCardsFor(localDateStr(), STAGE_IDS);
     if (typeof stats !== "undefined" && stats) {
       var unlocked = STAGE_IDS.filter(function (id, idx) {
         return stageUnlockedFor(stats, idx);
       });
-      return dailyChallengeForStages(localDateStr(), unlocked);
+      return hagoraDailyCardsFor(localDateStr(), unlocked);
     }
-    return dailyChallengeFor(localDateStr(), 1);
+    return hagoraDailyCardsFor(localDateStr(), [""]);
   }
+  function todaysChallenge() { return todaysCards()[1]; }
   function challengeGoalText(ch) {
     var set = THEME_SETS[ch.stageId];
     var item = set ? set[ch.level] : { name: FRUITS[ch.level].name, emoji: FRUITS[ch.level].icon };
@@ -1011,255 +1288,3 @@ function randomDropLevel() {
   function sanitizeLoginRewards(v) {
     v = isPlainObj(v) ? v : {};
     var out = {
-      day: clampInt(v.day, 0, 7, 0),
-      cycle: clampInt(v.cycle, 0, 100000, 0),
-      lastDate: (typeof v.lastDate === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test(v.lastDate)) ? v.lastDate : "", // calendar-checked in hagoraLoginState
-      claims: {}
-    };
-    if (isPlainObj(v.claims)) {
-      Object.keys(v.claims).sort().slice(-21).forEach(function (date) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-        var c = isPlainObj(v.claims[date]) ? v.claims[date] : {};
-        out.claims[date] = {
-          d: clampInt(c.d, 1, 7, 1),
-          c: clampInt(c.c, 0, 100000, 0),
-          dev: String(c.dev || "").slice(0, 64),
-          coins: clampInt(c.coins, 0, 100000, 0),
-          tool: TOOL_NAMES.indexOf(c.tool) >= 0 ? c.tool : "",
-          comp: c.comp === true
-        };
-      });
-    }
-    return out;
-  }
-  function hagoraValidDateStr(s) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ""))) return false;
-    var p = String(s).split("-").map(Number);
-    var d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
-    return d.getUTCFullYear() === p[0] && d.getUTCMonth() === p[1] - 1 &&
-      d.getUTCDate() === p[2];
-  }
-  function hagoraLoginState(statsData, dateStr) {
-    var st = sanitizeStatsData(statsData);
-    var lr = st.loginRewards;
-    var today = String(dateStr || "");
-    var claimedToday = !!lr.claims[today] || lr.lastDate === today;
-    return {
-      day: lr.day, cycle: lr.cycle, lastDate: lr.lastDate,
-      nextDay: (lr.day % 7) + 1,
-      nextCycle: lr.day >= 7 ? lr.cycle + 1 : lr.cycle,
-      claimedToday: claimedToday,
-      claimable: !claimedToday && hagoraValidDateStr(today) &&
-        !(lr.lastDate && lr.lastDate > today)
-    };
-  }
-  function hagoraLoginClaim(statsData, dateStr, deviceId, opts) {
-    var out = sanitizeStatsData(statsData);
-    var state = hagoraLoginState(out, dateStr);
-    if (opts && opts.trial) {
-      return { ok: false, reason: "trial", state: state, stats: out };
-    }
-    if (!state.claimable) {
-      return { ok: false, reason: "already", state: state, stats: out };
-    }
-    var reward = LOGIN_REWARDS[state.nextDay - 1];
-    var dev = String(deviceId || "device").slice(0, 64) || "device";
-    var coins = reward.coins, toolGranted = "", overflowCoins = 0;
-    if (reward.tool) {
-      if (walletOwned(out.wallet, reward.tool) >= SHOP_OWNED_CAP) {
-        overflowCoins = (SHOP_PRICES && SHOP_PRICES[reward.tool]) || 0;
-        coins += overflowCoins;
-      } else {
-        toolGranted = reward.tool;
-        if (!isPlainObj(out.wallet.bought[dev])) {
-          out.wallet.bought[dev] = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
-        }
-        out.wallet.bought[dev][reward.tool] =
-          (out.wallet.bought[dev][reward.tool] || 0) + 1;
-      }
-    }
-    if (coins > 0) {
-      out.wallet.earned[dev] = (out.wallet.earned[dev] || 0) + coins;
-    }
-    out.loginRewards.day = state.nextDay;
-    out.loginRewards.cycle = state.nextCycle;
-    out.loginRewards.lastDate = String(dateStr);
-    out.loginRewards.claims[String(dateStr)] = {
-      d: state.nextDay, c: state.nextCycle, dev: dev,
-      coins: coins, tool: toolGranted, comp: false
-    };
-    var dates = Object.keys(out.loginRewards.claims).sort();
-    dates.slice(0, Math.max(0, dates.length - 21)).forEach(function (d) {
-      delete out.loginRewards.claims[d];
-    });
-    return {
-      ok: true, reason: "claimed", day: state.nextDay,
-      cycle: state.nextCycle, coins: coins, tool: toolGranted,
-      overflowCoins: overflowCoins, reward: reward,
-      state: hagoraLoginState(out, dateStr), stats: out
-    };
-  }
-  // Merge two login-reward states; compensates a same-day duplicate
-  // grant in the (already merged) wallet so the day pays out once.
-  function mergeLoginRewards(a, b, wallet) {
-    a = sanitizeLoginRewards(a); b = sanitizeLoginRewards(b);
-    var claims = {};
-    [a, b].forEach(function (src) {
-      Object.keys(src.claims).forEach(function (date) {
-        var c = src.claims[date], cur = claims[date];
-        if (!cur) { claims[date] = c; return; }
-        if (cur.dev === c.dev) {
-          if (c.comp) cur.comp = true;
-          return;
-        }
-        // Same day claimed on two devices: keep the canonical grant
-        // (smaller device id) and compensate the duplicate once.
-        var keep = cur.dev < c.dev ? cur : c;
-        var dup = cur.dev < c.dev ? c : cur;
-        if (!dup.comp && !keep.comp && wallet) {
-          if (dup.coins > 0) {
-            wallet.spent[dup.dev] = (wallet.spent[dup.dev] || 0) + dup.coins;
-          }
-          if (dup.tool) {
-            if (!isPlainObj(wallet.used[dup.dev])) {
-              wallet.used[dup.dev] = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
-            }
-            wallet.used[dup.dev][dup.tool] =
-              (wallet.used[dup.dev][dup.tool] || 0) + 1;
-          }
-        }
-        keep.comp = keep.comp || dup.comp || !!wallet;
-        claims[date] = keep;
-      });
-    });
-    var dates = Object.keys(claims).sort();
-    dates.slice(0, Math.max(0, dates.length - 21)).forEach(function (d) {
-      delete claims[d];
-    });
-    var out = { day: 0, cycle: 0, lastDate: "", claims: claims };
-    // A future-dated claim (wrong clock) keeps its grant record but
-    // must not drag day/lastDate into the future and skew the cycle.
-    var cairoToday = hagoraCairoDateStr(Date.now());
-    var pastDates = dates.filter(function (d) { return d <= cairoToday; });
-    var last = pastDates.length ? pastDates[pastDates.length - 1] : "";
-    if (last && claims[last]) {
-      out.day = claims[last].d;
-      out.cycle = claims[last].c;
-      out.lastDate = last;
-    } else {
-      var pick = (b.lastDate > a.lastDate) ? b : a;
-      out.day = pick.day; out.cycle = pick.cycle; out.lastDate = pick.lastDate;
-    }
-    return out;
-  }
-
-  // ---- v7.8 targeted gift + gift coupons (pure) ---------------------
-  // One signed-in player receives a one-time gift window (drawn gift
-  // icon, claim button) granting coins through the wallet earned
-  // ledger under a synthetic key. The same gift window serves coupon
-  // redemption from Settings. Each grant uses its own synthetic
-  // earned-ledger key set to exactly the amount (max, never +=), so
-  // claiming on two devices merges by max on that key and pays once;
-  // the claimed flag/id also lives in synced stats, so the popup
-  // never re-grants after a cloud merge. No Firestore rules change:
-  // both fields nest inside stats (map, <=64 keys).
-  var DODO_GIFT_UID = "OslKmoZCTBbYHiFuNCKVz4OXKk53";
-  var DODO_GIFT_COINS = 3000;
-  var DODO_GIFT_KEY = "grant-2026-12-14-dodo";
-  var COUPON_SALT = "hagora-coupon-v78-2026";
-  var COUPON_AMOUNTS = [1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000];
-  // Only salted SHA-256 hashes of the coupon codes live in the game
-  // (the repository is public); the codes themselves never do.
-  var COUPON_HASHES = {
-    "b98fc2e986c48b1b0f84d0c87c12c0cc92ffa2f7ad7897349ce94bb6cc17775f": { id: "coupon-1000", amount: 1000 },
-    "237aab90561da2e5943cfca69ca586c6dfa22122ab70df7e308249d895988352": { id: "coupon-2000", amount: 2000 },
-    "9ef69cfdc9efdd153211366f0257a535fe1cfccd55ffafc4458663fe062bc534": { id: "coupon-3000", amount: 3000 },
-    "06fc4ee60b8e47477f581f497744ae1d35d3fc5b6d68c4d46323b85b117f152e": { id: "coupon-4000", amount: 4000 },
-    "d7eef2e2c13575d269f2d37893392926ac803517f1140ea658afefa3e33bbcfd": { id: "coupon-5000", amount: 5000 },
-    "f10fe5e70b3729c75751f6fc96fc86ee0e17314756eee6ccc0a76073daf29280": { id: "coupon-6000", amount: 6000 },
-    "21765fcdeee5e80833800b3a6eb7d835992eb2d70992eb385b2d3a71abe26f6b": { id: "coupon-7000", amount: 7000 },
-    "a8cf8c6214e6134496f805f3325f18b251736d426a789204d0320ab53e3ecc91": { id: "coupon-8000", amount: 8000 }
-  };
-  // Synchronous SHA-256 (hex), so coupon checks work identically in
-  // the app WebView, web and PWA without crypto.subtle availability
-  // or secure-context differences. Verified against known vectors
-  // in tests-v78.js.
-  function hagoraSha256Hex(input) {
-    var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,
-      0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,
-      0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,
-      0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,
-      0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,
-      0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,
-      0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,
-      0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,
-      0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,
-      0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,
-      0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
-    var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,
-      0x9b05688c,0x1f83d9ab,0x5be0cd19];
-    var bytes = [];
-    var str = unescape(encodeURIComponent(String(input)));
-    for (var i = 0; i < str.length; i++) bytes.push(str.charCodeAt(i));
-    var bitLen = bytes.length * 8;
-    bytes.push(0x80);
-    while (bytes.length % 64 !== 56) bytes.push(0);
-    for (var j = 7; j >= 0; j--) {
-      bytes.push(Math.floor(bitLen / Math.pow(2, j * 8)) & 0xff);
-    }
-    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
-    var w = new Array(64);
-    for (var b = 0; b < bytes.length; b += 64) {
-      for (var t = 0; t < 16; t++) {
-        w[t] = (bytes[b + t * 4] << 24) | (bytes[b + t * 4 + 1] << 16) |
-          (bytes[b + t * 4 + 2] << 8) | bytes[b + t * 4 + 3];
-      }
-      for (t = 16; t < 64; t++) {
-        var s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
-        var s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
-        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
-      }
-      var a = H[0], bb = H[1], c = H[2], d = H[3], e = H[4], f = H[5],
-        g = H[6], h = H[7];
-      for (t = 0; t < 64; t++) {
-        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
-        var ch = (e & f) ^ (~e & g);
-        var t1 = (h + S1 + ch + K[t] + w[t]) | 0;
-        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
-        var maj = (a & bb) ^ (a & c) ^ (bb & c);
-        var t2 = (S0 + maj) | 0;
-        h = g; g = f; f = e; e = (d + t1) | 0;
-        d = c; c = bb; bb = a; a = (t1 + t2) | 0;
-      }
-      H = [(H[0] + a) | 0, (H[1] + bb) | 0, (H[2] + c) | 0, (H[3] + d) | 0,
-        (H[4] + e) | 0, (H[5] + f) | 0, (H[6] + g) | 0, (H[7] + h) | 0];
-    }
-    return H.map(function (x) {
-      return ("00000000" + (x >>> 0).toString(16)).slice(-8);
-    }).join("");
-  }
-  function sanitizeDodoGift(v) {
-    v = isPlainObj(v) ? v : {};
-    return { claimed: v.claimed === true,
-      dev: String(v.dev || "").slice(0, 64),
-      at: clampInt(v.at, 0, 4102444800000, 0) };
-  }
-  function hagoraDodoGiftEligible(statsData, uid, trial) {
-    if (trial || !uid || uid !== DODO_GIFT_UID) return false;
-    return !sanitizeDodoGift(isPlainObj(statsData) &&
-      statsData.dodoGift).claimed;
-  }
-  function hagoraDodoGiftClaim(statsData, uid, deviceId, opts) {
-    var out = sanitizeStatsData(statsData);
-    if (opts && opts.trial) {
-      return { ok: false, reason: "trial", coins: 0, stats: out };
-    }
-    if (!uid || uid !== DODO_GIFT_UID) {
-      return { ok: false, reason: "not-target", coins: 0, stats: out };
-    }
-    if (out.dodoGift.claimed) {
-      return { ok: false, reason: "already", coins: 0, stats: out };
-    }
-    var dev = String(deviceId || "device").slice(0, 64) || "device";
-    out.wallet.earned[DODO_GIFT_KEY] = Math.max(
