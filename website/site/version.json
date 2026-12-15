@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-15T06:00:15Z",
+  "generatedAt": "2026-12-15T07:56:00Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.1",
-      "versionCode": 72,
+      "versionName": "8.2",
+      "versionCode": 73,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.1/hagora-world-v8.1.apk",
-      "size": 30713697,
-      "sha256": "e56193a1357dee76e5dbbb8ad7b0b439e61a285e9f1f17ea32934f57f096ef7c",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.2/hagora-world-v8.2.apk",
+      "size": 30725985,
+      "sha256": "1a5f6101c2230d712660833c94fc6f4b200376eecc1e99c98f5e55c58bc746c6",
       "notes": {
-        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. إصلاح كود الدعوة في الإعدادات: يظهر السبب مع زر للمحاولة مرة أخرى ويُجهَّز الكود تلقائيًا عند فتح الإعدادات أو عودة الاتصال. وتحدي يوم ألطف وأسهل: إذا انتهت الإسقاطات قبل الهدف تكمل جولتك عادي، والهدف أقرب بخطوة مع إسقاطات أكثر، وأول إتمام في اليوم يعطي 100 عملة + أداة. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
-        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Einladungscode-Korrektur in den Einstellungen: Der Grund wird mit einem Wiederholen-Knopf gezeigt, und der Code bereitet sich erneut vor, wenn du die Einstellungen öffnest oder wieder online bist. Dazu eine freundlichere, leichtere Tagesaufgabe: Enden deine Würfe vor dem Ziel, geht dein Lauf normal weiter, das Ziel ist einen Schritt näher mit mehr Würfen, und der erste Abschluss am Tag gibt 100 Münzen + ein Werkzeug. Installiert sich darüber und behält Fortschritt und Einstellungen.",
-        "en": "Mandatory update: install this update to continue playing. Invite code fix in Settings: you now see why with a retry button, and the code prepares itself again when you open Settings or reconnect. Plus a kinder, easier daily challenge: if your drops run out before the goal your run continues as normal, the goal is one step closer with more drops, and the first completion each day gives 100 coins + a tool. Installs in place and keeps your progress and settings.",
-        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Correction du code d'invitation dans les réglages : tu vois maintenant pourquoi, avec un bouton pour réessayer, et le code se prépare à nouveau quand tu ouvres les réglages ou te reconnectes. Et un défi du jour plus doux et plus facile : si tes lancers se terminent avant l'objectif, ta partie continue normalement, l'objectif est un pas plus proche avec plus de lancers, et la première réussite du jour donne 100 pièces + un outil. S'installe par-dessus et garde ta progression et tes réglages.",
-        "tr": "Zorunlu güncelleme: oynamaya devam etmek için bu güncellemeyi kur. Ayarlarda davet kodu düzeltmesi: artık nedenini tekrar dene düğmesiyle görürsün ve kod, Ayarları açtığında veya bağlantı geri geldiğinde kendisi yeniden hazırlanır. Ayrıca daha nazik, daha kolay günlük görev: bırakma hakkın hedefe ulaşmadan biterse oyunun normal devam eder, hedef bir adım daha yakın ve bırakma hakkı daha fazla; günün ilk tamamlaması 100 para + bir araç verir. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
+        "ar": "تحديث إلزامي: يجب تثبيت هذا التحديث لمتابعة اللعب. ملف شخصي جديد: اختر اسمك وصورتك من الأشكال التي وصلت إليها، ولك رقم لاعب يتنسخ عند الضغط، وأضف أصدقاءك برقم اللاعب. ومكافأة 500 عملة + أداة عند أول تسجيل بحساب Google، وكل المسجّلين يظهرون في لوحة الصدارة تلقائيًا، والأشكال الكبيرة تنزل أقل، وصوت اندماج المزرعة هو صوت الفاكهة نفسه. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
+        "en": "Mandatory update: install this update to continue playing. New profile: choose your name and a picture from the shapes you reached, get a player number that copies when tapped, and add friends by player number. Plus a 500-coin + tool reward at your first Google sign-in, automatic leaderboard for signed-in players, big shapes dropping less often, and the farm merge sound is the same as the fruit stage. Installs in place and keeps your progress and settings.",
+        "fr": "Mise à jour obligatoire : installe cette mise à jour pour continuer à jouer. Nouveau profil : choisis ton nom et une photo parmi les formes atteintes, reçois un numéro de joueur qui se copie au toucher, et ajoute des amis par numéro de joueur. Plus une récompense de 500 pièces + un outil à ta première connexion Google, le classement automatique pour les joueurs connectés, les grandes formes qui tombent moins souvent et le son de fusion de la ferme est le même que celui des fruits. S'installe par-dessus et garde ta progression et tes réglages.",
+        "de": "Pflicht-Update: Installiere dieses Update, um weiter zu spielen. Neues Profil: Wähle deinen Namen und ein Bild aus den erreichten Formen, erhalte eine Spielernummer, die beim Antippen kopiert wird, und füge Freunde per Spielernummer hinzu. Dazu 500 Münzen + ein Werkzeug bei deiner ersten Google-Anmeldung, automatische Bestenliste für angemeldete Spieler, große Formen fallen seltener und der Farm-Klang ist derselbe wie bei den Früchten. Installiert sich darüber und behält Fortschritt und Einstellungen.",
+        "tr": "Zorunlu güncelleme: oynamaya devam etmek için bu güncellemeyi kur. Yeni profil: adını ve ulaştığın şekillerden bir resim seç, dokununca kopyalanan bir oyuncu numarası al ve oyuncu numarasıyla arkadaş ekle. Ayrıca ilk Google girişinde 500 para + bir araç ödülü, giriş yapanlar için otomatik liderlik tablosu, büyük şekiller daha az düşüyor ve çiftlik birleşme sesi meyve bölümüyle aynı. Üzerine kurulur, ilerlemeni ve ayarlarını korur."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-8.1",
-      "versionCode": 40,
+      "versionName": "trial-8.2",
+      "versionCode": 41,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
