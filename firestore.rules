@@ -27,7 +27,8 @@ rules_version = '2';
 //                      public profile + uniqueness claim for a player
 //                      number (v8.2 profile/friends). Holds ONLY uid,
 //                      name, avatarKind, avatar shape id or photo URL,
-//                      best, maxLevel, updatedAt — never age, gender or
+//                      best, maxLevel, stagesOpen, albumCount, updatedAt —
+//                      never age, gender or
 //                      email (strict whitelist below). The profile
 //                      itself (incl. private age/gender and the friends
 //                      list) lives owner-only inside players/{uid}
@@ -295,9 +296,14 @@ service cloud.firestore {
     // --- player numbers + public profiles (v8.2 profile/friends) ---
     function validPlayerNumberDoc(d) {
       return d.keys().hasOnly(['uid', 'name', 'avatarKind', 'avatar',
-                               'photo', 'best', 'maxLevel', 'updatedAt'])
+                               'photo', 'best', 'maxLevel', 'stagesOpen',
+                               'albumCount', 'updatedAt'])
         && d.keys().hasAll(['uid', 'name', 'avatarKind', 'avatar',
                             'photo', 'best', 'maxLevel', 'updatedAt'])
+        && (!('stagesOpen' in d) || (d.stagesOpen is int
+            && d.stagesOpen >= 0 && d.stagesOpen <= 8))
+        && (!('albumCount' in d) || (d.albumCount is int
+            && d.albumCount >= 0 && d.albumCount <= 88))
         && d.uid is string && d.uid.size() >= 1 && d.uid.size() <= 128
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
         && (d.avatarKind == 'shape' || d.avatarKind == 'google')
