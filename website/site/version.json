@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-16T17:01:14Z",
+  "generatedAt": "2026-12-16T19:02:01Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.15",
-      "versionCode": 86,
+      "versionName": "8.16",
+      "versionCode": 87,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.15/hagora-world-v8.15.apk",
-      "size": 30730081,
-      "sha256": "f6a59ca830eb89ada9718ed707e636559a3b6fd400c2e2fbdc040d0e69f2f3eb",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.16/hagora-world-v8.16.apk",
+      "size": 30734177,
+      "sha256": "819b50a38e3272367305600836a0ddbfeeaa3e8d6d731d9604fa76ce43bdab25",
       "notes": {
-        "ar": "تحديث إلزامي: إصلاح المزامنة وكود الدعوة وربط رقم الحساب. اللاعبون الحاليون يحصلون على 500 عملة.",
-        "en": "Mandatory update: sync, invite code and player number linking fixes. Updating players get 500 coins.",
-        "fr": "Mise à jour obligatoire : synchronisation, code d’invitation et liaison du numéro corrigés. 500 pièces pour les joueurs actuels.",
-        "de": "Pflicht-Update: Sync-, Einladungscode- und Spielernummer-Fixes. Aktuelle Spieler erhalten 500 Münzen.",
-        "tr": "Zorunlu güncelleme: senkron, davet kodu ve oyuncu numarası düzeltmeleri. Mevcut oyunculara 500 para."
+        "ar": "تحديث إلزامي: إصلاحات الضغط المطوّل والزوم، شراء المساعدات بضغطة واحدة، رسالة أعلى شكل أعلى وشفافة، وشريط لعب أبسط مع أيقونة المرحلة التالية. اللاعبون الحاليون يحصلون على 500 عملة. وترتيب المساعدات موحّد: تبديل، مطرقة، قنبلة، هز، تصغير. والتصغير بنسبة 10%، والكومبو بالحركات لا بالوقت. ومساعدة عشوائية عند كومبو 3 و6 و9 تطير لمكانها، ورصيد العملات ظاهر أثناء اللعب.",
+        "en": "Mandatory update: long-press and zoom fixes, one-tap tool buying, higher semi-transparent top-shape message, and a simpler gameplay top bar with a next-stage icon. Updating players get 500 coins. Tools follow one order: swap, hammer, bomb, shake, shrink. Shrink is 10%, and combos count moves, not time. A random tool at combo 3, 6, 9 flies to its slot, and coin balance shows during play.",
+        "fr": "Mise à jour obligatoire : correctifs appui long et zoom, achat d'aides en un toucher, message de plus grande forme plus haut et semi-transparent, barre de jeu simplifiée avec icône du niveau suivant. 500 pièces pour les joueurs actuels. Aides dans un seul ordre : échange, marteau, bombe, secousse, rétrécissement. Rétrécissement de 10 %, combos par mouvements, pas par temps. Une aide aléatoire aux combos 3, 6, 9 vole vers son emplacement, solde visible en jeu.",
+        "de": "Pflicht-Update: Fixes für langes Drücken und Zoom, Hilfen mit einem Tipp kaufen, höhere halbtransparente Meldung zur größten Form und einfachere Spielleiste mit Symbol der nächsten Welt. Aktuelle Spieler erhalten 500 Münzen. Hilfen in einer Reihenfolge: Tauschen, Hammer, Bombe, Schütteln, Verkleinern. Verkleinern um 10 %, Combos zählen Züge, nicht Zeit. Zufällige Hilfe bei Combo 3, 6, 9 fliegt zu ihrem Platz, Guthaben im Spiel sichtbar.",
+        "tr": "Zorunlu güncelleme: uzun basma ve yakınlaştırma düzeltmeleri, tek dokunuşla yardım satın alma, daha yukarıda yarı saydam en büyük şekil mesajı ve sonraki bölüm simgesiyle sade oyun çubuğu. Mevcut oyunculara 500 para. Yardımlar tek sırada: değiştirme, çekiç, bomba, sallama, küçültme. Küçültme %10, kombo hamleye göre, zamana göre değil. 3, 6, 9 komboda rastgele yardım yerine uçar, bakiye oyunda görünür."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-8.15",
-      "versionCode": 54,
+      "versionName": "trial-8.16",
+      "versionCode": 55,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
