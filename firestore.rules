@@ -1,11 +1,12 @@
 rules_version = '2';
 
-// Hagora World («عالم هجورة») — Firestore security rules (v8.6 cloud restore fix; v8.11 audit:
-// friend-request + leaderboard player-number binding, photo host
-// whitelist). PUBLISH IN FIREBASE CONSOLE at v8.11 release; the
-// playground cannot publish. Old clients: friend send now requires
-// a claimed playerNumbers doc (v8.11 client enforces); leaderboard
-// playerNumber may still be empty before claim.
+// Hagora World («عالم هجورة») — Firestore security rules (v8.12:
+// weekly tournament entries + account-deletion own-doc discovery).
+// PUBLISH IN FIREBASE CONSOLE FIRST at v8.12 release, before the
+// website/game/feed: the v8.12 deletion flow lists the player's OWN
+// playerNumbers/referralCodes docs and aborts (account intact) if
+// that is denied. Old clients are unaffected (new match only, plus
+// list-own below; no existing permission is narrowed).
 //
 // Data model (Firebase project hagora-world, Spark free tier only):
 //   players/{uid}      one private doc per signed-in account holding
@@ -42,6 +43,20 @@ rules_version = '2';
 //                      Holds ONLY fromUid, toUid, fromNumber,
 //                      toNumber, status, createdAt, updatedAt —
 //                      never age, gender or email.
+//   tournaments/{weekId}/entries/{uid}
+//                      weekly tournament (v8.12): weekId is
+//                      "<startMs>-<endMs>", the Africa/Cairo Monday
+//                      00:00 to next Monday 00:00 window in epoch
+//                      millis. The parent doc is never created. One
+//                      public entry per signed-in account per week:
+//                      profile name, photo, playerNumber, avatar,
+//                      avatarKind, best single finished run score
+//                      that week, stage, maxLevel, week (Monday
+//                      date), updatedAt, claimed/claimedRank/
+//                      claimedAt. Guests may view. Entries remain as
+//                      weekly history until account deletion (which
+//                      deletes current + previous 52 weeks). Email,
+//                      age and gender are never stored here.
 //   referrals/{refereeUid}  one doc per account that claimed an invite
 //                      gift: who referred them. Created once by the
 //                      referee (doc id = referee uid, so a second
@@ -52,8 +67,15 @@ rules_version = '2';
 //   players:     owner-only get/create/update/delete, no listing.
 //   leaderboard: public get/list (guests may view), write/delete only
 //                one's own doc.
-//   playerNumbers: signed-in get by exact number (friends lookup), no
-//                listing; owner create/update/delete only, uid fixed.
+//   playerNumbers: signed-in get by exact number (friends lookup);
+//                list only one's OWN docs (v8.12 deletion discovery,
+//                query must filter uid == own uid, no enumeration);
+//                owner create/update/delete only, uid fixed.
+//   tournaments: public get/list of entries (guests view standings);
+//                owner create/update/delete of one's own entry only,
+//                score writes only inside that week (server time),
+//                score never lowered, claim fields only after the
+//                week ends and only those fields may then change.
 //   friendRequests: get/list only for the two parties (list queries
 //                must filter by toUid or fromUid = own uid); create
 //                only by the sender as pending; update only by the
@@ -62,7 +84,8 @@ rules_version = '2';
 //                (decline / cancel / remove friend / account
 //                deletion).
 //   referralCodes: signed-in get (know the code), owner create only,
-//                no list/update; the owner may delete their own code
+//                list only one's OWN docs (v8.12 deletion discovery),
+//                no update; the owner may delete their own code
 //                mapping (account deletion, v8.0).
 //   referrals:   create once by the referee naming a real code owner;
 //                get/list only for the referrer (or the referee's own
@@ -83,7 +106,11 @@ rules_version = '2';
 // caps (best/stageBest <= 10,000,000, maxLevel <= 10), a strict field
 // whitelist, and monotonic best/stageBest on update (an entry can
 // never be lowered), which limits accidental damage and casual abuse
-// but cannot prove a score was earned in real play.
+// but cannot prove a score was earned in real play. Tournament:
+// score capped at 250,000, monotonic, writable only inside its week
+// by server time; rules cannot verify rank, so claimedRank is
+// advisory and the client recomputes rank from the public entries
+// before granting (same honest limit as coins/leaderboard).
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -281,10 +308,13 @@ service cloud.firestore {
         && d.updatedAt >= 0 && d.updatedAt <= 4102444800000;
     }
     match /playerNumbers/{number} {
-      // friends lookup by exact number, signed-in only; no enumeration
+      // friends lookup by exact number, signed-in only; list only
+      // one's own docs (v8.12 deletion discovery; the query must
+      // filter uid == own uid) — no enumeration of other players
       allow get: if request.auth != null
         && number.matches('HG-[1-9][0-9]{5}');
-      allow list: if false;
+      allow list: if request.auth != null
+        && resource.data.uid == request.auth.uid;
 
       // claim: create-if-absent (client transaction retries the next
       // candidate on collision); only the owner may refresh/delete,
@@ -383,9 +413,10 @@ service cloud.firestore {
     }
     match /referralCodes/{code} {
       // any signed-in player who knows a code may resolve it to a uid;
-      // codes cannot be listed/enumerated
+      // list only one's own docs (v8.12 deletion discovery)
       allow get: if request.auth != null && validReferralCode(code);
-      allow list: if false;
+      allow list: if request.auth != null
+        && resource.data.uid == request.auth.uid;
 
       allow create: if request.auth != null
         && validReferralCode(code)
@@ -445,6 +476,130 @@ service cloud.firestore {
 
       match /{document=**} {
         allow read, write: if false;
+      }
+    }
+
+    // --- weekly tournament (v8.12) ---
+    // weekId = "<startMs>-<endMs>": Africa/Cairo Monday 00:00 to next
+    // Monday 00:00. Rules cannot compute Cairo time, so the window is
+    // parsed from the path and sanity-bounded (167-169h covers DST
+    // weeks); a forged window still only ever holds the forger's own
+    // entry and the client only reads real weekIds.
+    function tourneyStart(weekId) {
+      return int(weekId.split('-')[0]);
+    }
+    function tourneyEnd(weekId) {
+      return int(weekId.split('-')[1]);
+    }
+    function validTourneyWeekId(weekId) {
+      return weekId.matches('[0-9]{13}-[0-9]{13}')
+        && tourneyEnd(weekId) - tourneyStart(weekId) >= 601200000
+        && tourneyEnd(weekId) - tourneyStart(weekId) <= 608400000;
+    }
+    function validTournamentDoc(d, weekId, uid) {
+      return d.keys().hasOnly(['name', 'photo', 'playerNumber',
+                               'avatar', 'avatarKind', 'score',
+                               'stage', 'maxLevel', 'week',
+                               'updatedAt', 'claimed', 'claimedRank',
+                               'claimedAt'])
+        && d.keys().hasAll(['name', 'photo', 'playerNumber', 'avatar',
+                            'avatarKind', 'score', 'stage', 'maxLevel',
+                            'week', 'updatedAt', 'claimed',
+                            'claimedRank', 'claimedAt'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+        && d.photo is string && d.photo.size() <= 500
+        && (d.photo == ''
+            || d.photo.matches('https://[a-z0-9-]+\\.googleusercontent\\.com/.*'))
+        && d.playerNumber is string
+        && (d.playerNumber == ''
+            || (d.playerNumber.matches('HG-[1-9][0-9]{5}')
+                && numberOwnedBy(d.playerNumber, uid)))
+        && validAvatarId(d.avatar)
+        && (d.avatarKind == 'shape' || d.avatarKind == 'google')
+        && d.score is int && d.score >= 1 && d.score <= 250000
+        && d.stage in ['garden', 'theme-farm', 'theme-sea',
+                       'theme-desert', 'theme-jungle', 'theme-snow',
+                       'theme-night', 'theme-candy']
+        && d.maxLevel is int && d.maxLevel >= 0 && d.maxLevel <= 10
+        && d.week is string
+        && d.week.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.updatedAt is int
+        && d.updatedAt >= tourneyStart(weekId)
+        && d.updatedAt < tourneyEnd(weekId)
+        && d.updatedAt <= request.time.toMillis() + 300000
+        && d.claimed is bool
+        && d.claimedRank is int
+        && d.claimedRank >= 0 && d.claimedRank <= 5
+        && d.claimedAt is int
+        && ((d.claimed == false && d.claimedRank == 0
+             && d.claimedAt == 0)
+            || (d.claimed == true && d.claimedRank >= 1
+                && d.claimedAt >= tourneyEnd(weekId)
+                && d.claimedAt <= request.time.toMillis() + 300000));
+    }
+    // Score write: inside the week by server time, unclaimed.
+    function tourneyScoreWrite(d, weekId) {
+      return request.time.toMillis() >= tourneyStart(weekId)
+        && request.time.toMillis() < tourneyEnd(weekId)
+        && d.claimed == false;
+    }
+    match /tournaments/{weekId} {
+      // parent doc is never created
+      allow get, list: if false;
+      allow create, update, delete: if false;
+
+      match /entries/{uid} {
+        // anyone (including guests) may view standings
+        allow get, list: if validTourneyWeekId(weekId);
+
+        allow create: if isOwner(uid)
+          && validTourneyWeekId(weekId)
+          && validTournamentDoc(request.resource.data, weekId, uid)
+          && tourneyScoreWrite(request.resource.data, weekId);
+
+        allow update: if isOwner(uid)
+          && validTourneyWeekId(weekId)
+          && validTournamentDoc(request.resource.data, weekId, uid)
+          && (
+            // improving (or profile-refresh) write inside the week:
+            // score never lowered; a same-score refresh cannot move
+            // stage/maxLevel/updatedAt (tie-break stays honest)
+            (tourneyScoreWrite(request.resource.data, weekId)
+             && resource.data.claimed == false
+             && request.resource.data.score >= resource.data.score
+             && (request.resource.data.score > resource.data.score
+                 || (request.resource.data.stage == resource.data.stage
+                     && request.resource.data.maxLevel
+                        == resource.data.maxLevel
+                     && request.resource.data.updatedAt
+                        == resource.data.updatedAt)))
+            ||
+            // claim transition after the week ends: ONLY the three
+            // claim fields may change, everything else frozen
+            (request.time.toMillis() >= tourneyEnd(weekId)
+             && resource.data.claimed == false
+             && request.resource.data.claimed == true
+             && request.resource.data.name == resource.data.name
+             && request.resource.data.photo == resource.data.photo
+             && request.resource.data.playerNumber
+                == resource.data.playerNumber
+             && request.resource.data.avatar == resource.data.avatar
+             && request.resource.data.avatarKind
+                == resource.data.avatarKind
+             && request.resource.data.score == resource.data.score
+             && request.resource.data.stage == resource.data.stage
+             && request.resource.data.maxLevel == resource.data.maxLevel
+             && request.resource.data.week == resource.data.week
+             && request.resource.data.updatedAt
+                == resource.data.updatedAt)
+          );
+
+        // account deletion, any week
+        allow delete: if isOwner(uid);
+
+        match /{document=**} {
+          allow read, write: if false;
+        }
       }
     }
 
