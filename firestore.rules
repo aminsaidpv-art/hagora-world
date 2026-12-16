@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Hagora World («عالم هجورة») — Firestore security rules (v8.12:
+// Hagora World («عالم هجورة») — Firestore security rules (v8.13:
 // weekly tournament entries + account-deletion own-doc discovery).
 // PUBLISH IN FIREBASE CONSOLE FIRST at v8.12 release, before the
 // website/game/feed: the v8.12 deletion flow lists the player's OWN
@@ -170,15 +170,15 @@ service cloud.firestore {
                'rev', 'settingsUpdatedAt', 'themeUpdatedAt', 'deviceId'
              ])
         && d.size() <= 15
-        && optMap(d, 'settings', 64)
-        && optMap(d, 'stats', 64)
+        && optMap(d, 'settings', 96)
+        && optMap(d, 'stats', 96)
         && optNumber(d, 'best', 10000000)
         && optMapOrNull(d, 'dailyBest', 16)
         && (!('history' in d)
             || (d.history is list && d.history.size() <= 50))
         && optString(d, 'theme', 64)
         && optNumber(d, 'toolbank', 99)
-        && optMapOrNull(d, 'run', 48)
+        && optMapOrNull(d, 'run', 64)
         && (!('schemaVersion' in d)
             || (d.schemaVersion is int
                 && d.schemaVersion >= 1 && d.schemaVersion <= 100))
@@ -427,7 +427,17 @@ service cloud.firestore {
         && request.resource.data.createdAt >= 0
         && request.resource.data.createdAt <= 4102444800000;
 
-      allow update: if false;
+      // v8.13: re-registering your OWN code (set/merge on the
+      // existing doc) is an update in Firestore; denying it made
+      // the invite code show permission-denied with dead buttons.
+      // Owner-only, uid immutable, no extra keys.
+      allow update: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt is int
+        && request.resource.data.createdAt >= 0
+        && request.resource.data.createdAt <= 4102444800000;
       // account deletion: owner removes their own code mapping
       allow delete: if request.auth != null
         && resource.data.uid == request.auth.uid;
