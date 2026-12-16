@@ -1,6 +1,6 @@
-// عالم هجورة service worker — version 6f629c02b1ab
+// عالم هجورة service worker — version f6efba42f56f
 "use strict";
-var VERSION = "6f629c02b1ab";
+var VERSION = "f6efba42f56f";
 var SHELL = "hagora-shell-" + VERSION;
 // Runtime cache is versioned too: activating a new SW deletes the old
 // runtime cache, so runtime entries expire with each release instead
@@ -20,8 +20,8 @@ var PRECACHE = [
  "/manifest.webmanifest",
  "/offline",
  "/play/",
- "/play/assets/game.css?v=3f187a1e",
- "/play/assets/game.js?v=533e26b7",
+ "/play/assets/game.css?v=250d3fb9",
+ "/play/assets/game.js?v=2b950f5d",
  "/play/assets/music/00.bin",
  "/play/assets/music/01.bin",
  "/play/assets/music/02.bin",
@@ -73,14 +73,6 @@ var PRECACHE = [
  "/play/assets/sprites/02-left.webp",
  "/play/assets/sprites/02-right.webp",
  "/play/assets/sprites/02-up.webp",
- "/play/assets/sprites/03-blink.webp",
- "/play/assets/sprites/03-bored.webp",
- "/play/assets/sprites/03-dead.webp",
- "/play/assets/sprites/03-fear.webp",
- "/play/assets/sprites/03-happy.webp",
- "/play/assets/sprites/03-left.webp",
- "/play/assets/sprites/03-right.webp",
- "/play/assets/sprites/03-up.webp",
  "/play/assets/sprites/04-base.webp",
  "/play/assets/sprites/04-blink.webp",
  "/play/assets/sprites/04-bored.webp",

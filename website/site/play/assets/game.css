@@ -510,9 +510,6 @@
   .stats-card { padding: 8px 12px; gap: 5px; }
   #start-screen .credit { margin-top: auto; }
   #start-screen:has(#continue-btn:not(.hidden)) #start-planet,
-  #start-screen:has(#install-btn:not([hidden])) #start-planet { width: 48px; height: 48px; }
-  #start-screen:has(#install-btn:not([hidden])) #start-history { display: none; }
-  #start-screen:has(#install-btn:not([hidden])) .credit { display: none; }
   /* other screens */
   #daily-screen, #confirm-screen, #pause-screen { justify-content: center; gap: 14px; }
   #settings-screen, #album-screen, #missions-screen { gap: 6px; padding: 9px 12px; }
@@ -553,9 +550,6 @@
     .stage-name { font-size: 15px; }
     .theme-btn .t-status { font-size: 10.5px; line-height: 1.25; }
     .album-tab { padding: 6px 10px; font-size: 12.5px; }
-    #start-screen:has(#install-btn:not([hidden])) #start-planet { width: 34px; height: 34px; }
-    #start-screen:has(#install-btn:not([hidden])) .screen-text { display: none; }
-    #start-screen:has(#install-btn:not([hidden])) .stats-card { display: none; }
   }
 
   /* --- v6.7 start-screen redesign: one warm card system, clear rhythm --- */
@@ -711,12 +705,7 @@
   }
   /* install button present (website): keep everything reachable */
   #start-screen #install-btn { margin-top: auto; }
-  #start-screen:has(#install-btn:not([hidden])) #start-history,
-  #start-screen:has(#install-btn:not([hidden])) .credit { display: none; }
   @media (max-height: 700px) {
-    #start-screen:has(#install-btn:not([hidden])) #start-planet { width: 44px; height: 44px; }
-    #start-screen:has(#install-btn:not([hidden])) .screen-text { display: none; }
-    #start-screen:has(#install-btn:not([hidden])) .stats-card { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .cloud-setting.account-highlight { animation: none;
@@ -1081,8 +1070,6 @@
   .history-chip { display: inline-flex; align-items: center; gap: 4px; }
   .history-chip img { width: 19px; height: 19px; object-fit: contain; }
   #start-screen .credit { margin-top: auto; }
-  #start-screen:has(#install-btn:not([hidden])) #start-history,
-  #start-screen:has(#install-btn:not([hidden])) .credit { display: none; }
   @media (max-height: 760px) {
     #start-screen { gap: 9px; padding: 12px 13px 10px; }
     #start-screen #play { min-height: 56px; font-size: 22px; }
@@ -1115,7 +1102,6 @@
     #start-screen:has(#continue-btn:not(.hidden)):has(#cloud-card:not([hidden])) .mini-stats,
     #start-screen:has(#continue-btn:not(.hidden)):has(#cloud-card:not([hidden])) #start-history
       { display: none; }
-    #start-screen:has(#install-btn:not([hidden])) .stats-card { display: none; }
   }
 
   /* --- v7.5: icons only on start (no cards), small header, settings
@@ -2112,7 +2098,8 @@
   #start-shape-grid{grid-area:shapes;align-self:stretch;
     justify-self:center;width:164px;max-width:100%;display:grid;
     grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);
-    column-gap:16px;align-items:center;justify-items:center}
+    column-gap:16px;align-items:center;justify-items:center;
+    padding-bottom:16px;box-sizing:border-box}
   #start-shape-grid img{width:52px;height:52px;object-fit:contain;
     animation:v77-bob 2.6s ease-in-out infinite}
   #start-shape-grid .start-shape-btn:nth-child(2n) img{animation-delay:.4s}
@@ -2238,8 +2225,8 @@
     border:1.5px solid rgba(122,74,0,.10) !important;
     box-shadow:0 5px 14px rgba(122,72,20,.09) !important}
   #cloud-card .cloud-btn{min-height:44px}
-  #install-btn{grid-area:install;justify-self:center;margin-top:10px;
-    width:min(308px,88vw);min-height:52px}
+  #install-btn{position:fixed;bottom:6px;left:50%;transform:translateX(-50%);
+    z-index:5;width:auto;min-height:44px;margin:0}
   /* stats summary at the bottom, as the mockup card */
   #start-screen .stats-card{grid-area:statsline;justify-self:center;
     align-self:end;width:100%;max-width:356px;margin:0;
@@ -2366,145 +2353,35 @@
      bottom. Compact in tiers whenever Install is visible; the web
      wrapper also reserves a bottom safe strip for its home/feedback
      links (build_play.py), so tiers are sized with that in mind. */
-  @media (max-height:900px){
-    #start-screen:has(#install-btn:not([hidden])){
-      --v77-gap:16px;--v77-bare:56px;--v77-icon:40px;padding-top:6px}
-    html:not([lang="ar"]) #start-screen:has(#install-btn:not([hidden])){
-      --v77-icon:36px}
-    #start-screen:has(#install-btn:not([hidden]))
-      .start-header #start-logo{width:min(168px,100%) !important}
-    #start-screen:has(#install-btn:not([hidden])) #start-shape-grid{
-      width:150px}
-    #start-screen:has(#install-btn:not([hidden])) #start-shape-grid img{
-      width:46px;height:46px}
-    #start-screen:has(#install-btn:not([hidden])) .start-actions{
-      gap:26px;margin-top:18px}
-    #start-screen:has(#install-btn:not([hidden])) #play{width:160px}
-    #start-screen:has(#install-btn:not([hidden])) #play .start-icon{
-      width:126px;height:126px}
-    #start-screen:has(#install-btn:not([hidden])) #play .play-word-img{
-      width:132px}
-    #start-screen:has(#install-btn:not([hidden])) #play .btn-label{
-      font-size:40px}
-    #start-screen:has(#install-btn:not([hidden])) #continue-btn{
-      width:128px;margin-top:24px}
-    #start-screen:has(#install-btn:not([hidden])) .cont-medal{
-      width:90px;height:90px;border-width:6px}
-    #start-screen:has(#install-btn:not([hidden]))
-      #continue-btn .start-icon{width:54px !important;height:54px !important}
-    #start-screen:has(#install-btn:not([hidden])) #install-btn{
-      min-height:50px;margin-top:8px}
-    #start-screen:has(#install-btn:not([hidden])) .stats-card{
-      display:flex;padding:10px 16px 9px}
-    /* guest + install: cloud card row needs room too */
-    #start-screen:has(#install-btn:not([hidden])):has(#cloud-card:not([hidden]))
-      #play .start-icon{width:104px;height:104px}
-    #start-screen:has(#install-btn:not([hidden])):has(#cloud-card:not([hidden]))
-      #play .play-word-img{width:112px}
-    #start-screen:has(#install-btn:not([hidden])):has(#cloud-card:not([hidden]))
-      #play .btn-label{font-size:34px}
-    #start-screen:has(#install-btn:not([hidden])):has(#cloud-card:not([hidden]))
-      .cont-medal{width:78px;height:78px}
-    #start-screen:has(#install-btn:not([hidden])) #cloud-card{
-      margin-top:7px;padding:6px 10px 7px}
-  }
-  @media (max-height:800px){
-    #start-screen:has(#install-btn:not([hidden])){
-      --v77-gap:12px;--v77-bare:52px;--v77-icon:36px}
-    html:not([lang="ar"]) #start-screen:has(#install-btn:not([hidden])){
-      --v77-icon:33px}
-    #start-screen:has(#install-btn:not([hidden]))
+
+  /* held: install is a small fixed bottom pill (out of flow), so
+     Play stays below the shape grid; guest cloud card compacts on
+     short browser heights instead of pushing stats off-screen */
+  @media (max-height:820px){
+    #start-screen:has(#cloud-card:not([hidden])){--v77-gap:12px;
+      --v77-bare:52px;--v77-icon:36px}
+    #start-screen:has(#cloud-card:not([hidden]))
       .start-header #start-logo{width:min(150px,100%) !important}
-    #start-screen:has(#install-btn:not([hidden])) #start-shape-grid{
+    #start-screen:has(#cloud-card:not([hidden])) #start-shape-grid{
       width:140px}
-    #start-screen:has(#install-btn:not([hidden])) #start-shape-grid img{
+    #start-screen:has(#cloud-card:not([hidden])) #start-shape-grid img{
       width:42px;height:42px}
-    #start-screen:has(#install-btn:not([hidden])) .start-actions{
-      gap:22px;margin-top:12px}
-    #start-screen:has(#install-btn:not([hidden])) #play{width:148px}
-    #start-screen:has(#install-btn:not([hidden])) #play .start-icon{
-      width:112px;height:112px}
-    #start-screen:has(#install-btn:not([hidden])) #play .play-word-img{
-      width:120px}
-    #start-screen:has(#install-btn:not([hidden])) #play .btn-label{
-      font-size:36px}
-    #start-screen:has(#install-btn:not([hidden])) #continue-btn{
-      width:118px;margin-top:18px}
-    #start-screen:has(#install-btn:not([hidden])) .cont-medal{
-      width:82px;height:82px}
-    #start-screen:has(#install-btn:not([hidden]))
-      #continue-btn .start-icon{width:50px !important;height:50px !important}
-    #start-screen:has(#install-btn:not([hidden])) .cont-label{
-      font-size:16px;margin-top:6px}
-    #start-screen:has(#install-btn:not([hidden])) #install-btn{
-      min-height:48px;margin-top:6px}
-    #start-screen:has(#install-btn:not([hidden])) .stats-card{
-      display:flex;padding:9px 14px 8px}
-    #start-screen:has(#install-btn:not([hidden])):has(#cloud-card:not([hidden]))
-      #play .start-icon{width:94px;height:94px}
-    #start-screen:has(#install-btn:not([hidden])):has(#cloud-card:not([hidden]))
-      #play .play-word-img{width:102px}
-    #start-screen:has(#install-btn:not([hidden])):has(#cloud-card:not([hidden]))
-      #play .btn-label{font-size:31px}
-    #start-screen:has(#install-btn:not([hidden])):has(#cloud-card:not([hidden]))
-      .cont-medal{width:70px;height:70px}
-    #start-screen:has(#install-btn:not([hidden])) #start-stats{
-      margin-top:6px;padding-top:6px}
-    #start-screen:has(#install-btn:not([hidden])) .mini-stat b{
-      font-size:14px}
-  }
-  @media (max-height:720px){
-    #start-screen:has(#install-btn:not([hidden])){
-      --v77-gap:10px;--v77-bare:48px;--v77-icon:32px;padding-top:5px}
-    html:not([lang="ar"]) #start-screen:has(#install-btn:not([hidden])){
-      --v77-icon:30px}
-    #start-screen:has(#install-btn:not([hidden])) .v77-bare{
-      font-size:10.5px;line-height:12px}
-    #start-screen:has(#install-btn:not([hidden]))
-      .start-header #start-logo{width:min(136px,100%) !important}
-    #start-screen:has(#install-btn:not([hidden])) #start-shape-grid{
-      width:132px;column-gap:10px}
-    #start-screen:has(#install-btn:not([hidden])) #start-shape-grid img{
-      width:38px;height:38px}
-    #start-screen:has(#install-btn:not([hidden])) .start-actions{
-      gap:20px;margin-top:8px}
-    #start-screen:has(#install-btn:not([hidden])) #play{width:136px}
-    #start-screen:has(#install-btn:not([hidden])) #play .start-icon{
-      width:98px;height:98px}
-    #start-screen:has(#install-btn:not([hidden])) #play .play-word-img{
-      width:106px}
-    #start-screen:has(#install-btn:not([hidden])) #play .btn-label{
-      font-size:32px}
-    #start-screen:has(#install-btn:not([hidden])) #continue-btn{
-      width:110px;margin-top:14px}
-    #start-screen:has(#install-btn:not([hidden])) .cont-medal{
-      width:74px;height:74px;border-width:6px}
-    #start-screen:has(#install-btn:not([hidden]))
-      #continue-btn .start-icon{width:46px !important;height:46px !important}
-    #start-screen:has(#install-btn:not([hidden])) .cont-label{
-      font-size:15px;margin-top:5px}
-    #start-screen:has(#install-btn:not([hidden])) .cont-score{
-      font-size:12px}
-    #start-screen:has(#install-btn:not([hidden])) #install-btn{
-      min-height:46px;margin-top:5px}
-    #start-screen:has(#install-btn:not([hidden])) .stats-card{
-      display:flex;padding:8px 14px 7px}
-    #start-screen:has(#install-btn:not([hidden])) .best-row .start-icon{
-      width:26px;height:26px}
-    #start-screen:has(#install-btn:not([hidden])) .screen-best{
-      font-size:15px}
-    #start-screen:has(#install-btn:not([hidden])) .mini-stat span{
-      font-size:9.5px}
-    /* guest + install on a short browser viewport: cloud card and
-       medallions step down so the stats card still fits whole */
-    #start-screen:has(#install-btn:not([hidden])):has(#cloud-card:not([hidden])) #play .start-icon{
-      width:84px;height:84px}
-    #start-screen:has(#install-btn:not([hidden])):has(#cloud-card:not([hidden])) #play .play-word-img{width:94px}
-    #start-screen:has(#install-btn:not([hidden])):has(#cloud-card:not([hidden])) #play .btn-label{font-size:30px}
-    #start-screen:has(#install-btn:not([hidden])):has(#cloud-card:not([hidden])) .cont-medal{
-      width:66px;height:66px}
-    #start-screen:has(#install-btn:not([hidden])) #cloud-card{
+    #start-screen:has(#cloud-card:not([hidden])) .start-actions{
+      margin-top:8px}
+    #start-screen:has(#cloud-card:not([hidden])) #play .start-icon{
+      width:92px;height:92px}
+    #start-screen:has(#cloud-card:not([hidden])) #play .play-word-img{
+      width:100px}
+    #start-screen:has(#cloud-card:not([hidden])) #play .btn-label{
+      font-size:31px}
+    #start-screen:has(#cloud-card:not([hidden])) .cont-medal{
+      width:70px;height:70px}
+    #start-screen:has(#cloud-card:not([hidden])) #cloud-card{
       margin-top:6px;padding:6px 10px 7px}
+    #start-screen:has(#cloud-card:not([hidden])) .stats-card{
+      padding:8px 14px 7px}
+    #start-screen:has(#cloud-card:not([hidden])) #start-stats{
+      margin-top:5px;padding-top:5px}
   }
   @media (max-width:380px){
     #start-screen{grid-template-columns:64px minmax(0,1fr) 64px}
@@ -3507,6 +3384,48 @@
   .stats-summary .mini-stat:nth-child(1){background:#ffe3ae !important}
   .stats-summary .mini-stat:nth-child(2){background:#d3f2dd !important}
   .stats-summary .mini-stat:nth-child(3){background:#d6e9ff !important}
+  /* held: stats top cards complete/equal in every language */
+  #stats-summary{align-items:stretch}
+  .stats-summary .mini-stat{min-height:76px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:3px;box-sizing:border-box}
+  .stats-summary .mini-stat b{display:flex;align-items:center;justify-content:center;
+    gap:5px;min-height:26px;line-height:1.15;white-space:nowrap}
+  .stats-summary .mini-stat b .ui-icon{width:22px;height:22px;margin:0;flex:none}
+  .stats-summary .mini-stat b span{display:inline;font-size:inherit;line-height:1.15}
+  .stats-summary .mini-stat>span{display:block;min-height:28px;line-height:1.25;
+    overflow-wrap:anywhere}
+  .prof-frow.clickable{cursor:pointer}
+  .prof-frow.clickable:active{transform:scale(.99)}
+  .prof-frow.clickable:focus-visible{outline:3px solid #58b368;outline-offset:2px}
+  #friend-profile-screen .fp-card{width:100%;max-width:352px;background:#fff;
+    border:2px solid #f4e3ba;border-radius:24px;padding:20px 16px;
+    box-sizing:border-box;text-align:center}
+  .fp-avatar{width:104px;height:104px;border-radius:50%;margin:0 auto 10px;
+    background:#fff8e8;border:4px solid #ffd166;display:flex;align-items:center;
+    justify-content:center;overflow:hidden}
+  .fp-avatar img{width:84%;height:84%;object-fit:contain}
+  .fp-avatar img.prof-photo{width:100%;height:100%;object-fit:cover}
+  .fp-name{font-size:24px;font-weight:900;color:#5a3a1a;line-height:1.3;
+    overflow-wrap:anywhere}
+  .fp-number{margin:10px auto 4px;display:inline-flex;align-items:center;gap:8px;
+    border:2px dashed #e8c87a;background:#fff8e8;color:#7a4416;border-radius:999px;
+    padding:8px 18px;font:900 16px inherit;cursor:pointer;direction:ltr;min-height:44px}
+  .fp-number img{width:20px;height:20px;object-fit:contain}
+  .fp-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+  .fp-stat{background:#fff8e8;border:1.5px solid #f4e3ba;border-radius:18px;
+    padding:12px 6px;min-height:82px;box-sizing:border-box;display:flex;
+    flex-direction:column;align-items:center;justify-content:center;gap:3px}
+  .fp-stat b{font-size:20px;color:#5a3a1a;line-height:1.2}
+  .fp-stat b img{width:40px;height:40px;object-fit:contain;display:block}
+  .fp-stat span{font-size:12px;font-weight:800;color:#8a6a45;line-height:1.3}
+  .fp-actions{display:flex;flex-direction:column;gap:9px;width:100%;max-width:352px}
+  .fp-challenge,.fp-remove{min-height:52px;border:none;border-radius:999px;
+    font:900 16px inherit;cursor:pointer;display:flex;align-items:center;
+    justify-content:center;gap:8px;padding:10px 16px}
+  .fp-challenge{background:linear-gradient(180deg,#6fce7c,#46a758);color:#fff;
+    box-shadow:0 4px 0 #357a41}
+  .fp-remove{background:#ffe3e3;color:#c92a2a;box-shadow:0 4px 0 #f0b4b4}
+  .fp-challenge img,.fp-remove img{width:24px;height:24px;object-fit:contain}
   .stage-stat{align-items:stretch;gap:12px}
   .stage-stat-art{position:relative;width:72px;height:88px;
     min-height:88px;align-self:center}
