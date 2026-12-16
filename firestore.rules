@@ -1,8 +1,10 @@
 rules_version = '2';
 
-// Hagora World («عالم هجورة») — Firestore security rules (v8.13:
-// weekly tournament entries + account-deletion own-doc discovery).
-// PUBLISH IN FIREBASE CONSOLE FIRST at v8.12 release, before the
+// Hagora World («عالم هجورة») — Firestore security rules (v8.15:
+// v8.13 referral own-update + raised player-doc caps + v8.12
+// tournament/list-own; republish verbatim — live console copy
+// diverged: tournament public read + referral update denied).
+// PUBLISH IN FIREBASE CONSOLE FIRST at v8.15 release, before the
 // website/game/feed: the v8.12 deletion flow lists the player's OWN
 // playerNumbers/referralCodes docs and aborts (account intact) if
 // that is denied. Old clients are unaffected (new match only, plus
