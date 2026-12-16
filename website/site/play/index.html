@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>العب عالم هجورة — لعبة دمج مجانية للأطفال</title>
 <meta name="description" content="العب عالم هجورة مجانًا أونلاين في المتصفح: لعبة دمج مبهجة للأطفال في ثماني مراحل و88 شكلًا لطيفًا، بالعربية والإنجليزية والفرنسية والألمانية والتركية. Play Hagora World free online.">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=250d3fb9">
+<link rel="stylesheet" href="assets/game.css?v=4b7699d3">
 </head>
 <body>
   <div id="loading-screen" role="status" aria-live="polite" aria-label="جارٍ تجهيز اللعبة…">
@@ -59,19 +59,18 @@
     <div class="box" id="score-box"><div class="label" id="score-label">النقاط</div><div class="value" id="score">0</div></div>
     <div class="box"><div class="label" id="best-label">الأفضل</div><div class="value" id="best">0</div></div>
     <div class="box"><div class="label" id="next-label">التالي</div><div class="value" id="next"></div></div>
+    <div id="hud-slot"><button id="hud-coin-pill" type="button" aria-label="Coins"><img alt="" aria-hidden="true"><b id="hud-coin-num">0</b></button><button id="next-stage-btn" class="icon" type="button" disabled aria-hidden="true" tabindex="-1"><img id="next-stage-img" alt="" aria-hidden="true"></button></div>
     <button id="pause-btn" class="icon" type="button" title="إيقاف مؤقت" aria-label="إيقاف مؤقت"><img class="hud-icon" data-icon="pause" alt="" aria-hidden="true"></button>
-    <button id="open-settings" class="icon" type="button" title="الإعدادات" aria-label="الإعدادات"><img class="hud-icon" data-icon="settings" alt="" aria-hidden="true"></button>
-    <button id="exit-btn" class="icon" type="button" title="الخروج إلى البداية" aria-label="الخروج إلى البداية"><img class="hud-icon" data-icon="home" alt="" aria-hidden="true"></button>
   </div>
   <div id="tools" class="hidden">
+    <button id="tool-swap" class="tool" type="button"><span class="tool-icon"><img class="hud-icon" data-icon="swap" alt="" aria-hidden="true"></span><span class="count" id="count-swap">1</span></button>
     <button id="tool-hammer" class="tool" type="button"><span class="tool-icon"><img class="hud-icon" data-icon="hammer" alt="" aria-hidden="true"></span><span class="count zero" id="count-hammer">0</span></button>
     <button id="tool-bomb" class="tool" type="button"><span class="tool-icon"><img class="hud-icon" data-icon="bomb" alt="" aria-hidden="true"></span><span class="count zero" id="count-bomb">0</span></button>
-    <button id="tool-swap" class="tool" type="button"><span class="tool-icon"><img class="hud-icon" data-icon="swap" alt="" aria-hidden="true"></span><span class="count" id="count-swap">1</span></button>
     <button id="tool-shake" class="tool" type="button"><span class="tool-icon"><img class="hud-icon" data-icon="shake" alt="" aria-hidden="true"></span><span class="count zero" id="count-shake">0</span></button>
     <button id="tool-shrink" class="tool" type="button"><span class="tool-icon"><img class="hud-icon" data-icon="shrink" alt="" aria-hidden="true"></span><span class="count zero" id="count-shrink">0</span></button>
   </div>
   <div id="wrap">
-    <canvas id="game" width="400" height="700"></canvas>
+    <canvas id="game" width="400" height="700" role="img" aria-label="عالم هجورة"></canvas>
     <div id="overlay">
       <button class="v78-close-btn" type="button" data-v78-close="overlay-exit" data-v78-label="close" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
       <div class="big" id="overlay-big">انتهت اللعبة!</div>
@@ -81,11 +80,11 @@
         <div id="rescue-title"></div>
         <div id="rescue-sub"></div>
         <div id="rescue-tools">
+          <button class="rescue-tool" id="rescue-swap" type="button" disabled><img data-icon="swap" alt="" aria-hidden="true"><span class="count" id="rescue-count-swap">0</span></button>
           <button class="rescue-tool" id="rescue-hammer" type="button"><img data-icon="hammer" alt="" aria-hidden="true"><span class="count zero" id="rescue-count-hammer">0</span></button>
           <button class="rescue-tool" id="rescue-bomb" type="button"><img data-icon="bomb" alt="" aria-hidden="true"><span class="count zero" id="rescue-count-bomb">0</span></button>
           <button class="rescue-tool" id="rescue-shake" type="button"><img data-icon="shake" alt="" aria-hidden="true"><span class="count zero" id="rescue-count-shake">0</span></button>
           <button class="rescue-tool" id="rescue-shrink" type="button"><img data-icon="shrink" alt="" aria-hidden="true"><span class="count zero" id="rescue-count-shrink">0</span></button>
-          <button class="rescue-tool" id="rescue-swap" type="button" disabled><img data-icon="swap" alt="" aria-hidden="true"><span class="count" id="rescue-count-swap">0</span></button>
         </div>
         <div id="rescue-swap-note"></div>
         <div id="rescue-used" hidden></div>
@@ -301,8 +300,6 @@
       <div class="topshape-card">
         <h2 id="topshape-title"></h2>
         <p class="topshape-sub" id="topshape-sub"></p>
-        <div class="topshape-tools" id="topshape-tools"></div>
-        <p class="topshape-wait" id="topshape-wait" role="status"></p>
         <button id="topshape-next" type="button"></button>
         <button id="topshape-continue" type="button"></button>
         <div class="topshape-confirm" id="topshape-confirm" hidden>
@@ -317,15 +314,7 @@
       <div class="screen-title small" id="shop-title"> متجر المساعدات</div>
       <div class="shop-balance" id="shop-balance"></div>
       <p class="shop-sub" id="shop-sub"></p>
-      <div class="shop-message" id="shop-message" role="status"></div>
-      <div class="shop-confirm" id="shop-confirm" hidden>
-      <button class="v78-close-btn" type="button" data-v78-close="shop-confirm-no" data-v78-label="close" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
-        <div id="shop-confirm-text"></div>
-        <div class="shop-confirm-actions">
-          <button id="shop-confirm-yes" type="button"></button>
-          <button id="shop-confirm-no" type="button"></button>
-        </div>
-      </div>
+      <div class="shop-message" id="shop-message" role="status" aria-live="polite"></div>
       <div class="shop-list" id="shop-list"></div>
       <div class="earn-card" id="shop-earn"></div>
       <button id="close-shop" class="big-btn" type="button">حسنًا </button>
@@ -482,7 +471,7 @@
       <button class="prof-btn" id="prof-save" type="button"></button>
       <button id="close-profile" type="button" hidden></button>
     </div>
-    <div id="profile-toast"> role="status" aria-live="polite"></div>
+    <div id="profile-toast" role="status" aria-live="polite"></div>
     <div id="settings-screen" class="screen hidden">
       <button class="v78-close-btn" type="button" data-v78-close="close-settings" data-v78-label="close" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
       <div class="screen-title small" id="settings-title"> الإعدادات</div>
@@ -561,7 +550,7 @@
       <div class="credit">الموسيقى: <bdi dir="ltr">"Monkeys Spinning Monkeys" — Kevin MacLeod (incompetech.com)</bdi><br>مرخصة بموجب CC BY 4.0<br>صوت البحر: <bdi dir="ltr">«water plop» — junggle (Freesound)</bdi>، مرخص بموجب CC BY-NC</div>
     </div>
   </div>
-  <div id="evolution" class="hidden" title="سلسلة التطور"></div>
+  <div id="evolution" class="hidden" role="img" title="سلسلة التطور" aria-label="سلسلة التطور"></div>
 
 <script>var MUSIC_CHUNKS = 21;</script>
 <!-- UPDATE-UI-BEGIN -->
@@ -1112,7 +1101,7 @@
 })();
 </script>
 <!-- UPDATE-UI-END -->
-<script src="assets/game.js?v=c302995a"></script>
+<script src="assets/game.js?v=7d259302"></script>
 <script src="../pwa.js" defer></script>
 
   <div id="coin-fx" aria-hidden="true"></div>

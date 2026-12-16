@@ -18,6 +18,8 @@ header{position:sticky;top:0;z-index:10;background:rgba(255,246,224,.94);backdro
 /* v7.3 header: cannot overflow at any width/font scale */
 html,body{overflow-x:clip;max-width:100%}
 img{max-width:100%}
+img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{-webkit-tap-highlight-color:transparent}button,a{touch-action:manipulation}@media(pointer:coarse){input,textarea,select{font-size:16px!important}}
+
 .nav>*{min-width:0}
 .nav nav{min-width:0;max-width:100%}
 .lang-toggle{max-width:100%}

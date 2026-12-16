@@ -1,5 +1,24 @@
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  /* v8.16 held: long-pressing game artwork must never open the
+     browser image menu (Chrome showed e.g. 13-base.webp), drag the
+     image, or select UI text. Text fields keep normal selection. */
+  html, body, img, canvas, #evolution, #pause-evolution {
+    -webkit-touch-callout: none;
+  }
+  img, canvas, #evolution, #pause-evolution, .evo, .evo-sprite {
+    -webkit-user-select: none; user-select: none;
+    -webkit-user-drag: none;
+  }
+  /* v8.16 browser-interference audit: no double-tap/pinch zoom,
+     pull-to-refresh, text auto-resize or keyboard-focus zoom in game. */
+  html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
+  button, a, [role="button"] { touch-action: manipulation; }
+  @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
+  input, textarea, [contenteditable="true"] {
+    -webkit-touch-callout: default;
+    -webkit-user-select: text; user-select: text;
+  }
   body {
     margin: 0; font-family: "Segoe UI", Tahoma, Arial, sans-serif;
     background: linear-gradient(180deg, #fff3d6, #ffe0ae);
@@ -756,9 +775,6 @@
   .shop-confirm-actions { display: flex; gap: 8px; margin-top: 9px; }
   .shop-confirm-actions button { flex: 1; min-height: 48px; border-radius: 999px;
     border: 1.5px solid rgba(122,74,0,.16); font-weight: 900; font-size: 15px; cursor: pointer; }
-  #shop-confirm-yes { background: linear-gradient(180deg,#51cf66,#2b8a3e); color: #fff;
-    box-shadow: 0 4px 0 #1e6b2e; }
-  #shop-confirm-no { background: rgba(255,255,255,.92); color: #4e3013; }
   .shop-message { min-height: 22px; font-size: 14px; font-weight: 900;
     color: #c2255c; text-align: center; line-height: 1.5; }
   .shop-message.good { color: #1e7a34; }
@@ -2520,7 +2536,7 @@
   .screen .screen-title{padding-inline:54px}
   #overlay .big{padding-inline:54px}
   .shop-confirm{position:relative}
-  #stage-unlock-box,#shop-confirm{padding-top:58px}
+  #stage-unlock-box{padding-top:58px}
   #login-close{background:transparent;box-shadow:none;padding:2px}
   #login-close img{width:40px;height:40px;object-fit:contain;display:block;
     filter:drop-shadow(0 3px 6px rgba(122,72,20,.35));pointer-events:none}
@@ -2570,48 +2586,44 @@
   #gift-later{margin-top:8px;min-height:44px;border:0;background:transparent;
     color:#8a6435;font-family:inherit;font-size:14px;font-weight:900;
     cursor:pointer;padding:6px 18px}
+  /* v8.16 held (Amin): top-shape message sits higher and is
+     semi-transparent so the shapes on the board stay visible. */
   #topshape-screen{position:absolute;inset:0;z-index:46;display:flex;
-    align-items:center;justify-content:center;padding:14px;
-    background:rgba(74,44,10,.45)}
+    align-items:flex-start;justify-content:center;
+    padding:34px 14px 14px;background:rgba(74,44,10,.10)}
   #topshape-screen.hidden{display:none}
-  .topshape-card{width:min(356px,100%);max-height:94%;overflow:auto;
-    background:linear-gradient(180deg,#fffaf0,#fff3d6);border-radius:26px;
-    padding:20px 18px 16px;text-align:center;color:#5b3a12;
-    box-shadow:0 18px 44px rgba(74,44,10,.35)}
-  .topshape-card h2{margin:2px 8px 6px;font-size:25px;line-height:1.25}
-  .topshape-sub{margin:2px 8px 12px;font-size:14.5px;font-weight:700;
-    line-height:1.55;color:#7a5a28}
-  .topshape-tools{display:flex;justify-content:center;gap:8px;
-    margin:0 0 14px}
-  .topshape-tool{width:52px;padding:7px 0 5px;border-radius:16px;
-    background:#fff;border:2px solid #ffe1a8;font-size:11px;
-    font-weight:900;color:#7a4814}
-  .topshape-tool img{width:34px;height:34px;object-fit:contain;
-    display:block;margin:0 auto 2px}
-  #topshape-next,#topshape-continue{width:100%;min-height:54px;border:0;
+  .topshape-card{width:min(340px,100%);max-height:94%;overflow:auto;
+    background:linear-gradient(180deg,rgba(255,250,240,.84),
+      rgba(255,243,214,.80));border:2px solid rgba(255,255,255,.65);
+    border-radius:24px;backdrop-filter:blur(2px);
+    -webkit-backdrop-filter:blur(2px);
+    padding:14px 16px 12px;text-align:center;color:#5b3a12;
+    box-shadow:0 14px 36px rgba(74,44,10,.28)}
+  .topshape-card h2{margin:0 8px 4px;font-size:22px;line-height:1.25}
+  .topshape-sub{margin:0 8px 10px;font-size:14px;font-weight:800;
+    line-height:1.5;color:#7a5a28}
+  #topshape-next,#topshape-continue{width:100%;min-height:50px;border:0;
     border-radius:999px;font-family:inherit;font-size:17px;
     font-weight:900;cursor:pointer;padding:8px 14px}
   #topshape-next{background:linear-gradient(180deg,#58cc02,#46a302);
     color:#fff;box-shadow:0 5px 0 #357a02;margin-bottom:9px}
-  #topshape-continue{background:#fff;color:#7a4814;
+  #topshape-continue{background:rgba(255,255,255,.88);color:#7a4814;
     border:2px solid #f0cf92}
   #topshape-next[hidden]{display:none}
   #topshape-next:disabled,#topshape-continue:disabled,
   #topshape-confirm-next:disabled,#topshape-stay:disabled{opacity:.45;
     cursor:default;box-shadow:none}
-  .topshape-wait{margin:0 8px 10px;font-size:13px;font-weight:800;
-    color:#8a6435}
-  .topshape-confirm{margin-top:4px;padding:12px;border-radius:18px;
-    background:#fff;border:2px solid #f0cf92}
+  .topshape-confirm{margin-top:2px;padding:10px;border-radius:18px;
+    background:rgba(255,255,255,.72);border:2px solid #f0cf92}
   .topshape-confirm[hidden]{display:none}
-  .topshape-confirm p{margin:0 4px 10px;font-size:14.5px;font-weight:800;
-    line-height:1.55;color:#7a4814}
-  #topshape-confirm-next,#topshape-stay{width:100%;min-height:50px;
+  .topshape-confirm p{margin:0 4px 9px;font-size:14.5px;font-weight:800;
+    line-height:1.5;color:#7a4814}
+  #topshape-confirm-next,#topshape-stay{width:100%;min-height:48px;
     border:0;border-radius:999px;font-family:inherit;font-size:16px;
     font-weight:900;cursor:pointer;padding:8px 14px}
   #topshape-confirm-next{background:linear-gradient(180deg,#58cc02,#46a302);
     color:#fff;box-shadow:0 5px 0 #357a02;margin-bottom:8px}
-  #topshape-stay{background:#fff7e6;color:#7a4814;
+  #topshape-stay{background:rgba(255,247,230,.9);color:#7a4814;
     border:2px solid #f0cf92}
   #gift-entry-btn{position:absolute;bottom:12px;inset-inline-end:12px;z-index:7;
     display:flex;align-items:center;gap:6px;border:2px solid #eab543;
@@ -3489,4 +3501,80 @@
     .tp-tool .ui-icon{width:32px;height:32px}
     .tp-tool-shake .ui-icon{width:37px;height:37px}
     #tourney-tabs .lb-tab{min-height:38px}
+  }
+  /* v8.16 held (Amin): shop buys are immediate, no confirmation box
+     pushing the screen. Shop feedback is a fixed toast overlay that
+     never moves layout; other status lines reserve two lines so a
+     wrapped message cannot shift the controls below it. Stage-unlock
+     confirm and profile toast were already fixed overlays. */
+  #shop-message{position:fixed;left:50%;bottom:104px;z-index:10002;
+    transform:translate(-50%,16px);min-height:0;max-width:92vw;
+    background:#8f1d3f;color:#fff;font-size:15px;line-height:1.45;
+    border-radius:999px;padding:11px 22px;pointer-events:none;
+    box-shadow:0 10px 26px rgba(0,0,0,.32);opacity:0;visibility:hidden;
+    transition:opacity .22s,transform .22s,visibility .22s}
+  #shop-message.good{background:#1e7a34;color:#fff}
+  #shop-message.show{opacity:1;visibility:visible;
+    transform:translate(-50%,0)}
+  @keyframes shopShake{0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  .shop-shake{animation:shopShake .28s ease-in-out 2}
+  @media (prefers-reduced-motion: reduce){
+    .shop-shake{animation:none}
+    #shop-message{transition:none}}
+  .prof-status{min-height:41px}
+  #coupon-status,#referral-status{min-height:38px}
+  .feedback-status{min-height:39px}
+  .cloud-status{min-height:18px}
+  #cloud-status-settings{min-height:36px}
+  /* v8.16 held (Amin): gameplay top bar has no home/settings
+     (both live in the pause menu); pause sits at home's old edge
+     spot. The slot before it holds the animated next-stage top
+     shape after the player chose to continue here. */
+  #next-stage-btn{position:relative;visibility:hidden}
+  #next-stage-btn.offer{visibility:visible}
+  #next-stage-btn img{width:62px;height:62px;max-width:none;object-fit:contain;
+    pointer-events:none;filter:drop-shadow(0 2px 3px rgba(91,58,30,.35));
+    animation:nextStageBob 1.15s ease-in-out infinite}
+  #next-stage-btn.offer::after{content:"";position:absolute;
+    inset-inline-end:-3px;bottom:-3px;width:13px;height:13px;
+    border-radius:50%;background:#58cc02;border:2px solid #fff;
+    box-shadow:0 2px 5px rgba(0,0,0,.25)}
+  @keyframes nextStageBob{0%,100%{transform:translateY(0) scale(1)}
+    50%{transform:translateY(-4px) scale(1.08)}}
+  @media (prefers-reduced-motion: reduce){
+    #next-stage-btn img{animation:none}}
+  /* v8.16 held (Amin): coin balance in the freed home/settings
+     HUD slot; the next-stage offer icon takes the slot when live. */
+  #hud-slot{position:relative;flex:0 0 80px;width:80px;
+    display:flex;align-items:center;justify-content:center}
+  #hud-coin-pill{display:flex;align-items:center;justify-content:center;
+    gap:5px;min-width:74px;height:46px;padding:4px 8px;border:0;
+    border-radius:999px;color:#6b4210;font-family:inherit;
+    font-size:16px;font-weight:900;cursor:pointer;
+    background:linear-gradient(180deg,rgba(255,248,220,.96),rgba(255,232,163,.96));
+    box-shadow:0 4px 14px rgba(122,72,20,.18),inset 0 0 0 2px rgba(255,255,255,.75)}
+  #hud-coin-pill img{width:27px;height:27px;object-fit:contain}
+  #hud-slot #next-stage-btn{position:absolute;inset:0;margin:auto;
+    width:66px;height:66px}
+  #hud-slot.offer #hud-coin-pill{display:none}
+  /* Earned tools fly from the merge to their HUD slot. */
+  .tool-fly{position:fixed;z-index:90;width:54px;height:54px;
+    margin:-27px 0 0 -27px;object-fit:contain;pointer-events:none;
+    filter:drop-shadow(0 4px 6px rgba(91,58,30,.4));will-change:transform,opacity}
+  .tool-landed{animation:toolLanded .5s ease}
+  @keyframes toolLanded{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion: reduce){
+    .tool-fly{display:none}.tool-landed{animation:none}}
+  @media (max-width:380px){
+    #hud{gap:2px}
+    #hud .box{min-width:0;padding-inline:1px}
+    #hud .box .label{font-size:10px}
+    #hud .box .value{font-size:16px}
+    #hud-slot{flex-basis:64px;width:64px}
+    #hud-coin-pill{min-width:60px;height:42px;padding:3px 5px;font-size:14px}
+    #hud-coin-pill img{width:23px;height:23px}
+    #hud-slot #next-stage-btn{width:56px;height:56px}
+    #next-stage-btn img{width:52px;height:52px}
+    #pause-btn{width:40px;height:40px}
   }
