@@ -3336,6 +3336,229 @@
   #tournament-screen>*{flex:none}
   #tourney-list{flex:1 1 auto;min-height:0;overflow-y:auto;width:100%;max-width:360px;margin-inline:auto}
   #close-tournament{margin-bottom:2px}
+
+  /* ===== v8.14 visual-review fixes (items 1,3,4,5,8,9,10,11,12,
+     13,14,15,16): sticky bars with solid backing, badges clear of
+     shapes, single guest message, silhouettes, drawn tool icons,
+     scroll fades, contrast. Overrides only; no behaviour change
+     except where a control was wrongly enabled. ===== */
+  /* 1/12: sticky title bar (content passes UNDER an opaque bar,
+     never beside/over readable text) + sticky footer OK bar with
+     a fade above it (scroll hint) on every long screen. */
+  html:not([lang="ar"]) #settings-title.screen-title.small,
+  html:not([lang="ar"]) #album-title.screen-title.small,
+  html:not([lang="ar"]) #missions-title.screen-title.small,
+  html:not([lang="ar"]) #shop-title.screen-title.small,
+  html:not([lang="ar"]) #stats-title.screen-title.small,
+  html:not([lang="ar"]) #lb-title.screen-title.small,
+  html:not([lang="ar"]) #friend-title.screen-title.small,
+  html:not([lang="ar"]) #feedback-title.screen-title.small{
+    font-size:min(18px,4.7vw)}
+  html:not([lang="ar"]) #settings-title .ui-icon,
+  html:not([lang="ar"]) #album-title .ui-icon,
+  html:not([lang="ar"]) #missions-title .ui-icon,
+  html:not([lang="ar"]) #shop-title .ui-icon,
+  html:not([lang="ar"]) #stats-title .ui-icon,
+  html:not([lang="ar"]) #lb-title .ui-icon,
+  html:not([lang="ar"]) #friend-title .ui-icon,
+  html:not([lang="ar"]) #feedback-title .ui-icon{width:24px;height:24px}
+  #settings-screen,#album-screen,#missions-screen,#shop-screen,
+  #stats-screen,#leaderboard-screen,#friend-screen,#feedback-screen,
+  #profile-screen{overflow-x:hidden}
+  #settings-title,#album-title,#missions-title,#shop-title,
+  #stats-title,#lb-title,#friend-title,#feedback-title{
+    position:sticky;top:0;z-index:30;flex:none;align-self:stretch;
+    min-height:56px;display:flex;align-items:center;
+    justify-content:center;gap:8px;white-space:nowrap;
+    font-size:min(24px,5.8vw);line-height:1.15;
+    padding:8px 12px;padding-inline-end:60px;margin:0;
+    background:#fff3d6;
+    box-shadow:0 0 0 16px #fff3d6,0 10px 14px 4px rgba(255,243,214,.95)}
+  #settings-title .ui-icon,#album-title .ui-icon,
+  #missions-title .ui-icon,#shop-title .ui-icon,#stats-title .ui-icon,
+  #lb-title .ui-icon,#friend-title .ui-icon,#feedback-title .ui-icon{
+    width:30px;height:30px;margin:0;flex:none}
+  #settings-title>span,#album-title>span,#missions-title>span,
+  #shop-title>span,#stats-title>span,#lb-title>span,
+  #friend-title>span,#feedback-title>span{min-width:0}
+  /* album had extra top padding for the X; title bar reserves it */
+  #album-screen{padding-top:14px}
+  #close-settings,#close-album,#close-missions,#close-shop,
+  #close-stats,#close-leaderboard{
+    position:sticky;bottom:10px;z-index:32;flex:none;
+    width:min(356px,100%);min-height:54px;margin-top:auto;
+    box-shadow:0 6px 0 #1e6b2e,0 0 0 16px rgba(255,240,214,.98),
+      0 -28px 30px 16px rgba(255,240,214,.94)}
+  #close-settings:active,#close-album:active,#close-missions:active,
+  #close-shop:active,#close-stats:active,#close-leaderboard:active{
+    box-shadow:0 2px 0 #1e6b2e,0 0 0 16px rgba(255,240,214,.98),
+      0 -28px 30px 16px rgba(255,240,214,.94)}
+  #settings-screen,#album-screen,#missions-screen,#shop-screen,
+  #stats-screen,#leaderboard-screen{padding-bottom:16px}
+  #close-settings{order:99}
+  #settings-screen .credit{order:98;margin-bottom:64px}
+  #friend-screen{padding-top:14px}
+  #friend-screen>.v78-close-btn{margin-bottom:-56px}
+  /* X sits on the title bar, solid backing, never on card text */
+  #settings-screen>.v78-close-btn,#album-screen>.v78-close-btn,
+  #missions-screen>.v78-close-btn,#shop-screen>.v78-close-btn,
+  #stats-screen>.v78-close-btn,#leaderboard-screen>.v78-close-btn,
+  #friend-screen>.v78-close-btn,#feedback-screen>.v78-close-btn{
+    top:6px;z-index:36;background:rgba(255,243,214,.98);
+    box-shadow:0 0 0 6px rgba(255,243,214,.98)}
+  /* 12: challenges scroll fade (cards scroll internally) */
+  #daily-cards{padding-bottom:46px;scroll-padding-bottom:46px;
+    -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 40px),transparent);
+    mask-image:linear-gradient(to bottom,#000 calc(100% - 40px),transparent)}
+  #tourney-list{padding-bottom:8px}
+  /* 3: profile avatar badges: small corner tag, shape fully visible;
+     stage tabs fade + room to scroll, 44px targets */
+  .prof-grid{gap:13px 7px;margin-top:4px}
+  .prof-av{height:54px;padding:5px 2px 2px}
+  .prof-av>img:first-of-type{width:76%;height:82%}
+  .prof-newtag{top:-7px;inset-inline-end:-3px;font-size:9px;
+    line-height:1.2;padding:2px 7px;white-space:nowrap;max-width:none;
+    border:2px solid #fff}
+  .prof-tabs{padding:4px 4px 9px;padding-inline-end:34px;
+    -webkit-mask-image:linear-gradient(to right,#000 82%,transparent);
+    mask-image:linear-gradient(to right,#000 82%,transparent)}
+  html[dir="rtl"] .prof-tabs{
+    -webkit-mask-image:linear-gradient(to left,#000 82%,transparent);
+    mask-image:linear-gradient(to left,#000 82%,transparent)}
+  .prof-tab{min-height:44px;padding:8px 14px}
+  /* 4/16: leaderboard/tournament tabs fade hint, 44px week tabs,
+     single guest card fills the empty area */
+  .lb-tabs{padding-inline-end:38px;
+    -webkit-mask-image:linear-gradient(to right,#000 84%,transparent);
+    mask-image:linear-gradient(to right,#000 84%,transparent)}
+  html[dir="rtl"] .lb-tabs{
+    -webkit-mask-image:linear-gradient(to left,#000 84%,transparent);
+    mask-image:linear-gradient(to left,#000 84%,transparent)}
+  #tourney-tabs .lb-tab{min-height:44px}
+  @media (max-height:820px){#tourney-tabs .lb-tab{min-height:44px}}
+  #leaderboard-screen{justify-content:flex-start}
+  #lb-list{flex:1 0 auto;display:flex;flex-direction:column;gap:7px;
+    justify-content:flex-start;width:100%;max-width:352px}
+  .lb-state-single{flex:1;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:10px;
+    min-height:34dvh;padding:22px 18px}
+  .lb-state-single .ui-icon{width:52px;height:52px;margin:0}
+  .lb-state-single .lb-state-sub{font-size:13px;font-weight:700;
+    color:#8a6a45;line-height:1.6}
+  #tourney-list .lb-state-single{flex:none;min-height:0;
+    padding:12px 16px;gap:5px;font-size:14.5px;line-height:1.45}
+  #tourney-list .lb-state-single .ui-icon{display:none}
+  #tourney-list .lb-state-single .lb-state-sub{font-size:12.5px}
+  /* 5: album locked = that shape's silhouette + small ? badge;
+     play card = drawn play disc + full start label */
+  .album-item.locked{opacity:1;filter:none}
+  .album-item .a-emoji{position:relative;display:flex;
+    align-items:center;justify-content:center;min-height:52px}
+  .a-silhouette{display:flex;filter:brightness(0);opacity:.30}
+  .a-silhouette .a-sprite{width:52px;height:52px;object-fit:contain}
+  .a-q{position:absolute;bottom:0;inset-inline-end:6px;width:22px;
+    height:22px;border-radius:50%;background:#fff3d6;color:#8a5a2b;
+    border:2px solid #e8c87a;font-size:13px;font-weight:900;
+    display:flex;align-items:center;justify-content:center;line-height:1}
+  .album-play-svg{width:46px;height:46px;flex:none;
+    filter:drop-shadow(0 3px 4px rgba(30,122,52,.35))}
+  .album-play-card .a-name{font-size:13.5px;line-height:1.3}
+  .album-play-card.locked .album-play-svg{filter:grayscale(.55) opacity(.8)}
+  #album-grid .screen-sub{color:#5f421f !important;opacity:1;font-weight:800}
+  /* 8: stages selected chip in the corner (never stretched over the
+     shape); locked top shapes are silhouettes */
+  .stage-state{top:8px;inset-inline-start:auto;inset-inline-end:8px}
+  .stage-state.sel{max-width:calc(100% - 16px);white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .theme-btn.locked .stage-art{filter:brightness(0);opacity:.32}
+  /* 9: tool badges attached to their icons; clearer shrink/shake;
+     evolution strip bigger with real contrast */
+  #tools{gap:2px;justify-content:space-evenly;padding-top:8px}
+  .tool{flex:0 1 66px;min-width:52px;padding:5px 0}
+  .tool .count{top:-3px;inset-inline-end:3px}
+  .tool-icon img{width:42px;height:42px}
+  #tool-shake .tool-icon img{width:47px;height:47px}
+  #tool-shrink .tool-icon img{width:45px;height:45px}
+  .rescue-tool{flex:0 1 60px}
+  .rescue-tool .count{top:-5px;inset-inline-end:2px}
+  .shop-icon img{width:45px;height:45px}
+  #evolution{width:min(460px,calc(100vw - 12px));
+    max-width:calc(100vw - 12px);padding:6px 10px;margin-top:7px;
+    background:rgba(255,253,247,.94);
+    border:1.5px solid rgba(122,74,0,.20);
+    box-shadow:0 4px 12px rgba(91,58,30,.14)}
+  #evolution .evo{opacity:.58;filter:grayscale(.55)}
+  #evolution .evo.reached{opacity:1;filter:none}
+  #evolution .evo-sprite{max-width:30px}
+  #evolution .arrow{color:#7a4a00;font-size:13px}
+  /* 10: friends guest form visibly disabled; back buttons readable */
+  #friends-add-card.guest-disabled{opacity:.78}
+  #friends-input:disabled{background:#f3ead8;color:#8a7a5f}
+  #friends-add:disabled{background:linear-gradient(180deg,#cfc6b4,#b8ac94);
+    box-shadow:0 4px 0 #9a8d72;color:#fff;cursor:default}
+  #close-friend,#daily-cancel,#close-themes{
+    background:#fff7e6;color:#5b3a1e;border:2px solid #d9b878;
+    box-shadow:0 3px 0 #d9b878;font-weight:900;min-height:48px;
+    min-width:180px}
+  /* 11: stats header clear of the X; cards filled with stat chips */
+  #stats-summary{margin-top:4px;width:100%;max-width:352px}
+  .stats-summary .mini-stat{border:1.5px solid rgba(122,74,0,.3) !important;
+    border-radius:16px;padding:8px 4px}
+  .stats-summary .mini-stat:nth-child(1){background:#ffe3ae !important}
+  .stats-summary .mini-stat:nth-child(2){background:#d3f2dd !important}
+  .stats-summary .mini-stat:nth-child(3){background:#d6e9ff !important}
+  .stage-stat{align-items:stretch;gap:12px}
+  .stage-stat-art{position:relative;width:72px;height:88px;
+    min-height:88px;align-self:center}
+  .stage-stat-art img{width:64px;height:64px;object-fit:contain}
+  .stage-stat-silhouette{display:flex;filter:brightness(0);opacity:.30}
+  .stage-stat-art .stat-lock-badge{position:absolute;bottom:4px;
+    inset-inline-end:4px;width:24px;height:24px;margin:0}
+  .stage-stat-info{display:flex;flex-direction:column;gap:5px;
+    justify-content:center}
+  .stage-stat-name{display:flex;align-items:center;gap:8px;
+    justify-content:space-between}
+  .stage-stat-open{color:#1e7a34;font-size:12px;font-weight:900;
+    background:#e6f7e9;border-radius:999px;padding:2px 9px;white-space:nowrap}
+  .stat-chips{display:flex;flex-wrap:wrap;gap:5px}
+  .stat-chip{display:inline-flex;align-items:center;gap:4px;
+    background:rgba(255,243,214,.9);border:1px solid rgba(122,74,0,.12);
+    border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800;
+    color:#6e4e28;line-height:1.35}
+  .stat-chip .ui-icon{width:17px;height:17px;margin:0}
+  /* 13: start silhouettes recognisable (dark, desaturated, detail
+     kept: galaxy spiral / sleigh read at a glance); background
+     ghosts fully inside the screen, never clipped at the edge */
+  #start-shape-grid img.locked{
+    filter:grayscale(.92) brightness(.58) contrast(1.14)
+      drop-shadow(0 4px 5px rgba(91,58,30,.35));opacity:.85}
+  #start-bg-shapes img{opacity:.13}
+  #start-bg-shapes img:nth-child(1){width:60px;top:9%;inset-inline-start:3px}
+  #start-bg-shapes img:nth-child(2){width:50px;top:20%;inset-inline-end:3px}
+  #start-bg-shapes img:nth-child(3){width:44px;top:47%;inset-inline-start:3px}
+  #start-bg-shapes img:nth-child(4){width:56px;bottom:16%;inset-inline-end:3px}
+  #start-bg-shapes img:nth-child(5){width:38px;bottom:7%;inset-inline-start:5%}
+  #start-bg-shapes img:nth-child(6){width:34px;top:5%;inset-inline-end:17%}
+  /* 14: sliders disabled with their toggle; invite buttons readable
+     in both enabled (dark green) and disabled (warm grey) states */
+  .setting input[type="range"]:disabled{opacity:.35;
+    filter:grayscale(.8);cursor:default}
+  .referral-btn{background:linear-gradient(180deg,#2f9e44,#1e7a34);
+    box-shadow:0 4px 0 #14532d}
+  .referral-btn:disabled{opacity:1;
+    background:linear-gradient(180deg,#e3d9c6,#cfc2a8);color:#6e5a44;
+    box-shadow:0 4px 0 #b3a284;cursor:default}
+  .referral-btn:disabled img{opacity:.55;filter:grayscale(.6)}
+  /* 15: missions reward + done state always visible */
+  .mission.done{border:2px solid #51cf66;
+    background:linear-gradient(180deg,#eafbee,#d9f5df)}
+  .mission .m-reward{display:inline-flex;align-items:center;gap:5px;
+    margin-top:6px;background:rgba(255,243,214,.95);
+    border:1px solid rgba(232,168,18,.45);border-radius:999px;
+    padding:3px 10px;font-size:12px;font-weight:900;color:#7a5200}
+  .mission.done .m-reward{background:#fff;border-color:#51cf66;
+    color:#1e7a34}
+  .mission .m-reward .ui-icon{width:18px;height:18px;margin:0}
   @media (max-height:820px){
     #tournament-screen{gap:5px;padding-top:10px}
     #tournament-screen .screen-title.small{font-size:21px}

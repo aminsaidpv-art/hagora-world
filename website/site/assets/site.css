@@ -205,3 +205,43 @@ footer .planet{width:54px;height:54px;object-fit:contain}
  .feat .ic{width:44px;height:44px}
  .panel .ic{width:48px;height:48px}
 }
+
+/* Desktop sticky header: compact so it fits one row where possible,
+   and anchor jumps land clear of it even when it wraps to two rows
+   (longer nav labels), so stage-card titles are never covered. */
+html{scroll-padding-top:124px} /* fallback; JS sets exact header height+10 */
+section{scroll-margin-top:0}
+.nav{gap:4px 8px;padding:6px 8px}
+.nav .planet{width:40px;height:40px}
+.nav .brand{font-size:1.15rem;white-space:nowrap}
+.nav nav{gap:0 2px}
+.nav nav a{padding:8px 5px;font-size:.94rem;white-space:nowrap}
+.lang-toggle{flex-wrap:nowrap}
+.lang-toggle button{padding:8px 5px;font-size:.86rem;white-space:nowrap}
+/* Stage chains: 4 per row, labels >=12px and readable, clear growth.
+   --s is dampened here so area-equalizing cannot cancel the level
+   progression (--g 0.55 -> 1.05); base img is capped so the largest
+   scaled shape still fits its cell without overlapping neighbours. */
+.chain{gap:6px 4px;align-items:flex-start}
+.chain figure{width:calc(25% - 3px)}
+.chain img{width:min(54px,92%);transform:scale(calc(var(--g,1) * (0.72 + 0.28 * var(--s,1))))}
+.chain figcaption{font-size:.78rem;line-height:1.3;font-weight:800;color:var(--ink);min-height:2.6em;margin-top:4px;overflow-wrap:break-word}
+/* Gallery name labels stay readable too */
+.gitem .nm{font-size:.95rem}
+.gitem .st{font-size:.78rem}
+/* Footer credits: one credit per line, balanced wrap (ar especially) */
+.music-line{max-width:760px;margin:0 auto;line-height:1.85}
+.music-line .credit{display:block;text-wrap:balance}
+@media (max-width:640px){
+ /* Fewer header rows before the hero: brand row, language row, then
+    ONE horizontally scrollable nav row (was two wrapped nav rows). */
+ .nav{gap:4px 8px;padding:6px 0}
+ .lang-toggle{flex:1 1 100%;order:2;justify-content:center}
+ .lang-toggle button{padding:8px 6px;font-size:.86rem}
+ .nav nav{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+ .nav nav::-webkit-scrollbar{display:none}
+ .nav nav a{flex:none;padding:8px 9px;font-size:.95rem}
+ html{scroll-padding-top:12px}
+ section{scroll-margin-top:0}
+ .chain img{width:min(62px,92%)}
+}
