@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=b3cf971d">
+<link rel="stylesheet" href="assets/game.css?v=c5ae6f1c">
 </head>
 <body>
   <div id="loading-screen" role="status" aria-live="polite" aria-label="جارٍ تجهيز اللعبة…">
@@ -280,6 +280,7 @@
         <h2 id="gift-title"></h2>
         <p class="gift-sub" id="gift-sub"></p>
         <div class="gift-amount"><img id="gift-coin-img" alt="" aria-hidden="true"><span id="gift-amount-num">0</span><span id="gift-amount-label"></span></div>
+        <div id="gift-tools" hidden></div>
         <button id="gift-claim" type="button"><img alt="" aria-hidden="true"><span id="gift-claim-label"></span></button>
         <button id="gift-later" type="button"></button>
         <p class="login-note" id="gift-note" role="status"></p>
@@ -336,6 +337,19 @@
       <div class="lb-list" id="lb-list"></div>
       <div class="lb-own-note" id="lb-own-note"></div>
       <button id="close-leaderboard" class="big-btn" type="button">حسنًا </button>
+    </div>
+    <div id="tournament-screen" class="screen hidden">
+      <button class="v78-close-btn" type="button" data-v78-close="close-tournament" data-v78-label="close" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
+      <div class="screen-title small" id="tourney-title">بطولة الأسبوع</div>
+      <p class="lb-sub" id="tourney-sub"></p>
+      <div class="tourney-meta" id="tourney-meta"></div>
+      <div class="lb-tabs" id="tourney-tabs" role="tablist"></div>
+      <div class="tourney-prizes-head" id="tourney-prizes-head"></div>
+      <div class="tourney-prizes" id="tourney-prizes"></div>
+      <div id="tourney-actions"></div>
+      <div class="lb-own-note" id="tourney-own-note"></div>
+      <div class="lb-list" id="tourney-list"></div>
+      <button id="close-tournament" class="big-btn" type="button">حسنًا</button>
     </div>
     <div id="run-conflict-screen" class="screen hidden">
       <button class="v78-close-btn" type="button" data-v78-close="run-conflict-keep-local" data-v78-label="close" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
@@ -1086,8 +1100,10 @@
 })();
 </script>
 <!-- UPDATE-UI-END -->
-<script src="assets/game.js?v=7043adc7"></script>
+<script src="assets/game.js?v=014f9856"></script>
 <script src="../pwa.js" defer></script>
 
+  <div id="coin-fx" aria-hidden="true"></div>
+  <div id="coin-fx-pill" aria-hidden="true"><img alt=""><b id="coin-fx-pill-num">0</b></div>
 </body>
 </html>

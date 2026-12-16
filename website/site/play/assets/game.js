@@ -189,7 +189,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.11";
+  var GAME_VERSION = "8.12";
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }
@@ -1842,6 +1842,19 @@ var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
     hard: { coins: 200, tool: "rotate" } };
   var WEEKLY_GOAL = 9, WEEKLY_COINS = 500;
   var WEEKLY_TOOLS = ["hammer", "bomb"];
+  // v8.12 weekly tournament: Mon 00:00 -> next Mon 00:00 Africa/Cairo,
+  // best single normal run, signed-in only, top-5 gift prizes claimed
+  // after the week ends (4 completed weeks claimable). Ties share rank
+  // and prize. See firestore.rules tournaments match.
+  var TOURNAMENT_PRIZES = [
+    { coins: 3000, tools: ["bomb", "hammer"] },
+    { coins: 2000, tools: ["hammer"] },
+    { coins: 1500, tools: ["shrink"] },
+    { coins: 1000, tools: ["shake"] },
+    { coins: 500, tools: ["swap"] } ];
+  var TOURNAMENT_SCORE_CAP = 250000;
+  var TOURNAMENT_CLAIM_WEEKS = 4;
+  var TOURNAMENT_TOP = 50;
   function hagoraWeekStart(dateStr) {
     var p = String(dateStr || "").split("-");
     if (p.length !== 3) return "";
@@ -1997,6 +2010,61 @@ var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
     var total = coins + overflow;
     out.wallet.earned[key] = Math.max(out.wallet.earned[key] || 0, total);
     return { coins: total, tools: grantedTools, overflowCoins: overflow };
+  }
+  // Mission reward (v8.12, pure): 40 coins + the mission's fixed tool
+  // under one synthetic key, so two offline devices grant exactly once.
+  function hagoraMissionClaim(statsData, missionId, opts) {
+    var out = sanitizeStatsData(statsData);
+    opts = isPlainObj(opts) ? opts : {};
+    if (MISSION_IDS.indexOf(missionId) < 0) {
+      return { ok: false, reason: "invalid", coins: 0, tool: "",
+        overflowCoins: 0, stats: out };
+    }
+    if (out.missionsClaimed[missionId]) {
+      return { ok: false, reason: "already", coins: 0, tool: "",
+        overflowCoins: 0, stats: out };
+    }
+    out.missionsClaimed[missionId] = true;
+    if (opts.trial || opts.friend) {
+      return { ok: true, reason: "claimed-no-grant", coins: 0,
+        tool: "", overflowCoins: 0, stats: out };
+    }
+    var key = "grant-mission-" + missionId;
+    if (out.wallet.earned[key]) {
+      return { ok: true, reason: "already-paid", coins: 0, tool: "",
+        overflowCoins: 0, stats: out };
+    }
+    var grant = hagoraGrantPrize(out, key, COIN_RATES.mission,
+      [MISSION_TOOLS[missionId]]);
+    return { ok: true, reason: "claimed", coins: grant.coins,
+      tool: grant.tools[0] || "", overflowCoins: grant.overflowCoins,
+      stats: out };
+  }
+  // Tournament claim (v8.12, pure): grant under
+  // grant-tournament-<monday>-r<rank>; any rank key for the week means
+  // already paid (rank recomputed differently must not pay twice).
+  function hagoraTournamentClaim(statsData, week, rank, opts) {
+    var out = sanitizeStatsData(statsData);
+    opts = isPlainObj(opts) ? opts : {};
+    var base = { ok: false, coins: 0, tools: [], overflowCoins: 0,
+      prize: null, stats: out };
+    if (opts.trial) { base.reason = "trial"; return base; }
+    if (!opts.signedIn) { base.reason = "guest"; return base; }
+    var prize = hagoraTournamentPrizeForRank(rank);
+    if (!prize || !/^\d{4}-\d{2}-\d{2}$/.test(String(week || ""))) {
+      base.reason = "bad-rank"; return base;
+    }
+    for (var r = 1; r <= 5; r++) {
+      if (out.wallet.earned[hagoraTournamentGrantKey(week, r)]) {
+        base.reason = "already"; base.prize = prize; return base;
+      }
+    }
+    var grant = hagoraGrantPrize(out,
+      hagoraTournamentGrantKey(week, rank), prize.coins,
+      prize.tools.slice());
+    return { ok: true, reason: "claimed", coins: grant.coins,
+      tools: grant.tools, overflowCoins: grant.overflowCoins,
+      prize: prize, stats: out };
   }
   // First completion of a daily card: record + prize + weekly progress.
   function hagoraCardComplete(statsData, dateStr, card, scoreVal, opts) {
@@ -2365,6 +2433,11 @@ function randomDropLevel() {
   var TOOL_CAP = 2;       // per tool, main build (trial: 99)
   var TOOL_BANK_CAP = 2;  // banked bonus tools, main build
   var MISSION_IDS = ["combo5", "peach3", "watermelon1", "score1000", "games10", "daily1"];
+  // v8.12: deterministic tool per mission (owned stock) so the
+  // synthetic grant-mission-<id> key dedupes coins AND tool offline.
+  var MISSION_TOOLS = { combo5: "hammer", peach3: "swap",
+    watermelon1: "bomb", score1000: "shake", games10: "shrink",
+    daily1: "hammer" };
   // ---- v6.9 tools shop economy (pure; in-game coins only, no real
   // money for now). Prices by tool power: swap cheapest, bomb dearest.
   // Bundle of 3 is discounted (e.g. bomb 3x100 -> 250).
@@ -2404,7 +2477,7 @@ function randomDropLevel() {
   // device/other keys are always kept.
   var LEDGER_FOLD_KEY = "grant-folded";
   function ledgerFoldable(k) {
-    return /^grant-(daily|weekly|legendary|top)-/.test(k);
+    return /^grant-(daily|weekly|legendary|top|tournament)-/.test(k);
   }
   function ledgerKeys(v) {
     var keys = Object.keys(v).filter(function (k) {
@@ -2495,7 +2568,14 @@ function randomDropLevel() {
     Object.keys(out.earned).forEach(function (key) {
       var m = key.match(/^grant-daily-(\d{4}-\d{2}-\d{2})-(easy|medium|hard)$/);
       var base = 0, tools = null;
-      if (m) {
+      var mm = key.match(/^grant-mission-([a-z0-9]+)$/);
+      var tm = key.match(/^grant-tournament-(\d{4}-\d{2}-\d{2})-r([1-5])$/);
+      if (mm && MISSION_TOOLS[mm[1]]) {
+        base = COIN_RATES.mission; tools = [MISSION_TOOLS[mm[1]]];
+      } else if (tm) {
+        var tp = TOURNAMENT_PRIZES[+tm[2] - 1];
+        base = tp.coins; tools = tp.tools;
+      } else if (m) {
         var prize = hagoraCardPrizeFor(m[1], m[2]);
         base = prize.coins; tools = prize.tool ? [prize.tool] : [];
       } else if (/^grant-weekly-\d{4}-\d{2}-\d{2}$/.test(key)) {
@@ -2991,7 +3071,10 @@ function randomDropLevel() {
           dev: String(c.dev || "").slice(0, 64),
           coins: clampInt(c.coins, 0, 100000, 0),
           tool: TOOL_NAMES.indexOf(c.tool) >= 0 ? c.tool : "",
-          comp: c.comp === true, compDevs: sanitizeCompDevs(c.compDevs)
+          comp: c.comp === true,
+          compDevs: sanitizeCompDevs(c.compDevs),
+          compLegacy: sanitizeCompLegacy(c.compLegacy,
+            c.comp === true, sanitizeCompDevs(c.compDevs))
         };
       });
     }
@@ -3051,7 +3134,8 @@ function randomDropLevel() {
     out.loginRewards.lastDate = String(dateStr);
     out.loginRewards.claims[String(dateStr)] = {
       d: state.nextDay, c: state.nextCycle, dev: dev,
-      coins: coins, tool: toolGranted, comp: false
+      coins: coins, tool: toolGranted, comp: false,
+      compDevs: [], compLegacy: 0
     };
     var dates = Object.keys(out.loginRewards.claims).sort();
     dates.slice(0, Math.max(0, dates.length - 21)).forEach(function (d) {
@@ -3070,39 +3154,73 @@ function randomDropLevel() {
   function sanitizeCompDevs(v) {
     if (!Array.isArray(v)) return [];
     var out = [];
-    v.slice(0, 16).forEach(function (d) {
+    v.slice(0, 64).forEach(function (d) {
       d = String(d || "").slice(0, 64);
       if (d && out.indexOf(d) < 0) out.push(d);
     });
-    return out;
+    return out.sort().slice(0, 32);
+  }
+  // Legacy comp=true (pre-v8.11) means this lineage compensated ONE
+  // unknown duplicate device; compLegacy counts those outstanding
+  // unknown slots. Explicit value wins; otherwise derive from the
+  // legacy shape (comp with no compDevs yet).
+  function sanitizeCompLegacy(v, comp, compDevs) {
+    if (v !== null && v !== undefined && v !== "" &&
+        isFinite(Number(v))) return clampInt(v, 0, 4, 0);
+    return (comp && !(compDevs || []).length) ? 1 : 0;
   }
   function compKeyFor(prefix, dev) {
     var h = 5381, str = String(dev || "");
     for (var i = 0; i < str.length; i++) {
       h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
     }
-    return (prefix + h.toString(36)).slice(0, 64);
+    var suffix = h.toString(36);
+    // Never truncate the hash away (long event ids): shorten the
+    // prefix instead. Keys that fit today are unchanged.
+    return prefix.length + suffix.length <= 64
+      ? prefix + suffix
+      : prefix.slice(0, 63 - suffix.length) + "-" + suffix;
   }
   function compensateDuplicate(wallet, keep, dup, coins, tools, prefix) {
     keep.compDevs = sanitizeCompDevs(
       (keep.compDevs || []).concat(dup.compDevs || []));
+    // Only keep's legacy slots can make THIS dup the presumed legacy
+    // duplicate; dup's slots stay outstanding after dup is compensated.
+    var keepSlots = clampInt(keep.compLegacy, 0, 4, 0);
+    keep.compLegacy = Math.min(4,
+      keepSlots + clampInt(dup.compLegacy, 0, 4, 0));
     if (!wallet || !dup.dev || dup.dev === keep.dev) return;
     if (keep.compDevs.indexOf(dup.dev) >= 0) return;
-    var legacyComp = (keep.comp || dup.comp) && !keep.compDevs.length;
-    keep.compDevs.push(dup.dev);
+    keep.compDevs = sanitizeCompDevs(keep.compDevs.concat(dup.dev));
     keep.comp = true;
-    if (legacyComp) return; // already compensated by old code once
+    // Legacy evidence per component: pre-v8.11 compensation added
+    // spent[dup.dev] += coins and used[dup.dev][tool] += 1. Absence
+    // proves a new duplicate; presume legacy only on full evidence
+    // and keep the slot outstanding otherwise (player-favourable).
+    var legacyCoins = keepSlots > 0 && coins > 0 &&
+      (wallet.spent[dup.dev] || 0) >= coins;
+    var legacyTools = {};
+    (tools || []).forEach(function (tool) {
+      if (tool && keepSlots > 0 && isPlainObj(wallet.used[dup.dev]) &&
+          wallet.used[dup.dev][tool] >= 1) legacyTools[tool] = true;
+    });
+    var presumedLegacy = keepSlots > 0 &&
+      (coins > 0 || (tools || []).length > 0) &&
+      (coins <= 0 || legacyCoins) &&
+      (tools || []).every(function (t) { return !t || legacyTools[t]; });
+    if (presumedLegacy) { keep.compLegacy--; return; }
     var key = compKeyFor(prefix, dup.dev);
-    if (coins > 0) {
+    if (coins > 0 && !legacyCoins) {
       wallet.spent[key] = Math.max(wallet.spent[key] || 0, coins);
     }
     (tools || []).forEach(function (tool) {
-      if (!tool) return;
+      if (!tool || legacyTools[tool]) return;
       if (!isPlainObj(wallet.used[key])) {
         wallet.used[key] = { hammer: 0, bomb: 0, swap: 0,
           shake: 0, shrink: 0 };
       }
-      wallet.used[key][tool] = Math.max(wallet.used[key][tool] || 0, 1);
+      wallet.used[key][tool] =
+        Math.max(wallet.used[key][tool] || 0, 1);
     });
   }
   // Merge two login-reward states; compensates a same-day duplicate
@@ -3118,6 +3236,8 @@ function randomDropLevel() {
           if (c.comp) cur.comp = true;
           cur.compDevs = sanitizeCompDevs(
             (cur.compDevs || []).concat(c.compDevs || []));
+          cur.compLegacy = Math.max(cur.compLegacy || 0,
+            c.compLegacy || 0);
           return;
         }
         var keep = cur.dev < c.dev ? cur : c;
@@ -4338,7 +4458,9 @@ function randomDropLevel() {
       tool: v.tool === true,
       overflow: v.overflow === SHOP_PRICES[GOOGLE_REWARD_TOOL]
         ? SHOP_PRICES[GOOGLE_REWARD_TOOL] : 0,
-      comp: v.comp === true, compDevs: sanitizeCompDevs(v.compDevs) };
+      comp: v.comp === true, compDevs: sanitizeCompDevs(v.compDevs),
+      compLegacy: sanitizeCompLegacy(v.compLegacy, v.comp === true,
+        sanitizeCompDevs(v.compDevs)) };
   }
   function assertGoogleRewardGrant(out) {
     if (out.googleReward && out.googleReward.claimed) {
@@ -4377,7 +4499,8 @@ function randomDropLevel() {
     }
     out.googleReward = { claimed: true, dev: dev,
       at: clampInt(opts.now, 0, 4102444800000, 0) || Date.now(),
-      tool: !!toolGranted, overflow: overflowCoins, comp: false };
+      tool: !!toolGranted, overflow: overflowCoins, comp: false,
+      compDevs: [], compLegacy: 0 };
     assertGoogleRewardGrant(out);
     return { ok: true, reason: "claimed",
       coins: GOOGLE_REWARD_COINS + overflowCoins, tool: toolGranted,
@@ -4405,13 +4528,17 @@ function randomDropLevel() {
       tool: keep.tool, overflow: keep.overflow,
       comp: keep.comp || dup.comp,
       compDevs: sanitizeCompDevs(
-        (keep.compDevs || []).concat(dup.compDevs || [])) };
+        (keep.compDevs || []).concat(dup.compDevs || [])),
+      compLegacy: keep.compLegacy || 0 };
     if (wallet) {
       wallet.earned[GOOGLE_REWARD_KEY] = Math.max(
         wallet.earned[GOOGLE_REWARD_KEY] || 0,
         GOOGLE_REWARD_COINS + keep.overflow);
       compensateDuplicate(wallet, out, dup, dup.overflow,
         dup.tool ? [GOOGLE_REWARD_TOOL] : [], "grant-comp-google-");
+    } else {
+      out.compLegacy = Math.min(4, out.compLegacy +
+        (dup.compLegacy || 0));
     }
     return out;
   }
@@ -4456,7 +4583,9 @@ function randomDropLevel() {
         tools: LEGENDARY_TOOLS.filter(function (n) {
           return Array.isArray(e.tools) && e.tools.indexOf(n) >= 0;
         }),
-        comp: e.comp === true, compDevs: sanitizeCompDevs(e.compDevs)
+        comp: e.comp === true, compDevs: sanitizeCompDevs(e.compDevs),
+        compLegacy: sanitizeCompLegacy(e.compLegacy, e.comp === true,
+          sanitizeCompDevs(e.compDevs))
       };
     });
     return out;
@@ -4522,7 +4651,8 @@ function randomDropLevel() {
       stage: STAGE_IDS.indexOf(stageId) >= 0 ? stageId : "",
       dev: dev,
       at: clampInt(opts.now, 0, 4102444800000, 0) || Date.now(),
-      coins: coins, overflow: overflow, tools: granted, comp: false
+      coins: coins, overflow: overflow, tools: granted, comp: false,
+      compDevs: [], compLegacy: 0
     };
     out.legendaryEvents = sanitizeLegendaryEvents(out.legendaryEvents);
     base.ok = true; base.reason = "legendary";
@@ -4544,6 +4674,8 @@ function randomDropLevel() {
           if (e.comp) cur.comp = true;
           cur.compDevs = sanitizeCompDevs(
             (cur.compDevs || []).concat(e.compDevs || []));
+          cur.compLegacy = Math.max(cur.compLegacy || 0,
+            e.compLegacy || 0);
           return;
         }
         var keep = (cur.at && e.at) ? (cur.at <= e.at ? cur : e)
@@ -4599,7 +4731,9 @@ function randomDropLevel() {
         tools: TOP_SHAPE_TOOLS.filter(function (n) {
           return Array.isArray(e.tools) && e.tools.indexOf(n) >= 0;
         }),
-        comp: e.comp === true, compDevs: sanitizeCompDevs(e.compDevs)
+        comp: e.comp === true, compDevs: sanitizeCompDevs(e.compDevs),
+        compLegacy: sanitizeCompLegacy(e.compLegacy, e.comp === true,
+          sanitizeCompDevs(e.compDevs))
       };
     });
     return out;
@@ -4643,7 +4777,8 @@ function randomDropLevel() {
       stage: STAGE_IDS.indexOf(stageId) >= 0 ? stageId : "",
       dev: dev,
       at: clampInt(opts.now, 0, 4102444800000, 0) || Date.now(),
-      coins: coins, overflow: overflow, tools: granted, comp: false
+      coins: coins, overflow: overflow, tools: granted, comp: false,
+      compDevs: [], compLegacy: 0
     };
     out.topShapeEvents = sanitizeTopShapeEvents(out.topShapeEvents);
     base.ok = true; base.reason = "top-shape";
@@ -4664,6 +4799,8 @@ function randomDropLevel() {
           if (e.comp) cur.comp = true;
           cur.compDevs = sanitizeCompDevs(
             (cur.compDevs || []).concat(e.compDevs || []));
+          cur.compLegacy = Math.max(cur.compLegacy || 0,
+            e.compLegacy || 0);
           return;
         }
         var keep = (cur.at && e.at) ? (cur.at <= e.at ? cur : e)
@@ -4872,6 +5009,8 @@ function randomDropLevel() {
       dailyDate: dailyModeRun && typeof v.dailyDate === "string" &&
         /^\d{4}-\d{2}-\d{2}$/.test(v.dailyDate) ? v.dailyDate : "",
       friendMode: !!v.friendMode,
+      tourney: v.tourney === undefined
+        ? (!dailyModeRun && !v.friendMode) : v.tourney === true,
       friendSeed: clampInt(v.friendSeed, 0, 4294967295, 0),
       friendIndex: clampInt(v.friendIndex, 0, 100000, 0),
       friendTarget: clampInt(v.friendTarget, 0, FRIEND_TARGET_MAX, 0),
@@ -4974,7 +5113,8 @@ function randomDropLevel() {
       rev: clampInt(v.rev, 0, 1000000000, 0),
       settingsUpdatedAt: clampInt(v.settingsUpdatedAt, 0, 4102444800000, 0),
       themeUpdatedAt: clampInt(v.themeUpdatedAt, 0, 4102444800000, 0),
-      deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : ""
+      deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : "",
+      toolbankSpentAt: clampInt(v.toolbankSpentAt, 0, 4102444800000, 0)
     };
     return out;
   }
@@ -4993,7 +5133,9 @@ function randomDropLevel() {
         ? out.settingsUpdatedAt : packed.settingsUpdatedAt,
       themeUpdatedAt: "themeUpdatedAt" in out
         ? out.themeUpdatedAt : packed.themeUpdatedAt,
-      deviceId: "deviceId" in out ? out.deviceId : packed.deviceId
+      deviceId: "deviceId" in out ? out.deviceId : packed.deviceId,
+      toolbankSpentAt: "toolbankSpentAt" in out
+        ? out.toolbankSpentAt : packed.toolbankSpentAt
     });
     Object.keys(out).forEach(function (k) {
       if (CLOUD_WIRE_KEYS.indexOf(k) < 0) delete out[k];
@@ -5031,6 +5173,7 @@ function randomDropLevel() {
           delete out.run[k];
         });
       }
+      if (out.run.dailyMode || out.run.friendMode) delete out.run.tourney;
       if (!out.run.friendMode) {
         ["friendSeed", "friendIndex", "friendTarget", "friendStageId",
          "friendName", "friendCreator"].forEach(function (k) {
@@ -5054,6 +5197,9 @@ function randomDropLevel() {
       }
       if (!("themeUpdatedAt" in out)) out.themeUpdatedAt = meta.themeUpdatedAt;
       if (!("deviceId" in out)) out.deviceId = meta.deviceId;
+      if (!("toolbankSpentAt" in out)) {
+        out.toolbankSpentAt = meta.toolbankSpentAt;
+      }
       delete st._sync;
     }
     if (isPlainObj(st)) {
@@ -5089,7 +5235,7 @@ function randomDropLevel() {
       referral: { ownCode: "", claimed: null, rewarded: {} },
       profile: sanitizeProfile(null),
       googleReward: { claimed: false, dev: "", at: 0, tool: false,
-        overflow: 0, comp: false },
+        overflow: 0, comp: false, compDevs: [], compLegacy: 0 },
       legendaryEvents: {}, topShapeEvents: {},
       challenges: sanitizeChallenges(null),
       updateRewards: sanitizeUpdateRewards(null)
@@ -5396,6 +5542,129 @@ function randomDropLevel() {
     return { top: clean.slice(0, 50), own: own,
              ownInTop: !!(own && clean.slice(0, 50).indexOf(own) >= 0) };
   }
+  // ---- v8.12 weekly tournament (pure) -------------------------------
+  // Week = Mon 00:00 -> next Mon 00:00 Africa/Cairo (DST weeks are
+  // 167h/169h). Firestore path tournaments/{startMs-endMs}/entries/{uid}
+  // lets rules enforce the window from request.time. Scores are
+  // client-reported (same honest limit as leaderboard/coins).
+  function hagoraCairoMidnightMs(dateStr) {
+    var p = String(dateStr || "").split("-");
+    if (p.length !== 3) return 0;
+    var guess = Date.UTC(+p[0], +p[1] - 1, +p[2]);
+    if (isNaN(guess)) return 0;
+    for (var i = 0; i < 3; i++) {
+      try {
+        var parts = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Africa/Cairo", year: "numeric", month: "2-digit",
+          day: "2-digit", hour: "2-digit", minute: "2-digit",
+          second: "2-digit", hourCycle: "h23"
+        }).formatToParts(new Date(guess));
+        var v = {};
+        parts.forEach(function (x) { v[x.type] = +x.value; });
+        var asUtc = Date.UTC(v.year, v.month - 1, v.day,
+          v.hour % 24, v.minute, v.second);
+        var want = Date.UTC(+p[0], +p[1] - 1, +p[2]);
+        var diff = want - asUtc;
+        if (!diff) break;
+        guess += diff;
+      } catch (e) { break; }
+    }
+    return guess;
+  }
+  function hagoraTournamentWeekForMonday(monday) {
+    var startMs = hagoraCairoMidnightMs(monday);
+    var p = String(monday || "").split("-");
+    var next = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + 7));
+    var nextStr = next.getUTCFullYear() + "-" +
+      String(next.getUTCMonth() + 1).padStart(2, "0") + "-" +
+      String(next.getUTCDate()).padStart(2, "0");
+    var endMs = hagoraCairoMidnightMs(nextStr);
+    return { week: monday, startMs: startMs, endMs: endMs,
+      id: startMs + "-" + endMs };
+  }
+  function hagoraTournamentWeek(ms) {
+    var monday = hagoraWeekStart(hagoraCairoDateStr(
+      isFinite(ms) ? ms : Date.now()));
+    return hagoraTournamentWeekForMonday(monday);
+  }
+  function hagoraTournamentWeekOffset(ms, weeksAgo) {
+    var monday = hagoraWeekStart(hagoraCairoDateStr(
+      isFinite(ms) ? ms : Date.now()));
+    var p = monday.split("-");
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1,
+      +p[2] - 7 * clampInt(weeksAgo, 0, 520, 0)));
+    var str = d.getUTCFullYear() + "-" +
+      String(d.getUTCMonth() + 1).padStart(2, "0") + "-" +
+      String(d.getUTCDate()).padStart(2, "0");
+    return hagoraTournamentWeekForMonday(str);
+  }
+  function hagoraTournamentPrizeForRank(rank) {
+    rank = clampInt(rank, 0, 99, 0);
+    return rank >= 1 && rank <= 5 ? TOURNAMENT_PRIZES[rank - 1] : null;
+  }
+  function hagoraTournamentGrantKey(week, rank) {
+    return "grant-tournament-" + String(week || "") + "-r" + rank;
+  }
+  function sanitizeTournamentEntry(v) {
+    if (!isPlainObj(v)) return null;
+    var base = sanitizeLeaderboardEntry({
+      name: v.name, photo: v.photo, playerNumber: v.playerNumber,
+      avatar: v.avatar, avatarKind: v.avatarKind,
+      best: 0, stageBest: {}, maxLevel: v.maxLevel,
+      updatedAt: v.updatedAt });
+    var claimed = v.claimed === true;
+    return {
+      name: base.name, photo: base.photo,
+      playerNumber: base.playerNumber, avatar: base.avatar,
+      avatarKind: base.avatarKind,
+      score: clampInt(v.score, 0, TOURNAMENT_SCORE_CAP, 0),
+      // wire stage "garden" (rules whitelist) <-> internal ""
+      stage: v.stage === "garden" ? ""
+        : (STAGE_IDS.indexOf(v.stage) >= 0 ? v.stage : ""),
+      maxLevel: clampInt(v.maxLevel, 0, MAX_LEVEL, 0),
+      week: /^\d{4}-\d{2}-\d{2}$/.test(v.week || "") ? v.week : "",
+      updatedAt: clampInt(v.updatedAt, 0, 4102444800000, 0),
+      claimed: claimed,
+      claimedRank: claimed ? clampInt(v.claimedRank, 0, 5, 0) : 0,
+      claimedAt: claimed
+        ? clampInt(v.claimedAt, 0, 4102444800000, 0) : 0
+    };
+  }
+  function hagoraTournamentPayload(input) {
+    var e = sanitizeTournamentEntry(input);
+    if (!e.name) e.name = "Player";
+    if (e.stage === "") e.stage = "garden";
+    return e;
+  }
+  // Competition ranks (ties share), tie display: earlier updatedAt,
+  // then uid. Own row+rank even outside top 50 of fetched rows; when
+  // ownRankOverride is given (count aggregation) it wins for own.
+  function hagoraTournamentView(rows, uid, ownRankOverride) {
+    var clean = (Array.isArray(rows) ? rows : []).map(function (r) {
+      var e = sanitizeTournamentEntry(r);
+      if (!e) return null;
+      e.uid = typeof r.uid === "string" ? r.uid : "";
+      return e.score > 0 ? e : null;
+    }).filter(Boolean);
+    clean.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      if ((a.updatedAt || 0) !== (b.updatedAt || 0)) {
+        return (a.updatedAt || 0) - (b.updatedAt || 0);
+      }
+      return a.uid < b.uid ? -1 : (a.uid > b.uid ? 1 : 0);
+    });
+    clean.forEach(function (e) {
+      e.rank = 1 + clean.filter(function (o) {
+        return o.score > e.score;
+      }).length;
+    });
+    var own = null;
+    clean.forEach(function (e) { if (uid && e.uid === uid) own = e; });
+    if (own && ownRankOverride) own.rank = ownRankOverride;
+    return { top: clean.slice(0, TOURNAMENT_TOP), own: own,
+      ownInTop: !!(own &&
+        clean.slice(0, TOURNAMENT_TOP).indexOf(own) >= 0) };
+  }
   // ---- v7.0 cloud-run conflict decision (pure, exposed for tests) -----
   function runMeaningful(run) {
     return !!(run && !run.deleted &&
@@ -5498,6 +5767,14 @@ function randomDropLevel() {
         var spentAt = clampTs(local.toolbankSpentAt, now);
         var cloudAt = clampTs(cloud.updatedAt, now);
         if (spentAt && spentAt >= cloudAt && lt < ct) return lt;
+        // v8.12 symmetric: cloud spent (toolbankSpentAt now travels
+        // in stats._sync) beats a stale local bank; a bank re-earned
+        // after the cloud spend has newer local updatedAt and wins.
+        var cloudSpentAt = clampTs(cloud.toolbankSpentAt, now);
+        if (cloudSpentAt &&
+            cloudSpentAt >= clampTs(local.updatedAt, now) && ct < lt) {
+          return ct;
+        }
         return Math.max(lt, ct);
       })(),
       run: opts && "runOverride" in opts
@@ -5607,6 +5884,24 @@ if (typeof module !== "undefined" && module.exports) {
     hagoraLeaderboardMerge: hagoraLeaderboardMerge,
     hagoraLeaderboardShouldSubmit: hagoraLeaderboardShouldSubmit,
     hagoraLeaderboardView: hagoraLeaderboardView,
+    TOURNAMENT_PRIZES: TOURNAMENT_PRIZES,
+    TOURNAMENT_SCORE_CAP: TOURNAMENT_SCORE_CAP,
+    TOURNAMENT_CLAIM_WEEKS: TOURNAMENT_CLAIM_WEEKS,
+    hagoraCairoMidnightMs: hagoraCairoMidnightMs,
+    hagoraTournamentWeek: hagoraTournamentWeek,
+    hagoraTournamentWeekOffset: hagoraTournamentWeekOffset,
+    hagoraTournamentPrizeForRank: hagoraTournamentPrizeForRank,
+    hagoraTournamentGrantKey: hagoraTournamentGrantKey,
+    sanitizeTournamentEntry: sanitizeTournamentEntry,
+    hagoraTournamentPayload: hagoraTournamentPayload,
+    hagoraTournamentView: hagoraTournamentView,
+    hagoraTournamentClaim: hagoraTournamentClaim,
+    hagoraMissionClaim: hagoraMissionClaim,
+    MISSION_TOOLS: MISSION_TOOLS, MISSION_IDS: MISSION_IDS,
+    hagoraGrantPrize: hagoraGrantPrize,
+    sanitizeCompDevs: sanitizeCompDevs,
+    sanitizeCompLegacy: sanitizeCompLegacy,
+    compKeyFor: compKeyFor,
     hagoraRunConflict: hagoraRunConflict,
     hagoraFriendEncode: hagoraFriendEncode,
     hagoraFriendDecode: hagoraFriendDecode,
@@ -5694,6 +5989,7 @@ if (typeof module !== "undefined" && module.exports) {
   var maxLevelReached = 0, bestAtRunStart = 0;
   var runBestCombo = 0, runCoins = 0, comboCoinMask = 0;
   var runId = "", runLegendary = 0;
+  var runTournamentEligible = false;
   var runTopStages = {}; // stageId -> top-shape gift already given this run
   var topChoicePending = false;
   var topChoiceNextId = null;
@@ -5758,10 +6054,14 @@ if (typeof module !== "undefined" && module.exports) {
     amount = clampInt(amount, 0, 100000, 0);
     // Friends challenge: no coins ever (replaying a seed cannot farm).
     if (!amount || TRIAL_ALL_UNLOCKED || friendMode) return 0;
+    var fxBefore = coinBalance();
     var dev = walletDeviceId();
     stats.wallet.earned[dev] = (stats.wallet.earned[dev] || 0) + amount;
     runCoins += amount;
     saveStats();
+    enqueueCoinGain(fxBefore, coinBalance(),
+      { canvasX: x || W / 2, canvasY: y || 150 },
+      over ? "run-end" : "in-run");
     if (playing && !over && typeof popups !== "undefined" && Array.isArray(popups)) {
       popups.push({ x: x || W / 2, y: y || 150,
         text: "+" + fmtNum(amount) + " " + t("coinsShort"), life: 1.3 });
@@ -5769,6 +6069,351 @@ if (typeof module !== "undefined" && module.exports) {
     if (typeof refreshShopTile === "function") refreshShopTile();
     return amount;
   }
+
+  // ---- v8.12 coin fly-to-pill + count-up (presentation only) --------
+  // Coins fly sequentially from the grant source to the balance pill
+  // (or a fallback pill), the balance counts up as they land with a
+  // sparkle + light coin sound per landing. This layer NEVER grants:
+  // it only animates the displayed delta (after-before of
+  // coinBalance()) handed to it, so it cannot double-count. Reduced
+  // motion / hidden / trial: snap to final, no sprites.
+  var coinFx = { display: null, queue: [], active: null,
+    pending: null, pendingTimer: 0, holdRunEnd: false, raf: 0,
+    fallbackUntil: 0, lastSoundAt: 0 };
+  function coinFxReduced() {
+    try {
+      return !!(window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (e) { return false; }
+  }
+  function coinFxSpriteCount(amount) {
+    amount = Math.abs(Math.round(amount) || 0);
+    if (amount <= 5) return Math.max(1, amount);
+    return Math.min(12, 4 + Math.floor(Math.log10(amount)) * 3);
+  }
+  function displayCoinBalance() {
+    return coinFx.display === null ? coinBalance() : coinFx.display;
+  }
+  function syncCoinDisplays() {
+    var v = fmtNum(displayCoinBalance());
+    ["shop-balance-num", "start-coin-num", "themes-coin-num",
+     "stats-coin-num", "coin-fx-pill-num"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = v;
+    });
+    var shop = document.getElementById("shop-balance");
+    if (shop && shop.childNodes.length) {
+      setIconText("shop-balance", "coin",
+        t("coinsBalance")(displayCoinBalance()));
+    }
+  }
+  function coinFxOriginPoint(origin) {
+    var cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    if (!origin) return { x: cx, y: cy };
+    if (origin.el && origin.el.getBoundingClientRect) {
+      var r = origin.el.getBoundingClientRect();
+      if (r.width > 0) return { x: r.left + r.width / 2,
+        y: r.top + r.height / 2 };
+    }
+    if (origin.rect) return { x: origin.rect.x, y: origin.rect.y };
+    if (typeof origin.canvasX === "number") {
+      var cr = canvas.getBoundingClientRect();
+      return { x: cr.left + origin.canvasX * cr.width / W,
+        y: cr.top + (origin.canvasY || 150) * cr.height / H };
+    }
+    return { x: cx, y: cy };
+  }
+  function coinFxUsable(el) {
+    if (!el || !el.getBoundingClientRect) return null;
+    var r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return null;
+    if (r.bottom < 0 || r.top > window.innerHeight ||
+        r.right < 0 || r.left > window.innerWidth) return null;
+    var n = el;
+    while (n && n !== document.body) {
+      if (n.classList && n.classList.contains("hidden")) return null;
+      if (n.hidden) return null;
+      n = n.parentElement;
+    }
+    return r;
+  }
+  function coinFxModalOpen() {
+    return ["login-screen", "gift-screen", "topshape-screen"].some(
+      function (id) {
+        var el = document.getElementById(id);
+        return el && !el.classList.contains("hidden");
+      }) || (overlay && overlay.classList.contains("show"));
+  }
+  // Returns {x,y,el,fallback} target point for the flight.
+  function coinFxTarget() {
+    var modal = coinFxModalOpen();
+    if (!modal) {
+      var ids = ["themes-coin-pill", "shop-balance", "start-coin-pill"];
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        var r = coinFxUsable(el);
+        if (r) return { x: r.left + r.width / 2,
+          y: r.top + r.height / 2, el: el, rect: r, fallback: false };
+      }
+    }
+    // Fallback pill: over the real start pill when it is underneath
+    // (modal over start screen), else top-centre below the HUD.
+    var pill = document.getElementById("coin-fx-pill");
+    var startPill = document.getElementById("start-coin-pill");
+    var sr = startPill && startPill.getBoundingClientRect();
+    var overStart = sr && sr.width > 0 &&
+      document.getElementById("start-screen") &&
+      !document.getElementById("start-screen")
+        .classList.contains("hidden");
+    if (pill) {
+      var img = pill.querySelector("img");
+      if (img && typeof COIN_ICON !== "undefined") img.src = COIN_ICON;
+      pill.classList.add("show");
+      if (overStart) {
+        pill.style.left = sr.left + "px";
+        pill.style.top = sr.top + "px";
+        pill.style.transform = "none";
+      } else {
+        pill.style.left = "50%";
+        pill.style.top = "calc(env(safe-area-inset-top, 0px) + 64px)";
+        pill.style.transform = "translateX(-50%)";
+      }
+      var pr = pill.getBoundingClientRect();
+      return { x: pr.left + pr.width / 2, y: pr.top + pr.height / 2,
+        el: pill, rect: pr, fallback: true };
+    }
+    return { x: window.innerWidth / 2, y: 80, el: null,
+      rect: null, fallback: true };
+  }
+  function coinFxHideFallbackSoon() {
+    coinFx.fallbackUntil = Date.now() + 900;
+    setTimeout(function () {
+      if (coinFx.active || coinFx.queue.length || coinFx.pending) return;
+      if (Date.now() < coinFx.fallbackUntil) return;
+      var pill = document.getElementById("coin-fx-pill");
+      if (pill) pill.classList.remove("show");
+    }, 950);
+  }
+  function coinFxSound(step) {
+    // Light coin tick per landing, throttled; tone() respects the
+    // sfx setting/volume and master limiter. No spoken voice.
+    var now = Date.now();
+    if (now - coinFx.lastSoundAt < 90) return;
+    coinFx.lastSoundAt = now;
+    if (typeof tone === "function") {
+      var f = 1320 + (step % 5) * 110;
+      tone(f, 0.09, "sine", 0.055);
+      tone(f * 1.5, 0.13, "sine", 0.04, null, 0.035);
+    }
+  }
+  function coinFxSnap() {
+    coinFx.queue = []; coinFx.pending = null; coinFx.active = null;
+    coinFx.display = null; coinFx.holdRunEnd = false;
+    if (coinFx.pendingTimer) clearTimeout(coinFx.pendingTimer);
+    if (coinFx.raf) cancelAnimationFrame(coinFx.raf);
+    coinFx.raf = 0;
+    var layer = document.getElementById("coin-fx");
+    if (layer) layer.innerHTML = "";
+    var pill = document.getElementById("coin-fx-pill");
+    if (pill) pill.classList.remove("show");
+    syncCoinDisplays();
+  }
+  function enqueueCoinGain(before, after, origin, kind) {
+    var delta = Math.round(after) - Math.round(before);
+    if (TRIAL_ALL_UNLOCKED || delta === 0) { syncCoinDisplays(); return; }
+    if (coinFxReduced() || document.hidden) {
+      coinFx.display = null; syncCoinDisplays(); return;
+    }
+    var batch = { delta: delta, origin: coinFxOriginPoint(origin),
+      kind: kind || "", at: Date.now() };
+    // Coalesce enqueues within 250ms (daily+run-end+mission, combo+
+    // legendary in one tick) into one sequential flight.
+    if (coinFx.pending && batch.at - coinFx.pending.at < 250 &&
+        (coinFx.pending.delta > 0) === (delta > 0)) {
+      coinFx.pending.delta += delta;
+      coinFx.pending.at = batch.at;
+    } else if (coinFx.pending) {
+      coinFx.queue.push(coinFx.pending);
+      coinFx.pending = batch;
+    } else {
+      coinFx.pending = batch;
+    }
+    if (coinFx.queue.length > 3) {
+      var extra = coinFx.queue.splice(3);
+      extra.forEach(function (b) {
+        coinFx.queue[2].delta += b.delta;
+      });
+    }
+    if (coinFx.display === null) coinFx.display = Math.round(before);
+    syncCoinDisplays();
+    if (coinFx.pendingTimer) clearTimeout(coinFx.pendingTimer);
+    coinFx.pendingTimer = setTimeout(coinFxPump, 260);
+  }
+  function coinFxFlushRunEnd() {
+    coinFx.holdRunEnd = false;
+    if (coinFx.pendingTimer) clearTimeout(coinFx.pendingTimer);
+    coinFxPump();
+  }
+  function coinFxPump() {
+    if (coinFx.active) return;
+    if (coinFx.holdRunEnd) return; // overlay not up yet
+    var batch = coinFx.queue.length ? coinFx.queue.shift()
+      : coinFx.pending;
+    if (batch === coinFx.pending) coinFx.pending = null;
+    if (!batch) {
+      coinFx.display = null; syncCoinDisplays();
+      coinFxHideFallbackSoon(); return;
+    }
+    if (coinFx.display === null) {
+      coinFx.display = coinBalance() - batch.delta;
+    }
+    var from = coinFx.display;
+    var to = from + batch.delta;
+    var target = coinFxTarget();
+    var layer = document.getElementById("coin-fx");
+    var spend = batch.delta < 0;
+    var count = spend ? 0 : coinFxSpriteCount(batch.delta);
+    var flightMs = spend ? 350
+      : Math.min(950, 620 + count * 55);
+    var stagger = 70; // sequential: one coin after another
+    var sprites = [];
+    if (layer && !spend) {
+      for (var i = 0; i < count; i++) {
+        var el = document.createElement("div");
+        el.className = "coin-fx-coin";
+        var img = document.createElement("img");
+        img.alt = ""; img.setAttribute("aria-hidden", "true");
+        if (typeof COIN_ICON !== "undefined") img.src = COIN_ICON;
+        el.appendChild(img);
+        el.style.left = batch.origin.x + "px";
+        el.style.top = batch.origin.y + "px";
+        el.style.opacity = "0";
+        layer.appendChild(el);
+        sprites.push({ el: el, landed: false,
+          jx: (Math.random() - 0.5) * 36,
+          jy: (Math.random() - 0.5) * 24 });
+      }
+    }
+    coinFx.active = { batch: batch, from: from, to: to,
+      target: target, sprites: sprites, start: performance.now(),
+      flightMs: flightMs, stagger: stagger, count: count,
+      landed: 0 };
+    syncCoinDisplays();
+    coinFx.raf = requestAnimationFrame(coinFxFrame);
+  }
+  function coinFxSparkle(x, y) {
+    var layer = document.getElementById("coin-fx");
+    if (!layer) return;
+    for (var i = 0; i < 5; i++) {
+      var sp = document.createElement("div");
+      sp.className = "coin-fx-spark";
+      sp.style.left = x + "px"; sp.style.top = y + "px";
+      layer.appendChild(sp);
+      var ang = (i / 5) * Math.PI * 2 + Math.random() * 0.5;
+      var dist = 16 + Math.random() * 14;
+      (function (node, dx, dy) {
+        var t0 = performance.now();
+        function step(now) {
+          var p = Math.min(1, (now - t0) / 380);
+          node.style.transform = "translate(" + dx * p + "px," +
+            (dy * p - 8 * p) + "px) scale(" + (1 - p * 0.6) + ")";
+          node.style.opacity = String(1 - p);
+          if (p < 1) requestAnimationFrame(step);
+          else if (node.parentNode) node.parentNode.removeChild(node);
+        }
+        requestAnimationFrame(step);
+      })(sp, Math.cos(ang) * dist, Math.sin(ang) * dist);
+    }
+  }
+  function coinFxFrame(now) {
+    var a = coinFx.active;
+    if (!a) return;
+    var elapsed = now - a.start;
+    var total = a.flightMs + Math.max(0, a.count - 1) * a.stagger;
+    // Count-up eases with landed fraction (spend: plain countdown).
+    var progress;
+    if (a.count === 0) {
+      progress = Math.min(1, elapsed / a.flightMs);
+    } else {
+      var landedFrac = a.landed / a.count;
+      var flightFrac = Math.min(1, elapsed / Math.max(1, total));
+      progress = Math.max(landedFrac,
+        Math.min(1, flightFrac * 1.05));
+      if (elapsed >= total) progress = 1;
+    }
+    var eased = 1 - Math.pow(1 - progress, 3);
+    coinFx.display = Math.round(a.from + (a.to - a.from) * eased);
+    a.sprites.forEach(function (sp, i) {
+      var local = (elapsed - i * a.stagger) / a.flightMs;
+      if (local < 0) { sp.el.style.opacity = "0"; return; }
+      if (local >= 1) {
+        if (!sp.landed) {
+          sp.landed = true; a.landed++;
+          if (sp.el.parentNode) sp.el.parentNode.removeChild(sp.el);
+          coinFxSparkle(a.target.x, a.target.y);
+          coinFxSound(i);
+          if (a.target.el) {
+            a.target.el.classList.remove("coin-pill-pulse");
+            void a.target.el.offsetWidth;
+            a.target.el.classList.add("coin-pill-pulse");
+          }
+        }
+        return;
+      }
+      var p = local;
+      var sx = a.batch.origin.x + sp.jx, sy = a.batch.origin.y + sp.jy;
+      var mx = (sx + a.target.x) / 2;
+      var my = Math.min(sy, a.target.y) - 90;
+      var x = (1 - p) * (1 - p) * sx + 2 * (1 - p) * p * mx +
+        p * p * a.target.x;
+      var y = (1 - p) * (1 - p) * sy + 2 * (1 - p) * p * my +
+        p * p * a.target.y;
+      var scale = 0.6 + 0.4 * Math.min(1, p * 2) -
+        0.25 * Math.max(0, p - 0.8) / 0.2;
+      sp.el.style.opacity = p > 0.88 ? String((1 - p) / 0.12) : "1";
+      sp.el.style.transform = "translate(" + (x - a.batch.origin.x) +
+        "px," + (y - a.batch.origin.y) + "px) scale(" + scale +
+        ") rotate(" + (p * 160 - 80) + "deg)";
+    });
+    syncCoinDisplays();
+    if (elapsed < total + 60) {
+      coinFx.raf = requestAnimationFrame(coinFxFrame);
+      return;
+    }
+    // Batch done: reconcile to the real balance at queue drain.
+    coinFx.active = null;
+    coinFx.display = a.to;
+    if (!coinFx.queue.length && !coinFx.pending) {
+      coinFx.display = null;
+    }
+    syncCoinDisplays();
+    coinFxHideFallbackSoon();
+    coinFxPump();
+  }
+  // Held display for pre-credited referrer reward: pill must not
+  // reveal the jump before the gift tap animates it.
+  function coinFxHoldDisplay(value) {
+    if (coinFxReduced()) return;
+    coinFx.display = Math.round(value);
+    syncCoinDisplays();
+  }
+  function coinFxReleaseHold() {
+    if (!coinFx.active && !coinFx.queue.length && !coinFx.pending) {
+      coinFx.display = null; syncCoinDisplays();
+      coinFxHideFallbackSoon();
+    }
+  }
+  window.__hagoraCoinFx = { enqueue: enqueueCoinGain,
+    snap: coinFxSnap, spriteCount: coinFxSpriteCount,
+    state: function () { return { display: coinFx.display,
+      queued: coinFx.queue.length, pending: !!coinFx.pending,
+      active: !!coinFx.active }; } };
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) coinFxSnap();
+  });
+  window.addEventListener("resize", function () {
+    if (coinFx.active) coinFxSnap();
+  });
 
   // Legendary merge celebration (v8.4): star/confetti burst, banner,
   // victory sound, +1000 coins and hammer+bomb (normal/daily only;
@@ -5782,12 +6427,15 @@ if (typeof module !== "undefined" && module.exports) {
     var res = hagoraLegendaryMerge(stats, currentTheme,
       walletDeviceId(), runId + "-" + runLegendary,
       { trial: TRIAL_ALL_UNLOCKED, friend: friendMode });
+    var fxBeforeL = coinBalance();
     stats = res.stats;
     if (res.coins > 0) runCoins += res.coins;
     res.tools.forEach(function (name) {
       tools[name] = Math.min(toolRunCap(), (tools[name] || 0) + 1);
     });
     saveStats();
+    if (res.coins > 0) enqueueCoinGain(fxBeforeL, coinBalance(),
+      { canvasX: m.x, canvasY: m.y }, "legendary");
     refreshTools();
     if (typeof refreshShopTile === "function") refreshShopTile();
     var sub = res.coins > 0
@@ -5845,12 +6493,15 @@ if (typeof module !== "undefined" && module.exports) {
     var res = hagoraTopShapeGift(stats, currentTheme,
       walletDeviceId(), runId + "-" + stageKey,
       { trial: TRIAL_ALL_UNLOCKED, friend: friendMode });
+    var fxBeforeT = coinBalance();
     stats = res.stats;
     if (res.coins > 0) runCoins += res.coins;
     res.tools.forEach(function (name) {
       tools[name] = Math.min(toolRunCap(), (tools[name] || 0) + 1);
     });
     saveStats();
+    if (res.coins > 0) enqueueCoinGain(fxBeforeT, coinBalance(),
+      { canvasX: m.x, canvasY: m.y + 6 }, "top-shape");
     refreshTools();
     if (typeof refreshShopTile === "function") refreshShopTile();
     if (res.coins > 0) {
@@ -6013,7 +6664,7 @@ if (typeof module !== "undefined" && module.exports) {
   function refreshShopTile() {
     setStartLabel("shop-btn", t("shopTile"));
     var num = document.getElementById("shop-balance-num");
-    if (num) num.textContent = fmtNum(coinBalance());
+    if (num) num.textContent = fmtNum(displayCoinBalance());
     setStartLabel("stats-btn", t("statsTile"));
   }
   var MISSIONS = [
@@ -6042,32 +6693,45 @@ if (typeof module !== "undefined" && module.exports) {
   }
   function checkMissions() {
     if (friendMode) return; // no mission progress/rewards in a challenge
+    var fxBefore = coinBalance(), fxGranted = 0;
     MISSIONS.forEach(function (m) {
       if (!stats.missionsClaimed[m.id] && m.value() >= m.goal) {
-        stats.missionsClaimed[m.id] = true;
-        // v8.11 audit: mission coins ride a synthetic max-merge key
-        // so two offline devices cannot both be paid.
-        var missionKey = "grant-mission-" + m.id;
-        var missionNew = !stats.wallet.earned[missionKey];
-        if (!TRIAL_ALL_UNLOCKED) {
-          stats.wallet.earned[missionKey] = Math.max(
-            stats.wallet.earned[missionKey] || 0, COIN_RATES.mission);
-          if (missionNew) runCoins += COIN_RATES.mission;
-        }
+        // v8.12: pure synthetic-key claim (coins + fixed owned tool,
+        // exactly once across offline devices). Trial keeps its
+        // local-only random tool/bank (trial never syncs).
+        var res = hagoraMissionClaim(stats, m.id,
+          { trial: TRIAL_ALL_UNLOCKED, friend: friendMode });
+        Object.assign(stats, res.stats);
         saveStats();
-        comboBanner = { text: t("missionDone"), bonus: 0, until: nowSec + 1.8, born: nowSec };
-        if (missionNew && !TRIAL_ALL_UNLOCKED &&
-            typeof popups !== "undefined" && Array.isArray(popups)) {
-          popups.push({ x: W / 2, y: 150,
-            text: "+" + fmtNum(COIN_RATES.mission) + " " + t("coinsShort"),
-            life: 1.3 });
+        comboBanner = { text: t("missionDone"), bonus: 0,
+          until: nowSec + 1.8, born: nowSec };
+        if (res.coins > 0) {
+          runCoins += COIN_RATES.mission;
+          fxGranted += res.coins;
+          if (typeof popups !== "undefined" && Array.isArray(popups)) {
+            popups.push({ x: W / 2, y: 150,
+              text: "+" + fmtNum(res.coins) + " " + t("coinsShort"),
+              life: 1.3 });
+          }
+        }
+        if (res.tool && typeof popups !== "undefined" &&
+            Array.isArray(popups)) {
+          popups.push({ x: W / 2, y: 210,
+            text: t("newTool") + t(res.tool), life: 1.4 });
         }
         if (typeof refreshShopTile === "function") refreshShopTile();
         yaaySound();
-        if (playing && !over) earnTool();
-        else addToolBank(1);
+        if (TRIAL_ALL_UNLOCKED) {
+          if (playing && !over) earnTool(); else addToolBank(1);
+        } else if (res.tool && playing && !over) {
+          topUpRunTools(); // owned tool joins the current run
+        }
       }
     });
+    if (fxGranted > 0) {
+      enqueueCoinGain(fxBefore, coinBalance(),
+        { canvasX: W / 2, canvasY: 150 }, "mission");
+    }
   }
   var MISSION_ICONS = ["flame", "star", "trophy", "star", "gamepad", "daily"];
   function renderMissions() {
@@ -6096,7 +6760,7 @@ if (typeof module !== "undefined" && module.exports) {
     var list = document.getElementById("shop-list");
     if (!list) return;
     setIconText("shop-title", "shop", t("shopTitle"));
-    setIconText("shop-balance", "coin", t("coinsBalance")(coinBalance()));
+    setIconText("shop-balance", "coin", t("coinsBalance")(displayCoinBalance()));
     setText("shop-sub", TRIAL_ALL_UNLOCKED ? t("trialShopNote") : t("shopSub"));
     var msg = document.getElementById("shop-message");
     msg.textContent = shopMessage;
@@ -6175,6 +6839,7 @@ if (typeof module !== "undefined" && module.exports) {
     if (ownedTools(p.tool) + p.qty > SHOP_OWNED_CAP) {
       shopMessage = t("shopFull"); shopMessageGood = false; renderShop(); return;
     }
+    var fxBeforeSpend = coinBalance();
     var dev = walletDeviceId();
     stats.wallet.spent[dev] = (stats.wallet.spent[dev] || 0) + p.price;
     if (!isPlainObj(stats.wallet.bought[dev])) {
@@ -6193,6 +6858,7 @@ if (typeof module !== "undefined" && module.exports) {
     }
     shopMessage = t("bought")(t(p.tool), p.qty);
     shopMessageGood = true;
+    enqueueCoinGain(fxBeforeSpend, coinBalance(), null, "spend-shop");
     renderShop();
     refreshStartScreen();
     if (rescueBuy) { closeShop(); renderRescue(); }
@@ -6252,7 +6918,8 @@ if (typeof module !== "undefined" && module.exports) {
       '<div class="mini-stat"><b>' + fmtNum(best) + "</b><span>" + t("shareBestLabel") + "</span></div>" +
       '<div class="mini-stat"><b>' + fmtNum(stats.games) + "</b><span>" + t("gamesShort") + "</span></div>" +
       '<div class="mini-stat"><b>' + uiIcon("coin", "inline-icon") +
-        fmtNum(coinBalance()) + "</b><span>" +
+        '<span id="stats-coin-num">' + fmtNum(displayCoinBalance()) +
+        "</span></b><span>" +
         t("coinsShort") + "</span></div>";
     list.innerHTML = STAGE_IDS.map(function (id, idx) {
       var unlocked = TRIAL_ALL_UNLOCKED || stageUnlocked(idx);
@@ -6317,6 +6984,7 @@ if (typeof module !== "undefined" && module.exports) {
       toolMilestoneMask: runToolMilestoneMask,
       rescueAt: runRescueUsed ? runEndFinalizedScore + 1 : 0,
       runId: runId, runLegendary: runLegendary,
+      tourney: runTournamentEligible,
       topStages: Object.keys(runTopStages), farmChain: 2,
       v: 2, deviceId: walletDeviceId(),
       balls: balls.map(function (b) {
@@ -6356,6 +7024,7 @@ if (typeof module !== "undefined" && module.exports) {
     if (first) stats.games++;
     if (score > stats.bestScoreRun) stats.bestScoreRun = score;
     recordStageRun(first);
+    coinFx.holdRunEnd = true; // fly only once the overlay is up
     awardCoins(hagoraRunEndCoinDelta(runEndFinalizedScore, score));
     saveStats();
     checkMissions();
@@ -6443,6 +7112,124 @@ if (typeof module !== "undefined" && module.exports) {
       progress: function (a, b) { return "\u2066" + fmtNum(a) + " / " + fmtNum(b) + "\u2069"; } }
   };
   function chalText() { return CHAL_TEXT[LANG] || CHAL_TEXT.ar; }
+  // ---- v8.12 weekly tournament texts (x5) ---------------------------
+  var TOURNEY_TEXT = {
+    ar: { title: "بطولة الأسبوع",
+      cardSub: "أفضل جولة عادية واحدة من الاثنين إلى الأحد بتوقيت القاهرة",
+      endsNote: "تنتهي ليلة الأحد بتوقيت القاهرة، والجوائز لأول خمسة مراكز",
+      prizesTitle: "جوائز أول خمسة مراكز", standings: "الترتيب",
+      rankLabel: function (r) { return "المركز " + fmtNum(r); },
+      endsIn: function (d, h) { return d > 0 ? "متبقٍ " + fmtNum(d) + " يوم و" + fmtNum(h) + " ساعة" : "متبقٍ " + fmtNum(h) + " ساعة"; },
+      ended: "انتهى هذا الأسبوع",
+      thisWeek: "هذا الأسبوع", lastWeek: "الأسبوع الماضي",
+      yourBest: function (n) { return "أفضل نتيجة لك هذا الأسبوع: " + fmtNum(n); },
+      notPlayed: "العب جولة عادية وأنت مسجّل الدخول لتدخل البطولة",
+      guestNote: "سجّل الدخول بجوجل لتدخل البطولة وتستلم الجوائز. يمكنك مشاهدة الترتيب الآن.",
+      claim: "استلم جائزة البطولة",
+      claimReady: function (r) { return "جائزتك جاهزة! أنهيت الأسبوع في المركز " + fmtNum(r); },
+      giftTitle: "جائزة بطولة الأسبوع",
+      giftSub: function (r) { return "أحسنت! أنهيت الأسبوع في المركز " + fmtNum(r); },
+      claimedNote: function (c, tools) { return "استلمت " + fmtNum(c) + " عملة" + (tools ? " + " + tools : ""); },
+      alreadyClaimed: "استُلمت جائزة هذا الأسبوع بالفعل",
+      finalRank: function (r) { return "مركزك النهائي: " + fmtNum(r); },
+      claimWindowNote: "يمكن استلام الجائزة خلال أربعة أسابيع بعد انتهاء الأسبوع.",
+      empty: "لا نتائج بعد هذا الأسبوع. كن أول من يلعب!",
+      sub: "أفضل جولة عادية واحدة كل أسبوع (الاثنين إلى الأحد بتوقيت القاهرة). يظهر اسمك وصورتك ورقمك ونتيجتك للاعبين، مثل لوحة الصدارة." },
+    en: { title: "Weekly tournament",
+      cardSub: "Best single normal run, Monday to Sunday (Cairo time)",
+      endsNote: "Ends Sunday night Cairo time; prizes for the top 5",
+      prizesTitle: "Top 5 prizes", standings: "Standings",
+      rankLabel: function (r) { return "Rank " + fmtNum(r); },
+      endsIn: function (d, h) { return d > 0 ? fmtNum(d) + "d " + fmtNum(h) + "h left" : fmtNum(h) + "h left"; },
+      ended: "This week has ended",
+      thisWeek: "This week", lastWeek: "Last week",
+      yourBest: function (n) { return "Your best this week: " + fmtNum(n); },
+      notPlayed: "Play a normal run while signed in to enter",
+      guestNote: "Sign in with Google to enter and claim prizes. You can view the standings now.",
+      claim: "Claim tournament prize",
+      claimReady: function (r) { return "Your prize is ready! You finished rank " + fmtNum(r); },
+      giftTitle: "Weekly tournament prize",
+      giftSub: function (r) { return "Well done! You finished the week in rank " + fmtNum(r); },
+      claimedNote: function (c, tools) { return "You received " + fmtNum(c) + " coins" + (tools ? " + " + tools : ""); },
+      alreadyClaimed: "This week's prize was already claimed",
+      finalRank: function (r) { return "Your final rank: " + fmtNum(r); },
+      claimWindowNote: "Prizes can be claimed within four weeks after the week ends.",
+      empty: "No results yet this week. Be the first to play!",
+      sub: "Your best single normal run each week (Monday to Sunday, Cairo time). Your name, photo, player number and score are shown to players, like the leaderboard." },
+    fr: { title: "Tournoi hebdomadaire",
+      cardSub: "Meilleure partie normale unique, du lundi au dimanche (heure du Caire)",
+      endsNote: "Se termine dimanche soir, heure du Caire ; prix pour les 5 premiers",
+      prizesTitle: "Prix des 5 premiers", standings: "Classement",
+      rankLabel: function (r) { return "Rang " + fmtNum(r); },
+      endsIn: function (d, h) { return d > 0 ? "Plus que " + fmtNum(d) + " j " + fmtNum(h) + " h" : "Plus que " + fmtNum(h) + " h"; },
+      ended: "Cette semaine est terminée",
+      thisWeek: "Cette semaine", lastWeek: "Semaine dernière",
+      yourBest: function (n) { return "Ton meilleur score cette semaine : " + fmtNum(n); },
+      notPlayed: "Joue une partie normale en étant connecté pour participer",
+      guestNote: "Connecte-toi avec Google pour participer et réclamer les prix. Tu peux voir le classement maintenant.",
+      claim: "Réclamer le prix du tournoi",
+      claimReady: function (r) { return "Ton prix est prêt ! Tu as fini au rang " + fmtNum(r); },
+      giftTitle: "Prix du tournoi hebdomadaire",
+      giftSub: function (r) { return "Bravo ! Tu as fini la semaine au rang " + fmtNum(r); },
+      claimedNote: function (c, tools) { return "Tu as reçu " + fmtNum(c) + " pièces" + (tools ? " + " + tools : ""); },
+      alreadyClaimed: "Le prix de cette semaine a déjà été réclamé",
+      finalRank: function (r) { return "Ton rang final : " + fmtNum(r); },
+      claimWindowNote: "Les prix peuvent être réclamés pendant quatre semaines après la fin de la semaine.",
+      empty: "Aucun résultat cette semaine. Sois le premier à jouer !",
+      sub: "Ta meilleure partie normale unique chaque semaine (du lundi au dimanche, heure du Caire). Ton nom, ta photo, ton numéro et ton score sont visibles, comme au classement." },
+    de: { title: "Wochenturnier",
+      cardSub: "Beste einzelne normale Runde, Montag bis Sonntag (Kairo-Zeit)",
+      endsNote: "Endet Sonntagabend Kairo-Zeit; Preise für die ersten 5",
+      prizesTitle: "Preise für die ersten 5", standings: "Rangliste",
+      rankLabel: function (r) { return "Platz " + fmtNum(r); },
+      endsIn: function (d, h) { return d > 0 ? "Noch " + fmtNum(d) + " T " + fmtNum(h) + " Std." : "Noch " + fmtNum(h) + " Std."; },
+      ended: "Diese Woche ist beendet",
+      thisWeek: "Diese Woche", lastWeek: "Letzte Woche",
+      yourBest: function (n) { return "Dein bestes Ergebnis diese Woche: " + fmtNum(n); },
+      notPlayed: "Spiele eine normale Runde angemeldet, um teilzunehmen",
+      guestNote: "Melde dich mit Google an, um teilzunehmen und Preise abzuholen. Die Rangliste kannst du schon sehen.",
+      claim: "Turnierpreis abholen",
+      claimReady: function (r) { return "Dein Preis ist bereit! Du hast Platz " + fmtNum(r) + " erreicht"; },
+      giftTitle: "Preis des Wochenturniers",
+      giftSub: function (r) { return "Gut gemacht! Du hast die Woche auf Platz " + fmtNum(r) + " beendet"; },
+      claimedNote: function (c, tools) { return "Du hast " + fmtNum(c) + " Münzen erhalten" + (tools ? " + " + tools : ""); },
+      alreadyClaimed: "Der Preis dieser Woche wurde schon abgeholt",
+      finalRank: function (r) { return "Dein Endplatz: " + fmtNum(r); },
+      claimWindowNote: "Preise können innerhalb von vier Wochen nach Wochenende abgeholt werden.",
+      empty: "Noch keine Ergebnisse diese Woche. Spiele als Erster!",
+      sub: "Deine beste einzelne normale Runde jede Woche (Montag bis Sonntag, Kairo-Zeit). Name, Foto, Spielernummer und Punktestand sind für Spieler sichtbar, wie in der Bestenliste." },
+    tr: { title: "Haftalık turnuva",
+      cardSub: "Pazartesi-Pazar arası en iyi tek normal oyun (Kahire saati)",
+      endsNote: "Pazar gecesi Kahire saatiyle biter; ilk 5'e ödül var",
+      prizesTitle: "İlk 5 ödülü", standings: "Sıralama",
+      rankLabel: function (r) { return fmtNum(r) + ". sıra"; },
+      endsIn: function (d, h) { return d > 0 ? fmtNum(d) + " gün " + fmtNum(h) + " saat kaldı" : fmtNum(h) + " saat kaldı"; },
+      ended: "Bu hafta bitti",
+      thisWeek: "Bu hafta", lastWeek: "Geçen hafta",
+      yourBest: function (n) { return "Bu haftaki en iyin: " + fmtNum(n); },
+      notPlayed: "Katılmak için giriş yapmışken normal bir oyun oyna",
+      guestNote: "Katılmak ve ödülleri almak için Google ile giriş yap. Sıralamayı şimdi görebilirsin.",
+      claim: "Turnuva ödülünü al",
+      claimReady: function (r) { return "Ödülün hazır! Haftayı " + fmtNum(r) + ". sırada bitirdin"; },
+      giftTitle: "Haftalık turnuva ödülü",
+      giftSub: function (r) { return "Aferin! Haftayı " + fmtNum(r) + ". sırada bitirdin"; },
+      claimedNote: function (c, tools) { return fmtNum(c) + " para aldın" + (tools ? " + " + tools : ""); },
+      alreadyClaimed: "Bu haftanın ödülü zaten alındı",
+      finalRank: function (r) { return "Son sıran: " + fmtNum(r); },
+      claimWindowNote: "Ödüller, hafta bittikten sonra dört hafta içinde alınabilir.",
+      empty: "Bu hafta henüz sonuç yok. İlk oynayan sen ol!",
+      sub: "Her hafta en iyi tek normal oyunun (Pazartesi-Pazar, Kahire saati). Adın, fotoğrafın, oyuncu numaran ve puanın liderlik tablosundaki gibi oyunculara görünür." }
+  };
+  function tourneyText() { return TOURNEY_TEXT[LANG] || TOURNEY_TEXT.ar; }
+  function tourneyWeekRange(weekInfo) {
+    try {
+      var f = new Intl.DateTimeFormat(LOCALES[LANG] || "en", {
+        timeZone: "Africa/Cairo", day: "numeric", month: "short" });
+      return f.format(new Date(weekInfo.startMs)) + " – " +
+        f.format(new Date(weekInfo.endMs - 1));
+    } catch (e) { return weekInfo.week; }
+  }
+
 
   // ---- v8.1 daily fail-continue + prize texts (x5) ------------------
   var DAILY81_TEXT = {
@@ -6519,9 +7306,15 @@ if (typeof module !== "undefined" && module.exports) {
       // Prize/count only the first completion of this card today
       // (easy 50, medium 100+tool, hard 200+tool; synthetic wallet
       // keys, so a second device cannot grant twice).
+      var fxBeforeDaily = coinBalance();
       var claim = hagoraCardComplete(stats, challengeDate, dailyCard,
         score, { trial: TRIAL_ALL_UNLOCKED });
       stats = claim.stats;
+      if (claim.first && !TRIAL_ALL_UNLOCKED) {
+        coinFx.holdRunEnd = true;
+        enqueueCoinGain(fxBeforeDaily, coinBalance(),
+          { canvasX: W / 2, canvasY: 150 }, "daily-card");
+      }
       if (claim.first) {
         stats.dailyDone++;
         if (!TRIAL_ALL_UNLOCKED) {
@@ -6573,6 +7366,7 @@ if (typeof module !== "undefined" && module.exports) {
       coins: runCoins, stage: currentTheme, prize: dailyPrize };
     renderDailyEndOverlay();
     overlay.classList.add("show");
+    coinFxFlushRunEnd();
     if (typeof renderRescue === "function") renderRescue();
     applyMusic();
     if (typeof syncDailyReminder === "function") syncDailyReminder();
@@ -7152,11 +7946,15 @@ if (typeof module !== "undefined" && module.exports) {
     openLoginReward();
   }
   function claimLoginReward() {
+    var fxBeforeLogin = coinBalance();
+    var fxLoginBtn = document.getElementById("login-claim");
     var result = hagoraLoginClaim(stats, localDateStr(), walletDeviceId(),
       { trial: TRIAL_ALL_UNLOCKED });
     if (!result.ok) { renderLoginReward(); return; }
     stats = result.stats;
     saveStats();
+    enqueueCoinGain(fxBeforeLogin, coinBalance(),
+      { el: fxLoginBtn }, "login");
     if (typeof cloudScheduleSync === "function") cloudScheduleSync();
     if (result.overflowCoins > 0) {
       document.getElementById("login-note").textContent =
@@ -7168,7 +7966,7 @@ if (typeof module !== "undefined" && module.exports) {
       document.getElementById("login-note").textContent =
         loginText().overflow(fmtNum(result.overflowCoins));
     }
-    setTimeout(closeLoginReward, 1400);
+    setTimeout(closeLoginReward, 2200);
   }
   document.addEventListener("DOMContentLoaded", function () {
     var gift = document.getElementById("login-gift-btn");
@@ -7333,7 +8131,8 @@ if (typeof module !== "undefined" && module.exports) {
   function renderGiftEntry() {
     var btn = document.getElementById("gift-entry-btn");
     if (!btn) return;
-    var show = dodoGiftEligibleNow() || numberGiftEligibleNow();
+    var show = dodoGiftEligibleNow() || numberGiftEligibleNow() ||
+      !!tourneyClaimReadyNow();
     btn.hidden = !show;
     if (show) {
       var img = btn.querySelector("img");
@@ -7343,7 +8142,8 @@ if (typeof module !== "undefined" && module.exports) {
       var label = document.getElementById("gift-entry-label");
       if (label) label.textContent = v78Text().entry;
       btn.setAttribute("aria-label", dodoGiftEligibleNow()
-        ? v78Text().giftTitle : v78Text().couponGiftTitle);
+        ? v78Text().giftTitle : numberGiftEligibleNow()
+        ? v78Text().couponGiftTitle : tourneyText().giftTitle);
     }
   }
   function openGiftWindow(pending) {
@@ -7357,6 +8157,8 @@ if (typeof module !== "undefined" && module.exports) {
       : pending.kind === "googleReward" ? GOOGLE_REWARD_COINS
       : pending.kind === "referral" ? REFERRAL_COINS
       : pending.kind === "referralReward" ? pending.amount
+      : pending.kind === "tournament"
+        ? (hagoraTournamentPrizeForRank(pending.rank) || { coins: 0 }).coins
       : pending.coupon.amount;
     var rt = v79Text();
     document.getElementById("gift-title").textContent =
@@ -7366,6 +8168,7 @@ if (typeof module !== "undefined" && module.exports) {
       : pending.kind === "numberGift" ? vt.couponGiftTitle
       : pending.kind === "referral" ? rt.giftTitle
       : pending.kind === "referralReward" ? rt.rewardTitle
+      : pending.kind === "tournament" ? tourneyText().giftTitle
       : vt.couponGiftTitle;
     document.getElementById("gift-sub").textContent =
       pending.kind === "updateReward" ? updateText().sub
@@ -7374,10 +8177,30 @@ if (typeof module !== "undefined" && module.exports) {
       : pending.kind === "numberGift" ? vt.giftSub
       : pending.kind === "referral" ? rt.giftSub
       : pending.kind === "referralReward" ? rt.rewardSub
+      : pending.kind === "tournament"
+        ? tourneyText().giftSub(pending.rank)
       : vt.couponGiftSub;
     var hero = document.getElementById("gift-hero");
-    if (typeof UI_ICONS !== "undefined" && UI_ICONS.gift) {
+    if (pending.kind === "tournament" &&
+        typeof START_ICONS !== "undefined" && START_ICONS.trophy) {
+      hero.src = START_ICONS.trophy;
+    } else if (typeof UI_ICONS !== "undefined" && UI_ICONS.gift) {
       hero.src = UI_ICONS.gift;
+    }
+    var giftTools = document.getElementById("gift-tools");
+    if (giftTools) {
+      if (pending.kind === "tournament") {
+        var prize = hagoraTournamentPrizeForRank(pending.rank);
+        giftTools.hidden = false;
+        giftTools.innerHTML = (prize ? prize.tools : []).map(
+          function (n) {
+            return '<span class="gift-tool">' + uiIcon(n) +
+              escText(t(n).trim()) + "</span>";
+          }).join("");
+      } else {
+        giftTools.hidden = true;
+        giftTools.innerHTML = "";
+      }
     }
     var coinImg = document.getElementById("gift-coin-img");
     if (coinImg) coinImg.src = COIN_ICON;
@@ -7397,6 +8220,7 @@ if (typeof module !== "undefined" && module.exports) {
     screen.classList.remove("hidden");
   }
   function closeGiftWindow() {
+    coinFxReleaseHold();
     var screen = document.getElementById("gift-screen");
     if (screen) screen.classList.add("hidden");
     giftPending = null;
@@ -7439,6 +8263,8 @@ if (typeof module !== "undefined" && module.exports) {
   function claimGiftWindow() {
     if (!giftPending) return;
     var pending = giftPending;
+    var fxBeforeGift = coinBalance();
+    var fxGiftOrigin = { el: document.querySelector(".gift-amount") };
     if (pending.kind === "googleReward") {
       var gr = hagoraGoogleRewardClaim(stats,
         typeof cloudUser !== "undefined" && cloudUser
@@ -7452,13 +8278,15 @@ if (typeof module !== "undefined" && module.exports) {
       }
       stats = gr.stats;
       saveStats();
+      enqueueCoinGain(fxBeforeGift, coinBalance(), fxGiftOrigin,
+        "gift-google");
       if (typeof cloudScheduleSync === "function") cloudScheduleSync();
       document.getElementById("gift-note").textContent =
         profileText().rewardDone(fmtNum(gr.coins), gr.tool,
           gr.overflowCoins);
       document.getElementById("gift-claim").disabled = true;
       refreshStartScreen();
-      setTimeout(closeGiftWindow, 1800);
+      setTimeout(closeGiftWindow, 2400);
       return;
     }
     if (pending.kind === "updateReward") {
@@ -7473,20 +8301,30 @@ if (typeof module !== "undefined" && module.exports) {
       }
       stats = ur.stats;
       saveStats();
+      enqueueCoinGain(fxBeforeGift, coinBalance(), fxGiftOrigin,
+        "gift-update");
       if (typeof cloudScheduleSync === "function") cloudScheduleSync();
       document.getElementById("gift-note").textContent =
         v78Text().claimed(fmtNum(ur.coins));
       document.getElementById("gift-claim").disabled = true;
       refreshStartScreen();
-      setTimeout(closeGiftWindow, 1600);
+      setTimeout(closeGiftWindow, 2400);
       return;
+    }
+    if (pending.kind === "tournament") {
+      claimTournamentGift(pending); return;
     }
     if (pending.kind === "referral") { claimReferralGift(pending); return; }
     if (pending.kind === "referralReward") {
+      // Pre-credited at discovery; animate once here, grant nothing.
+      if (typeof pending.fxBefore === "number") {
+        enqueueCoinGain(pending.fxBefore, coinBalance(),
+          fxGiftOrigin, "gift-referral-reward");
+      }
       document.getElementById("gift-note").textContent =
         v78Text().claimed(fmtNum(pending.amount));
       document.getElementById("gift-claim").disabled = true;
-      setTimeout(closeGiftWindow, 1200);
+      setTimeout(closeGiftWindow, 2400);
       return;
     }
     var result = pending.kind === "dodo"
@@ -7517,6 +8355,8 @@ if (typeof module !== "undefined" && module.exports) {
     }
     stats = result.stats;
     saveStats();
+    enqueueCoinGain(fxBeforeGift, coinBalance(), fxGiftOrigin,
+      "gift-" + pending.kind);
     if (typeof cloudScheduleSync === "function") cloudScheduleSync();
     document.getElementById("gift-note").textContent =
       vt.claimed(fmtNum(result.coins));
@@ -7524,7 +8364,7 @@ if (typeof module !== "undefined" && module.exports) {
     refreshStartScreen();
     renderThemes();
     renderGiftEntry();
-    setTimeout(closeGiftWindow, 1600);
+    setTimeout(closeGiftWindow, 2400);
   }
   function couponGuardState() {
     try {
@@ -7624,6 +8464,13 @@ if (typeof module !== "undefined" && module.exports) {
       if (dodoGiftEligibleNow()) openGiftWindow({ kind: "dodo" });
       else if (numberGiftEligibleNow()) {
         openGiftWindow({ kind: "numberGift" });
+      } else if (tourneyClaimReadyNow()) {
+        openGiftWindow({ kind: "tournament",
+          uid: tourneyClaimReady.uid,
+          weekId: tourneyClaimReady.weekId,
+          week: tourneyClaimReady.week, rank: tourneyClaimReady.rank,
+          score: tourneyClaimReady.score,
+          entry: tourneyClaimReady.entry });
       }
     });
     var redeem = document.getElementById("coupon-redeem");
@@ -7814,6 +8661,9 @@ if (typeof module !== "undefined" && module.exports) {
       return cloudDb.collection("referralCodes").doc(code).get();
     },
     set: function (code) {
+      if (typeof cloudDeleting !== "undefined" && cloudDeleting) {
+        return Promise.reject(new Error("deleting"));
+      }
       return cloudDb.collection("referralCodes").doc(code)
         .set({ uid: cloudUser.uid, createdAt: Date.now() });
     },
@@ -7846,6 +8696,9 @@ if (typeof module !== "undefined" && module.exports) {
   });
   function ensureReferralCode() { return ensureReferralCodeInner(false); }
   function ensureReferralCodeInner(dbRetried) {
+    if (typeof cloudDeleting !== "undefined" && cloudDeleting) {
+      return Promise.resolve(false);
+    }
     if (TRIAL_ALL_UNLOCKED || typeof cloudUser === "undefined" ||
         !cloudUser) {
       return Promise.resolve(false);
@@ -7906,6 +8759,7 @@ if (typeof module !== "undefined" && module.exports) {
           var data = doc.data() || {};
           if (data.refereeUid) refereeUids.push(data.refereeUid);
         });
+        var fxBeforeRef = coinBalance();
         var result = hagoraReferralReward(stats, refereeUids,
           { uid: uid, trial: TRIAL_ALL_UNLOCKED });
         renderReferralSetting();
@@ -7913,13 +8767,18 @@ if (typeof module !== "undefined" && module.exports) {
         stats = result.stats;
         saveStats();
         if (typeof cloudScheduleSync === "function") cloudScheduleSync();
-        refreshStartScreen();
-        renderReferralSetting();
         var start = document.getElementById("start-screen");
         if (start && !start.classList.contains("hidden") && !giftPending) {
+          coinFxHoldDisplay(fxBeforeRef);
+          refreshStartScreen();
           openGiftWindow({ kind: "referralReward",
-            amount: result.coins });
+            amount: result.coins, fxBefore: fxBeforeRef });
+        } else {
+          refreshStartScreen();
+          enqueueCoinGain(fxBeforeRef, coinBalance(), null,
+            "referral-reward");
         }
+        renderReferralSetting();
         return true;
       }).catch(function () {
         referralRewardCheckedForUid = "";
@@ -7945,7 +8804,10 @@ if (typeof module !== "undefined" && module.exports) {
           { code: data.code, referrerUid: data.referrerUid, uid: uid },
           walletDeviceId(), { trial: TRIAL_ALL_UNLOCKED });
         if (!result.ok) return false;
+        var fxBeforeRec = coinBalance();
         stats = result.stats; saveStats();
+        enqueueCoinGain(fxBeforeRec, coinBalance(), null,
+          "referral-recover");
         if (typeof cloudScheduleSync === "function") cloudScheduleSync();
         refreshStartScreen(); renderThemes();
         return true;
@@ -8040,6 +8902,11 @@ if (typeof module !== "undefined" && module.exports) {
       createdAt: Date.now() };
     cloudDb.runTransaction(function (tx) {
       return tx.get(ref).then(function (snap) {
+        if (typeof cloudDeleting !== "undefined" && cloudDeleting) {
+          var de2 = new Error("deleting");
+          de2.code = "hagora-deleting";
+          throw de2;
+        }
         if (snap && snap.exists) {
           var err = new Error("already");
           err.code = "hagora-already";
@@ -8058,15 +8925,19 @@ if (typeof module !== "undefined" && module.exports) {
         document.getElementById("gift-claim").disabled = true;
         return;
       }
+      var fxBeforeRG = coinBalance();
       stats = result.stats;
       saveStats();
+      enqueueCoinGain(fxBeforeRG, coinBalance(),
+        { el: document.querySelector(".gift-amount") },
+        "gift-referral");
       if (typeof cloudScheduleSync === "function") cloudScheduleSync();
       document.getElementById("gift-note").textContent =
         v78Text().claimed(fmtNum(result.coins));
       document.getElementById("gift-claim").disabled = true;
       refreshStartScreen();
       renderThemes();
-      setTimeout(closeGiftWindow, 1600);
+      setTimeout(closeGiftWindow, 2400);
     }).catch(function (err) {
       referralClaimBusy = false;
       if (err && err.code === "hagora-already") {
@@ -8981,6 +9852,10 @@ if (typeof module !== "undefined" && module.exports) {
       return err;
     }
     return ref.get().then(function (snap) {
+      if (typeof cloudDeleting !== "undefined" && cloudDeleting) {
+        var de = new Error("deleting"); de.code = "hagora-deleting";
+        throw de;
+      }
       if (snap && snap.exists) {
         var data = snap.data() || {};
         if (data.uid !== uid) throw collision();
@@ -9087,7 +9962,8 @@ if (typeof module !== "undefined" && module.exports) {
             return hagoraPlayerNumberNormalize(d.playerNumber);
           }).catch(function () { return ""; });
     return boardPromise.then(function (boardNumber) {
-      if (!cloudUser || cloudUser.uid !== uid) {
+      if (!cloudUser || cloudUser.uid !== uid ||
+          (typeof cloudDeleting !== "undefined" && cloudDeleting)) {
         profileNumberBusy = false;
         return false;
       }
@@ -9147,7 +10023,9 @@ if (typeof module !== "undefined" && module.exports) {
       return claimPlayerNumberCandidate(candidates[i])
         .then(function (number) {
           profileNumberBusy = false;
-          if (!cloudUser || cloudUser.uid !== uid) return false;
+          if (!cloudUser || cloudUser.uid !== uid ||
+              (typeof cloudDeleting !== "undefined" &&
+               cloudDeleting)) return false;
           var changed = stats.profile.number !== number ||
             !stats.profile.numberClaimed;
           stats.profile.number = number;
@@ -9335,7 +10213,10 @@ if (typeof module !== "undefined" && module.exports) {
         });
       });
       friendRequestsBusy = false;
-      if (!cloudUser || cloudUser.uid !== uid) return false;
+      if (!cloudUser || cloudUser.uid !== uid ||
+          (typeof cloudDeleting !== "undefined" && cloudDeleting)) {
+        return false;
+      }
       applyFriendRequests(out);
       return true;
     }).catch(function (err) {
@@ -9832,8 +10713,13 @@ if (typeof module !== "undefined" && module.exports) {
       return;
     }
     friendsStatus(pt.loading, true);
+    var addUid = cloudUser.uid;
     cloudDb.collection("playerNumbers").doc(check.number).get()
       .then(function (snap) {
+        if (!cloudUser || cloudUser.uid !== addUid ||
+            (typeof cloudDeleting !== "undefined" && cloudDeleting)) {
+          return null;
+        }
         if (!snap || !snap.exists) {
           friendsStatus(pt.friendNotFound, false);
           return null;
@@ -9846,6 +10732,9 @@ if (typeof module !== "undefined" && module.exports) {
         }
         profileFriendsCache[check.number] = { at: Date.now(), entry: entry };
         return fetchFriendRequests(true).then(function () {
+          if (!cloudUser || cloudUser.uid !== addUid ||
+              (typeof cloudDeleting !== "undefined" &&
+               cloudDeleting)) return null;
           var state = hagoraFriendRequestState(friendRequestsCache || [],
             cloudUser.uid, entry.uid);
           var legacy = hagoraProfileFriendNumbers(stats.profile)
@@ -10507,6 +11396,7 @@ if (typeof module !== "undefined" && module.exports) {
       runId = "r" + Date.now().toString(36) +
         Math.random().toString(36).slice(2, 8);
       runLegendary = 0;
+      runTournamentEligible = !dailyMode && !friendMode;
       runTopStages = {};
       runToolMilestoneMask = 0;
     }
@@ -11267,7 +12157,7 @@ function chainSprites(names) {
     return nm;
   }).join("");
 }
-  var SPRITE_NORM = {"سلطعون": {"base": [1.0, 0.0, 0.0], "left": [1.009, 0.0, -0.0063], "right": [1.0229, 0.0, -0.0031], "up": [1.0277, 0.0, 0.0001], "blink": [1.0229, 0.0, -0.0031], "happy": [1.0, 0.0, 0.0], "bored": [1.0045, 0.0, -0.0031], "fear": [1.0135, 0.0, -0.0031], "dead": [1.009, 0.0, 0.0]}, "جمبري": {"base": [1.0, 0.0, 0.0], "left": [1.0403, 0.0001, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9815, -0.0031, 0.0], "blink": [0.9876, -0.0, 0.0], "happy": [0.9815, -0.0031, 0.0], "bored": [0.9876, -0.0, 0.0], "fear": [0.9876, -0.0, 0.0], "dead": [0.9815, -0.0031, 0.0]}, "سمكة": {"base": [1.0, 0.0, 0.0], "left": [1.0215, 0.0, 0.0], "right": [1.029, 0.0, 0.0], "up": [0.9965, 0.0031, 0.0], "blink": [0.9931, 0.0, 0.0], "happy": [0.9864, 0.0, 0.0], "bored": [0.9931, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9864, 0.0, 0.0]}, "أخطبوط": {"base": [0.793, 0.0025, -0.0174], "left": [0.8819, 0.0, 0.0027], "right": [0.889, 0.0, 0.0], "up": [0.889, 0.0, 0.0], "blink": [0.889, 0.0, 0.0], "happy": [0.8749, 0.0, 0.0], "bored": [0.8749, 0.0, 0.0], "fear": [0.889, 0.0, 0.0], "dead": [0.889, 0.0, 0.0]}, "سمكة منتفخة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9929, 0.0, 0.0], "up": [0.9929, 0.0, 0.0], "blink": [0.9929, 0.0, 0.0], "happy": [0.9929, 0.0, 0.0], "bored": [0.9929, 0.0, 0.0], "fear": [0.986, 0.0, 0.0], "dead": [0.9929, 0.0, 0.0]}, "حبار": {"base": [1.0, 0.0, 0.0], "left": [1.0036, 0.0031, 0.0], "right": [1.011, 0.0031, 0.0], "up": [0.9929, 0.0062, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9964, 0.0031, 0.0], "bored": [0.9964, 0.0031, 0.0], "fear": [1.0, 0.0063, 0.0], "dead": [0.9964, 0.0031, 0.0]}, "سلحفاة": {"base": [1.0, 0.0, 0.0], "left": [1.008, 0.0, 0.0], "right": [0.9922, 0.0, 0.0], "up": [1.008, 0.0, 0.0], "blink": [1.0163, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.008, 0.0, 0.0], "fear": [1.0163, 0.0, 0.0], "dead": [1.0121, 0.0, 0.0032]}, "قرش": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0]}, "دولفين": {"base": [1.0, 0.0, 0.0], "left": [1.0612, 0.0002, 0.0], "right": [1.0, -0.0063, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [1.004, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0081, 0.0, 0.0], "fear": [1.0081, 0.0, 0.0], "dead": [1.004, -0.0031, 0.0]}, "حوت": {"base": [1.0, 0.0, 0.0], "left": [1.0555, -0.0031, 0.0], "right": [1.012, -0.0031, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [0.9961, -0.0031, 0.0], "happy": [1.0, -0.0063, 0.0], "bored": [0.9961, -0.0031, 0.0], "fear": [0.9961, -0.0031, 0.0], "dead": [0.9961, -0.0031, 0.0]}, "عقرب": {"base": [1.0, 0.0, 0.0], "left": [0.9959, -0.0031, 0.0], "right": [0.9761, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.993, -0.0, 0.0], "happy": [0.9965, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9965, -0.0031, 0.0]}, "سحلية": {"base": [1.0, 0.0, 0.0], "left": [0.9801, 0.0, 0.0], "right": [0.9932, 0.0, 0.0], "up": [0.9932, 0.0, 0.0], "blink": [0.9932, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9899, 0.0031, 0.0], "fear": [0.9801, 0.0, 0.0], "dead": [0.9866, 0.0, 0.0]}, "ثعبان": {"base": [1.0, 0.0, 0.0], "left": [1.0071, 0.0, 0.0], "right": [1.0107, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.9965, -0.0031, 0.0], "happy": [0.9897, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9897, -0.0031, 0.0]}, "جمل": {"base": [1.0, 0.0, 0.0], "left": [1.0756, 0.0, 0.0], "right": [1.031, 0.0032, 0.0], "up": [0.9916, 0.0, 0.0], "blink": [0.9916, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [0.9958, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "رائد فضاء": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9905, 0.0, 0.0], "happy": [0.9905, 0.0, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صدفة": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0049, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9903, 0.0, 0.0], "fear": [1.01, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صبار صغير": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, -0.0031, 0.0], "up": [1.0137, 0.0, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0278, -0.0031, 0.0]}, "نخلة": {"base": [1.0, 0.0, 0.0], "left": [0.9961, -0.0031, 0.0], "right": [0.9886, -0.0031, 0.0], "up": [0.9775, -0.0001, 0.0], "blink": [0.9812, -0.0031, 0.0], "happy": [0.9961, -0.0031, 0.0], "bored": [0.9812, -0.0031, 0.0], "fear": [0.9812, -0.0031, 0.0], "dead": [0.9775, -0.0001, 0.0]}, "واحة": {"base": [1.0, 0.0, 0.0], "left": [1.0104, 0.0, -0.0031], "right": [1.0104, 0.0, -0.0031], "up": [1.0104, 0.0, -0.0031], "blink": [1.0104, 0.0, -0.0031], "happy": [1.0104, 0.0, -0.0031], "bored": [1.0104, 0.0, -0.0031], "fear": [1.0104, 0.0, -0.0031], "dead": [1.0069, 0.0, 0.0]}, "شمس": {"base": [1.0, 0.0, 0.0], "left": [1.0067, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0136, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [1.0136, 0.0, 0.0], "bored": [1.0136, 0.0, 0.0], "fear": [1.0102, 0.0, 0.0032], "dead": [1.0067, 0.0, 0.0]}, "الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.9934, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0067, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0034, 0.0, 0.0031], "dead": [1.0067, 0.0, 0.0]}, "نجمة صغيرة": {"base": [1.0, 0.0, 0.0], "left": [0.9932, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.014, 0.0, 0.0], "blink": [1.0069, 0.0, 0.0], "happy": [1.014, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0032], "fear": [1.0069, 0.0, 0.0], "dead": [1.0104, 0.0, 0.0032]}, "صاروخ": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [0.9927, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9963, -0.0031, 0.0], "dead": [0.9963, 0.0031, 0.0]}, "طبق طائر": {"base": [1.0, 0.0, 0.0], "left": [1.0157, 0.0, 0.0032], "right": [1.0104, 0.0, 0.0], "up": [1.0104, 0.0, 0.0], "blink": [1.0157, 0.0, -0.0032], "happy": [1.0211, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0], "fear": [1.0051, 0.0, 0.0031], "dead": [1.0157, 0.0, 0.0032]}, "كوكب الأرض": {"base": [1.0336, -0.0282, 0.0001], "left": [0.9897, 0.0138, -0.0], "right": [0.9827, 0.0138, -0.0031], "up": [0.9897, 0.0138, -0.0], "blink": [0.9827, 0.0138, -0.0031], "happy": [0.9827, 0.0138, -0.0031], "bored": [0.9827, 0.0138, -0.0031], "fear": [0.9967, 0.0138, -0.0031], "dead": [0.9827, 0.0138, -0.0031]}, "زحل": {"base": [1.0, 0.0, 0.0], "left": [1.0106, 0.0, 0.0], "right": [1.0215, 0.0, 0.0], "up": [1.0215, 0.0, 0.0], "blink": [1.0106, 0.0, 0.0], "happy": [1.0106, 0.0, 0.0], "bored": [1.0106, 0.0, 0.0], "fear": [1.0106, 0.0, 0.0], "dead": [1.0106, 0.0, 0.0]}, "مجرة": {"base": [1.0, 0.0, 0.0], "left": [1.0039, 0.0, 0.0031], "right": [0.9774, 0.0, 0.0], "up": [1.0039, 0.0, 0.0031], "blink": [1.0079, 0.0, 0.0], "happy": [1.0243, 0.0, 0.0], "bored": [1.0079, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0039, 0.0, 0.0031]}, "ندفة تلج": {"base": [1.0, 0.0, 0.0], "left": [0.9857, -0.0, 0.0], "right": [0.9857, -0.0, 0.0], "up": [0.9928, -0.0, 0.0], "blink": [0.9857, -0.0, 0.0], "happy": [0.9857, -0.0, 0.0], "bored": [0.9892, -0.0031, 0.0], "fear": [0.9857, -0.0, 0.0], "dead": [0.9857, -0.0, 0.0]}, "بطريق": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [0.9932, -0.0031, -0.0031], "up": [0.9932, -0.0031, -0.0031], "blink": [1.0, -0.0031, 0.0], "happy": [0.9865, -0.0031, -0.0062], "bored": [1.0657, -0.0065, -0.0029], "fear": [0.9865, -0.0155, -0.0062], "dead": [1.0, -0.075, 0.0]}, "فقمة": {"base": [1.0, 0.0, 0.0], "left": [1.0324, -0.0031, 0.0], "right": [1.0134, 0.0, 0.0], "up": [1.0171, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0037, -0.0031, 0.0], "fear": [1.0037, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "بومة": {"base": [1.0, 0.0, 0.0], "left": [0.9887, 0.0031, 0.0], "right": [0.9962, 0.0031, 0.0], "up": [0.9924, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9962, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "رنة": {"base": [1.0, 0.0, 0.0], "left": [0.9905, 0.0, 0.0], "right": [1.0198, 0.0, 0.0], "up": [0.9952, 0.0031, 0.0], "blink": [0.9952, 0.0031, 0.0], "happy": [0.9952, -0.0031, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [0.9859, 0.0031, 0.0], "dead": [0.9859, 0.0031, 0.0]}, "جبل تلج": {"base": [1.0, -0.014, 0.002], "left": [1.0667, -0.0209, 0.0053], "right": [0.9573, -0.0109, -0.001], "up": [1.0468, -0.0141, 0.0052], "blink": [0.8358, -0.0213, 0.002], "happy": [1.0468, -0.0141, 0.0052], "bored": [0.9105, 0.0119, 0.0048], "fear": [1.0, -0.0203, 0.002], "dead": [1.0, -0.014, 0.002]}, "رجل التلج": {"base": [1.0, 0.0052, -0.008], "left": [1.0, 0.0021, -0.008], "right": [1.0, 0.0021, -0.008], "up": [1.0, 0.0021, -0.008], "blink": [1.0, 0.0021, -0.008], "happy": [1.0, -0.001, -0.008], "bored": [1.0, 0.0052, -0.008], "fear": [1.0, 0.0021, -0.008], "dead": [1.0, 0.0021, -0.008]}, "بونبوني": {"base": [1.0, 0.0, 0.0], "left": [1.023, 0.0, 0.0], "right": [1.0171, 0.0, 0.0032], "up": [1.0113, 0.0, 0.0], "blink": [1.0351, 0.0, 0.0], "happy": [1.023, 0.0, 0.0], "bored": [1.023, 0.0, 0.0], "fear": [1.0171, 0.0, 0.0032], "dead": [1.0171, 0.0, 0.0032]}, "مصاصة": {"base": [1.0, 0.0, 0.0], "left": [0.9865, -0.0031, 0.0], "right": [0.9865, -0.0031, 0.0], "up": [0.991, -0.0, 0.0], "blink": [0.9865, -0.0031, 0.0], "happy": [0.9865, -0.0031, 0.0], "bored": [0.9865, -0.0031, 0.0], "fear": [0.9821, -0.0001, 0.0], "dead": [0.9821, -0.0001, 0.0]}, "كب كيك": {"base": [1.0, 0.0, 0.0], "left": [0.9919, 0.0, 0.0], "right": [0.9879, 0.0031, 0.0], "up": [0.9919, 0.0, 0.0], "blink": [0.9879, 0.0031, 0.0], "happy": [0.9959, 0.0031, 0.0], "bored": [0.9959, -0.0031, 0.0], "fear": [0.9879, -0.0031, 0.0], "dead": [0.984, 0.0, 0.0]}, "بان كيك": {"base": [1.0, 0.0, 0.0], "left": [1.0023, 0.0, 0.0], "right": [1.0357, 0.0, 0.0], "up": [1.0551, -0.0099, 0.0], "blink": [0.9944, 0.0, 0.0], "happy": [0.9906, 0.0, 0.0031], "bored": [1.0103, 0.0, 0.0], "fear": [0.9944, 0.0, 0.0], "dead": [0.9944, 0.0, 0.0]}, "آيس كريم": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0051, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كوكيز": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, -0.0031], "right": [1.0068, 0.0, 0.0], "up": [1.0102, 0.0, -0.0031], "blink": [1.0034, 0.0, -0.0031], "happy": [1.0102, 0.0, -0.0031], "bored": [1.0034, 0.0, -0.0031], "fear": [1.0068, 0.0, 0.0], "dead": [1.0102, 0.0, -0.0031]}, "شوكولاتة": {"base": [1.0, 0.0, 0.0], "left": [1.0045, 0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9956, 0.0031, 0.0], "blink": [0.9826, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9956, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.009, 0.0, 0.0]}, "تورتة": {"base": [0.9995, 0.023, 0.0008], "left": [0.9721, 0.023, -0.0054], "right": [1.0138, 0.023, -0.0054], "up": [1.1002, 0.0539, -0.002], "blink": [1.0436, 0.0458, -0.0054], "happy": [1.0138, 0.023, -0.0054], "bored": [0.9721, 0.0321, -0.0054], "fear": [1.1088, 0.0611, 0.0015], "dead": [1.0285, 0.023, -0.0054]}, "كريم كراميل": {"base": [1.0, 0.0, 0.0], "left": [1.0047, 0.0, -0.0031], "right": [1.0095, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0378, -0.0032, -0.0031], "happy": [1.0192, 0.0, 0.0001], "bored": [1.0, 0.0, 0.0], "fear": [0.9954, 0.0, -0.0031], "dead": [1.0143, 0.0, -0.0031]}, "كيكة فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0032, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [0.9934, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0102, 0.0032, 0.0], "dead": [0.9934, 0.0, 0.0]}, "تاج الحلويات": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0041, 0.0, 0.0031], "up": [0.996, 0.0, 0.0031], "blink": [1.0041, 0.0, 0.0031], "happy": [0.996, 0.0, 0.0031], "bored": [0.992, 0.0, 0.0], "fear": [1.0082, 0.0, 0.0], "dead": [0.996, 0.0, 0.0031]}, "بيضة": {"base": [1.0, 0.0, 0.0], "left": [1.0082, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0041, -0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.996, -0.0031, 0.0], "bored": [1.0082, 0.0, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "كتكوت": {"base": [1.0, 0.002, -0.001], "left": [1.0, 0.002, -0.001], "right": [1.0, 0.002, -0.001], "up": [1.0, 0.0051, -0.001], "blink": [1.0, 0.002, -0.001], "happy": [1.0, 0.002, -0.001], "bored": [1.0, 0.0051, -0.001], "fear": [1.0, 0.002, -0.001], "dead": [1.0069, 0.0051, 0.0021]}, "بطة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9958, 0.0031, 0.0], "happy": [0.9958, 0.0031, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0043, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "أرنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0031, 0.0], "up": [1.0, -0.0969, 0.0], "blink": [1.0, -0.0438, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خروف": {"base": [1.0, 0.0, 0.0], "left": [1.0258, -0.0031, 0.0], "right": [1.0108, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [1.0072, 0.0, 0.0], "happy": [0.9895, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.022, -0.0063, 0.0], "dead": [1.0, 0.0, 0.0]}, "ماعز": {"base": [1.0, 0.0059, 0.0029], "left": [1.0278, 0.0028, 0.0029], "right": [1.0, 0.0028, 0.0029], "up": [1.0069, 0.0028, 0.006], "blink": [1.0, 0.0028, 0.0029], "happy": [1.0, 0.0028, 0.0029], "bored": [1.0, 0.0028, 0.0029], "fear": [1.0, 0.0059, 0.0029], "dead": [1.0, 0.0059, 0.0029]}, "بقرة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0155, 0.0, 0.0], "up": [0.9925, 0.0, 0.0], "blink": [0.9852, 0.0, 0.0], "happy": [0.9888, -0.0031, 0.0], "bored": [0.9852, 0.0, 0.0], "fear": [0.9925, 0.0, 0.0], "dead": [0.9888, 0.0031, 0.0]}, "حصان": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9948, -0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.039, -0.0031, 0.0], "bored": [1.039, -0.0031, 0.0], "fear": [0.9948, -0.0031, 0.0], "dead": [1.045, 0.0001, 0.0]}, "عباد الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.996, -0.0031, 0.0], "right": [0.996, -0.0031, 0.0], "up": [0.9882, -0.0031, 0.0], "blink": [0.996, -0.0031, 0.0], "happy": [0.9921, -0.0, 0.0], "bored": [0.9921, -0.0, 0.0], "fear": [0.9882, -0.0031, 0.0], "dead": [0.9882, -0.0031, 0.0]}, "دودة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9931, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "فراشة": {"base": [1.0, 0.0, 0.0], "left": [0.985, 0.0, 0.0], "right": [0.985, 0.0, 0.0], "up": [0.985, 0.0, 0.0], "blink": [0.9777, 0.0, 0.0], "happy": [0.985, 0.0, 0.0], "bored": [0.985, 0.0, 0.0], "fear": [0.9777, 0.0, 0.0], "dead": [0.9777, 0.0, 0.0]}, "ضفدع": {"base": [1.0, 0.0, 0.0], "left": [0.9964, -0.0031, 0.0], "right": [0.9964, -0.0031, 0.0], "up": [0.9892, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0037, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9928, -0.0, 0.0]}, "قرد": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.006, -0.003], "right": [1.0, -0.003, -0.002], "up": [1.0, -0.003, -0.004], "blink": [1.0, -0.004, -0.003], "happy": [1.0, -0.007, -0.003], "bored": [1.0, -0.039, -0.004], "fear": [1.0, -0.003, -0.002], "dead": [1.0, -0.002, -0.004]}, "ببغاء": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9856, 0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9856, 0.0031, 0.0], "dead": [0.9903, 0.0, 0.0]}, "حمار وحشي": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0882, 0.0139, 0.0272], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, -0.0031, 0.0]}, "زرافة": {"base": [1.0, -0.0001, -0.004], "left": [1.0, 0.003, -0.004], "right": [1.0, -0.0001, -0.004], "up": [1.0, -0.0032, -0.004], "blink": [1.0, 0.003, -0.004], "happy": [1.0, -0.0001, -0.004], "bored": [1.0, 0.003, -0.004], "fear": [1.0, -0.0001, -0.004], "dead": [1.0, 0.003, -0.004]}, "فرس النهر": {"base": [1.0, 0.0, 0.0], "left": [0.9913, 0.0, 0.0], "right": [0.9913, 0.0, 0.0], "up": [0.9913, 0.0, 0.0], "blink": [0.9913, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9913, 0.0, 0.0], "fear": [0.9913, 0.0, 0.0], "dead": [0.9913, 0.0, 0.0]}, "نمر": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.004, 0.002], "right": [1.0, -0.004, 0.0], "up": [1.0, -0.004, 0.001], "blink": [1.0, -0.034, 0.002], "happy": [1.0, -0.006, 0.0], "bored": [1.0, -0.069, -0.013], "fear": [1.0, -0.001, 0.0], "dead": [1.0, -0.001, 0.001]}, "فيل": {"base": [1.0, 0.0, 0.0], "left": [1.0075, 0.0, 0.0], "right": [1.0114, 0.0, 0.0032], "up": [1.0114, 0.0, 0.0032], "blink": [1.0075, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0075, 0.0, 0.0], "fear": [1.0038, 0.0, 0.0031], "dead": [1.0075, 0.0, 0.0]}, "أسد": {"base": [1.0, 0.0, 0.0], "left": [0.9717, 0.0, 0.0], "right": [0.9868, 0.0, 0.0], "up": [0.9868, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [0.9868, 0.0, 0.0], "bored": [0.9791, 0.0, 0.0], "fear": [0.9791, 0.0, 0.0], "dead": [0.9868, 0.0, 0.0]}, "زلاجة بابا نويل": {"base": [1.0, 0.0, 0.0], "left": [1.0219, 0.0, 0.0032], "right": [1.0174, 0.0, 0.0], "up": [1.0174, 0.0, 0.0], "blink": [1.0174, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0086, 0.0, 0.0], "fear": [1.0086, 0.0, 0.0], "dead": [1.0264, 0.0, 0.0]}, "بابا نويل": {"base": [1.0, -0.001, -0.011], "left": [1.0, 0.0584, -0.011], "right": [1.0, -0.001, -0.011], "up": [1.0, -0.0041, -0.011], "blink": [1.0, -0.001, -0.011], "happy": [1.0, 0.0021, -0.011], "bored": [1.0, -0.001, -0.011], "fear": [1.0, -0.001, -0.011], "dead": [1.0, 0.0021, -0.011]}, "بيت إسكيمو": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9953, 0.0, -0.0031], "up": [0.9953, 0.0, -0.0031], "blink": [1.0048, 0.0, -0.0031], "happy": [1.0048, 0.0, -0.0031], "bored": [1.0048, 0.0, -0.0031], "fear": [1.0, 0.0, 0.0], "dead": [1.0048, 0.0, -0.0031]}, "تمرة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9901, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "هرم": {"base": [1.0, 0.0, 0.0], "left": [0.9918, 0.0344, -0.0031], "right": [0.9755, 0.0344, -0.0092], "up": [0.9836, 0.0191, -0.0062], "blink": [1.0257, -0.0009, -0.003], "happy": [1.0345, -0.0012, 0.0002], "bored": [1.0257, -0.0041, -0.003], "fear": [0.9918, 0.0127, -0.0031], "dead": [1.0083, -0.0003, -0.0031]}, "كوكب صغير": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [0.9967, -0.0031, 0.0], "up": [1.0, -0.0031, 0.0031], "blink": [1.0236, -0.0031, 0.0], "happy": [1.0236, -0.0031, 0.0], "bored": [1.0236, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0031]}, "كرز": {"base": [1.0, 0.0, 0.0], "left": [1.0107, 0.0, 0.0032], "right": [1.0107, 0.0, 0.0032], "up": [1.0181, 0.0, 0.0032], "blink": [1.0218, 0.0, 0.0], "happy": [1.0181, 0.0, 0.0032], "bored": [1.0071, 0.0, 0.0], "fear": [1.0035, 0.0, 0.0031], "dead": [1.0218, 0.0, 0.0]}, "فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0123, 0.0032, 0.0], "right": [1.0123, 0.0032, 0.0], "up": [0.996, 0.0031, 0.0], "blink": [0.9881, 0.0031, 0.0], "happy": [0.996, 0.0031, 0.0], "bored": [0.9881, 0.0031, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "عنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9885, 0.0031, 0.0], "blink": [0.9774, 0.0, 0.0], "happy": [0.9847, 0.0, 0.0], "bored": [0.9847, 0.0, 0.0], "fear": [0.9885, 0.0031, 0.0], "dead": [0.9923, 0.0, 0.0]}, "يوسفي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0066, 0.0, 0.0], "up": [1.0066, 0.0, 0.0], "blink": [1.0134, 0.0, 0.0], "happy": [1.01, 0.0, 0.0032], "bored": [1.0134, 0.0, 0.0], "fear": [1.0134, 0.0, 0.0], "dead": [1.0033, 0.0, -0.0031]}, "كاكا": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [1.0033, -0.0031, 0.0], "up": [0.9967, -0.0031, 0.0], "blink": [0.9967, -0.0031, 0.0], "happy": [0.9967, -0.0031, 0.0], "bored": [0.9967, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0033, -0.0031, 0.0]}, "تفاح": {"base": [1.0, 0.0, 0.0], "left": [1.0173, 0.0032, 0.0], "right": [1.0245, 0.0032, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0068, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كمثرى": {"base": [1.0, 0.0, 0.0], "left": [1.0126, -0.0031, 0.0], "right": [1.0126, -0.0031, 0.0], "up": [0.9918, -0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0126, -0.0031, 0.0], "bored": [1.0042, -0.0031, 0.0], "fear": [1.0042, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خوخ": {"base": [1.0208, 0.0001, 0.0191], "left": [0.9794, -0.0031, 0.0], "right": [0.9794, -0.0031, 0.0], "up": [0.9794, -0.0031, 0.0], "blink": [0.9794, -0.0001, 0.0], "happy": [0.9794, -0.0031, 0.0], "bored": [0.9794, -0.0031, 0.0], "fear": [0.9794, -0.0031, 0.0], "dead": [0.9794, -0.0031, 0.0]}, "أناناس": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9903, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [0.9951, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9903, 0.0, 0.0], "dead": [0.9951, 0.0031, 0.0]}, "شمام": {"base": [1.0, 0.0, 0.0], "left": [0.9712, -0.0001, 0.0], "right": [0.9817, -0.0031, 0.0], "up": [0.9817, -0.0031, 0.0], "blink": [0.9817, -0.0031, 0.0], "happy": [0.9712, -0.0001, 0.0], "bored": [0.9889, -0.0031, 0.0], "fear": [0.9853, -0.0, 0.0], "dead": [0.9817, -0.0031, 0.0]}, "بطيخ": {"base": [1.0219, -0.0224, -0.0023], "left": [1.029, -0.0001, 0.001], "right": [1.0219, 0.0031, -0.0023], "up": [1.029, 0.0031, 0.001], "blink": [1.029, 0.0031, 0.001], "happy": [1.029, 0.0031, 0.001], "bored": [1.029, 0.0063, 0.001], "fear": [1.0361, -0.0001, 0.0043], "dead": [1.0361, 0.0031, 0.0043]}, "هلال": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [1.0037, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9963, 0.0031, 0.0], "fear": [0.9963, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "قمر كامل": {"base": [1.0, 0.0, 0.0], "left": [0.9896, 0.0031, 0.0], "right": [0.993, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9896, 0.0031, 0.0], "happy": [0.993, 0.0, 0.0], "bored": [0.993, 0.0, 0.0], "fear": [0.993, 0.0, 0.0], "dead": [0.9896, 0.0031, 0.0]}, "حمار": {"base": [1.0, 0.0, 0.0], "left": [0.9916, 0.0, 0.0], "right": [0.9916, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9916, 0.0, 0.0]}, "خيمة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "دب قطبي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0046, 0.0031, 0.0], "bored": [1.0046, 0.0031, 0.0], "fear": [1.0092, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "فرخة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}};
+  var SPRITE_NORM = {"سلطعون": {"base": [1.0, 0.0, 0.0], "left": [1.009, 0.0, -0.0063], "right": [1.0229, 0.0, -0.0031], "up": [1.0277, 0.0, 0.0001], "blink": [1.0229, 0.0, -0.0031], "happy": [1.0, 0.0, 0.0], "bored": [1.0045, 0.0, -0.0031], "fear": [1.0135, 0.0, -0.0031], "dead": [1.009, 0.0, 0.0]}, "جمبري": {"base": [1.0, 0.0, 0.0], "left": [1.1115, 0.0001, 0.0, 1.0403], "right": [1.0214, 0.0, 0.0, 1.0], "up": [0.9815, -0.0031, 0.0], "blink": [0.9876, -0.0, 0.0], "happy": [0.9815, -0.0031, 0.0], "bored": [0.9876, -0.0, 0.0], "fear": [0.9876, -0.0, 0.0], "dead": [0.9815, -0.0031, 0.0]}, "سمكة": {"base": [1.0, 0.0, 0.0], "left": [1.0608, 0.0, 0.0, 1.0215], "right": [1.0689, 0.0001, 0.0, 1.029], "up": [0.9965, 0.0031, 0.0], "blink": [0.9931, 0.0, 0.0], "happy": [0.9864, 0.0, 0.0], "bored": [0.9931, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9864, 0.0, 0.0]}, "أخطبوط": {"base": [0.8564, 0.0027, -0.0174, 0.793], "left": [0.8819, 0.0, 0.0027], "right": [0.889, 0.0, 0.0], "up": [0.889, 0.0, 0.0], "blink": [0.889, 0.0, 0.0], "happy": [0.8749, 0.0, 0.0], "bored": [0.8749, 0.0, 0.0], "fear": [0.889, 0.0, 0.0], "dead": [0.889, 0.0, 0.0]}, "سمكة منتفخة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9929, 0.0, 0.0], "up": [0.9929, 0.0, 0.0], "blink": [0.9929, 0.0, 0.0], "happy": [0.9929, 0.0, 0.0], "bored": [0.9929, 0.0, 0.0], "fear": [0.986, 0.0, 0.0], "dead": [0.9929, 0.0, 0.0]}, "حبار": {"base": [1.0, 0.0, 0.0], "left": [1.0036, 0.0031, 0.0], "right": [1.011, 0.0031, 0.0], "up": [0.9929, 0.0062, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9964, 0.0031, 0.0], "bored": [0.9964, 0.0031, 0.0], "fear": [1.0, 0.0063, 0.0], "dead": [0.9964, 0.0031, 0.0]}, "سلحفاة": {"base": [1.0, 0.0, 0.0], "left": [1.008, 0.0, 0.0], "right": [0.9922, 0.0, 0.0], "up": [1.008, 0.0, 0.0], "blink": [1.0163, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.008, 0.0, 0.0], "fear": [1.0163, 0.0, 0.0], "dead": [1.0121, 0.0, 0.0032]}, "قرش": {"base": [1.0, 0.0, 0.0], "left": [1.08, -0.0031, 0.0, 1.0], "right": [1.08, 0.0002, 0.0, 1.0], "up": [0.9655, -0.0031, 0.0, 1.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0]}, "دولفين": {"base": [1.0, 0.0, 0.0], "left": [1.1261, 0.0004, 0.0, 1.0612], "right": [1.0, -0.0063, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [1.004, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0081, 0.0, 0.0], "fear": [1.0081, 0.0, 0.0], "dead": [1.004, -0.0031, 0.0]}, "حوت": {"base": [1.0, 0.0, 0.0], "left": [1.1183, -0.0031, 0.0, 1.0555], "right": [1.012, -0.0031, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [0.9961, -0.0031, 0.0], "happy": [1.0, -0.0063, 0.0], "bored": [0.9961, -0.0031, 0.0], "fear": [0.9961, -0.0031, 0.0], "dead": [0.9961, -0.0031, 0.0]}, "عقرب": {"base": [1.0, 0.0, 0.0], "left": [0.9292, -0.0031, 0.0, 0.9959], "right": [0.9292, -0.0031, 0.0, 0.9761], "up": [0.9965, -0.0031, 0.0], "blink": [0.993, -0.0, 0.0], "happy": [0.9965, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9965, -0.0031, 0.0]}, "سحلية": {"base": [1.0, 0.0, 0.0], "left": [0.9801, 0.0, 0.0], "right": [0.9932, 0.0, 0.0], "up": [0.9932, 0.0, 0.0], "blink": [0.9932, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9899, 0.0031, 0.0], "fear": [0.9801, 0.0, 0.0], "dead": [0.9866, 0.0, 0.0]}, "ثعبان": {"base": [1.0, 0.0, 0.0], "left": [1.0071, 0.0, 0.0], "right": [1.0107, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.9965, -0.0031, 0.0], "happy": [0.9897, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9897, -0.0031, 0.0]}, "جمل": {"base": [1.0, 0.0, 0.0], "left": [1.1616, 0.0003, 0.0, 1.0756], "right": [1.0755, 0.0032, 0.0, 1.031], "up": [0.9916, 0.0, 0.0], "blink": [0.9916, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [0.9958, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "رائد فضاء": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9905, 0.0, 0.0], "happy": [0.9905, 0.0, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صدفة": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0049, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9903, 0.0, 0.0], "fear": [1.01, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صبار صغير": {"base": [1.0222, 0.0001, 0.0, 1.0], "left": [1.0, -0.0031, 0.0], "right": [1.0781, -0.0031, 0.0, 1.0], "up": [1.0137, 0.0, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9456, -0.0031, 0.0, 1.0278]}, "نخلة": {"base": [1.0, 0.0, 0.0], "left": [0.9961, -0.0031, 0.0], "right": [0.9886, -0.0031, 0.0], "up": [0.9775, -0.0001, 0.0], "blink": [0.9812, -0.0031, 0.0], "happy": [0.9961, -0.0031, 0.0], "bored": [0.9812, -0.0031, 0.0], "fear": [0.9812, -0.0031, 0.0], "dead": [0.9775, -0.0001, 0.0]}, "واحة": {"base": [1.0, 0.0, 0.0], "left": [1.0104, 0.0, -0.0031], "right": [1.0104, 0.0, -0.0031], "up": [1.0104, 0.0, -0.0031], "blink": [1.0104, 0.0, -0.0031], "happy": [1.0104, 0.0, -0.0031], "bored": [1.0104, 0.0, -0.0031], "fear": [1.0104, 0.0, -0.0031], "dead": [1.0069, 0.0, 0.0]}, "شمس": {"base": [1.0, 0.0, 0.0], "left": [1.0067, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0136, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [1.0136, 0.0, 0.0], "bored": [1.0136, 0.0, 0.0], "fear": [1.0102, 0.0, 0.0032], "dead": [1.0067, 0.0, 0.0]}, "الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.9934, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0067, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0034, 0.0, 0.0031], "dead": [1.0067, 0.0, 0.0]}, "نجمة صغيرة": {"base": [1.0, 0.0, 0.0], "left": [0.9932, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.014, 0.0, 0.0], "blink": [1.0069, 0.0, 0.0], "happy": [1.014, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0032], "fear": [1.0069, 0.0, 0.0], "dead": [1.0104, 0.0, 0.0032]}, "صاروخ": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [0.9927, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9963, -0.0031, 0.0], "dead": [0.9963, 0.0031, 0.0]}, "طبق طائر": {"base": [1.0, 0.0, 0.0], "left": [1.0157, 0.0, 0.0032], "right": [1.0104, 0.0, 0.0], "up": [1.0104, 0.0, 0.0], "blink": [1.0157, 0.0, -0.0032], "happy": [1.0211, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0], "fear": [1.0051, 0.0, 0.0031], "dead": [1.0157, 0.0, 0.0032]}, "كوكب الأرض": {"base": [1.0773, -0.03, 0.0001, 1.0336], "left": [0.9897, 0.0138, -0.0], "right": [0.9827, 0.0138, -0.0031], "up": [0.9897, 0.0138, -0.0], "blink": [0.9827, 0.0138, -0.0031], "happy": [0.9827, 0.0138, -0.0031], "bored": [0.9827, 0.0138, -0.0031], "fear": [0.9967, 0.0138, -0.0031], "dead": [0.9827, 0.0138, -0.0031]}, "زحل": {"base": [1.0, 0.0, 0.0], "left": [1.0106, 0.0, 0.0], "right": [1.0215, 0.0, 0.0], "up": [1.0215, 0.0, 0.0], "blink": [1.0106, 0.0, 0.0], "happy": [1.0106, 0.0, 0.0], "bored": [1.0106, 0.0, 0.0], "fear": [1.0106, 0.0, 0.0], "dead": [1.0106, 0.0, 0.0]}, "مجرة": {"base": [1.0, 0.0, 0.0], "left": [1.0039, 0.0, 0.0031], "right": [0.9774, 0.0, 0.0], "up": [1.0039, 0.0, 0.0031], "blink": [1.0079, 0.0, 0.0], "happy": [1.0243, 0.0, 0.0], "bored": [1.0079, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0039, 0.0, 0.0031]}, "ندفة تلج": {"base": [1.0, 0.0, 0.0], "left": [0.9857, -0.0, 0.0], "right": [0.9857, -0.0, 0.0], "up": [0.9928, -0.0, 0.0], "blink": [0.9857, -0.0, 0.0], "happy": [0.9857, -0.0, 0.0], "bored": [0.9892, -0.0031, 0.0], "fear": [0.9857, -0.0, 0.0], "dead": [0.9857, -0.0, 0.0]}, "بطريق": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0474, -0.0031, -0.0031, 0.9932], "up": [0.9932, -0.0031, -0.0031], "blink": [1.0, -0.0031, 0.0], "happy": [0.9865, -0.0031, -0.0062], "bored": [1.0657, -0.0065, -0.0029], "fear": [0.9865, -0.0155, -0.0062], "dead": [1.0, -0.075, 0.0]}, "فقمة": {"base": [1.0, 0.0, 0.0], "left": [1.0324, -0.0031, 0.0], "right": [1.0134, 0.0, 0.0], "up": [1.0171, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0037, -0.0031, 0.0], "fear": [1.0037, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "بومة": {"base": [1.0, 0.0, 0.0], "left": [0.9887, 0.0031, 0.0], "right": [0.9962, 0.0031, 0.0], "up": [0.9924, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9962, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "رنة": {"base": [1.0, 0.0, 0.0], "left": [0.9905, 0.0, 0.0], "right": [1.0198, 0.0, 0.0], "up": [0.9952, 0.0031, 0.0], "blink": [0.9952, 0.0031, 0.0], "happy": [0.9952, -0.0031, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [0.9859, 0.0031, 0.0], "dead": [0.9859, 0.0031, 0.0]}, "جبل تلج": {"base": [1.0, -0.014, 0.002], "left": [1.0138, -0.0204, 0.0053, 1.0667], "right": [0.9932, -0.0109, -0.001, 0.9573], "up": [1.0, -0.014, 0.0052, 1.0468], "blink": [0.9027, -0.0221, 0.002, 0.8358], "happy": [1.0, -0.014, 0.0052, 1.0468], "bored": [0.9833, 0.0137, 0.0048, 0.9105], "fear": [1.0, -0.0203, 0.002], "dead": [1.0, -0.014, 0.002]}, "رجل التلج": {"base": [1.0414, 0.0053, -0.008, 1.0], "left": [1.0, 0.0021, -0.008], "right": [0.92, 0.0021, -0.008, 1.0], "up": [0.92, 0.0021, -0.008, 1.0], "blink": [1.0, 0.0021, -0.008], "happy": [1.0, -0.001, -0.008], "bored": [0.92, 0.005, -0.008, 1.0], "fear": [1.0, 0.0021, -0.008], "dead": [1.0, 0.0021, -0.008]}, "بونبوني": {"base": [1.0, 0.0, 0.0], "left": [1.023, 0.0, 0.0], "right": [1.0171, 0.0, 0.0032], "up": [1.0113, 0.0, 0.0], "blink": [1.0351, 0.0, 0.0], "happy": [1.023, 0.0, 0.0], "bored": [1.023, 0.0, 0.0], "fear": [1.0171, 0.0, 0.0032], "dead": [1.0171, 0.0, 0.0032]}, "مصاصة": {"base": [1.0, 0.0, 0.0], "left": [0.9865, -0.0031, 0.0], "right": [0.9865, -0.0031, 0.0], "up": [0.991, -0.0, 0.0], "blink": [0.9865, -0.0031, 0.0], "happy": [0.9865, -0.0031, 0.0], "bored": [0.9865, -0.0031, 0.0], "fear": [0.9821, -0.0001, 0.0], "dead": [0.9821, -0.0001, 0.0]}, "كب كيك": {"base": [1.0, 0.0, 0.0], "left": [0.9919, 0.0, 0.0], "right": [0.9879, 0.0031, 0.0], "up": [0.9919, 0.0, 0.0], "blink": [0.9879, 0.0031, 0.0], "happy": [0.9959, 0.0031, 0.0], "bored": [0.9959, -0.0031, 0.0], "fear": [0.9879, -0.0031, 0.0], "dead": [0.984, 0.0, 0.0]}, "بان كيك": {"base": [1.0, 0.0, 0.0], "left": [1.0023, 0.0, 0.0], "right": [1.0357, 0.0, 0.0], "up": [1.0551, -0.0099, 0.0], "blink": [0.9944, 0.0, 0.0], "happy": [0.9906, 0.0, 0.0031], "bored": [1.0103, 0.0, 0.0], "fear": [0.9944, 0.0, 0.0], "dead": [0.9944, 0.0, 0.0]}, "آيس كريم": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0051, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كوكيز": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, -0.0031], "right": [1.0068, 0.0, 0.0], "up": [1.0102, 0.0, -0.0031], "blink": [1.0034, 0.0, -0.0031], "happy": [1.0102, 0.0, -0.0031], "bored": [1.0034, 0.0, -0.0031], "fear": [1.0068, 0.0, 0.0], "dead": [1.0102, 0.0, -0.0031]}, "شوكولاتة": {"base": [1.0, 0.0, 0.0], "left": [1.0045, 0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9956, 0.0031, 0.0], "blink": [0.9826, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9956, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.009, 0.0, 0.0]}, "تورتة": {"base": [0.9995, 0.023, 0.0008], "left": [1.0138, 0.023, -0.0054, 0.9721], "right": [1.0138, 0.023, -0.0054], "up": [1.1002, 0.0539, -0.002], "blink": [1.0436, 0.0458, -0.0054], "happy": [1.0138, 0.023, -0.0054], "bored": [1.0348, 0.0327, -0.0054, 0.9721], "fear": [1.1088, 0.0611, 0.0015], "dead": [1.0285, 0.023, -0.0054]}, "كريم كراميل": {"base": [1.0, 0.0, 0.0], "left": [1.0047, 0.0, -0.0031], "right": [1.0095, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0378, -0.0032, -0.0031], "happy": [1.0192, 0.0, 0.0001], "bored": [1.0, 0.0, 0.0], "fear": [0.9954, 0.0, -0.0031], "dead": [1.0143, 0.0, -0.0031]}, "كيكة فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0032, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [0.9934, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0102, 0.0032, 0.0], "dead": [0.9934, 0.0, 0.0]}, "تاج الحلويات": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0041, 0.0, 0.0031], "up": [0.996, 0.0, 0.0031], "blink": [1.0041, 0.0, 0.0031], "happy": [0.996, 0.0, 0.0031], "bored": [0.992, 0.0, 0.0], "fear": [1.0082, 0.0, 0.0], "dead": [0.996, 0.0, 0.0031]}, "بيضة": {"base": [1.0, 0.0, 0.0], "left": [1.0082, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0041, -0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.996, -0.0031, 0.0], "bored": [1.0082, 0.0, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "كتكوت": {"base": [1.0, 0.002, -0.001], "left": [1.0, 0.002, -0.001], "right": [1.08, 0.002, -0.001, 1.0], "up": [0.973, 0.005, -0.001, 1.0], "blink": [1.08, 0.002, -0.001, 1.0], "happy": [1.0, 0.002, -0.001], "bored": [0.92, 0.0049, -0.001, 1.0], "fear": [1.0588, 0.002, -0.001, 1.0], "dead": [1.0694, 0.0053, 0.0021, 1.0069]}, "بطة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9958, 0.0031, 0.0], "happy": [0.9958, 0.0031, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0043, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "أرنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.058, 0.0035, 0.0, 1.0], "up": [1.0, -0.0969, 0.0], "blink": [0.9577, -0.0421, 0.0, 1.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.034, -0.0031, 0.0, 1.0], "fear": [0.968, -0.0031, 0.0, 1.0], "dead": [0.9577, -0.0001, 0.0, 1.0]}, "خروف": {"base": [1.0, 0.0, 0.0], "left": [1.0258, -0.0031, 0.0], "right": [1.0108, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [1.0072, 0.0, 0.0], "happy": [0.9895, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.022, -0.0063, 0.0], "dead": [1.0, 0.0, 0.0]}, "ماعز": {"base": [1.08, 0.0061, 0.0029, 1.0], "left": [0.9456, 0.0028, 0.0029, 1.0278], "right": [1.0469, 0.0028, 0.0029, 1.0], "up": [0.9263, 0.0028, 0.006, 1.0069], "blink": [0.92, 0.0028, 0.0029, 1.0], "happy": [1.0, 0.0028, 0.0029], "bored": [0.92, 0.0028, 0.0029, 1.0], "fear": [1.0, 0.0059, 0.0029], "dead": [1.0552, 0.0061, 0.0029, 1.0]}, "بقرة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0155, 0.0, 0.0], "up": [0.9925, 0.0, 0.0], "blink": [0.9852, 0.0, 0.0], "happy": [0.9888, -0.0031, 0.0], "bored": [0.9852, 0.0, 0.0], "fear": [0.9925, 0.0, 0.0], "dead": [0.9888, 0.0031, 0.0]}, "حصان": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9948, -0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0962, -0.0029, 0.0, 1.039], "bored": [1.0962, -0.0029, 0.0, 1.039], "fear": [0.9948, -0.0031, 0.0], "dead": [1.0962, 0.0003, 0.0, 1.045]}, "عباد الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.996, -0.0031, 0.0], "right": [0.996, -0.0031, 0.0], "up": [0.9882, -0.0031, 0.0], "blink": [0.996, -0.0031, 0.0], "happy": [0.9921, -0.0, 0.0], "bored": [0.9921, -0.0, 0.0], "fear": [0.9882, -0.0031, 0.0], "dead": [0.9882, -0.0031, 0.0]}, "دودة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9931, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "فراشة": {"base": [1.0, 0.0, 0.0], "left": [0.985, 0.0, 0.0], "right": [0.985, 0.0, 0.0], "up": [0.985, 0.0, 0.0], "blink": [0.9777, 0.0, 0.0], "happy": [0.985, 0.0, 0.0], "bored": [0.985, 0.0, 0.0], "fear": [0.9777, 0.0, 0.0], "dead": [0.9777, 0.0, 0.0]}, "ضفدع": {"base": [1.0, 0.0, 0.0], "left": [0.9964, -0.0031, 0.0], "right": [0.9964, -0.0031, 0.0], "up": [0.9892, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0037, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9928, -0.0, 0.0]}, "قرد": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.006, -0.003], "right": [1.0, -0.003, -0.002], "up": [1.0, -0.003, -0.004], "blink": [1.0, -0.004, -0.003], "happy": [1.0, -0.007, -0.003], "bored": [1.0, -0.039, -0.004], "fear": [1.0, -0.003, -0.002], "dead": [1.0, -0.002, -0.004]}, "ببغاء": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9856, 0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9856, 0.0031, 0.0], "dead": [0.9903, 0.0, 0.0]}, "حمار وحشي": {"base": [1.0246, 0.0001, 0.0, 1.0], "left": [0.9773, -0.0031, 0.0, 1.0], "right": [1.0, 0.0, 0.0], "up": [1.0348, -0.0031, 0.0, 1.0], "blink": [1.0882, 0.0139, 0.0272], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, -0.0031, 0.0]}, "زرافة": {"base": [1.0222, -0.0001, -0.004, 1.0], "left": [1.0, 0.003, -0.004], "right": [1.08, -0.0001, -0.004, 1.0], "up": [1.0336, -0.0033, -0.004, 1.0], "blink": [1.0576, 0.0032, -0.004, 1.0], "happy": [1.0, -0.0001, -0.004], "bored": [0.92, 0.0028, -0.004, 1.0], "fear": [0.92, -0.0001, -0.004, 1.0], "dead": [1.0, 0.003, -0.004]}, "فرس النهر": {"base": [1.0, 0.0, 0.0], "left": [0.9913, 0.0, 0.0], "right": [0.9913, 0.0, 0.0], "up": [0.9913, 0.0, 0.0], "blink": [0.9913, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9913, 0.0, 0.0], "fear": [0.9913, 0.0, 0.0], "dead": [0.9913, 0.0, 0.0]}, "نمر": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.004, 0.002], "right": [1.0, -0.004, 0.0], "up": [1.0, -0.004, 0.001], "blink": [1.0, -0.034, 0.002], "happy": [1.0, -0.006, 0.0], "bored": [1.0, -0.069, -0.013], "fear": [1.0, -0.001, 0.0], "dead": [1.0, -0.001, 0.001]}, "فيل": {"base": [1.0, 0.0, 0.0], "left": [1.0075, 0.0, 0.0], "right": [1.0114, 0.0, 0.0032], "up": [1.0114, 0.0, 0.0032], "blink": [1.0075, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0075, 0.0, 0.0], "fear": [1.0038, 0.0, 0.0031], "dead": [1.0075, 0.0, 0.0]}, "أسد": {"base": [1.0, 0.0, 0.0], "left": [0.9717, 0.0, 0.0], "right": [0.9868, 0.0, 0.0], "up": [0.9868, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [0.9868, 0.0, 0.0], "bored": [0.9791, 0.0, 0.0], "fear": [0.9791, 0.0, 0.0], "dead": [0.9868, 0.0, 0.0]}, "زلاجة بابا نويل": {"base": [1.0, 0.0, 0.0], "left": [1.0219, 0.0, 0.0032], "right": [1.0174, 0.0, 0.0], "up": [1.0174, 0.0, 0.0], "blink": [1.0174, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0086, 0.0, 0.0], "fear": [1.0086, 0.0, 0.0], "dead": [1.0264, 0.0, 0.0]}, "بابا نويل": {"base": [1.0465, -0.001, -0.011, 1.0], "left": [1.08, 0.0632, -0.011, 1.0], "right": [1.0227, -0.001, -0.011, 1.0], "up": [0.9677, -0.004, -0.011, 1.0], "blink": [1.0, -0.001, -0.011], "happy": [0.92, 0.0019, -0.011, 1.0], "bored": [1.0, -0.001, -0.011], "fear": [0.92, -0.001, -0.011, 1.0], "dead": [1.0346, 0.0022, -0.011, 1.0]}, "بيت إسكيمو": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9953, 0.0, -0.0031], "up": [0.9953, 0.0, -0.0031], "blink": [1.0048, 0.0, -0.0031], "happy": [1.0048, 0.0, -0.0031], "bored": [1.0048, 0.0, -0.0031], "fear": [1.0, 0.0, 0.0], "dead": [1.0048, 0.0, -0.0031]}, "تمرة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9901, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "هرم": {"base": [1.0208, -0.0007, 0.0, 1.0], "left": [0.9448, 0.0344, -0.0031, 0.9918], "right": [0.9448, 0.0344, -0.0092, 0.9755], "up": [0.9836, 0.0191, -0.0062], "blink": [1.0257, -0.0009, -0.003], "happy": [1.0345, -0.0012, 0.0002], "bored": [1.0257, -0.0041, -0.003], "fear": [0.9918, 0.0127, -0.0031], "dead": [1.0083, -0.0003, -0.0031]}, "كوكب صغير": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [0.9967, -0.0031, 0.0], "up": [1.0, -0.0031, 0.0031], "blink": [1.0236, -0.0031, 0.0], "happy": [1.0236, -0.0031, 0.0], "bored": [1.0236, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0031]}, "كرز": {"base": [1.0, 0.0, 0.0], "left": [1.0107, 0.0, 0.0032], "right": [1.0107, 0.0, 0.0032], "up": [1.0181, 0.0, 0.0032], "blink": [1.0218, 0.0, 0.0], "happy": [1.0181, 0.0, 0.0032], "bored": [1.0071, 0.0, 0.0], "fear": [1.0035, 0.0, 0.0031], "dead": [1.0218, 0.0, 0.0]}, "فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0123, 0.0032, 0.0], "right": [1.0123, 0.0032, 0.0], "up": [0.996, 0.0031, 0.0], "blink": [0.9881, 0.0031, 0.0], "happy": [0.996, 0.0031, 0.0], "bored": [0.9881, 0.0031, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "عنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9885, 0.0031, 0.0], "blink": [0.9774, 0.0, 0.0], "happy": [0.9847, 0.0, 0.0], "bored": [0.9847, 0.0, 0.0], "fear": [0.9885, 0.0031, 0.0], "dead": [0.9923, 0.0, 0.0]}, "يوسفي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0066, 0.0, 0.0], "up": [1.0066, 0.0, 0.0], "blink": [1.0134, 0.0, 0.0], "happy": [1.01, 0.0, 0.0032], "bored": [1.0134, 0.0, 0.0], "fear": [1.0134, 0.0, 0.0], "dead": [1.0033, 0.0, -0.0031]}, "كاكا": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [1.0033, -0.0031, 0.0], "up": [0.9967, -0.0031, 0.0], "blink": [0.9967, -0.0031, 0.0], "happy": [0.9967, -0.0031, 0.0], "bored": [0.9967, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0033, -0.0031, 0.0]}, "تفاح": {"base": [1.0, 0.0, 0.0], "left": [1.0173, 0.0032, 0.0], "right": [1.0245, 0.0032, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0068, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كمثرى": {"base": [1.0, 0.0, 0.0], "left": [1.0126, -0.0031, 0.0], "right": [1.0126, -0.0031, 0.0], "up": [0.9918, -0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0126, -0.0031, 0.0], "bored": [1.0042, -0.0031, 0.0], "fear": [1.0042, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خوخ": {"base": [1.0208, 0.0001, 0.0191], "left": [0.9794, -0.0031, 0.0], "right": [0.9794, -0.0031, 0.0], "up": [0.9794, -0.0031, 0.0], "blink": [0.9794, -0.0001, 0.0], "happy": [0.9794, -0.0031, 0.0], "bored": [0.9794, -0.0031, 0.0], "fear": [0.9794, -0.0031, 0.0], "dead": [0.9794, -0.0031, 0.0]}, "أناناس": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9903, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [0.9951, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9903, 0.0, 0.0], "dead": [0.9951, 0.0031, 0.0]}, "شمام": {"base": [1.0, 0.0, 0.0], "left": [0.9712, -0.0001, 0.0], "right": [0.9817, -0.0031, 0.0], "up": [0.9817, -0.0031, 0.0], "blink": [0.9817, -0.0031, 0.0], "happy": [0.9712, -0.0001, 0.0], "bored": [0.9889, -0.0031, 0.0], "fear": [0.9853, -0.0, 0.0], "dead": [0.9817, -0.0031, 0.0]}, "بطيخ": {"base": [1.0219, -0.0224, -0.0023], "left": [1.029, -0.0001, 0.001], "right": [1.0219, 0.0031, -0.0023], "up": [1.029, 0.0031, 0.001], "blink": [1.029, 0.0031, 0.001], "happy": [1.029, 0.0031, 0.001], "bored": [1.029, 0.0063, 0.001], "fear": [1.0361, -0.0001, 0.0043], "dead": [1.0361, 0.0031, 0.0043]}, "هلال": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [1.0037, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9963, 0.0031, 0.0], "fear": [0.9963, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "قمر كامل": {"base": [1.0, 0.0, 0.0], "left": [0.9896, 0.0031, 0.0], "right": [0.993, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9896, 0.0031, 0.0], "happy": [0.993, 0.0, 0.0], "bored": [0.993, 0.0, 0.0], "fear": [0.993, 0.0, 0.0], "dead": [0.9896, 0.0031, 0.0]}, "حمار": {"base": [1.0, 0.0, 0.0], "left": [0.9916, 0.0, 0.0], "right": [0.9916, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9916, 0.0, 0.0]}, "خيمة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "دب قطبي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0046, 0.0031, 0.0], "bored": [1.0046, 0.0031, 0.0], "fear": [1.0092, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "فرخة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.92, 0.0, 0.0, 1.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}};
   var spriteImgs = {};
   function spriteImg(name, v) {
     if (!spriteImgs[name]) spriteImgs[name] = {};
@@ -11355,8 +12245,8 @@ function chainSprites(names) {
       if (spr) {
         var ss = b.r * 2.08 * (f.scale || 1);
         var nm = (typeof SPRITE_NORM !== "undefined" && SPRITE_NORM[f.name] && SPRITE_NORM[f.name][b._sprVariant]) || [1,0,0];
-        var ds = ss * nm[0];
-        ctx.drawImage(spr, -ds / 2 + ss * nm[1], -ds / 2 + ss * nm[2], ds, ds);
+        var dsx = ss * nm[0], dsy = ss * (nm[3] || nm[0]);
+        ctx.drawImage(spr, -dsx / 2 + ss * nm[1], -dsy / 2 + ss * nm[2], dsx, dsy);
         drewSprite = true;
       } else if (f.custom === "date") {
         // a real date: brown oval with wrinkle lines and a little stem
@@ -11477,8 +12367,8 @@ function chainSprites(names) {
     if (fspr) {
       var fss = b.r * 2.08;
       var fnm = (typeof SPRITE_NORM !== "undefined" && SPRITE_NORM[f.name] && SPRITE_NORM[f.name][b._sprVariant]) || [1,0,0];
-      var fds = fss * fnm[0];
-      ctx.drawImage(fspr, -fds / 2 + fss * fnm[1], -fds / 2 + fss * fnm[2], fds, fds);
+      var fdsx = fss * fnm[0], fdsy = fss * (fnm[3] || fnm[0]);
+      ctx.drawImage(fspr, -fdsx / 2 + fss * fnm[1], -fdsy / 2 + fss * fnm[2], fdsx, fdsy);
       ctx.restore();
       return;
     }
@@ -11693,6 +12583,7 @@ function chainSprites(names) {
           t("overText")(score, best, "", shapeName(setItem(maxLevelReached).name)) +
           (runCoins > 0 ? "\n" + t("coinsEarned")(runCoins) : "");
         overlay.classList.add("show");
+        coinFxFlushRunEnd();
         renderRescue();
         applyMusic();
         if (window.__hagoraOnRunFinished) window.__hagoraOnRunFinished();
@@ -12125,7 +13016,7 @@ function chainSprites(names) {
       : "";
     setStartLabel("daily-btn", t("daily"));
     var _coinNum = document.getElementById("start-coin-num");
-    if (_coinNum) _coinNum.textContent = fmtNum(coinBalance());
+    if (_coinNum) _coinNum.textContent = fmtNum(displayCoinBalance());
     var _coinPill = document.getElementById("start-coin-pill");
     if (_coinPill) _coinPill.setAttribute("aria-label", t("shop"));
     var _dailyBtn = document.getElementById("daily-btn");
@@ -12661,7 +13552,7 @@ function chainSprites(names) {
       document.getElementById("themes-coin-label").textContent =
         t("coinsShort");
       document.getElementById("themes-coin-num").textContent =
-        fmtNum(coinBalance());
+        fmtNum(displayCoinBalance());
       _themesCoin.setAttribute("aria-label",
         String(t("coinsBalance")(coinBalance())).trim());
     }
@@ -12749,12 +13640,15 @@ function chainSprites(names) {
     }
     var idx = pendingStageUnlock;
     pendingStageUnlock = null; // double-tap guard: consume first
+    var fxBeforeUnlock = coinBalance();
     var result = hagoraPaidStageUnlock(stats, idx, walletDeviceId(),
       { trial: TRIAL_ALL_UNLOCKED });
     if (result.ok) {
       stats.wallet = result.stats.wallet;
       stats.unlockedStages = result.stats.unlockedStages;
       saveStats();
+      enqueueCoinGain(fxBeforeUnlock, coinBalance(), null,
+        "spend-stage");
       selectedTheme = THEMES[idx].id;
       stageUnlockMessage = t("stageUnlockedToast")(stageName(THEMES[idx].id));
       refreshShopTile();
@@ -13012,6 +13906,8 @@ function chainSprites(names) {
     comboCoinMask = run.comboCoinMask || 0;
     runId = run.runId || "";
     runLegendary = run.runLegendary || 0;
+    runTournamentEligible = run.tourney !== false &&
+      !run.dailyMode && !run.friendMode;
     runTopStages = {};
     (run.topStages || []).forEach(function (id) { runTopStages[id] = true; });
     runToolMilestoneMask = run.toolMilestoneMask || 0;
@@ -13209,7 +14105,7 @@ function chalShapeSrc(stageId, level) {
     var cards = chalCardState(today);
     var anyOpen = CHAL_CARDS.some(function (x) { return !cards[x].won; });
     var prog = hagoraWeeklyProgress(stats.challenges, today);
-    return anyOpen || prog.ready;
+    return anyOpen || prog.ready || !!tourneyClaimReadyNow();
   }
   var lastDailyCardsHtml = null;
   function refreshDailyScreen() {
@@ -13267,6 +14163,7 @@ function chalShapeSrc(stageId, level) {
           uiIcon("gift") + "<span>" + escText(ct.claim) + "</span></button>"
         : "") +
       "</div>";
+    html += tourneyCardHtml();
     /* v8.8: skip identical re-renders (cloud snapshots) so card DOM,
        scroll position and shape animation are never restarted. */
     if (html === lastDailyCardsHtml) return;
@@ -13279,13 +14176,19 @@ function chalShapeSrc(stageId, level) {
     });
     var claimBtn = document.getElementById("weekly-claim");
     if (claimBtn) claimBtn.addEventListener("click", claimWeeklyPrize);
+    tourneyBindCard();
   }
   function claimWeeklyPrize() {
+    var fxBtn = document.getElementById("weekly-claim");
+    if (fxBtn) fxBtn.disabled = true;
+    var fxBeforeW = coinBalance();
     var res = hagoraWeeklyClaim(stats, localDateStr(), walletDeviceId(),
       { trial: TRIAL_ALL_UNLOCKED, now: Date.now() });
     if (!res.ok) { refreshDailyScreen(); return; }
     stats = res.stats;
     saveStats();
+    enqueueCoinGain(fxBeforeW, coinBalance(),
+      { el: fxBtn }, "weekly");
     if (typeof refreshShopTile === "function") refreshShopTile();
     if (typeof refreshStartScreen === "function") refreshStartScreen();
     if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
@@ -13480,6 +14383,7 @@ function chalShapeSrc(stageId, level) {
   // progress to a fresh profile before that account's cloud merge.
   function cloudLocalOwner() { return storeGet("hagora-local-owner") || ""; }
   function cloudResetLocalProgress() {
+    coinFxSnap();
     ["suika-stats", "suika-best", "suika-run", "suika-history",
      "suika-daily-best", "suika-toolbank", "hagora-toolbank-spent-at",
      "hagora-lb-optin", "hagora-lb-submitted", "hagora-coupon-guard",
@@ -13488,7 +14392,14 @@ function chalShapeSrc(stageId, level) {
      "hagora-settings-updated-at", "suika-theme",
      "hagora-theme-updated-at", "hagora-friend-requests-dot",
      "hagora-notify-seen-v1", "hagora-notify-seen-v2",
-     "hagora-account-hint"].forEach(function (k) { storeRemove(k); });
+     "hagora-account-hint", "hagora-tournament-pending",
+     "hagora-tournament-submitted",
+     "hagora-tournament-claim-checked",
+     "hagora-tournament-claim-ready"].forEach(function (k) {
+       storeRemove(k);
+     });
+    tourneyCache = {}; tourneyClaimReady = null;
+    tourneyRows = []; tourneyOwn = null; tourneyOwnRank = null;
     // v8.11 audit: previous account's settings/theme/caches/flags
     // must not leak into (or upload to) the new account.
     try {
@@ -13645,6 +14556,7 @@ function chalShapeSrc(stageId, level) {
     } else if (merged.theme !== currentTheme) {
       cloudPendingTheme = { id: merged.theme, ts: merged.themeUpdatedAt };
     }
+    coinFxSnap(); // cloud balance jump never flies
     try {
       refreshSettingsUI();
       if (typeof refreshNotifyUI === "function") refreshNotifyUI();
@@ -13654,8 +14566,9 @@ function chalShapeSrc(stageId, level) {
       lastBarKey = ""; updateBar();
     } catch (e) {}
     if (langChanged) { LANG = settings.lang; applyLanguage(); }
-    // A mission completed by the other device is rewarded here too
-    // (claimed missions are unioned, so this cannot double-pay).
+    // Missions crossed by merged counters pay here; the synthetic
+    // grant-mission-<id> key makes the same crossing on the other
+    // device merge to one grant (coins and tool).
     checkMissions();
     refreshProfileChip();
     maybeShowRunConflict();
@@ -13721,6 +14634,7 @@ function chalShapeSrc(stageId, level) {
     var del = document.getElementById("cloud-delete");
     if (signout) signout.hidden = !cloudUser;
     if (del) del.hidden = !cloudUser;
+    if (del) del.disabled = !!cloudDeleting;
     refreshProfileChip();
   }
   var cloudSdkPromise = null;
@@ -13832,6 +14746,8 @@ function chalShapeSrc(stageId, level) {
               if (typeof profileOnSignedIn === "function") {
                 profileOnSignedIn();
               }
+              maybeSubmitTournament();
+              checkTournamentClaims(false);
             });
           }
         });
@@ -13935,6 +14851,11 @@ function chalShapeSrc(stageId, level) {
     cloudMarkDirty(true);
     cloudSyncPromise = cloudDb.runTransaction(function (tx) {
       return tx.get(ref).then(function (snap) {
+        if (cloudSyncSuppressed()) {
+          var de3 = new Error("deleting");
+          de3.code = "hagora-deleting";
+          throw de3;
+        }
         var cloudData = snap && snap.exists ? snap.data() : null;
         var cloudRun = cloudRestore(cloudData || {}).run;
         var decision = hagoraRunConflict(localData.run, cloudRun,
@@ -13981,6 +14902,10 @@ function chalShapeSrc(stageId, level) {
       }
       return true;
     }).catch(function (err) {
+      if (cloudSyncSuppressed()) {
+        cloudMarkDirty(false);
+        return false;
+      }
       cloudWarn("write", err);
       cloudMarkDirty(true);
       if (cloudUser && cloudUser.uid === uid) {
@@ -14136,12 +15061,97 @@ function chalShapeSrc(stageId, level) {
       cloudMergedForUid = "";
       cloudKnownRev = -1;
       cloudLastHash = "";
+      tourneyCache = {}; tourneyClaimReady = null;
+      tourneyRows = []; tourneyOwn = null; tourneyOwnRank = null;
+      renderTournament(); refreshDailyScreen();
       storeRemove("hagora-cloud-signed-in");
       storeRemove("hagora-cloud-pending-signin");
       cloudSetStatus(null);
       refreshCloudUI();
     }).catch(function (err) { cloudWarn("sign-out", err); cloudSetStatus("cloudError"); });
   }
+  // Account deletion helpers (v8.12 Phase A): Auth deletion is the
+  // point of no return, so every orphanable doc must be deleted AND
+  // verified gone from the server before user.delete(). Transient
+  // errors retry with backoff; permission/auth errors abort with the
+  // account alive so deletion can be retried (all steps idempotent).
+  // Residual: a second device can recreate docs after final verify
+  // (Phase B tombstone would retain the uid; not adopted).
+  function cloudDeleteRetryable(err) {
+    var code = err && err.code ? String(err.code) : "";
+    return code === "unavailable" || code === "deadline-exceeded" ||
+      code === "aborted" || code === "resource-exhausted" ||
+      code === "internal" || code === "auth/network-request-failed";
+  }
+  function cloudDeleteAttempt(label, fn, triesLeft) {
+    return fn().catch(function (err) {
+      if (triesLeft <= 1 || !cloudDeleteRetryable(err)) {
+        err = err || new Error(label);
+        err.hagoraDeleteStage = label;
+        throw err;
+      }
+      var wait = 500 * Math.pow(2, 5 - triesLeft);
+      return new Promise(function (res) { setTimeout(res, wait); })
+        .then(function () {
+          return cloudDeleteAttempt(label, fn, triesLeft - 1);
+        });
+    });
+  }
+  function cloudDeleteTry(label, fn) {
+    return cloudDeleteAttempt(label, fn, 5);
+  }
+  function cloudFriendRequestDocs(uid) {
+    var col = cloudDb.collection("friendRequests");
+    return Promise.all([
+      col.where("toUid", "==", uid).get({ source: "server" }),
+      col.where("fromUid", "==", uid).get({ source: "server" })
+    ]).then(function (snaps) {
+      var docs = [], seen = {};
+      snaps.forEach(function (snap) {
+        (snap && snap.docs ? snap.docs : []).forEach(function (doc) {
+          if (!seen[doc.id]) { seen[doc.id] = true; docs.push(doc); }
+        });
+      });
+      return docs;
+    });
+  }
+  function cloudDeleteFriendRequests(uid, pass) {
+    return cloudDeleteTry("friend-query", function () {
+      return cloudFriendRequestDocs(uid);
+    }).then(function (docs) {
+      if (!docs.length) return true;
+      if (pass >= 5) {
+        var err = new Error("friend-requests-remain");
+        err.code = "hagora-delete-incomplete";
+        err.hagoraDeleteStage = "friend-verify";
+        throw err;
+      }
+      var chunks = [];
+      for (var i = 0; i < docs.length; i += 400) {
+        chunks.push(docs.slice(i, i + 400));
+      }
+      return chunks.reduce(function (chain, chunk) {
+        return chain.then(function () {
+          return cloudDeleteTry("friend-delete", function () {
+            var batch = cloudDb.batch();
+            chunk.forEach(function (doc) { batch.delete(doc.ref); });
+            return batch.commit();
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        return cloudDeleteFriendRequests(uid, pass + 1);
+      }, function (err) {
+        // Other party may have deleted a doc mid-sweep: deleting an
+        // already-gone doc is permission-denied (rule dereferences
+        // resource.data). Re-query; pass cap still bounds it.
+        if (err && err.code === "permission-denied") {
+          return cloudDeleteFriendRequests(uid, pass + 1);
+        }
+        throw err;
+      });
+    });
+  }
+  window.__hagoraDeleteFriendRequests = cloudDeleteFriendRequests;
   function cloudDeleteAccount() {
     if (!cloudUser || !cloudDb || cloudDeleting) return;
     if (!window.confirm(t("cloudDeleteConfirm"))) return;
@@ -14159,67 +15169,200 @@ function chalShapeSrc(stageId, level) {
     storeSet("hagora-cloud-deleted-uid", user.uid);
     cloudMarkDirty(false);
     cloudSetStatus("cloudSyncing");
-    // Leaderboard delete must succeed first: proceeding after a
-    // failure would orphan the public name/photo entry forever
-    // (rules allow delete only by the deleted owner's uid).
-    cloudDb.collection("leaderboard").doc(user.uid).delete()
-      .then(function () {
-        // Public profile doc must go too (no silent orphan).
-        var ownNumber = stats.profile && stats.profile.number;
-        if (!ownNumber) return null;
-        return cloudDb.collection("playerNumbers").doc(ownNumber)
-          .delete();
-      })
-      .then(function () {
-        // Best effort: own referral code mapping (rules v8.0 allow
-        // owner delete; older rules deny and the doc remains — the
-        // privacy policy discloses this honestly).
-        var codes = {};
-        if (referralConfirmedCode) codes[referralConfirmedCode] = true;
-        for (var attempt = 0; attempt < 10; attempt++) {
-          codes[hagoraReferralCodeForUid(user.uid, attempt)] = true;
+    var uid = user.uid;
+    var numberCandidates = {}, codeCandidates = {};
+    function noteNumber(n) {
+      n = hagoraPlayerNumberNormalize(n);
+      if (n) numberCandidates[n] = true;
+    }
+    noteNumber(stats.profile && stats.profile.number);
+    if (referralConfirmedCode) {
+      codeCandidates[referralConfirmedCode] = true;
+    }
+    for (var ca = 0; ca < 10; ca++) {
+      codeCandidates[hagoraReferralCodeForUid(uid, ca)] = true;
+    }
+    var tourneyWeekIds = [];
+    for (var tw = 0; tw <= 52; tw++) {
+      tourneyWeekIds.push(
+        hagoraTournamentWeekOffset(Date.now(), tw).id);
+    }
+    function drain() {
+      var waits = [];
+      if (cloudSyncPromise) {
+        waits.push(cloudSyncPromise.catch(function () { return null; }));
+      }
+      if (cloudDb.waitForPendingWrites) {
+        waits.push(cloudDb.waitForPendingWrites());
+      }
+      return Promise.race([
+        Promise.all(waits),
+        new Promise(function (_, reject) {
+          setTimeout(function () {
+            var e = new Error("drain-timeout");
+            e.code = "unavailable";
+            e.hagoraDeleteStage = "drain";
+            reject(e);
+          }, 10000);
+        })
+      ]);
+    }
+    function capture() {
+      // Number from leaderboard too (local stats may not have it),
+      // plus discovery of ALL own number/code docs (rules list-own,
+      // publish rules first). Failure aborts with account intact.
+      return cloudDeleteTry("capture", function () {
+        return cloudDb.collection("leaderboard").doc(uid)
+          .get({ source: "server" });
+      }).then(function (snap) {
+        if (snap && snap.exists) {
+          noteNumber((snap.data() || {}).playerNumber);
         }
-        return Promise.all(Object.keys(codes).map(function (code) {
-          var ref = cloudDb.collection("referralCodes").doc(code);
-          return ref.get().then(function (snap) {
-            var d = snap && snap.exists ? (snap.data() || {}) : {};
-            return d.uid === user.uid
-              ? cloudDb.collection("referralCodes").doc(code).delete()
-              : null;
-          }).catch(function () { return null; });
-        }))
-          .then(function () {
-            // Own referee claim record too (rules v8.0 allow the
-            // referee to delete it). Claims other players addressed
-            // to this account remain: they are those players' records
-            // and the privacy policy discloses this.
-            return cloudDb.collection("referrals").doc(user.uid)
-              .delete().catch(function () { return null; });
-          });
-      })
-      .then(function () {
-        // Friend requests both directions (v8.5): either party may
-        // delete, so account deletion leaves no orphan requests.
-        var col = cloudDb.collection("friendRequests");
         return Promise.all([
-          col.where("toUid", "==", user.uid).get()
-            .catch(function () { return null; }),
-          col.where("fromUid", "==", user.uid).get()
-            .catch(function () { return null; })
-        ]).then(function (snaps) {
-          var dels = [];
-          snaps.forEach(function (snap) {
-            (snap && snap.docs ? snap.docs : []).forEach(function (doc) {
-              dels.push(doc.ref.delete().catch(function () { return null; }));
-            });
+          cloudDeleteTry("capture-numbers", function () {
+            return cloudDb.collection("playerNumbers")
+              .where("uid", "==", uid).get({ source: "server" });
+          }),
+          cloudDeleteTry("capture-codes", function () {
+            return cloudDb.collection("referralCodes")
+              .where("uid", "==", uid).get({ source: "server" });
+          })
+        ]);
+      }).then(function (snaps) {
+        snaps[0].forEach(function (doc) { noteNumber(doc.id); });
+        snaps[1].forEach(function (doc) {
+          codeCandidates[doc.id] = true;
+        });
+      });
+    }
+    function deleteOwnedDoc(collection, id, stage) {
+      var ref = cloudDb.collection(collection).doc(id);
+      return cloudDeleteTry(stage, function () {
+        return ref.get({ source: "server" });
+      }).then(function (snap) {
+        if (!snap || !snap.exists) return null;
+        if ((snap.data() || {}).uid !== uid) return null;
+        return cloudDeleteTry(stage, function () {
+          return ref.delete();
+        });
+      });
+    }
+    function cleanupRound() {
+      // Public profile doc must go too (v8.11), verified below.
+      // Order: leaderboard, tournament entries, number doc(s)
+      // (closes the friend-create gate), referrals, friend sweep,
+      // players last.
+      return cloudDeleteTry("leaderboard", function () {
+        return cloudDb.collection("leaderboard").doc(uid).delete();
+      }).then(function () {
+        return Promise.all(tourneyWeekIds.map(function (weekId) {
+          return cloudDeleteTry("tournament", function () {
+            return cloudDb.collection("tournaments").doc(weekId)
+              .collection("entries").doc(uid).delete();
           });
-          return Promise.all(dels);
-        }).catch(function () { return null; });
-      })
+        }));
+      }).then(function () {
+        return Promise.all(Object.keys(numberCandidates).map(
+          function (n) {
+            return deleteOwnedDoc("playerNumbers", n, "player-number");
+          }));
+      }).then(function () {
+        return Promise.all(Object.keys(codeCandidates).map(
+          function (code) {
+            return deleteOwnedDoc("referralCodes", code,
+              "referral-code");
+          })).then(function () {
+          return cloudDeleteTry("referral-claim", function () {
+            return cloudDb.collection("referrals").doc(uid).delete();
+          });
+        });
+      }).then(function () {
+        return cloudDeleteFriendRequests(uid, 0);
+      }).then(function () {
+        return cloudDeleteTry("players", function () {
+          return cloudDb.collection("players").doc(uid).delete();
+        });
+      });
+    }
+    function verifyClean() {
+      function gone(collection, id, ownedOnly) {
+        return cloudDeleteTry("verify", function () {
+          return cloudDb.collection(collection).doc(id)
+            .get({ source: "server" });
+        }).then(function (snap) {
+          if (!snap || !snap.exists) return null;
+          if (ownedOnly && (snap.data() || {}).uid !== uid) {
+            return null;
+          }
+          return collection;
+        });
+      }
+      var checks = [
+        gone("leaderboard", uid, false),
+        gone("players", uid, false),
+        gone("referrals", uid, false),
+        cloudDeleteTry("verify", function () {
+          return cloudFriendRequestDocs(uid);
+        }).then(function (docs) {
+          return docs.length ? "friendRequests" : null;
+        }),
+        cloudDeleteTry("verify-numbers", function () {
+          return cloudDb.collection("playerNumbers")
+            .where("uid", "==", uid).get({ source: "server" });
+        }).then(function (snap) {
+          var found = [];
+          snap.forEach(function (doc) {
+            noteNumber(doc.id); found.push(doc.id);
+          });
+          return found.length ? "playerNumbers" : null;
+        }),
+        cloudDeleteTry("verify-codes", function () {
+          return cloudDb.collection("referralCodes")
+            .where("uid", "==", uid).get({ source: "server" });
+        }).then(function (snap) {
+          var found = [];
+          snap.forEach(function (doc) {
+            codeCandidates[doc.id] = true; found.push(doc.id);
+          });
+          return found.length ? "referralCodes" : null;
+        })
+      ];
+      tourneyWeekIds.forEach(function (weekId) {
+        checks.push(cloudDeleteTry("verify-tournament", function () {
+          return cloudDb.collection("tournaments").doc(weekId)
+            .collection("entries").doc(uid)
+            .get({ source: "server" });
+        }).then(function (snap) {
+          return snap && snap.exists ? "tournaments" : null;
+        }));
+      });
+      return Promise.all(checks).then(function (res) {
+        return res.filter(function (x) { return !!x; });
+      });
+    }
+    function rounds(n) {
+      return cleanupRound().then(verifyClean).then(function (dirty) {
+        if (!dirty.length) return true;
+        if (n >= 3) {
+          var err = new Error("still-dirty:" + dirty.join(","));
+          err.code = "hagora-delete-incomplete";
+          err.hagoraDeleteStage = "verify";
+          throw err;
+        }
+        return rounds(n + 1);
+      });
+    }
+    drain()
+      .then(capture)
+      .then(function () { return rounds(0); })
       .then(function () {
-        return cloudDb.collection("players").doc(user.uid).delete();
+        return cloudDeleteTry("auth", function () {
+          return user.delete();
+        }).catch(function (err) {
+          if (err && err.code === "auth/user-not-found") return null;
+          throw err;
+        });
       })
-      .then(function () { return user.delete(); })
       .then(function () {
         cloudDeleting = false;
         cloudUser = null;
@@ -14236,7 +15379,15 @@ function chalShapeSrc(stageId, level) {
       })
       .catch(function (err) {
         cloudDeleting = false;
-        cloudWarn("delete-account", err);
+        // Keep hagora-cloud-deleted-uid: clearing it would let sync
+        // resurrect docs for an account being deleted. Explicit
+        // sign-out + sign-in is the escape hatch (cloudReauth).
+        cloudWarn("delete-account:" +
+          (err && err.hagoraDeleteStage || "?"), err);
+        if (cloudUser && typeof startFriendRequestListener ===
+            "function") {
+          try { startFriendRequestListener(); } catch (e) {}
+        }
         var code = err && err.code ? err.code : "";
         cloudSetStatus(code === "auth/requires-recent-login" ? "cloudReauth" : "cloudError");
         refreshCloudUI();
@@ -14654,6 +15805,7 @@ function chalShapeSrc(stageId, level) {
   window.__hagoraCloudSyncNow = function () { cloudWrite(false); };
   window.__hagoraOnRunFinished = function () {
     if (friendMode) return; // isolated: no cloud run, no leaderboard
+    tourneyRecordFinish(score);
     cloudWrite(false); // push the finished run's tombstone + progress
     refreshProfileChip(); // red dot if a new avatar shape unlocked
     if (!cloudEnabled() || !cloudUser) return;
@@ -14661,8 +15813,559 @@ function chalShapeSrc(stageId, level) {
     publishPublicProfile();
   };
 
+  // ---- v8.12 weekly tournament (cloud + UI) -------------------------
+  // Best single normal run Mon-Sun Cairo, signed-in only, top-5 gift
+  // prizes after week end. Nothing blocks play; failures retry on
+  // next finish/open/reconnect/sign-in. Quota: submit <=1 read+1 write
+  // per weekly-best improvement, claim check <=9 reads/day, standings
+  // <=52 reads cached 60s. Scores are client-reported (honest limit,
+  // same as leaderboard); rules enforce whitelist/window/monotonic.
+  var tourneyTab = "this"; // "this" | "last"
+  var tourneyState = "idle"; // idle|loading|ready|empty|offline|unavailable
+  var tourneyRows = [], tourneyOwn = null, tourneyOwnRank = null;
+  var tourneyCache = {};
+  var tourneyClaimReady = null; // {uid,weekId,week,rank,score,entry}
+  var tourneyGiftShownFor = "";
+  try {
+    var _tcr = safeStoredJSON("hagora-tournament-claim-ready", null);
+    if (_tcr && _tcr.uid && _tcr.weekId) tourneyClaimReady = _tcr;
+  } catch (e) {}
+  // Cached claim-ready belongs to one account: never show/offer it
+  // to a guest or a different signed-in account on this device.
+  function tourneyClaimReadyNow() {
+    return (typeof tourneyClaimReady !== "undefined" &&
+      tourneyClaimReady &&
+      typeof cloudUser !== "undefined" && cloudUser &&
+      tourneyClaimReady.uid === cloudUser.uid)
+      ? tourneyClaimReady : null;
+  }
+  function tourneyEntriesCol(weekId) {
+    return cloudDb.collection("tournaments").doc(weekId)
+      .collection("entries");
+  }
+  function tourneyOwnBestThisWeek() {
+    var sub = safeStoredJSON("hagora-tournament-submitted", null);
+    var pend = safeStoredJSON("hagora-tournament-pending", null);
+    var wk = hagoraTournamentWeek(Date.now());
+    var best = 0;
+    if (cloudUser && sub && sub.uid === cloudUser.uid &&
+        sub.weekId === wk.id) best = Math.max(best, sub.score || 0);
+    if (cloudUser && pend && pend.uid === cloudUser.uid &&
+        pend.weekId === wk.id) best = Math.max(best, pend.score || 0);
+    if (tourneyOwn && tourneyTab === "this") {
+      best = Math.max(best, tourneyOwn.score || 0);
+    }
+    return best;
+  }
+  function tourneyCardHtml() {
+    if (TRIAL_ALL_UNLOCKED) return "";
+    var ready = tourneyClaimReadyNow();
+    var tt = tourneyText();
+    var wk = hagoraTournamentWeek(Date.now());
+    var best = tourneyOwnBestThisWeek();
+    var rank = (tourneyTab === "this" && tourneyOwnRank)
+      ? tourneyOwnRank : null;
+    var status = !cloudUser ? tt.guestNote
+      : best > 0 ? tt.yourBest(best) +
+          (rank ? " · " + t("lbYourRank")(rank) : "")
+      : tt.notPlayed;
+    var first = TOURNAMENT_PRIZES[0];
+    return '<div class="chal-card tournament">' +
+      (ready
+        ? '<span class="chal-done-chip">' + uiIcon("gift") + "</span>"
+        : "") +
+      '<div class="chal-top"><div class="chal-shape">' +
+      uiIcon("trophy") + '</div><div class="chal-main">' +
+      '<span class="chal-diff">' + escText(tt.title) + "</span>" +
+      '<div class="chal-goal">' + escText(tt.cardSub) + " · " +
+      escText(tourneyWeekRange(wk)) + "</div>" +
+      '<div class="chal-prize">' + uiIcon("coin") + "<span>" +
+      escText(fmtNum(first.coins) + " + " +
+        first.tools.map(function (n) { return t(n).trim(); })
+          .join(" + ") + " · " + tt.prizesTitle) + "</span></div>" +
+      '<div class="chal-best">' + escText(status) + "</div>" +
+      "</div></div>" +
+      '<div class="chal-week-note">' + escText(
+        ready
+          ? tt.claimReady(ready.rank) : tt.endsNote) +
+      "</div>" +
+      (ready
+        ? '<button class="big-btn chal-start" type="button" ' +
+          'id="tourney-claim-btn">' + uiIcon("gift") + "<span>" +
+          escText(tt.claim) + "</span></button>"
+        : "") +
+      '<button class="big-btn chal-start" type="button" ' +
+      'id="tourney-standings-btn">' + uiIcon("trophy") + "<span>" +
+      escText(tt.standings) + "</span></button></div>";
+  }
+  function tourneyBindCard() {
+    var b = document.getElementById("tourney-standings-btn");
+    if (b) b.addEventListener("click", function () {
+      openTournament();
+    });
+    var c = document.getElementById("tourney-claim-btn");
+    if (c) c.addEventListener("click", function () {
+      if (tourneyClaimReady) {
+        openGiftWindow({ kind: "tournament",
+          weekId: tourneyClaimReady.weekId,
+          week: tourneyClaimReady.week,
+          rank: tourneyClaimReady.rank,
+          score: tourneyClaimReady.score,
+          entry: tourneyClaimReady.entry });
+      }
+    });
+  }
+  function maybeSubmitTournament() {
+    if (!cloudEnabled() || !cloudUser || cloudDeleting) {
+      return Promise.resolve(false);
+    }
+    var pend = safeStoredJSON("hagora-tournament-pending", null);
+    if (!pend || pend.uid !== cloudUser.uid) {
+      return Promise.resolve(false);
+    }
+    var wk = hagoraTournamentWeek(Date.now());
+    if (pend.weekId !== wk.id || Date.now() >= wk.endMs) {
+      storeRemove("hagora-tournament-pending"); // closed week: lost
+      return Promise.resolve(false);
+    }
+    var sub = safeStoredJSON("hagora-tournament-submitted", null);
+    if (sub && sub.uid === pend.uid && sub.weekId === pend.weekId &&
+        (sub.score || 0) >= pend.score) {
+      storeRemove("hagora-tournament-pending");
+      return Promise.resolve(false);
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return Promise.resolve(false);
+    }
+    var uid = cloudUser.uid;
+    return cloudEnsureFirebase().then(function () {
+      if (!cloudUser || cloudUser.uid !== uid || cloudDeleting) {
+        return false;
+      }
+      var ref = tourneyEntriesCol(pend.weekId).doc(uid);
+      return ref.get().then(function (snap) {
+        var existing = snap && snap.exists
+          ? sanitizeTournamentEntry(snap.data()) : null;
+        if (existing && existing.score >= pend.score) {
+          storeSet("hagora-tournament-submitted", JSON.stringify(
+            { uid: uid, weekId: pend.weekId, score: existing.score }));
+          storeRemove("hagora-tournament-pending");
+          return false;
+        }
+        var payload = hagoraTournamentPayload({
+          name: profileDisplayName() || t("lbPlayer"),
+          photo: stats.profile.avatarKind === "google" && cloudUser
+            ? (cloudUser.photoURL || "") : "",
+          playerNumber: stats.profile.numberClaimed
+            ? (stats.profile.number || "") : "",
+          avatar: stats.profile.avatar,
+          avatarKind: stats.profile.avatarKind,
+          score: Math.min(pend.score, TOURNAMENT_SCORE_CAP),
+          stage: pend.stage, maxLevel: pend.maxLevel,
+          week: pend.week, updatedAt: pend.at,
+          claimed: existing ? existing.claimed : false,
+          claimedRank: existing ? existing.claimedRank : 0,
+          claimedAt: existing ? existing.claimedAt : 0 });
+        if (!cloudUser || cloudUser.uid !== uid || cloudDeleting) {
+          return false;
+        }
+        return ref.set(payload).then(function () {
+          storeSet("hagora-tournament-submitted", JSON.stringify(
+            { uid: uid, weekId: pend.weekId, score: payload.score }));
+          storeRemove("hagora-tournament-pending");
+          tourneyCache = {};
+          if (!document.getElementById("tournament-screen")
+                .classList.contains("hidden")) fetchTournament();
+          refreshDailyScreen();
+          return true;
+        });
+      });
+    }).catch(function (err) {
+      cloudWarn("tournament-submit", err);
+      return false;
+    });
+  }
+  function tourneyRecordFinish(scoreVal) {
+    if (!runTournamentEligible || !(scoreVal > 0)) return;
+    if (TRIAL_ALL_UNLOCKED || friendMode || dailyMode) return;
+    if (!cloudUser || cloudDeleting) return; // guests: no backfill
+    var wk = hagoraTournamentWeek(Date.now());
+    var pend = safeStoredJSON("hagora-tournament-pending", null);
+    var entry = { uid: cloudUser.uid, weekId: wk.id, week: wk.week,
+      score: Math.min(Math.round(scoreVal), TOURNAMENT_SCORE_CAP),
+      stage: currentTheme, maxLevel: maxLevelReached, at: Date.now() };
+    if (pend && pend.uid === entry.uid && pend.weekId === entry.weekId &&
+        pend.score >= entry.score) return;
+    storeSet("hagora-tournament-pending", JSON.stringify(entry));
+    maybeSubmitTournament();
+  }
+  function fetchTournament() {
+    if (!cloudEnabled()) {
+      tourneyState = "unavailable"; renderTournament(); return;
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      tourneyState = "offline"; renderTournament(); return;
+    }
+    var wk = tourneyTab === "last"
+      ? hagoraTournamentWeekOffset(Date.now(), 1)
+      : hagoraTournamentWeek(Date.now());
+    var cached = tourneyCache[wk.id];
+    if (cached && Date.now() - cached.at < 60000) {
+      tourneyRows = cached.rows; tourneyOwn = cached.own;
+      tourneyOwnRank = cached.ownRank; tourneyState = cached.state;
+      renderTournament(); return;
+    }
+    tourneyState = "loading"; renderTournament();
+    var tab = tourneyTab;
+    var timeout = new Promise(function (_, reject) {
+      setTimeout(function () { reject(new Error("tourney-timeout")); },
+        12000);
+    });
+    var work = cloudEnsureFirebase().then(function () {
+      var col = tourneyEntriesCol(wk.id);
+      var topP = col.orderBy("score", "desc").limit(TOURNAMENT_TOP).get();
+      var ownP = cloudUser ? col.doc(cloudUser.uid).get()
+        : Promise.resolve(null);
+      return Promise.all([topP, ownP]).then(function (res) {
+        var rows = [];
+        res[0].forEach(function (doc) {
+          var e = sanitizeTournamentEntry(doc.data());
+          if (e) { e.uid = doc.id; rows.push(e); }
+        });
+        var own = null;
+        if (res[1] && res[1].exists) {
+          own = sanitizeTournamentEntry(res[1].data());
+          if (own) own.uid = cloudUser.uid;
+        }
+        var view = hagoraTournamentView(rows,
+          cloudUser ? cloudUser.uid : "");
+        if (!own || own.score <= 0) {
+          return { rows: rows, own: own, ownRank: null };
+        }
+        if (view.ownInTop) {
+          return { rows: rows, own: own, ownRank: view.own.rank };
+        }
+        var countP;
+        try {
+          countP = col.where("score", ">", own.score).count().get()
+            .then(function (snap) { return snap.data().count; });
+        } catch (e) { countP = Promise.reject(e); }
+        return countP.catch(function () {
+          return col.where("score", ">", own.score).limit(501).get()
+            .then(function (snap) {
+              return snap.size > 500 ? null : snap.size;
+            });
+        }).then(function (above) {
+          return { rows: rows, own: own,
+            ownRank: above === null ? null : above + 1 };
+        });
+      });
+    });
+    Promise.race([work, timeout]).then(function (res) {
+      if (tab !== tourneyTab) return;
+      tourneyRows = res.rows; tourneyOwn = res.own;
+      tourneyOwnRank = res.ownRank;
+      tourneyState = res.rows.length ? "ready" : "empty";
+      tourneyCache[wk.id] = { at: Date.now(), rows: tourneyRows,
+        own: tourneyOwn, ownRank: tourneyOwnRank, state: tourneyState };
+      renderTournament(); refreshDailyScreen();
+    }).catch(function (err) {
+      cloudWarn("tournament-fetch", err);
+      if (tab !== tourneyTab) return;
+      tourneyState = (typeof navigator !== "undefined" &&
+        navigator.onLine === false) ? "offline" : "unavailable";
+      renderTournament();
+    });
+  }
+  function tourneyPrizeStripHtml() {
+    var tt = tourneyText();
+    return TOURNAMENT_PRIZES.map(function (p, i) {
+      var rank = i + 1;
+      var medal = rank === 1 ? uiIcon("medal_gold")
+        : rank === 2 ? uiIcon("medal_silver")
+        : rank === 3 ? uiIcon("medal_bronze")
+        : '<span class="tp-rank-num">' + fmtNum(rank) + "</span>";
+      return '<div class="tourney-prize rank-' + rank + '">' +
+        '<span class="tp-head"><span class="tp-medal">' + medal +
+        '</span><span class="tp-rank">' +
+        escText(tt.rankLabel(rank)) + "</span></span>" +
+        '<span class="tp-coins">' + uiIcon("coin") + "<span>" +
+        fmtNum(p.coins) + "</span></span>" +
+        '<span class="tp-tools">' + p.tools.map(function (n) {
+          return '<span class="tp-tool tp-tool-' + n + '">' +
+            uiIcon(n) + '<span class="tp-tool-name">' +
+            escText(t(n)) + "</span></span>";
+        }).join('<span class="tp-plus">+</span>') +
+        "</span></div>";
+    }).join("");
+  }
+  function renderTournament() {
+    var screen = document.getElementById("tournament-screen");
+    if (!screen) return;
+    var tt = tourneyText();
+    var wk = tourneyTab === "last"
+      ? hagoraTournamentWeekOffset(Date.now(), 1)
+      : hagoraTournamentWeek(Date.now());
+    setIconText("tourney-title", "trophy", tt.title);
+    setText("tourney-sub", tt.cardSub);
+    var msLeft = wk.endMs - Date.now();
+    var chipTime = tourneyTab === "last" || msLeft <= 0
+      ? tt.ended
+      : tt.endsIn(Math.floor(msLeft / 86400000),
+          Math.floor((msLeft % 86400000) / 3600000));
+    document.getElementById("tourney-meta").innerHTML =
+      '<span class="tourney-chip">' + uiIcon("calendar") +
+      "<span>" + escText(tourneyWeekRange(wk)) + "</span></span>" +
+      '<span class="tourney-chip">' + uiIcon("hourglass") +
+      "<span>" + escText(chipTime) + "</span></span>";
+    document.getElementById("tourney-prizes-head").innerHTML =
+      uiIcon("gift") + "<span>" + escText(tt.prizesTitle) + "</span>";
+    setText("close-tournament", t("done"));
+    document.getElementById("tourney-tabs").innerHTML =
+      [{ key: "this", label: tt.thisWeek },
+       { key: "last", label: tt.lastWeek }].map(function (tab) {
+        return '<button type="button" role="tab" class="lb-tab' +
+          (tourneyTab === tab.key ? " active" : "") +
+          '" data-tourney-tab="' + tab.key + '">' +
+          escHtml(tab.label) + "</button>";
+      }).join("");
+    document.querySelectorAll("[data-tourney-tab]").forEach(
+      function (btn) {
+        btn.addEventListener("click", function () {
+          tourneyTab = btn.getAttribute("data-tourney-tab");
+          fetchTournament();
+        });
+      });
+    document.getElementById("tourney-prizes").innerHTML =
+      tourneyPrizeStripHtml();
+    var actions = document.getElementById("tourney-actions");
+    var claimBtn = "";
+    if (tourneyClaimReadyNow() && tourneyTab === "last" &&
+        tourneyClaimReady.week === wk.week) {
+      claimBtn = '<button class="big-btn chal-start" type="button" ' +
+        'id="tourney-claim-btn2">' + uiIcon("gift") + "<span>" +
+        escText(tt.claim) + "</span></button>";
+    }
+    actions.innerHTML = (!cloudUser
+      ? '<div class="lb-state">' + escHtml(tt.guestNote) + "</div>"
+      : "") + claimBtn +
+      (tourneyTab === "last"
+        ? '<div class="lb-own-note">' + escHtml(tt.claimWindowNote) +
+          "</div>"
+        : "");
+    var c2 = document.getElementById("tourney-claim-btn2");
+    if (c2) c2.addEventListener("click", function () {
+      openGiftWindow({ kind: "tournament",
+        weekId: tourneyClaimReady.weekId,
+        week: tourneyClaimReady.week,
+        rank: tourneyClaimReady.rank,
+        score: tourneyClaimReady.score,
+        entry: tourneyClaimReady.entry });
+    });
+    var list = document.getElementById("tourney-list");
+    if (tourneyState === "loading") {
+      list.innerHTML = '<div class="lb-state">' + uiIcon("hourglass") +
+        escHtml(t("lbLoading").trim()) + "</div>";
+    } else if (tourneyState === "offline") {
+      list.innerHTML = '<div class="lb-state">' +
+        escHtml(t("lbOffline")) + "</div>";
+    } else if (tourneyState === "unavailable") {
+      list.innerHTML = '<div class="lb-state">' +
+        escHtml(t("lbUnavailable")) + "</div>";
+    } else if (tourneyState === "empty") {
+      list.innerHTML = '<div class="lb-state">' + uiIcon("star") +
+        escHtml(tt.empty) + "</div>";
+    } else if (tourneyState === "ready") {
+      var view = hagoraTournamentView(tourneyRows,
+        cloudUser ? cloudUser.uid : "", tourneyOwnRank);
+      var html = view.top.map(function (e) {
+        return lbRowHtml(e, "overall");
+      }).join("");
+      if (cloudUser && tourneyOwn && !view.ownInTop &&
+          tourneyOwn.score > 0) {
+        var ownRow = sanitizeTournamentEntry(tourneyOwn);
+        ownRow.uid = tourneyOwn.uid;
+        ownRow.rank = tourneyOwnRank || "—";
+        html += lbRowHtml(ownRow, "overall");
+      }
+      list.innerHTML = html;
+    } else {
+      list.innerHTML = "";
+    }
+    var note = "";
+    if (cloudUser && tourneyOwnRank) {
+      note = tourneyTab === "last"
+        ? tt.finalRank(tourneyOwnRank)
+        : t("lbYourRank")(tourneyOwnRank);
+      if (tourneyOwn && tourneyOwn.claimed) {
+        note += " · " + tt.alreadyClaimed;
+      }
+    }
+    setText("tourney-own-note", note);
+  }
+  function openTournament() {
+    if (!cloudEnabled()) return; // trial: card/screen hidden
+    document.getElementById("tournament-screen")
+      .classList.remove("hidden");
+    renderTournament();
+    maybeSubmitTournament();
+    fetchTournament();
+    checkTournamentClaims(true);
+  }
+  function checkTournamentClaims(force) {
+    if (!cloudEnabled() || !cloudUser || cloudDeleting) {
+      return Promise.resolve(false);
+    }
+    var uid = cloudUser.uid;
+    var today = localDateStr();
+    var checked = safeStoredJSON(
+      "hagora-tournament-claim-checked", null);
+    if (!force && checked && checked.uid === uid &&
+        checked.date === today) return Promise.resolve(!!tourneyClaimReady);
+    return cloudEnsureFirebase().then(function () {
+      var chain = Promise.resolve(null);
+      for (var ago = TOURNAMENT_CLAIM_WEEKS; ago >= 1; ago--) {
+        (function (weeksAgo) {
+          chain = chain.then(function (found) {
+            if (found) return found;
+            if (!cloudUser || cloudUser.uid !== uid) return null;
+            var wk = hagoraTournamentWeekOffset(Date.now(), weeksAgo);
+            var col = tourneyEntriesCol(wk.id);
+            return col.doc(uid).get().then(function (snap) {
+              if (!snap || !snap.exists) return null;
+              var own = sanitizeTournamentEntry(snap.data());
+              if (!own || own.claimed || own.score <= 0) return null;
+              return col.where("score", ">", own.score).limit(5).get()
+                .then(function (above) {
+                  if (above.size >= 5) return null; // rank > 5
+                  return { uid: uid, weekId: wk.id, week: wk.week,
+                    rank: above.size + 1, score: own.score,
+                    entry: own };
+                });
+            });
+          });
+        })(ago);
+      }
+      return chain.then(function (found) {
+        if (!cloudUser || cloudUser.uid !== uid) return false;
+        storeSet("hagora-tournament-claim-checked",
+          JSON.stringify({ uid: uid, date: today }));
+        tourneyClaimReady = found;
+        if (found) {
+          storeSet("hagora-tournament-claim-ready",
+            JSON.stringify(found));
+        } else {
+          storeRemove("hagora-tournament-claim-ready");
+        }
+        renderGiftEntry(); refreshDailyScreen(); refreshStartScreen();
+        if (found) maybeShowTournamentGift();
+        return !!found;
+      });
+    }).catch(function (err) {
+      cloudWarn("tournament-claim-check", err);
+      return false;
+    });
+  }
+  function maybeShowTournamentGift() {
+    if (!tourneyClaimReady || giftPending) return;
+    if (tourneyGiftShownFor === tourneyClaimReady.weekId) return;
+    if (autoPopupBlocked()) {
+      deferAutoPopup("tournament", maybeShowTournamentGift); return;
+    }
+    var start = document.getElementById("start-screen");
+    if (!start || start.classList.contains("hidden")) return;
+    if (!tourneyClaimReadyNow()) return;
+    tourneyGiftShownFor = tourneyClaimReady.weekId;
+    openGiftWindow({ kind: "tournament",
+      uid: tourneyClaimReady.uid,
+      weekId: tourneyClaimReady.weekId, week: tourneyClaimReady.week,
+      rank: tourneyClaimReady.rank, score: tourneyClaimReady.score,
+      entry: tourneyClaimReady.entry });
+  }
+  function claimTournamentGift(pending) {
+    if (!cloudUser || (pending.uid && pending.uid !== cloudUser.uid)) {
+      return;
+    }
+    // Order: local grant first (durable + syncing), then best-effort
+    // server claimed flag. Never mark claimed first.
+    var fxBefore = coinBalance();
+    var res = hagoraTournamentClaim(stats, pending.week,
+      pending.rank, { trial: TRIAL_ALL_UNLOCKED,
+        signedIn: !!cloudUser });
+    var tt = tourneyText();
+    if (!res.ok && res.reason !== "already") {
+      document.getElementById("gift-note").textContent =
+        tt.alreadyClaimed;
+      document.getElementById("gift-claim").disabled = true;
+      return;
+    }
+    if (res.ok) {
+      stats = res.stats;
+      saveStats();
+      if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+      enqueueCoinGain(fxBefore, coinBalance(),
+        { el: document.querySelector(".gift-amount") }, "tournament");
+      var toolNames = res.tools.map(function (n) {
+        return t(n).trim();
+      }).join(" + ");
+      document.getElementById("gift-note").textContent =
+        tt.claimedNote(res.coins, toolNames);
+    } else {
+      document.getElementById("gift-note").textContent =
+        tt.alreadyClaimed;
+    }
+    document.getElementById("gift-claim").disabled = true;
+    tourneyClaimReady = null;
+    storeRemove("hagora-tournament-claim-ready");
+    refreshStartScreen(); refreshDailyScreen(); renderGiftEntry();
+    renderTournament();
+    setTimeout(closeGiftWindow, 2400);
+    // Best-effort server flag: full-doc set from fetched entry,
+    // rules freeze every other field. Failure reconciles next check.
+    if (cloudUser && cloudDb && pending.entry) {
+      var uid = cloudUser.uid;
+      var doc = sanitizeTournamentEntry(pending.entry);
+      doc.claimed = true;
+      doc.claimedRank = pending.rank;
+      doc.claimedAt = Date.now();
+      cloudEnsureFirebase().then(function () {
+        if (!cloudUser || cloudUser.uid !== uid) return null;
+        return tourneyEntriesCol(pending.weekId).doc(uid).set(doc);
+      }).then(function () {
+        tourneyCache = {};
+        checkTournamentClaims(true);
+      }).catch(function (err) {
+        cloudWarn("tournament-claim-flag", err);
+      });
+    }
+  }
+  function initTournament() {
+    var close = document.getElementById("close-tournament");
+    if (close) close.addEventListener("click", function () {
+      document.getElementById("tournament-screen")
+        .classList.add("hidden");
+    });
+    renderTournament();
+  }
+  window.__hagoraOpenTournament = openTournament;
+  window.__hagoraTournamentSeedForTest = function (seed) {
+    tourneyRows = seed.rows || [];
+    tourneyOwn = seed.own || null;
+    tourneyOwnRank = seed.ownRank || 0;
+    tourneyState = "ready";
+    tourneyCache = {};
+    renderTournament();
+    refreshDailyScreen();
+  };
+  window.__hagoraTournamentState = function () {
+    return { tab: tourneyTab, state: tourneyState,
+      rows: tourneyRows.length, ownRank: tourneyOwnRank,
+      claimReady: tourneyClaimReady };
+  };
+
   function initCloudSave() {
     initLeaderboard();
+    initTournament();
     refreshCloudUI();
     if (!cloudEnabled()) return; // trial build: no account UI, no sync
     ["start", "settings"].forEach(function (where) {
@@ -14683,7 +16386,8 @@ function chalShapeSrc(stageId, level) {
     });
     window.addEventListener("online", function () {
       if (cloudUser) { cloudWrite(false); lbAutoJoinMigrate();
-        maybeSubmitLeaderboard(); ensurePlayerNumber(); } // transactional merge, never a force-overwrite
+        maybeSubmitLeaderboard(); maybeSubmitTournament();
+        checkTournamentClaims(false); ensurePlayerNumber(); } // transactional merge, never a force-overwrite
       else if (storeGet("hagora-cloud-signed-in") === "1" && cloudConfigured()) {
         cloudEnsureFirebase().catch(function (err) { cloudWarn("online-init", err); });
       }
@@ -15391,6 +17095,7 @@ function chalShapeSrc(stageId, level) {
     renderShop();
     renderStatsPage();
     renderLeaderboard();
+    renderTournament();
     maybeShowRunConflict();
     renderFriendScreen();
     refreshNotifyUI();

@@ -809,11 +809,13 @@
     padding: 8px 6px; font-size: 14.5px; font-weight: 900; min-height: 48px;
     cursor: pointer; }
   #leaderboard-btn[hidden] { display: none !important; }
-  #leaderboard-screen, #lb-optin-screen, #run-conflict-screen {
+  #leaderboard-screen, #lb-optin-screen, #run-conflict-screen,
+  #tournament-screen {
     gap: 10px; padding: 14px 14px 12px; overflow-y: auto;
     justify-content: flex-start; }
   #leaderboard-screen > *, #lb-optin-screen > *,
-  #run-conflict-screen > * { flex: none; width: 100%; max-width: 352px; }
+  #run-conflict-screen > *, #tournament-screen > * {
+    flex: none; width: 100%; max-width: 352px; }
   .lb-sub { font-size: 12.5px; line-height: 1.55; color: #6e4e28;
     text-align: center; margin: 0; }
   .lb-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px;
@@ -3169,3 +3171,104 @@
 .chal-diff{background:#1e7a34}
 #account-chip{max-width:196px}
 .theme-btn .t-status{font-size:11px;padding-inline:1px;overflow-wrap:break-word}
+  /* v8.12: de/fr locked-card price pill clipped by card edge */
+  html[lang="de"] .stage-price, html[lang="fr"] .stage-price{
+    max-width:100%;box-sizing:border-box;padding-inline:6px;gap:3px;
+    font-size:11px;letter-spacing:-.15px;white-space:nowrap}
+  html[lang="de"] .stage-price .ui-icon,
+  html[lang="fr"] .stage-price .ui-icon{width:15px;height:15px;flex:none}
+  @media (max-width:380px){
+    html[lang="de"] .theme-btn.locked,
+    html[lang="fr"] .theme-btn.locked{padding-inline:4px}
+  }
+  /* v8.12 tournament + coin fx */
+  #tournament-screen{padding-bottom:96px;scrollbar-width:none;-ms-overflow-style:none}
+  #tournament-screen::-webkit-scrollbar{display:none;width:0;height:0}
+  .chal-card.tournament{border-color:#e8a812;background:linear-gradient(160deg,#fff8e1,#ffe9a8)}
+  .tournament .chal-diff{background:#b25e00}
+  /* v8.12 tournament window polish */
+  #tournament-screen{gap:9px}
+  #tournament-screen .screen-title.small{font-size:24px;line-height:1.15;white-space:nowrap}
+  #tournament-screen .screen-title .ui-icon{width:30px;height:30px;vertical-align:-7px}
+  #tourney-sub{font-size:12px;line-height:1.5;max-width:330px;margin-inline:auto}
+  .tourney-meta{display:flex;flex-wrap:nowrap;gap:6px;justify-content:center}
+  .tourney-chip{display:inline-flex;align-items:center;gap:5px;background:rgba(255,253,247,.94);
+    border:1.5px solid rgba(232,168,18,.45);border-radius:999px;padding:5px 10px;white-space:nowrap;
+    font-size:11.5px;font-weight:900;color:#7a4a00}
+  .tourney-chip .ui-icon{width:17px;height:17px}
+  #tourney-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:visible;
+    background:rgba(255,253,247,.65);border:1.5px solid rgba(122,74,0,.14);
+    border-radius:999px;padding:4px}
+  #tourney-tabs .lb-tab{min-height:42px;padding:7px 6px}
+  .tourney-prizes-head{display:flex;align-items:center;justify-content:center;gap:7px;
+    font-size:15px;font-weight:900;color:#7a4a00;margin:2px 0 0}
+  .tourney-prizes-head .ui-icon{width:22px;height:22px}
+  .tourney-prizes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+  .tourney-prize{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;min-height:0;box-sizing:border-box;background:#fffdf7;
+    border:1.5px solid #ecd9a0;border-radius:18px;padding:8px 8px 7px;
+    text-align:center;color:#5b3a1e;box-shadow:0 3px 8px rgba(122,74,0,.07)}
+  .tourney-prize.rank-1{grid-column:span 2;display:grid;grid-template-columns:1fr auto;column-gap:14px;align-items:center;padding:10px 18px;
+    background:linear-gradient(160deg,#fffbe8,#ffec99);border-color:#e8a812;
+    box-shadow:0 5px 14px rgba(232,168,18,.22)}
+  .tourney-prize.rank-2{border-color:#c3ccd4}
+  .tourney-prize.rank-3{border-color:#e8b07d}
+  .tp-head{display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px}
+  .rank-1 .tp-head{grid-column:1;justify-self:center}
+  .tp-medal{display:flex;align-items:center;justify-content:center}
+  .tp-medal .ui-icon{width:34px;height:34px;filter:drop-shadow(0 3px 3px rgba(122,74,0,.22))}
+  .tp-rank-num{display:flex;align-items:center;justify-content:center;width:30px;height:30px;
+    border-radius:50%;background:linear-gradient(180deg,#ffe3ae,#ffc078);
+    border:2px solid #e8a812;font-size:17px;font-weight:900;color:#7a4a00}
+  .tp-rank{font-size:14px;font-weight:900;color:#7a4a00;line-height:1.15;white-space:nowrap}
+  .tp-coins{display:flex;align-items:center;justify-content:center;gap:7px;
+    font-size:25px;font-weight:900;color:#6d4c00;line-height:1;white-space:nowrap}
+  .tp-coins .ui-icon{width:31px;height:31px;filter:drop-shadow(0 2px 2px rgba(122,74,0,.28))}
+  .rank-1 .tp-coins{grid-column:1;justify-self:center;font-size:30px}
+  .rank-1 .tp-coins .ui-icon{width:36px;height:36px}
+  .tp-tools{display:flex;align-items:flex-start;justify-content:center;gap:8px;
+    min-height:54px;padding-top:4px;border-top:1px solid rgba(232,168,18,.28);width:100%}
+  .tp-tool{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:52px}
+  .tp-tool .ui-icon{width:40px;height:40px;filter:drop-shadow(0 3px 3px rgba(91,58,30,.24))}
+  .tp-tool-shake .ui-icon{width:46px;height:46px;margin:-3px 0}
+  .tp-tool-name{font-size:11px;font-weight:800;color:#8a6a35;line-height:1.15;white-space:nowrap}
+  .tp-plus{font-size:15px;font-weight:900;color:#b25e00;padding-top:11px}
+  .rank-1 .tp-tools{grid-column:2;grid-row:1/span 2;border-top:0;border-inline-start:1px solid rgba(232,168,18,.35);width:auto;padding:2px 0 2px 14px}
+  html[dir="rtl"] .rank-1 .tp-tools{padding:2px 14px 2px 0}
+  #tourney-actions{display:flex;flex-direction:column;gap:7px}
+  #tourney-actions .lb-state{font-size:13px;line-height:1.5;padding:10px 14px;margin:0}
+  #tourney-actions .lb-own-note{font-size:11.5px;font-weight:700;line-height:1.45;margin:0}
+  #tourney-own-note:empty{display:none}
+  #tourney-own-note{background:linear-gradient(180deg,#fff8db,#ffec99);
+    border:2px solid #f08c00;border-radius:999px;padding:8px 14px;text-align:center}
+  #tournament-screen .lb-row{padding:9px 12px}
+  #tournament-screen .lb-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:380px){
+    #tournament-screen .screen-title.small{font-size:21px}
+    .tourney-prize{padding-inline:5px}
+    .tourney-prize.rank-1{padding-inline:12px;column-gap:10px}
+    .tp-coins{font-size:23px}
+    .rank-1 .tp-coins{font-size:27px}
+    .tp-tool{min-width:46px}
+    .tp-tool .ui-icon{width:38px;height:38px}
+    .tp-tool-shake .ui-icon{width:44px;height:44px}
+  }
+  #gift-tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+  #gift-tools .gift-tool{display:inline-flex;align-items:center;gap:5px;background:#fff3cd;border:2px solid #f0c94a;border-radius:999px;padding:4px 12px;font-weight:800}
+  #gift-tools .gift-tool .ui-icon{width:26px;height:26px}
+  #coin-fx{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden}
+  .coin-fx-coin{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;will-change:transform,opacity}
+  .coin-fx-coin img{width:100%;height:100%;display:block}
+  .coin-fx-spark{position:absolute;width:7px;height:7px;margin:-3px 0 0 -3px;border-radius:50%;background:#ffd94a;box-shadow:0 0 8px 2px #ffcf3f;will-change:transform,opacity}
+  #coin-fx-pill{position:fixed;z-index:81;pointer-events:none;display:none;align-items:center;gap:6px;
+    background:linear-gradient(180deg,#fff8e1,#ffe082);border:2px solid #e8a812;border-radius:999px;
+    padding:5px 16px 5px 8px;font-weight:900;font-size:18px;color:#6d4c00;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  html[dir="rtl"] #coin-fx-pill{padding:5px 8px 5px 16px}
+  #coin-fx-pill img{width:27px;height:27px}
+  #coin-fx-pill.show{display:inline-flex}
+  .coin-pill-pulse{animation:coinPillPulse .45s ease}
+  @keyframes coinPillPulse{0%{transform:scale(1)}40%{transform:scale(1.13)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion: reduce){
+    .coin-pill-pulse{animation:none}
+    .coin-fx-coin,.coin-fx-spark{display:none}
+  }
