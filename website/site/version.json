@@ -1,22 +1,22 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-16T07:43:02Z",
+  "generatedAt": "2026-12-16T13:34:50Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.12",
-      "versionCode": 83,
+      "versionName": "8.13",
+      "versionCode": 84,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.12/hagora-world-v8.12.apk",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.13/hagora-world-v8.13.apk",
       "size": 30705505,
-      "sha256": "ea153ee3fa3c02451b8e71f645bc4da1b90799604c8f863137fad87db371414b",
+      "sha256": "c5cab052b6cb954e05280a7ceefc0f371b38bf06a8ee6c506caf2774b1c2b2be",
       "notes": {
-        "ar": "تحديث إلزامي: بطولة الأسبوع (الاثنين إلى الأحد بتوقيت القاهرة، أفضل جولة عادية، جوائز لأول خمسة مراكز حتى 3000 عملة ومساعدات تُستلم من نافذة الهدية)، وعملات ذهبية تطير إلى رصيدك عند كسب العملات في أي مكان. وإصلاحات: نص أسعار المراحل بالألمانية والفرنسية، ثبات أحجام الأشكال، العملات والمكافآت والمهمات لا تتكرر بين الأجهزة، وحذف الحساب ينظّف كل بياناته. اللاعبون الحاليون يحصلون على مكافأة التحديث 500 عملة. يثبّت فوق نسختك ويحفظ تقدمك وإعداداتك.",
-        "en": "Mandatory update: weekly tournament (Monday to Sunday Cairo time, best single normal run, top-5 prizes up to 3,000 coins plus tools claimed from the gift window), and gold coins flying to your balance whenever you earn coins. Plus fixes: German/French stage price text, steadier shape sizes, coins/rewards/missions never double across devices, and account deletion cleans up all its data. Updating players get the 500 coin update reward. Installs in place and keeps your progress and settings.",
-        "fr": "Mise à jour obligatoire : tournoi hebdomadaire (lundi à dimanche, heure du Caire, meilleure partie normale unique, prix pour les 5 premiers jusqu'à 3 000 pièces et des outils, à réclamer dans la fenêtre cadeau), et des pièces d'or qui volent vers ton solde quand tu gagnes des pièces. Plus des correctifs : prix des niveaux en allemand/français, tailles de formes plus stables, pièces/récompenses/missions jamais doublées entre appareils, et suppression de compte qui nettoie toutes ses données. Les joueurs actuels reçoivent 500 pièces. S'installe par-dessus et garde ta progression.",
-        "de": "Pflicht-Update: Wochenturnier (Montag bis Sonntag Kairo-Zeit, beste einzelne normale Runde, Preise für die ersten 5 bis zu 3.000 Münzen plus Werkzeuge, abzuholen im Geschenkfenster) und Goldmünzen, die zu deinem Guthaben fliegen, wenn du Münzen verdienst. Dazu Korrekturen: Weltpreise auf Deutsch/Französisch, stabilere Formgrößen, Münzen/Belohnungen/Missionen verdoppeln sich nie zwischen Geräten, und Konto löschen räumt alle Daten auf. Aktuelle Spieler erhalten 500 Münzen. Installiert sich darüber und behält Fortschritt und Einstellungen.",
-        "tr": "Zorunlu güncelleme: haftalık turnuva (Pazartesi-Pazar Kahire saati, en iyi tek normal oyun, ilk 5'e 3.000 paraya ve araçlara kadar hediye penceresinden alınan ödüller) ve para kazandığında bakiyene uçan altın paralar. Düzeltmeler: Almanca/Fransızca aşama fiyat metni, daha sabit şekil boyutları, paralar/ödüller/görevler cihazlar arasında asla ikiye katlanmaz ve hesap silme tüm verileri temizler. Mevcut oyuncular 500 para alır. Üzerine kurulur, ilerlemeni korur."
+        "ar": "تحديث إلزامي: مدخل البطولة على الشاشة الرئيسية، الملاحظات داخل الإعدادات، إصلاح حجم كلمة العب، الضغط على الأشكال العلوية يفتح ألبومها، وإصلاح المزامنة وكود الدعوة. اللاعبون الحاليون يحصلون على 500 عملة.",
+        "en": "Mandatory update: tournament entry on the start screen, feedback in Settings, Play word size fixed, tapping top shapes opens their album, sync and invite code fixes. Updating players get 500 coins.",
+        "fr": "Mise à jour obligatoire : tournoi sur l’écran principal, avis dans les réglages, taille du mot Jouer corrigée, album depuis les formes, synchronisation et code d’invitation corrigés. 500 pièces pour les joueurs actuels.",
+        "de": "Pflicht-Update: Turnier auf dem Startbildschirm, Feedback in den Einstellungen, Spielwort-Größe korrigiert, Album über die Formen, Sync- und Einladungscode-Fixes. Aktuelle Spieler erhalten 500 Münzen.",
+        "tr": "Zorunlu güncelleme: ana ekranda turnuva, geri bildirim Ayarlar’da, Oyna yazısı düzeltildi, şekiller albümü açar, senkron ve davet kodu düzeltmeleri. Mevcut oyunculara 500 para."
       }
     },
     "trial": {
