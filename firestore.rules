@@ -1,6 +1,11 @@
 rules_version = '2';
 
-// Hagora World («عالم هجورة») — Firestore security rules (v8.6 cloud restore fix).
+// Hagora World («عالم هجورة») — Firestore security rules (v8.6 cloud restore fix; v8.11 audit:
+// friend-request + leaderboard player-number binding, photo host
+// whitelist). PUBLISH IN FIREBASE CONSOLE at v8.11 release; the
+// playground cannot publish. Old clients: friend send now requires
+// a claimed playerNumbers doc (v8.11 client enforces); leaderboard
+// playerNumber may still be empty before claim.
 //
 // Data model (Firebase project hagora-world, Spark free tier only):
 //   players/{uid}      one private doc per signed-in account holding
@@ -85,6 +90,15 @@ service cloud.firestore {
 
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid;
+    }
+    // v8.11 audit: a player number may only be used by its owner.
+    function numberOwnedBy(number, uid) {
+      return exists(/databases/$(database)/documents/playerNumbers/$(number))
+        && get(/databases/$(database)/documents/playerNumbers/$(number)).data.uid == uid;
+    }
+    function leaderboardNumberOk(d, uid) {
+      return !('playerNumber' in d) || d.playerNumber == ''
+        || numberOwnedBy(d.playerNumber, uid);
     }
 
     // --- optional-field type/size helpers (absent field = OK) ---
@@ -203,7 +217,7 @@ service cloud.firestore {
             || d.avatarKind == 'shape' || d.avatarKind == 'google')
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
         && d.photo is string && d.photo.size() <= 500
-        && (d.photo == '' || d.photo.matches('https://.*'))
+        && (d.photo == '' || d.photo.matches('https://[a-z0-9-]+\\.googleusercontent\\.com/.*'))
         && d.best is int && d.best >= 0 && d.best <= 10000000
         && validStageBest(d.stageBest)
         && d.maxLevel is int && d.maxLevel >= 0 && d.maxLevel <= 10
@@ -233,9 +247,11 @@ service cloud.firestore {
       allow get, list: if true;
 
       allow create: if isOwner(uid)
-        && validLeaderboardDoc(request.resource.data);
+        && validLeaderboardDoc(request.resource.data)
+        && leaderboardNumberOk(request.resource.data, uid);
       allow update: if isOwner(uid)
         && validLeaderboardDoc(request.resource.data)
+        && leaderboardNumberOk(request.resource.data, uid)
         && leaderboardNotLowered(resource.data, request.resource.data);
 
       // deleting the account
@@ -258,7 +274,7 @@ service cloud.firestore {
         && (d.avatarKind == 'shape' || d.avatarKind == 'google')
         && validAvatarId(d.avatar)
         && d.photo is string && d.photo.size() <= 500
-        && (d.photo == '' || d.photo.matches('https://.*'))
+        && (d.photo == '' || d.photo.matches('https://[a-z0-9-]+\\.googleusercontent\\.com/.*'))
         && d.best is int && d.best >= 0 && d.best <= 10000000
         && d.maxLevel is int && d.maxLevel >= 0 && d.maxLevel <= 10
         && d.updatedAt is int
@@ -328,6 +344,10 @@ service cloud.firestore {
       // is the ordered pair, so a duplicate send cannot overwrite
       allow create: if request.auth != null
         && request.resource.data.fromUid == request.auth.uid
+        && numberOwnedBy(request.resource.data.fromNumber,
+                         request.auth.uid)
+        && numberOwnedBy(request.resource.data.toNumber,
+                         request.resource.data.toUid)
         && request.resource.data.status == 'pending'
         && requestId == request.resource.data.fromUid + '_'
                         + request.resource.data.toUid
