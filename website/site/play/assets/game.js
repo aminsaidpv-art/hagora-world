@@ -189,7 +189,52 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.15";
+  var GAME_VERSION = "8.16";
+  // v8.16 held: block the browser context menu / image drag /
+  // selection callout across the game UI (app + website + PWA),
+  // while leaving text inputs editable/selectable for paste etc.
+  (function () {
+    if (typeof document === "undefined" || !document.addEventListener) return;
+    function isEditable(target) {
+      return !!(target && target.closest &&
+        target.closest('input, textarea, [contenteditable="true"]'));
+    }
+    function isUiMedia(target) {
+      return !!(target && target.closest &&
+        target.closest("img, canvas, #evolution, #pause-evolution"));
+    }
+    document.addEventListener("gesturestart", function(e){e.preventDefault();}, {passive:false});
+    document.addEventListener("contextmenu", function (e) {
+      if (!isEditable(e.target)) e.preventDefault();
+    }, true);
+    document.addEventListener("dragstart", function (e) {
+      if (isUiMedia(e.target)) e.preventDefault();
+    }, true);
+    document.addEventListener("selectstart", function (e) {
+      if (!isEditable(e.target)) e.preventDefault();
+    }, true);
+    function lockImages(root) {
+      if (!root || !root.querySelectorAll) return;
+      if (root.tagName === "IMG") root.draggable = false;
+      root.querySelectorAll("img").forEach(function (img) {
+        img.draggable = false;
+      });
+    }
+    function startLocking() {
+      lockImages(document);
+      if (typeof MutationObserver !== "undefined" && document.documentElement) {
+        new MutationObserver(function (records) {
+          records.forEach(function (record) {
+            record.addedNodes.forEach(lockImages);
+          });
+        }).observe(document.documentElement,
+          { childList: true, subtree: true });
+      }
+    }
+    if (document.readyState === "loading")
+      document.addEventListener("DOMContentLoaded", startLocking);
+    else startLocking();
+  })();
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }
@@ -254,15 +299,15 @@ function isDanger(balls) {
       legendary: "إنجاز أسطوري!",
       legendaryCount: function (n) { return "إنجازات أسطورية: " + fmtNum(n); },
       topGiftTitle: "وصلت إلى أعلى شكل!",
-      topGiftSub: function (shape, stage) { return "أحسنت! وصلت إلى " + shape + " في مرحلة " + stage + ". هديتك: وسيلة مساعدة واحدة من كل المساعدات."; },
-      topGiftContinue: "أكمل في هذه المرحلة",
+      topGiftSub: function (shape, stage) { return shape + "! هديتك: +1 من كل مساعدة."; },
+      topGiftContinue: "أكمل هنا",
       topGiftNext: function (stage) { return "انتقل إلى مرحلة " + stage; },
       topGiftKeep: "ستحتفظ بنتيجتك ومساعداتك في الحالتين.",
-      topGiftLast: "هذه آخر مرحلة، أكمل واستمتع!",
+      topGiftLast: "هذه آخر مرحلة!",
       topGiftWait: "خذ لحظة للنظر إلى الهدية قبل الاختيار…",
-      topGiftConfirm: function (stage) { return "هل أنت متأكد من الانتقال إلى مرحلة " + stage + "؟ ستبدأ لوحة جديدة هناك، وستحتفظ بنتيجتك ومساعداتك."; },
-      topGiftConfirmNext: function (stage) { return "نعم، انتقل إلى " + stage; },
-      topGiftStay: "لا، ابقَ في هذه المرحلة",
+      topGiftConfirm: function (stage) { return "الانتقال إلى " + stage + "؟ لوحة جديدة، ونتيجتك ومساعداتك معك."; },
+      topGiftConfirmNext: function (stage) { return "نعم، انتقل"; },
+      topGiftStay: "لا، ابقَ هنا",
       hammerHint: " انقر عنصرًا لتحطيمه", bombHint: " انقر المكان الذي تريد إخلاءه",
       tiltOn: "حساس الميل يعمل انقر مرة أخرى للمعايرة على طريقة إمساكك",
       tiltNative: "يعمل الميل من التطبيق نفسه ",
@@ -497,15 +542,15 @@ function isDanger(balls) {
       legendary: "Legendary achievement!",
       legendaryCount: function (n) { return "Legendary achievements: " + fmtNum(n); },
       topGiftTitle: "You reached the top shape!",
-      topGiftSub: function (shape, stage) { return "Well done! You reached the " + shape + " in the " + stage + " stage. Your gift: one of every tool."; },
-      topGiftContinue: "Continue in this stage",
-      topGiftNext: function (stage) { return "Move to the " + stage + " stage"; },
+      topGiftSub: function (shape, stage) { return "You reached the " + shape + "! Gift: +1 of every tool."; },
+      topGiftContinue: "Stay here",
+      topGiftNext: function (stage) { return "Move to " + stage; },
       topGiftKeep: "You keep your score and tools either way.",
-      topGiftLast: "This is the last stage, keep going and enjoy!",
+      topGiftLast: "Last stage!",
       topGiftWait: "Take a moment to look at your gift before choosing…",
-      topGiftConfirm: function (stage) { return "Are you sure you want to move to the " + stage + " stage? You will start a fresh board there and keep your score and tools."; },
-      topGiftConfirmNext: function (stage) { return "Yes, move to " + stage; },
-      topGiftStay: "No, stay in this stage",
+      topGiftConfirm: function (stage) { return "Move to " + stage + "? Fresh board; score and tools kept."; },
+      topGiftConfirmNext: function (stage) { return "Yes, move"; },
+      topGiftStay: "No, stay here",
       hammerHint: " Tap an item to break it", bombHint: " Tap the spot to clear",
       tiltOn: "Tilt sensor is on Tap again to recalibrate to your grip",
       tiltNative: "Tilt works from the app itself ",
@@ -742,15 +787,15 @@ function isDanger(balls) {
       bonus: "bonus", legendary: "Exploit légendaire !",
       legendaryCount: function (n) { return "Exploits légendaires : " + fmtNum(n); },
       topGiftTitle: "Tu as atteint la plus grande forme !",
-      topGiftSub: function (shape, stage) { return "Bravo ! Tu as atteint " + shape + " dans le niveau " + stage + ". Ton cadeau : un de chaque outil."; },
-      topGiftContinue: "Continuer dans ce niveau",
+      topGiftSub: function (shape, stage) { return "Tu as atteint " + shape + " ! Cadeau : +1 de chaque outil."; },
+      topGiftContinue: "Rester ici",
       topGiftNext: function (stage) { return "Passer au niveau " + stage; },
       topGiftKeep: "Tu gardes ton score et tes outils dans les deux cas.",
-      topGiftLast: "C'est le dernier niveau, continue et amuse-toi !",
+      topGiftLast: "Dernier niveau !",
       topGiftWait: "Prends un moment pour regarder ton cadeau avant de choisir…",
-      topGiftConfirm: function (stage) { return "Tu es sûr de vouloir passer au niveau " + stage + " ? Tu y commenceras un nouveau plateau et garderas ton score et tes outils."; },
-      topGiftConfirmNext: function (stage) { return "Oui, passer à " + stage; },
-      topGiftStay: "Non, rester dans ce niveau",
+      topGiftConfirm: function (stage) { return "Passer à " + stage + " ? Nouveau plateau, score et outils gardés."; },
+      topGiftConfirmNext: function (stage) { return "Oui, passer"; },
+      topGiftStay: "Non, rester ici",
       hammerHint: " Touche un élément pour le casser",
       bombHint: " Touche l'endroit à dégager",
       tiltOn: "Le capteur d'inclinaison est actif Touche encore pour le recalibrer selon ta prise",
@@ -1002,15 +1047,15 @@ function isDanger(balls) {
       bonus: "Bonus", legendary: "Legendäre Leistung!",
       legendaryCount: function (n) { return "Legendäre Leistungen: " + fmtNum(n); },
       topGiftTitle: "Du hast die größte Form erreicht!",
-      topGiftSub: function (shape, stage) { return "Gut gemacht! Du hast " + shape + " in der Welt " + stage + " erreicht. Dein Geschenk: je ein Hilfsmittel von allen."; },
-      topGiftContinue: "In dieser Welt weiterspielen",
+      topGiftSub: function (shape, stage) { return "Du hast " + shape + " erreicht! Geschenk: +1 von jeder Hilfe."; },
+      topGiftContinue: "Hier bleiben",
       topGiftNext: function (stage) { return "Zur Welt " + stage + " wechseln"; },
       topGiftKeep: "Du behältst Punkte und Hilfsmittel in beiden Fällen.",
-      topGiftLast: "Das ist die letzte Welt, spiel weiter und viel Spaß!",
+      topGiftLast: "Letzte Welt!",
       topGiftWait: "Schau dir dein Geschenk kurz an, bevor du wählst…",
-      topGiftConfirm: function (stage) { return "Möchtest du wirklich zur Welt " + stage + " wechseln? Dort beginnst du mit einem neuen Spielfeld und behältst Punkte und Hilfsmittel."; },
-      topGiftConfirmNext: function (stage) { return "Ja, zu " + stage + " wechseln"; },
-      topGiftStay: "Nein, in dieser Welt bleiben",
+      topGiftConfirm: function (stage) { return "Zu " + stage + " wechseln? Neues Feld, Punkte und Hilfen bleiben."; },
+      topGiftConfirmNext: function (stage) { return "Ja, wechseln"; },
+      topGiftStay: "Nein, hier bleiben",
       hammerHint: " Tippe auf ein Teil, um es zu zerbrechen",
       bombHint: " Tippe auf die Stelle, die frei werden soll",
       tiltOn: "Neigungssensor ist an Tippe noch einmal, um ihn auf deine Hand einzustellen",
@@ -1287,15 +1332,15 @@ function isDanger(balls) {
       bonus: "bonus", legendary: "Efsanevi başarı!",
       legendaryCount: function (n) { return "Efsanevi başarılar: " + fmtNum(n); },
       topGiftTitle: "En büyük şekle ulaştın!",
-      topGiftSub: function (shape, stage) { return "Aferin! " + stage + " bölümünde " + shape + " şekline ulaştın. Hediyen: her yardımcıdan bir tane."; },
-      topGiftContinue: "Bu bölümde devam et",
+      topGiftSub: function (shape, stage) { return shape + " şekline ulaştın! Hediyen: her yardımcıdan +1."; },
+      topGiftContinue: "Burada kal",
       topGiftNext: function (stage) { return stage + " bölümüne geç"; },
       topGiftKeep: "Her iki durumda da puanını ve yardımcılarını korursun.",
-      topGiftLast: "Bu son bölüm, devam et ve tadını çıkar!",
+      topGiftLast: "Son bölüm!",
       topGiftWait: "Seçmeden önce hediyene bir an bak…",
-      topGiftConfirm: function (stage) { return stage + " bölümüne geçmek istediğinden emin misin? Orada yeni bir tahtayla başlayacak, puanını ve yardımcılarını koruyacaksın."; },
-      topGiftConfirmNext: function (stage) { return "Evet, " + stage + " bölümüne geç"; },
-      topGiftStay: "Hayır, bu bölümde kal",
+      topGiftConfirm: function (stage) { return stage + " bölümüne geç? Yeni tahta; puanın ve yardımcıların kalır."; },
+      topGiftConfirmNext: function (stage) { return "Evet, geç"; },
+      topGiftStay: "Hayır, burada kal",
       hammerHint: " Kırmak için bir öğeye dokun",
       bombHint: " Temizlemek için bir yere dokun",
       tiltOn: "Eğim sensörü açık Tutuşuna göre ayarlamak için tekrar dokun",
@@ -1791,7 +1836,7 @@ var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
   // duplicate prize. A tool already at the owned cap converts to its
   // shop price in coins (same rule as login rewards). Trial: no grant.
   var DAILY_PRIZE_COINS = 100;
-  var DAILY_PRIZE_TOOLS = ["hammer", "bomb", "swap", "shake", "shrink"];
+  var DAILY_PRIZE_TOOLS = ["swap", "hammer", "bomb", "shake", "shrink"];
   function hagoraDailyPrizeFor(dateStr) {
     return { coins: DAILY_PRIZE_COINS,
       tool: DAILY_PRIZE_TOOLS[dailySeedFor(dateStr) %
@@ -1847,7 +1892,7 @@ var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
   // after the week ends (4 completed weeks claimable). Ties share rank
   // and prize. See firestore.rules tournaments match.
   var TOURNAMENT_PRIZES = [
-    { coins: 3000, tools: ["bomb", "hammer"] },
+    { coins: 3000, tools: ["hammer", "bomb"] },
     { coins: 2000, tools: ["hammer"] },
     { coins: 1500, tools: ["shrink"] },
     { coins: 1000, tools: ["shake"] },
@@ -2451,7 +2496,7 @@ function randomDropLevel() {
   // radii/tools/scores or future timestamps must never crash the game or
   // win a merge just because a clock is wrong.
   var CLOUD_SCHEMA_VERSION = 2;
-  var TOOL_NAMES = ["hammer", "bomb", "swap", "shake", "shrink"];
+  var TOOL_NAMES = ["swap", "hammer", "bomb", "shake", "shrink"];
   var TOOL_CAP = 2;       // per tool, main build (trial: 99)
   var TOOL_BANK_CAP = 2;  // banked bonus tools, main build
   var MISSION_IDS = ["combo5", "peach3", "watermelon1", "score1000", "games10", "daily1"];
@@ -2461,10 +2506,12 @@ function randomDropLevel() {
     watermelon1: "bomb", score1000: "shake", games10: "shrink",
     daily1: "hammer" };
   // ---- v6.9 tools shop economy (pure; in-game coins only, no real
-  // money for now). Prices by tool power: swap cheapest, bomb dearest.
-  // Bundle of 3 is discounted (e.g. bomb 3x100 -> 250).
-  var SHOP_PRICES = { swap: 30, shake: 45, shrink: 60, hammer: 80, bomb: 100 };
-  var SHOP_BUNDLE_PRICES = { swap: 75, shake: 110, shrink: 150, hammer: 200, bomb: 250 };
+  // money for now). One unified tool order everywhere (Amin):
+  // swap, hammer, bomb, shake, shrink; prices ascend in that order
+  // (30/45/60/80/100). Bundle of 3 is discounted (e.g. shrink
+  // 3x100 -> 250).
+  var SHOP_PRICES = { swap: 30, hammer: 45, bomb: 60, shake: 80, shrink: 100 };
+  var SHOP_BUNDLE_PRICES = { swap: 75, hammer: 110, bomb: 150, shake: 200, shrink: 250 };
   var SHOP_OWNED_CAP = 9;
   var COIN_RATES = { starterGift: 50, mission: 40, dailyWin: 100,
     biggestShape: 15, scorePerCoin: 100, scoreCap: 30,
@@ -4823,7 +4870,7 @@ function randomDropLevel() {
   // once); duplicate-device tools compensated in mergeTopShapeEvents
   // like legendary. Friend challenge: no gift (progression-isolated).
   // Trial: tools into the run only, no coins/owned stock.
-  var TOP_SHAPE_TOOLS = ["hammer", "bomb", "swap", "shake", "shrink"];
+  var TOP_SHAPE_TOOLS = ["swap", "hammer", "bomb", "shake", "shrink"];
   var TOP_SHAPE_MAX_COINS = 315; // sum of all shop prices
   function topShapeEventKey(eventId) {
     return ("grant-top-" + String(eventId || ""))
@@ -5137,6 +5184,7 @@ function randomDropLevel() {
       friendName: hagoraFriendSanitizeName(v.friendName),
       friendCreator: !!v.friendCreator,
       runBestCombo: clampInt(v.runBestCombo, 0, 999, 0),
+      combo: clampInt(v.combo, 0, 999, 0),
       runCoins: clampInt(v.runCoins, 0, 100000, 0),
       comboCoinMask: clampInt(v.comboCoinMask, 0, 7, 0),
       runId: typeof v.runId === "string"
@@ -5145,6 +5193,7 @@ function randomDropLevel() {
       topStages: Array.isArray(v.topStages)
         ? STAGE_IDS.filter(function (id) {
             return v.topStages.indexOf(id) >= 0; }) : [],
+      topOffer: STAGE_IDS.indexOf(v.topOffer) > 0 ? v.topOffer : null,
       earnedTools: sanitizeToolsData(v.earnedTools, 10),
       rescueAt: clampInt(v.rescueAt, 0, 10000001, 0),
       toolMilestoneMask: v.toolMilestoneMask === undefined
@@ -6123,7 +6172,29 @@ if (typeof module !== "undefined" && module.exports) {
   var themeUpdatedAt = clampTs(+(storeGet("hagora-theme-updated-at") || 0));
   var current, next, aimX, cooldown, over, dangerTimer, particles, popups, lastTime;
   var nowSec = 0;
-  var combo = 0, lastMergeAt = -10, comboBanner = null, nextMilestone = 300;
+  var combo = 0, comboBanner = null, nextMilestone = 300;
+  // Move-based combo (Amin, v8.16): every merge counts, whenever
+  // it happens (drop-caused, spontaneous, or tool-caused). The
+  // chain resets only when a shape the player dropped settles
+  // (or is removed) with no merge during that move. No time window.
+  var comboPendingDrops = []; // [{ball, mergeSeen}]
+  function comboNoteDrop(ball) {
+    comboPendingDrops.push({ ball: ball, mergeSeen: false });
+  }
+  function comboNoteMerge() {
+    combo += 1;
+    comboPendingDrops.forEach(function (d) { d.mergeSeen = true; });
+    return combo;
+  }
+  function comboCheckSettledDrops() {
+    if (!comboPendingDrops.length) return;
+    comboPendingDrops = comboPendingDrops.filter(function (d) {
+      var settled = balls.indexOf(d.ball) < 0 || d.ball.sleeping;
+      if (!settled) return true;
+      if (!d.mergeSeen) { combo = 0; comboBanner = null; }
+      return false;
+    });
+  }
   var playing = false, paused = false;
   var maxLevelReached = 0, bestAtRunStart = 0;
   var runBestCombo = 0, runCoins = 0, comboCoinMask = 0;
@@ -6132,6 +6203,10 @@ if (typeof module !== "undefined" && module.exports) {
   var runTopStages = {}; // stageId -> top-shape gift already given this run
   var topChoicePending = false;
   var topChoiceNextId = null;
+  var topChoiceFromOffer = false;
+  // Next-stage transfer still on offer after choosing "continue
+  // here": animated top-shape icon in the HUD until used/run ends.
+  var topStageOfferNextId = null;
   var topChoiceTimers = [];
   var runEarnedTools = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
   var runToolMilestoneMask = 0;
@@ -6235,7 +6310,7 @@ if (typeof module !== "undefined" && module.exports) {
   }
   function syncCoinDisplays() {
     var v = fmtNum(displayCoinBalance());
-    ["shop-balance-num", "start-coin-num", "themes-coin-num",
+    ["shop-balance-num", "start-coin-num", "themes-coin-num", "hud-coin-num",
      "stats-coin-num", "coin-fx-pill-num"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.textContent = v;
@@ -6287,7 +6362,7 @@ if (typeof module !== "undefined" && module.exports) {
   function coinFxTarget() {
     var modal = coinFxModalOpen();
     if (!modal) {
-      var ids = ["themes-coin-pill", "shop-balance", "start-coin-pill"];
+      var ids = ["hud-coin-pill", "themes-coin-pill", "shop-balance", "start-coin-pill"];
       for (var i = 0; i < ids.length; i++) {
         var el = document.getElementById(ids[i]);
         var r = coinFxUsable(el);
@@ -6659,20 +6734,11 @@ if (typeof module !== "undefined" && module.exports) {
     applyMusic();
     document.getElementById("topshape-title").textContent =
       t("topGiftTitle");
+    document.getElementById("topshape-sub").hidden = false;
     document.getElementById("topshape-sub").textContent =
       t("topGiftSub")(shapeName(setItem(MAX_LEVEL).name),
-        stageName(currentTheme)) + " " +
-      (nextId ? t("topGiftKeep") : t("topGiftLast"));
-    document.getElementById("topshape-tools").innerHTML =
-      TOP_SHAPE_TOOLS.map(function (name) {
-        return '<div class="topshape-tool">' +
-          '<img data-icon="' + name + '" alt="" aria-hidden="true">' +
-          "+1 " + escText(t(name)) + "</div>";
-      }).join("");
-    document.querySelectorAll("#topshape-tools img[data-icon]")
-      .forEach(function (el) {
-        el.src = HUD_ICONS[el.getAttribute("data-icon")];
-      });
+        stageName(currentTheme)) +
+      (nextId ? "" : " " + t("topGiftLast"));
     var nextBtn = document.getElementById("topshape-next");
     var continueBtn = document.getElementById("topshape-continue");
     var confirmBox = document.getElementById("topshape-confirm");
@@ -6686,8 +6752,6 @@ if (typeof module !== "undefined" && module.exports) {
     // Accidental-tap guard (Amin): the modal appears suddenly mid-play,
     // so both choices stay locked briefly while the player reads the
     // gift; moving stage then needs a second explicit confirmation.
-    document.getElementById("topshape-wait").textContent =
-      t("topGiftWait");
     document.getElementById("topshape-screen")
       .classList.remove("hidden");
     topChoiceTimers.forEach(clearTimeout);
@@ -6695,9 +6759,62 @@ if (typeof module !== "undefined" && module.exports) {
       if (!topChoicePending) return;
       nextBtn.disabled = false;
       continueBtn.disabled = false;
-      document.getElementById("topshape-wait").textContent = "";
     }, 900)];
     saveRun();
+  }
+  function refreshTopStageOffer() {
+    var btn = document.getElementById("next-stage-btn");
+    if (!btn) return;
+    var idx = STAGE_IDS.indexOf(currentTheme);
+    var valid = topStageOfferNextId && idx >= 0 &&
+      STAGE_IDS[idx + 1] === topStageOfferNextId &&
+      playing && !over && !dailyMode && !friendMode;
+    btn.classList.toggle("offer", !!valid);
+    var hudSlot = document.getElementById("hud-slot");
+    if (hudSlot) hudSlot.classList.toggle("offer", !!valid);
+    btn.disabled = !valid;
+    btn.tabIndex = valid ? 0 : -1;
+    btn.setAttribute("aria-hidden", valid ? "false" : "true");
+    if (valid) {
+      var img = document.getElementById("next-stage-img");
+      var spr = (typeof ANIMAL_SPRITES !== "undefined" &&
+        ANIMAL_SPRITES[stageItem(topStageOfferNextId, MAX_LEVEL).name]) || null;
+      if (img && spr && img.src !== spr.base) img.src = spr.base;
+      var label = t("topGiftNext")(stageName(topStageOfferNextId));
+      btn.title = label; btn.setAttribute("aria-label", label);
+    } else {
+      btn.removeAttribute("title"); btn.removeAttribute("aria-label");
+    }
+  }
+  function openTopStageOfferConfirm() {
+    if (!topStageOfferNextId || !playing || over ||
+        dailyMode || friendMode || topChoicePending) return;
+    topChoicePending = true;
+    topChoiceFromOffer = true;
+    topChoiceNextId = topStageOfferNextId;
+    paused = true; dangerTimer = 0; applyMusic();
+    document.getElementById("topshape-title").textContent =
+      t("topGiftNext")(stageName(topChoiceNextId));
+    document.getElementById("topshape-sub").hidden = true;
+    document.getElementById("topshape-next").hidden = true;
+    document.getElementById("topshape-continue").hidden = true;
+    document.getElementById("topshape-confirm-text").textContent =
+      t("topGiftConfirm")(stageName(topChoiceNextId));
+    document.getElementById("topshape-confirm-next").textContent =
+      t("topGiftConfirmNext")(stageName(topChoiceNextId));
+    document.getElementById("topshape-stay").textContent =
+      t("topGiftStay");
+    document.getElementById("topshape-confirm").hidden = false;
+    document.getElementById("topshape-screen")
+      .classList.remove("hidden");
+    var confirmBtn = document.getElementById("topshape-confirm-next");
+    var stayBtn = document.getElementById("topshape-stay");
+    confirmBtn.disabled = true; stayBtn.disabled = true;
+    topChoiceTimers.forEach(clearTimeout);
+    topChoiceTimers = [setTimeout(function () {
+      if (!topChoicePending) return;
+      confirmBtn.disabled = false; stayBtn.disabled = false;
+    }, 450)];
   }
   function requestTopStageTransfer() {
     if (!topChoicePending || !topChoiceNextId) return;
@@ -6708,6 +6825,7 @@ if (typeof module !== "undefined" && module.exports) {
     var stayBtn = document.getElementById("topshape-stay");
     nextBtn.hidden = true;
     continueBtn.hidden = true;
+    document.getElementById("topshape-sub").hidden = true;
     document.getElementById("topshape-confirm-text").textContent =
       t("topGiftConfirm")(stageName(topChoiceNextId));
     confirmBtn.textContent =
@@ -6726,9 +6844,11 @@ if (typeof module !== "undefined" && module.exports) {
   }
   function cancelTopStageTransfer() {
     if (!topChoicePending) return;
+    if (topChoiceFromOffer) { closeTopShapeChoice(true); return; }
     topChoiceTimers.forEach(clearTimeout);
     topChoiceTimers = [];
     document.getElementById("topshape-confirm").hidden = true;
+    document.getElementById("topshape-sub").hidden = false;
     var nextBtn = document.getElementById("topshape-next");
     var continueBtn = document.getElementById("topshape-continue");
     nextBtn.hidden = !topChoiceNextId;
@@ -6736,18 +6856,24 @@ if (typeof module !== "undefined" && module.exports) {
     nextBtn.disabled = false;
     continueBtn.disabled = false;
   }
-  function closeTopShapeChoice() {
+  function closeTopShapeChoice(keepOffer) {
     topChoiceTimers.forEach(clearTimeout);
     topChoiceTimers = [];
     document.getElementById("topshape-screen").classList.add("hidden");
     document.getElementById("topshape-confirm").hidden = true;
     document.getElementById("topshape-next").hidden = false;
     document.getElementById("topshape-continue").hidden = false;
+    // Continuing here keeps the transfer on offer in the HUD;
+    // moving stage (or last stage) clears it.
+    topStageOfferNextId = keepOffer && topChoiceNextId
+      ? topChoiceNextId : null;
     topChoicePending = false;
     topChoiceNextId = null;
+    topChoiceFromOffer = false;
     dangerTimer = 0;
     paused = false;
     applyMusic();
+    refreshTopStageOffer();
     saveRun();
   }
   function moveToNextStageKeepingRun() {
@@ -6773,7 +6899,7 @@ if (typeof module !== "undefined" && module.exports) {
       stageStartPending = false;
       balls = [];
       particles = [];
-      combo = 0; lastMergeAt = -10; comboBanner = null;
+      combo = 0; comboPendingDrops = []; comboBanner = null;
       maxLevelReached = 0;
       toolMode = null;
       applyTheme(nextId);
@@ -6897,10 +7023,11 @@ if (typeof module !== "undefined" && module.exports) {
     }).join("");
   }
   // ---- v6.9 tools shop + per-stage stats UI ---------------------------
-  var pendingPurchase = null; // {tool, qty, price} awaiting confirmation
-  var shopMessage = "", shopMessageGood = false;
+  // v8.16: tapping a buy button buys immediately (Amin removed the
+  // confirmation step); feedback is a fixed toast, never in-flow.
+  var shopMessage = "", shopMessageGood = false, shopMessageTimer = null;
   var shopFromGame = false, shopHighlightTool = null;
-  var SHOP_ORDER = ["swap", "shake", "shrink", "hammer", "bomb"];
+  var SHOP_ORDER = ["swap", "hammer", "bomb", "shake", "shrink"];
   function toolDesc(name) {
     return t("toolDesc" + name.charAt(0).toUpperCase() + name.slice(1));
   }
@@ -6913,16 +7040,14 @@ if (typeof module !== "undefined" && module.exports) {
     var msg = document.getElementById("shop-message");
     msg.textContent = shopMessage;
     msg.classList.toggle("good", shopMessageGood);
-    var confirmBox = document.getElementById("shop-confirm");
-    if (pendingPurchase) {
-      confirmBox.hidden = false;
-      setText("shop-confirm-text", t("confirmBuy")(t(pendingPurchase.tool),
-        pendingPurchase.qty, pendingPurchase.price,
-        coinBalance() - pendingPurchase.price));
-      setText("shop-confirm-yes", t("confirmYes"));
-      setText("shop-confirm-no", t("cancelBuy"));
-    } else {
-      confirmBox.hidden = true;
+    msg.classList.toggle("show", !!shopMessage);
+    if (shopMessageTimer) { clearTimeout(shopMessageTimer); shopMessageTimer = null; }
+    if (shopMessage) {
+      shopMessageTimer = setTimeout(function () {
+        shopMessage = ""; shopMessageTimer = null;
+        var m = document.getElementById("shop-message");
+        if (m) m.classList.remove("show");
+      }, 2800);
     }
     list.innerHTML = SHOP_ORDER.map(function (name) {
       var owned = TRIAL_ALL_UNLOCKED ? 9 : ownedTools(name);
@@ -6956,36 +7081,23 @@ if (typeof module !== "undefined" && module.exports) {
     setText("close-shop", t("done"));
     refreshShopTile();
   }
+  function shakeShopButton(tool, qty) {
+    var btn = document.querySelector(
+      '[data-shop-tool="' + tool + '"][data-shop-qty="' + qty + '"]');
+    if (btn) btn.classList.add("shop-shake");
+  }
+  // Immediate purchase: one tap buys when coins allow; otherwise a
+  // fixed toast + button shake, with no layout shift either way.
   function requestPurchase(tool, qty) {
     if (TRIAL_ALL_UNLOCKED) return;
-    var price = shopPrice(tool, qty);
+    var p = { tool: tool, qty: qty, price: shopPrice(tool, qty) };
     shopMessageGood = false;
     if (ownedTools(tool) + qty > SHOP_OWNED_CAP) {
-      shopMessage = t("shopFull"); pendingPurchase = null; renderShop(); return;
+      shopMessage = t("shopFull"); renderShop(); shakeShopButton(tool, qty); return;
     }
-    if (coinBalance() < price) {
-      shopMessage = t("insufficient")(price, coinBalance());
-      pendingPurchase = null; renderShop(); return;
-    }
-    shopMessage = "";
-    pendingPurchase = { tool: tool, qty: qty, price: price };
-    renderShop();
-    var box = document.getElementById("shop-confirm");
-    if (box && box.scrollIntoView) {
-      try { box.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
-    }
-  }
-  function confirmPurchase() {
-    if (!pendingPurchase || TRIAL_ALL_UNLOCKED) return;
-    var p = pendingPurchase;
-    pendingPurchase = null;
-    // Re-validate at confirm time: balance/owned may have changed.
     if (coinBalance() < p.price) {
       shopMessage = t("insufficient")(p.price, coinBalance());
-      shopMessageGood = false; renderShop(); return;
-    }
-    if (ownedTools(p.tool) + p.qty > SHOP_OWNED_CAP) {
-      shopMessage = t("shopFull"); shopMessageGood = false; renderShop(); return;
+      renderShop(); shakeShopButton(tool, qty); return;
     }
     var fxBeforeSpend = coinBalance();
     var dev = walletDeviceId();
@@ -7016,14 +7128,16 @@ if (typeof module !== "undefined" && module.exports) {
       rescueShopTool = null;
     shopHighlightTool = highlightTool || null;
     shopFromGame = !!fromGame;
-    shopMessage = ""; shopMessageGood = false; pendingPurchase = null;
+    shopMessage = ""; shopMessageGood = false;
     if (shopFromGame && playing && !over) { paused = true; applyMusic(); }
     renderShop();
     document.getElementById("shop-screen").classList.remove("hidden");
   }
   function closeShop() {
     document.getElementById("shop-screen").classList.add("hidden");
-    pendingPurchase = null;
+    shopMessage = "";
+    var _sm = document.getElementById("shop-message");
+    if (_sm) _sm.classList.remove("show");
     if (shopFromGame && playing && !over) { paused = false; applyMusic(); }
     shopFromGame = false; shopHighlightTool = null;
     // Back to the game-over rescue: keep the bought tool highlighted,
@@ -7132,13 +7246,14 @@ if (typeof module !== "undefined" && module.exports) {
       friendIndex: friendIndex, friendTarget: friendTarget,
       friendStageId: friendStageId, friendName: friendName,
       friendCreator: friendCreator,
-      runBestCombo: runBestCombo, runCoins: runCoins,
+      runBestCombo: runBestCombo, combo: combo, runCoins: runCoins,
       comboCoinMask: comboCoinMask, earnedTools: runEarnedTools,
       toolMilestoneMask: runToolMilestoneMask,
       rescueAt: runRescueUsed ? runEndFinalizedScore + 1 : 0,
       runId: runId, runLegendary: runLegendary,
       tourney: runTournamentEligible,
-      topStages: Object.keys(runTopStages), farmChain: 2,
+      topStages: Object.keys(runTopStages),
+      topOffer: topStageOfferNextId, farmChain: 2,
       v: 2, deviceId: walletDeviceId(),
       balls: balls.map(function (b) {
         return { level: b.level, x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.r),
@@ -7810,6 +7925,14 @@ if (typeof module !== "undefined" && module.exports) {
         if (img.src !== src) img.src = src;
       }, 950 + idx * 170);
     });
+    var hudCoinPill = document.getElementById("hud-coin-pill");
+    if (hudCoinPill) {
+      var hudCoinImg = hudCoinPill.querySelector("img");
+      if (hudCoinImg) hudCoinImg.src = COIN_ICON;
+      hudCoinPill.addEventListener("click", function () {
+        openShop(null, true);
+      });
+    }
     var coinPill = document.getElementById("start-coin-pill");
     if (coinPill) {
       var coinImg = coinPill.querySelector("img");
@@ -11404,7 +11527,7 @@ if (typeof module !== "undefined" && module.exports) {
     refreshProfileChip();
   }
   function refreshTools() {
-    ["hammer", "bomb", "swap", "shake", "shrink"].forEach(function (name) {
+    TOOL_NAMES.forEach(function (name) {
       var cnt = document.getElementById("count-" + name);
       cnt.textContent = tools[name];
       cnt.classList.toggle("zero", tools[name] <= 0);
@@ -11413,8 +11536,39 @@ if (typeof module !== "undefined" && module.exports) {
       btn.classList.toggle("active", toolMode === name);
     });
     if (typeof renderRescue === "function") renderRescue();
+    syncCoinDisplays();
   }
-  function earnTool() {
+  function flyToolToSlot(name, origin) {
+    if (coinFxReduced() || document.hidden) return;
+    var btn = document.getElementById("tool-" + name);
+    var icon = btn && btn.querySelector(".tool-icon img");
+    if (!btn || !icon || !icon.src) return;
+    var tr = btn.getBoundingClientRect();
+    if (tr.width <= 0) return;
+    var from = coinFxOriginPoint(origin || { canvasX: W / 2, canvasY: 210 });
+    var to = { x: tr.left + tr.width / 2, y: tr.top + tr.height / 2 };
+    var img = document.createElement("img");
+    img.className = "tool-fly"; img.alt = ""; img.src = icon.src;
+    img.style.left = from.x + "px"; img.style.top = from.y + "px";
+    document.body.appendChild(img);
+    var dx = to.x - from.x, dy = to.y - from.y;
+    var anim = img.animate([
+      { transform: "translate(0,0) scale(.7) rotate(-8deg)", opacity: 0 },
+      { transform: "translate(" + dx * .45 + "px," +
+          (dy * .45 - 70) + "px) scale(1.18) rotate(6deg)",
+        opacity: 1, offset: .55 },
+      { transform: "translate(" + dx + "px," + dy +
+          "px) scale(.82) rotate(0deg)", opacity: 1 }
+    ], { duration: 780, easing: "cubic-bezier(.22,.8,.32,1)" });
+    anim.onfinish = function () {
+      img.remove();
+      btn.classList.remove("tool-landed");
+      void btn.offsetWidth;
+      btn.classList.add("tool-landed");
+      setTimeout(function () { btn.classList.remove("tool-landed"); }, 550);
+    };
+  }
+  function earnTool(origin) {
     // Fixed challenge loadout for both sides: no earned/banked tools.
     if (friendMode) return false;
     var names = TOOL_NAMES.filter(function (n) { return tools[n] < toolCap(); });
@@ -11423,30 +11577,33 @@ if (typeof module !== "undefined" && module.exports) {
     tools[name]++;
     runEarnedTools[name]++;
     refreshTools();
-    popups.push({ x: W / 2, y: 210, text: t("newTool") + t(name), life: 1.4 });
+    flyToolToSlot(name, origin);
+    popups.push({ x: W / 2, y: 300, text: t("newTool") + t(name), life: 1.4 });
     return true;
   }
-  function earnSpecificTool(name, atScore) {
+  function earnSpecificTool(name, atScore, origin) {
     if (friendMode) return false;
+    var grantedToRun = false;
     if (tools[name] < toolCap()) {
-      tools[name]++; runEarnedTools[name]++;
+      tools[name]++; runEarnedTools[name]++; grantedToRun = true;
     } else if (!dailyMode && addToolBank(1) > 0) {
       // at cap: banked for a future run, never lost
     } else {
       awardCoins(SHOP_PRICES[name] || 30, W / 2, 210);
     }
     refreshTools();
-    popups.push({ x: W / 2, y: 210,
+    if (grantedToRun) flyToolToSlot(name, origin);
+    popups.push({ x: W / 2, y: 300,
       text: t("newTool") + t(name) +
         (atScore ? " · " + fmtNum(atScore) : ""), life: 1.6 });
     return true;
   }
-  function checkScoreToolMilestones() {
+  function checkScoreToolMilestones(origin) {
     if (friendMode || !playing || over) return;
     hagoraScoreToolDue(score, runToolMilestoneMask,
       dailyMode ? 30 : playerAgeForDifficulty()).forEach(function (m) {
       runToolMilestoneMask |= (1 << m.index);
-      earnSpecificTool(m.tool, m.at);
+      earnSpecificTool(m.tool, m.at, origin);
     });
   }
   function burst(x, y, color, n) {
@@ -11508,7 +11665,7 @@ if (typeof module !== "undefined" && module.exports) {
     var set = (typeof currentSet === "function") ? currentSet() : null;
     var icons = FRUITS.map(function (f, i) {
       var nm = set ? set[i].name : f.name;
-      if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm]) return '<img class="evo-sprite" src="' + ANIMAL_SPRITES[nm].base + '" alt="" style="--s:' + spriteBoost(nm) + ';--g:' + (0.62 + i * 0.038).toFixed(3) + '">';
+      if (typeof ANIMAL_SPRITES !== "undefined" && ANIMAL_SPRITES[nm]) return '<img class="evo-sprite" draggable="false" src="' + ANIMAL_SPRITES[nm].base + '" alt="' + escHtml(shapeName(nm)) + '" style="--s:' + spriteBoost(nm) + ';--g:' + (0.62 + i * 0.038).toFixed(3) + '">';
       return set ? set[i].emoji : f.icon;
     });
     var el = document.getElementById("evolution");
@@ -11856,7 +12013,7 @@ if (typeof module !== "undefined" && module.exports) {
       preloadStageSprites(currentTheme);
     }
     balls = []; score = 0; over = false; dangerTimer = 0; nowSec = 0;
-    combo = 0; lastMergeAt = -10; comboBanner = null; nextMilestone = 300;
+    combo = 0; comboPendingDrops = []; comboBanner = null; nextMilestone = 300;
     maxLevelReached = 0; bestAtRunStart = best;
     lastEndState = null;
     cancelDailyEnd();
@@ -11877,10 +12034,12 @@ if (typeof module !== "undefined" && module.exports) {
       runLegendary = 0;
       runTournamentEligible = !dailyMode && !friendMode;
       runTopStages = {};
+      topStageOfferNextId = null;
       runToolMilestoneMask = 0;
     }
     topChoicePending = false;
     document.getElementById("topshape-screen").classList.add("hidden");
+    if (typeof refreshTopStageOffer === "function") refreshTopStageOffer();
     runEarnedTools = { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 };
     tools = friendMode
       ? { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 }
@@ -11934,6 +12093,7 @@ if (typeof module !== "undefined" && module.exports) {
     dropped.arms = true; // arms only for this first drop from the top
     dropped.lastTouched = nowSec;
     balls.push(dropped);
+    comboNoteDrop(dropped);
     if (!friendMode) {
       stats.dropCounts[current] = Math.min(1000000, (stats.dropCounts[current] || 0) + 1);
       var ad = albumFor(currentTheme).drop; ad[current] = Math.min(1000000, (ad[current] || 0) + 1);
@@ -13023,11 +13183,13 @@ function chainSprites(names) {
           }
         });
         merges.forEach(function (m) {
-          // COMBO: merges chained within 1.4s of each other
-          combo = (nowSec - lastMergeAt < 1.4) ? combo + 1 : 1;
-          lastMergeAt = nowSec;
+          // COMBO by moves, not time: any merge extends the chain.
+          comboNoteMerge();
           if (!friendMode && combo > stats.bestCombo) { stats.bestCombo = combo; saveStats(); }
           if (combo > runBestCombo) runBestCombo = combo;
+          // Combo tool reward: a random tool at combo 3, 6, 9, ...
+          if (!friendMode && combo % 3 === 0)
+            earnTool({ canvasX: m.x, canvasY: m.y });
           var comboCoinAt = [3, 5, 8].indexOf(combo);
           if (comboCoinAt >= 0 && !(comboCoinMask & (1 << comboCoinAt))) {
             comboCoinMask |= (1 << comboCoinAt);
@@ -13053,7 +13215,7 @@ function chainSprites(names) {
           }
           var bonus = combo > 1 ? (combo - 1) * 5 : 0;
           score += (m.popped ? LEGENDARY_SCORE : m.points) + bonus;
-          checkScoreToolMilestones();
+          checkScoreToolMilestones({ canvasX: m.x, canvasY: m.y });
           if (!friendMode) {
             if (score > stats.bestScoreRun) stats.bestScoreRun = score;
             saveStats();
@@ -13109,6 +13271,7 @@ function chainSprites(names) {
           }
         });
       }
+      comboCheckSettledDrops();
       if (!friendMode && score > best) { best = score; storeSet("suika-best", String(best)); }
       updateBar();
       // danger line check (grace decay instead of instant reset, so a
@@ -13680,7 +13843,7 @@ function chainSprites(names) {
     consumeTool("shrink");
     balls.forEach(function (b) {
       b.shrinkFrom = b.r;
-      b.shrinkTo = Math.max(10, b.r * 0.84);
+      b.shrinkTo = Math.max(10, b.r * 0.90);
       b.shrinkAt = nowSec;
     });
     tone(1200, 0.35, "sine", 0.16, 500);
@@ -13727,7 +13890,7 @@ function chainSprites(names) {
       runRescueUsed ? "none" : "";
     document.getElementById("rescue-swap-note").style.display =
       runRescueUsed ? "none" : "";
-    RESCUE_TOOLS.concat(["swap"]).forEach(function (name) {
+    ["swap"].concat(RESCUE_TOOLS).forEach(function (name) {
       var cnt = document.getElementById("rescue-count-" + name);
       cnt.textContent = tools[name];
       cnt.classList.toggle("zero", tools[name] <= 0);
@@ -13805,7 +13968,7 @@ function chainSprites(names) {
       consumeTool("shrink");
       balls.forEach(function (b) {
         b.shrinkFrom = b.r;
-        b.shrinkTo = Math.max(10, b.r * 0.84);
+        b.shrinkTo = Math.max(10, b.r * 0.90);
         b.shrinkAt = nowSec;
       });
       tone(1200, 0.35, "sine", 0.16, 500);
@@ -13942,7 +14105,7 @@ function chainSprites(names) {
   // Android back gesture/button: never quit mid-game by accident
   window.__onBack = function () {
     if (!document.getElementById("topshape-screen").classList.contains("hidden")) {
-      closeTopShapeChoice(); // back = keep playing here
+      closeTopShapeChoice(true); // back = keep playing here
     } else if (!document.getElementById("gift-screen").classList.contains("hidden")) {
       closeGiftWindow();
     } else if (!document.getElementById("login-screen").classList.contains("hidden")) {
@@ -14013,10 +14176,6 @@ function chainSprites(names) {
     openShop(null, false);
   });
   document.getElementById("close-shop").addEventListener("click", closeShop);
-  document.getElementById("shop-confirm-yes").addEventListener("click", confirmPurchase);
-  document.getElementById("shop-confirm-no").addEventListener("click", function () {
-    pendingPurchase = null; renderShop();
-  });
   document.getElementById("stats-btn").addEventListener("click", function () {
     renderStatsPage();
     document.getElementById("stats-screen").classList.remove("hidden");
@@ -14509,7 +14668,11 @@ function chainSprites(names) {
     }
   }
   document.getElementById("topshape-continue")
-    .addEventListener("click", closeTopShapeChoice);
+    .addEventListener("click", function () {
+      closeTopShapeChoice(true);
+    });
+  document.getElementById("next-stage-btn")
+    .addEventListener("click", openTopStageOfferConfirm);
   document.getElementById("topshape-next")
     .addEventListener("click", requestTopStageTransfer);
   document.getElementById("topshape-confirm-next")
@@ -14540,6 +14703,7 @@ function chainSprites(names) {
     aimX = run.aimX;
     maxLevelReached = run.maxLevel;
     runBestCombo = run.runBestCombo || 0;
+    combo = run.combo || 0; comboPendingDrops = [];
     runCoins = run.runCoins || 0;
     comboCoinMask = run.comboCoinMask || 0;
     runId = run.runId || "";
@@ -14548,6 +14712,7 @@ function chainSprites(names) {
       !run.dailyMode && !run.friendMode;
     runTopStages = {};
     (run.topStages || []).forEach(function (id) { runTopStages[id] = true; });
+    topStageOfferNextId = run.dailyMode ? null : (run.topOffer || null);
     runToolMilestoneMask = run.toolMilestoneMask || 0;
     runRescueUsed = run.rescueAt > 0;
     runEndFinalizedScore = run.rescueAt > 0 ? run.rescueAt - 1 : -1;
@@ -14587,12 +14752,12 @@ function chainSprites(names) {
     refreshTools();
     renderEvolution();
     updateBar();
+    refreshTopStageOffer();
     applyMusic();
     if (dailyMode && maxLevelReached >= dailyGoalLevel) scheduleDailyEnd(true, 600);
     else if (dailyMode && dailyDropsLeft <= 0) scheduleDailyEnd(false, 900);
     });
   });
-  document.getElementById("exit-btn").addEventListener("click", askExit);
   document.getElementById("overlay-exit").addEventListener("click", exitToStart);
   document.getElementById("pause-exit").addEventListener("click", askExit);
   document.getElementById("pause-btn").addEventListener("click", function () {
@@ -14648,9 +14813,6 @@ function chainSprites(names) {
     settingsReturnToPause = false;
     applyMusic();
   }
-  document.getElementById("open-settings").addEventListener("click", function () {
-    settingsReturnToPause = false; openSettings();
-  });
   document.getElementById("start-settings").addEventListener("click", function () {
     settingsReturnToPause = false; openSettings();
   });
@@ -17326,10 +17488,12 @@ function chalShapeSrc(stageId, level) {
     aimX = run.aimX;
     maxLevelReached = run.maxLevel;
     runBestCombo = run.runBestCombo || 0;
+    combo = run.combo || 0; comboPendingDrops = [];
     runCoins = 0; comboCoinMask = 0;
     runId = run.runId || ""; runLegendary = run.runLegendary || 0;
     runTopStages = {};
     (run.topStages || []).forEach(function (id) { runTopStages[id] = true; });
+    topStageOfferNextId = null;
     runToolMilestoneMask = run.toolMilestoneMask || 0;
     runRescueUsed = false; runEndFinalizedScore = -1;
     runEarnedTools = { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 };
@@ -17755,12 +17919,13 @@ function chalShapeSrc(stageId, level) {
         tr: "Oynamak için telefonunu çevir" }[LANG] + "</span>";
     setText("score-label", t("score")); setText("best-label", t("best"));
     setText("next-label", t("next"));
-    [["pause-btn", "pause"], ["open-settings", "settings"], ["exit-btn", "exitHome"]]
+    if (typeof refreshTopStageOffer === "function") refreshTopStageOffer();
+    [["pause-btn", "pause"]]
       .forEach(function (p) {
         var b = document.getElementById(p[0]);
         b.title = t(p[1]); b.setAttribute("aria-label", t(p[1]));
       });
-    ["hammer", "bomb", "swap", "shake", "shrink"].forEach(function (n) {
+    TOOL_NAMES.forEach(function (n) {
       var tb = document.getElementById("tool-" + n);
       tb.title = t(n); tb.setAttribute("aria-label", t(n));
     });
@@ -17818,7 +17983,11 @@ function chalShapeSrc(stageId, level) {
     setText("close-settings", t("done"));
     if (typeof refreshV78Text === "function") refreshV78Text();
     document.querySelectorAll(".credit").forEach(function (el) { el.innerHTML = t("credit"); });
-    document.getElementById("evolution").title = t("evolution");
+    var evolutionEl = document.getElementById("evolution");
+    evolutionEl.title = t("evolution");
+    evolutionEl.setAttribute("aria-label", t("evolution"));
+    var gameCanvas = document.getElementById("game");
+    if (gameCanvas) gameCanvas.setAttribute("aria-label", t("title"));
     ["ar", "en", "fr", "de", "tr"].forEach(function (l) {
       document.getElementById("lang-" + l).classList.toggle("active", LANG === l);
     });
@@ -17831,7 +18000,7 @@ function chalShapeSrc(stageId, level) {
     renderThemes();
     renderAlbum();
     renderMissions();
-    shopMessage = ""; shopMessageGood = false; pendingPurchase = null;
+    shopMessage = ""; shopMessageGood = false;
     renderShop();
     renderStatsPage();
     renderLeaderboard();
