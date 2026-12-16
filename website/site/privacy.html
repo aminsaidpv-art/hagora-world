@@ -210,10 +210,15 @@ const LANGS = ['ar','en','fr','de','tr'];
 let lang = (() => { const q = new URLSearchParams(location.search).get('lang');
   if (LANGS.includes(q)) return q;
   const saved = localStorage.getItem('hagora-lang');
-  return LANGS.includes(saved) ? saved : 'ar'; })();
+  if (LANGS.includes(saved)) return saved;
+  for (const d of (navigator.languages || [navigator.language])) {
+    const c = String(d || '').slice(0, 2).toLowerCase();
+    if (LANGS.includes(c)) return c; }
+  return 'en'; })();
 function render(){
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.title = {ar:'سياسة الخصوصية — عالم هجورة',en:'Privacy Policy — Hagora World',fr:'Politique de confidentialité — Hagora World',de:'Datenschutzerklärung — Hagora World',tr:'Gizlilik Politikası — Hagora World'}[lang];
   document.getElementById('brand').textContent = P[lang].brand;
   document.getElementById('home').textContent = P[lang].home;
   document.getElementById('music').innerHTML = P[lang].music;

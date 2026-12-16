@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=51f938c1">
+<link rel="stylesheet" href="assets/game.css?v=b3cf971d">
 </head>
 <body>
   <div id="loading-screen" role="status" aria-live="polite" aria-label="جارٍ تجهيز اللعبة…">
@@ -77,11 +77,25 @@
       <div class="big" id="overlay-big">انتهت اللعبة!</div>
       <div id="new-record" class="record hidden"> رقم قياسي جديد!</div>
       <div id="overlay-text"></div>
+      <div id="rescue-box" hidden>
+        <div id="rescue-title"></div>
+        <div id="rescue-sub"></div>
+        <div id="rescue-tools">
+          <button class="rescue-tool" id="rescue-hammer" type="button"><img data-icon="hammer" alt="" aria-hidden="true"><span class="count zero" id="rescue-count-hammer">0</span></button>
+          <button class="rescue-tool" id="rescue-bomb" type="button"><img data-icon="bomb" alt="" aria-hidden="true"><span class="count zero" id="rescue-count-bomb">0</span></button>
+          <button class="rescue-tool" id="rescue-shake" type="button"><img data-icon="shake" alt="" aria-hidden="true"><span class="count zero" id="rescue-count-shake">0</span></button>
+          <button class="rescue-tool" id="rescue-shrink" type="button"><img data-icon="shrink" alt="" aria-hidden="true"><span class="count zero" id="rescue-count-shrink">0</span></button>
+          <button class="rescue-tool" id="rescue-swap" type="button" disabled><img data-icon="swap" alt="" aria-hidden="true"><span class="count" id="rescue-count-swap">0</span></button>
+        </div>
+        <div id="rescue-swap-note"></div>
+        <div id="rescue-used" hidden></div>
+      </div>
       <button id="again" class="big-btn" type="button">العب مرة أخرى</button>
       <button id="share-btn" class="ghost-btn" type="button"> شارك النتيجة</button>
       <button id="friend-share-btn" class="ghost-btn" type="button"> تحدَّ صديقًا</button>
       <button id="overlay-exit" class="ghost-btn" type="button"> الخروج إلى البداية</button>
     </div>
+    <div id="rescue-hint" hidden><span id="rescue-hint-text"></span><button id="rescue-cancel" type="button"></button></div>
     <div id="pause-screen" class="screen hidden">
       <button class="v78-close-btn" type="button" data-v78-close="resume" data-v78-label="close" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
       <div class="screen-title small" id="pause-title"> إيقاف مؤقت</div>
@@ -191,7 +205,7 @@
         <div id="friends-requests"></div>
         <div class="prof-card" id="friends-list-card"><div id="friends-list"></div></div>
         <div id="friends-pending"></div>
-        <div class="prof-card">
+        <div class="prof-card" id="friends-add-card">
           <div class="prof-sect" id="friends-add-label"></div>
           <div class="prof-row">
             <input class="prof-input" id="friends-input" type="text" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="HG-000000" style="flex:1.6;text-align:left">
@@ -1072,7 +1086,7 @@
 })();
 </script>
 <!-- UPDATE-UI-END -->
-<script src="assets/game.js?v=6fa81e60"></script>
+<script src="assets/game.js?v=7043adc7"></script>
 <script src="../pwa.js" defer></script>
 
 </body>

@@ -1,6 +1,6 @@
-// عالم هجورة service worker — version be305c927a50
+// عالم هجورة service worker — version 414cfe09377e
 "use strict";
-var VERSION = "be305c927a50";
+var VERSION = "414cfe09377e";
 var SHELL = "hagora-shell-" + VERSION;
 // Runtime cache is versioned too: activating a new SW deletes the old
 // runtime cache, so runtime entries expire with each release instead
@@ -10,7 +10,7 @@ var RUNTIME_MAX = 400;
 var PRECACHE = [
  "/",
  "/assets/site.css?v=ff905f3dec",
- "/assets/site.js?v=0d0bdbc226",
+ "/assets/site.js?v=7deceb5e9b",
  "/favicon.png",
  "/img/apple-touch-icon.png",
  "/img/icon-192.png",
@@ -108,8 +108,8 @@ var PRECACHE = [
  "/manifest.webmanifest",
  "/offline",
  "/play/",
- "/play/assets/game.css?v=51f938c1",
- "/play/assets/game.js?v=6fa81e60",
+ "/play/assets/game.css?v=b3cf971d",
+ "/play/assets/game.js?v=7043adc7",
  "/play/assets/music/00.bin",
  "/play/assets/music/01.bin",
  "/play/assets/music/02.bin",
@@ -1037,9 +1037,11 @@ self.addEventListener("fetch", function (e) {
 
   // The update feed and the SW itself: network only, never cached.
   // Video: poster/captions are precached; the mp4 itself is
-  // runtime-cached after a full (non-range) watch so it replays
-  // offline, while range requests always go to the network
-  // (partial responses must not enter the cache).
+  // runtime-cached after a full watch so it replays offline.
+  // Range requests go to the network (partial responses must not
+  // enter the cache). Note (v8.11 audit): Cloudflare Pages may
+  // ignore Range and answer 200 with the whole file; that is a
+  // platform behaviour we cannot change from here.
   if (url.pathname.indexOf("/video/") === 0) {
     if (req.headers.get("range")) { e.respondWith(fetch(req)); return; }
     e.respondWith(

@@ -200,6 +200,17 @@
   // The player may finish a run while an update waits; re-check where
   // we are once a second so the banner appears at game-over/start.
   setInterval(renderUpdateBanner, 1000);
+  // v8.11 audit: also re-check the moment the player returns to
+  // the start screen / tab, so a waiting update is not missed.
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) renderUpdateBanner();
+  });
+  window.addEventListener("focus", renderUpdateBanner);
+  var startEl = document.getElementById("start-screen");
+  if (startEl && window.MutationObserver) {
+    new MutationObserver(renderUpdateBanner).observe(startEl,
+      { attributes: true, attributeFilter: ["class"] });
+  }
 
   if ("serviceWorker" in navigator) {
     var reloading = false;

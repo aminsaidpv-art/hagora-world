@@ -153,7 +153,11 @@ function stepPhysics(balls, dt, events) {
     // Support may have vanished under sleepers near the merge.
     merges.forEach(function (m) {
       balls.forEach(function (bb) {
-        if (Math.hypot(bb.x - m.x, bb.y - m.y) < 190) {
+        // v8.11 audit: also wake sleepers above the merge column,
+        // whose support may have vanished far below them.
+        if (Math.hypot(bb.x - m.x, bb.y - m.y) < 320 ||
+            (bb.sleeping && bb.y < m.y &&
+             Math.abs(bb.x - m.x) < bb.r + 90)) {
           bb.sleeping = false; bb.sleep = 0;
         }
       });
@@ -185,7 +189,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.10";
+  var GAME_VERSION = "8.11";
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }
@@ -199,18 +203,26 @@ function isDanger(balls) {
     } catch (e) { return fallback; }
   }
   // ---- language: Arabic / English / French / German / Turkish -------
-  // A saved language is never changed. New users (no saved settings)
-  // start in their device/browser language when it is ar/en/fr/de/tr,
-  // otherwise Arabic.
-  var LANG = "ar";
+  // v8.11 (Amin): an explicit saved language is never changed; with
+  // no saved choice the game follows the device/browser language
+  // (first supported of navigator.languages), falling back to
+  // English. Pure helper, exposed for tests.
+  function hagoraDefaultLang(savedLang, deviceLangs) {
+    var supported = ["ar", "en", "fr", "de", "tr"];
+    if (supported.indexOf(savedLang) >= 0) return savedLang;
+    var list = Array.isArray(deviceLangs) ? deviceLangs : [deviceLangs];
+    for (var i = 0; i < list.length; i++) {
+      var code = String(list[i] || "").slice(0, 2).toLowerCase();
+      if (supported.indexOf(code) >= 0) return code;
+    }
+    return "en";
+  }
+  var LANG = "en";
   try {
     var _savedLang = JSON.parse(storeGet("suika-settings") || "null");
-    if (_savedLang && ["ar", "en", "fr", "de", "tr"].indexOf(_savedLang.lang) >= 0) {
-      LANG = _savedLang.lang;
-    } else if (!_savedLang) {
-      var _devLang = String(navigator.language || "").slice(0, 2).toLowerCase();
-      if (["ar", "en", "fr", "de", "tr"].indexOf(_devLang) >= 0) LANG = _devLang;
-    }
+    LANG = hagoraDefaultLang(_savedLang && _savedLang.lang,
+      (navigator.languages && navigator.languages.length)
+        ? navigator.languages : [navigator.language]);
   } catch (e) {}
   var STR = {
     ar: {
@@ -218,7 +230,7 @@ function isDanger(balls) {
       pause: "إيقاف مؤقت", settings: "الإعدادات", exitHome: "الخروج إلى البداية",
       hammer: "المطرقة", bomb: "القنبلة", swap: "التبديل",
       shake: "الهز", shrink: "التصغير",
-      gameOver: "انتهت اللعبة!", newRecord: " رقم قياسي جديد!", playAgain: "العب مرة أخرى",
+      gameOver: "انتهت اللعبة!", rescueTitle: "أنقذ جولتك مرة واحدة", rescueSub: "استخدم مساعدة للمتابعة من نفس اللوحة، أو اشترِ واحدة إذا نفدت.", rescueUsed: "استخدمت فرصة الإنقاذ في هذه الجولة", rescueSwapNote: "التبديل لا ينقذ الجولة", rescueTap: function (tool) { return "انقر شكلًا لاستخدام " + tool; }, rescueCancel: "رجوع", rescueDone: "تم إنقاذ الجولة! أكمل اللعب", newRecord: " رقم قياسي جديد!", playAgain: "العب مرة أخرى",
       share: " شارك النتيجة", resume: " تابع", restart: " من البداية",
       play: "العب", daily: "تحدي اليوم", missions: "المهام",
       album: "الألبوم", albumTitle: " ألبوم المجموعات", done: "حسنًا ",
@@ -461,7 +473,7 @@ function isDanger(balls) {
       pause: "Pause", settings: "Settings", exitHome: "Exit to start",
       hammer: "Hammer", bomb: "Bomb", swap: "Swap",
       shake: "Shake", shrink: "Shrink",
-      gameOver: "Game over!", newRecord: " New record!", playAgain: "Play again",
+      gameOver: "Game over!", rescueTitle: "Rescue your run once", rescueSub: "Use a tool to continue on the same board, or buy one if you are out.", rescueUsed: "You already used this run's rescue", rescueSwapNote: "Swap cannot rescue a run", rescueTap: function (tool) { return "Tap a shape to use " + tool; }, rescueCancel: "Back", rescueDone: "Run rescued! Keep playing", newRecord: " New record!", playAgain: "Play again",
       share: " Share result", resume: " Resume", restart: " Restart",
       play: "Play", daily: "Daily challenge", missions: "Missions",
       album: "Album", albumTitle: " Collection album", done: "Done ",
@@ -705,7 +717,7 @@ function isDanger(balls) {
       pause: "Pause", settings: "Réglages", exitHome: "Retour au début",
       hammer: "Marteau", bomb: "Bombe", swap: "Échange",
       shake: "Secousse", shrink: "Rétrécir",
-      gameOver: "Partie terminée !", newRecord: " Nouveau record !", playAgain: "Rejouer",
+      gameOver: "Partie terminée !", rescueTitle: "Sauve ta partie une fois", rescueSub: "Utilise un outil pour continuer sur le même plateau, ou achètes-en un si tu n'en as plus.", rescueUsed: "Tu as déjà utilisé le sauvetage de cette partie", rescueSwapNote: "L'échange ne peut pas sauver une partie", rescueTap: function (tool) { return "Touche une forme pour utiliser " + tool; }, rescueCancel: "Retour", rescueDone: "Partie sauvée ! Continue à jouer", newRecord: " Nouveau record !", playAgain: "Rejouer",
       share: " Partager le résultat", resume: " Continuer", restart: " Recommencer",
       play: "Jouer", daily: "Défi du jour", missions: "Missions",
       album: "Album", albumTitle: " Album des collections", done: "Terminé ",
@@ -965,7 +977,7 @@ function isDanger(balls) {
       pause: "Pause", settings: "Einstellungen", exitHome: "Zum Start",
       hammer: "Hammer", bomb: "Bombe", swap: "Tauschen",
       shake: "Schütteln", shrink: "Verkleinern",
-      gameOver: "Spiel vorbei!", newRecord: " Neuer Rekord!", playAgain: "Noch einmal spielen",
+      gameOver: "Spiel vorbei!", rescueTitle: "Rette deinen Lauf einmal", rescueSub: "Nutze ein Werkzeug, um auf demselben Brett weiterzuspielen, oder kaufe eines, wenn du keines hast.", rescueUsed: "Du hast die Rettung dieses Laufs schon genutzt", rescueSwapNote: "Tauschen kann keinen Lauf retten", rescueTap: function (tool) { return "Tippe auf eine Form, um " + tool + " zu nutzen"; }, rescueCancel: "Zurück", rescueDone: "Lauf gerettet! Spiel weiter", newRecord: " Neuer Rekord!", playAgain: "Noch einmal spielen",
       share: " Ergebnis teilen", resume: " Weiter", restart: " Von vorn",
       play: "Spielen", daily: "Tagesaufgabe", missions: "Aufgaben",
       album: "Album", albumTitle: " Sammlungsalbum", done: "Fertig ",
@@ -1234,7 +1246,7 @@ function isDanger(balls) {
       swap: "Değiştirme",
       shake: "Sallama",
       shrink: "Küçültme",
-      gameOver: "Oyun bitti!",
+      gameOver: "Oyun bitti!", rescueTitle: "Oyununu bir kez kurtar", rescueSub: "Aynı tahtada devam etmek için bir araç kullan ya da kalmadıysa satın al.", rescueUsed: "Bu oyunun kurtarma hakkını zaten kullandın", rescueSwapNote: "Değiştirme oyunu kurtaramaz", rescueTap: function (tool) { return tool + " kullanmak için bir şekle dokun"; }, rescueCancel: "Geri", rescueDone: "Oyun kurtarıldı! Devam et",
       newRecord: " Yeni rekor!",
       playAgain: "Tekrar oyna",
       share: " Sonucu paylaş",
@@ -1887,7 +1899,10 @@ var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
     if (/^\d{4}-\d{2}-\d{2}$/.test(w.week || "")) out.weekly.week = w.week;
     if (isPlainObj(w.done)) {
       Object.keys(w.done).sort().slice(0, 21).forEach(function (k) {
-        if (/^\d{4}-\d{2}-\d{2}:(easy|medium|hard)$/.test(k) && w.done[k]) {
+        // v8.11 audit: bogus/out-of-week dates must not count.
+        if (/^\d{4}-\d{2}-\d{2}:(easy|medium|hard)$/.test(k) && w.done[k] &&
+            out.weekly.week &&
+            hagoraWeekStart(k.slice(0, 10)) === out.weekly.week) {
           out.weekly.done[k] = true;
         }
       });
@@ -1914,7 +1929,19 @@ var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
         won: s.won || o.won };
     });
     // Weekly: later week wins; same week unions completions.
-    var wsrc = a.weekly.week >= b.weekly.week ? a : b;
+    // v8.11 audit: an unclaimed completed older week beats an empty
+    // newer week, so the prize is not lost in a merge.
+    function weeklyUnclaimedReady(w) {
+      return !!(w.week && !w.claimed &&
+        Object.keys(w.done).length >= WEEKLY_GOAL);
+    }
+    var wsrc;
+    if (a.weekly.week !== b.weekly.week &&
+        weeklyUnclaimedReady(a.weekly) !== weeklyUnclaimedReady(b.weekly)) {
+      wsrc = weeklyUnclaimedReady(a.weekly) ? a : b;
+    } else {
+      wsrc = a.weekly.week >= b.weekly.week ? a : b;
+    }
     var wother = wsrc === a ? b : a;
     out.weekly.week = wsrc.weekly.week;
     out.weekly.done = {};
@@ -1938,8 +1965,14 @@ var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
     var week = hagoraWeekStart(dateStr);
     var done = c.weekly.week === week
       ? Object.keys(c.weekly.done).length : 0;
+    // v8.11 audit: an unclaimed prize from a finished week does not
+    // expire at rollover; it stays ready until claimed.
+    var prevReady = !!(c.weekly.week && week && c.weekly.week < week &&
+      !c.weekly.claimed &&
+      Object.keys(c.weekly.done).length >= WEEKLY_GOAL);
+    if (prevReady) done = WEEKLY_GOAL;
     return { week: week, done: Math.min(done, WEEKLY_GOAL),
-      goal: WEEKLY_GOAL,
+      goal: WEEKLY_GOAL, grantWeek: prevReady ? c.weekly.week : week,
       claimed: !!(c.weekly.week === week && c.weekly.claimed),
       ready: done >= WEEKLY_GOAL &&
         !(c.weekly.week === week && c.weekly.claimed) };
@@ -1970,21 +2003,37 @@ var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
     var out = sanitizeStatsData(statsData);
     if (CHAL_CARDS.indexOf(card) < 0) card = "medium";
     var c = out.challenges;
-    if (c.daily.date !== dateStr) {
-      c.daily = { date: dateStr, cards: {} };
-      CHAL_CARDS.forEach(function (x) {
-        c.daily.cards[x] = { best: 0, won: false };
-      });
+    // v8.11 audit: finishing yesterday's card after midnight pays
+    // its prize but must not wipe today's won set / current week.
+    var staleDay = !!(c.daily.date && dateStr < c.daily.date);
+    var first;
+    if (staleDay) {
+      first = !out.wallet.earned["grant-daily-" + dateStr + "-" + card];
+    } else {
+      if (c.daily.date !== dateStr) {
+        c.daily = { date: dateStr, cards: {} };
+        CHAL_CARDS.forEach(function (x) {
+          c.daily.cards[x] = { best: 0, won: false };
+        });
+      }
+      var slot = c.daily.cards[card];
+      slot.best = Math.max(slot.best, clampInt(scoreVal, 0, 10000000, 0));
+      first = !slot.won;
+      slot.won = true;
     }
-    var slot = c.daily.cards[card];
-    slot.best = Math.max(slot.best, clampInt(scoreVal, 0, 10000000, 0));
-    var first = !slot.won;
-    slot.won = true;
     var week = hagoraWeekStart(dateStr);
-    if (c.weekly.week !== week) {
-      c.weekly = { week: week, done: {}, claimed: null };
+    if (!(c.weekly.week && week < c.weekly.week)) {
+      if (c.weekly.week !== week) {
+        // Keep an unclaimed finished week claimable; roll over only
+        // once claimed or never completed.
+        var prevUnclaimed = c.weekly.week && !c.weekly.claimed &&
+          Object.keys(c.weekly.done).length >= WEEKLY_GOAL;
+        if (!prevUnclaimed) {
+          c.weekly = { week: week, done: {}, claimed: null };
+        }
+      }
+      if (c.weekly.week === week) c.weekly.done[dateStr + ":" + card] = true;
     }
-    c.weekly.done[dateStr + ":" + card] = true;
     var prize = hagoraCardPrizeFor(dateStr, card);
     var grant = { coins: 0, tools: [], overflowCoins: 0 };
     if (first && !(opts && opts.trial)) {
@@ -2001,7 +2050,8 @@ var dailyMode = false, dailySeed = 0, dailyIndex = 0, dailyDateStr = "";
     if (opts && opts.trial) return { ok: false, reason: "trial", stats: out };
     if (prog.claimed) return { ok: false, reason: "already", stats: out };
     if (!prog.ready) return { ok: false, reason: "not-ready", stats: out };
-    var grant = hagoraGrantPrize(out, "grant-weekly-" + prog.week,
+    var grant = hagoraGrantPrize(out,
+      "grant-weekly-" + (prog.grantWeek || prog.week),
       WEEKLY_COINS, WEEKLY_TOOLS.slice());
     out.challenges.weekly.claimed = {
       dev: String(deviceId || "device").slice(0, 64),
@@ -2206,7 +2256,7 @@ function randomDropLevel() {
   }
   function hagoraFriendSanitizeName(name) {
     if (typeof name !== "string") return "";
-    var n = name.replace(/[\u0000-\u001f\u007f<>&]/g, "")
+    var n = name.replace(/[\u0000-\u001f\u007f<>&\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
                 .split(String.fromCharCode(34)).join("")
                 .split(String.fromCharCode(39)).join("")
                 .replace(/\s+/g, " ").trim().slice(0, 40).trim();
@@ -2348,6 +2398,14 @@ function randomDropLevel() {
   // grant can never be truncated away. Balance uses this same
   // sanitized view, so what is written is what is counted.
   var LEDGER_KEY_CAP = 128;
+  // v8.11 audit: per-event synthetic grant keys grow forever and
+  // the 128 cap silently truncated the newest, eating earnings.
+  // Foldable grant keys now collapse into one cumulative key;
+  // device/other keys are always kept.
+  var LEDGER_FOLD_KEY = "grant-folded";
+  function ledgerFoldable(k) {
+    return /^grant-(daily|weekly|legendary|top)-/.test(k);
+  }
   function ledgerKeys(v) {
     var keys = Object.keys(v).filter(function (k) {
       return k !== "__proto__" && k !== "constructor" && k !== "prototype";
@@ -2360,33 +2418,98 @@ function randomDropLevel() {
     }).sort();
     return synthetic.concat(rest).slice(0, LEDGER_KEY_CAP);
   }
+  function ledgerFoldPlan(v) {
+    // Returns {keep:[keys], foldedKeys:[keys]} when over cap.
+    var keys = Object.keys(v).filter(function (k) {
+      return k !== "__proto__" && k !== "constructor" &&
+        k !== "prototype" && k.length <= 64;
+    });
+    if (keys.length <= LEDGER_KEY_CAP) return null;
+    var foldable = keys.filter(ledgerFoldable).sort();
+    var others = keys.filter(function (k) { return !ledgerFoldable(k); });
+    var room = Math.max(0, LEDGER_KEY_CAP - others.length - 1);
+    var keepSynthetic = foldable.slice(Math.max(0, foldable.length - room));
+    return { keep: others.concat(keepSynthetic),
+      foldedKeys: foldable.filter(function (k) {
+        return keepSynthetic.indexOf(k) < 0;
+      }) };
+  }
   function sanitizeDeviceTotals(v, cap) {
     var out = {};
     if (!isPlainObj(v)) return out;
-    ledgerKeys(v).forEach(function (k) {
-      if (k === "__proto__" || k === "constructor" || k === "prototype") return;
-      out[String(k).slice(0, 64)] = clampInt(v[k], 0, cap || 100000000, 0);
+    var plan = ledgerFoldPlan(v);
+    if (!plan) {
+      ledgerKeys(v).forEach(function (k) {
+        out[String(k).slice(0, 64)] = clampInt(v[k], 0, cap || 100000000, 0);
+      });
+      return out;
+    }
+    var folded = clampInt(v[LEDGER_FOLD_KEY], 0, cap || 100000000, 0);
+    plan.foldedKeys.forEach(function (k) {
+      folded += clampInt(v[k], 0, cap || 100000000, 0);
     });
+    plan.keep.forEach(function (k) {
+      if (k === LEDGER_FOLD_KEY) return;
+      out[k] = clampInt(v[k], 0, cap || 100000000, 0);
+    });
+    if (folded > 0) out[LEDGER_FOLD_KEY] = folded;
     return out;
   }
   function sanitizeDeviceTools(v) {
     var out = {};
     if (!isPlainObj(v)) return out;
-    ledgerKeys(v).forEach(function (k) {
-      if (k === "__proto__" || k === "constructor" || k === "prototype") return;
-      out[String(k).slice(0, 64)] = sanitizeToolsData(v[k], 100000);
+    var plan = ledgerFoldPlan(v);
+    if (!plan) {
+      ledgerKeys(v).forEach(function (k) {
+        out[String(k).slice(0, 64)] = sanitizeToolsData(v[k], 100000);
+      });
+      return out;
+    }
+    var foldedTools = sanitizeToolsData(v[LEDGER_FOLD_KEY], 100000);
+    plan.foldedKeys.forEach(function (k) {
+      var t = sanitizeToolsData(v[k], 100000);
+      TOOL_NAMES.forEach(function (n) { foldedTools[n] += t[n] || 0; });
     });
+    plan.keep.forEach(function (k) {
+      if (k === LEDGER_FOLD_KEY) return;
+      out[k] = sanitizeToolsData(v[k], 100000);
+    });
+    if (TOOL_NAMES.some(function (n) { return foldedTools[n] > 0; })) {
+      out[LEDGER_FOLD_KEY] = foldedTools;
+    }
     return out;
   }
   function sanitizeWalletData(v) {
     v = isPlainObj(v) ? v : {};
-    return {
+    var out = {
       earned: sanitizeDeviceTotals(v.earned),
       spent: sanitizeDeviceTotals(v.spent),
       gift: sanitizeDeviceTotals(v.gift, 1),
       bought: sanitizeDeviceTools(v.bought),
       used: sanitizeDeviceTools(v.used)
     };
+    // v8.11 audit (double-grant): daily/weekly prize overflow coins
+    // may stand only for prize tools NOT present under the same
+    // grant key, so a capped device's overflow and another
+    // device's tool cannot both survive a merge.
+    Object.keys(out.earned).forEach(function (key) {
+      var m = key.match(/^grant-daily-(\d{4}-\d{2}-\d{2})-(easy|medium|hard)$/);
+      var base = 0, tools = null;
+      if (m) {
+        var prize = hagoraCardPrizeFor(m[1], m[2]);
+        base = prize.coins; tools = prize.tool ? [prize.tool] : [];
+      } else if (/^grant-weekly-\d{4}-\d{2}-\d{2}$/.test(key)) {
+        base = WEEKLY_COINS; tools = WEEKLY_TOOLS;
+      }
+      if (!tools) return;
+      var allowed = base;
+      tools.forEach(function (tool) {
+        var have = out.bought[key] && out.bought[key][tool];
+        if (!have) allowed += SHOP_PRICES[tool] || 0;
+      });
+      if (out.earned[key] > allowed) out.earned[key] = allowed;
+    });
+    return out;
   }
   function walletBalanceRaw(w) {
     w = sanitizeWalletData(w);
@@ -2418,33 +2541,45 @@ function randomDropLevel() {
     return tools;
   }
   function mergeDeviceTotals(a, b, cap) {
-    var out = sanitizeDeviceTotals(a, cap);
-    var bb = sanitizeDeviceTotals(b, cap);
-    Object.keys(bb).forEach(function (d) {
-      out[d] = Math.max(out[d] || 0, bb[d]);
-    });
-    return out;
-  }
-  function mergeDeviceTools(a, b) {
-    var out = sanitizeDeviceTools(a);
-    var bb = sanitizeDeviceTools(b);
-    Object.keys(bb).forEach(function (d) {
-      if (!out[d]) out[d] = bb[d];
-      else TOOL_NAMES.forEach(function (n) {
-        out[d][n] = Math.max(out[d][n] || 0, bb[d][n] || 0);
+    // v8.11 audit: union raw keys first, fold once at the end, so
+    // two devices folding different subsets cannot undercount.
+    var raw = {};
+    [a, b].forEach(function (side) {
+      if (!isPlainObj(side)) return;
+      Object.keys(side).forEach(function (d) {
+        if (d === "__proto__" || d === "constructor" ||
+            d === "prototype" || d.length > 64) return;
+        raw[d] = Math.max(raw[d] || 0,
+          clampInt(side[d], 0, cap || 100000000, 0));
       });
     });
-    return out;
+    return sanitizeDeviceTotals(raw, cap);
+  }
+  function mergeDeviceTools(a, b) {
+    var raw = {};
+    [a, b].forEach(function (side) {
+      if (!isPlainObj(side)) return;
+      Object.keys(side).forEach(function (d) {
+        if (d === "__proto__" || d === "constructor" ||
+            d === "prototype" || d.length > 64) return;
+        var t = sanitizeToolsData(side[d], 100000);
+        if (!raw[d]) raw[d] = t;
+        else TOOL_NAMES.forEach(function (n) {
+          raw[d][n] = Math.max(raw[d][n] || 0, t[n] || 0);
+        });
+      });
+    });
+    return sanitizeDeviceTools(raw);
   }
   function mergeWalletData(a, b) {
-    a = sanitizeWalletData(a); b = sanitizeWalletData(b);
-    return {
+    a = isPlainObj(a) ? a : {}; b = isPlainObj(b) ? b : {};
+    return sanitizeWalletData({
       earned: mergeDeviceTotals(a.earned, b.earned),
       spent: mergeDeviceTotals(a.spent, b.spent),
       gift: mergeDeviceTotals(a.gift, b.gift, 1),
       bought: mergeDeviceTools(a.bought, b.bought),
       used: mergeDeviceTools(a.used, b.used)
-    };
+    });
   }
   // Per-stage best/runs (v6.9+). Keyed like the album ("garden" for the
   // garden stage) so no empty key ever reaches Firestore. Runs merge
@@ -2726,8 +2861,11 @@ function randomDropLevel() {
       return { ok: false, reason: "insufficient", price: price,
                balance: balance, stats: out };
     }
-    var dev = String(deviceId || "device").slice(0, 64) || "device";
-    out.wallet.spent[dev] = (out.wallet.spent[dev] || 0) + price;
+    // v8.11 audit: spend under a per-stage synthetic key (max-merge)
+    // so buying the same stage on two devices charges once.
+    var unlockKey = "grant-stage-unlock-" + STAGE_IDS[idx];
+    out.wallet.spent[unlockKey] = Math.max(
+      out.wallet.spent[unlockKey] || 0, price);
     out.wallet = sanitizeWalletData(out.wallet);
     out.unlockedStages.push(STAGE_IDS[idx]);
     out.unlockedStages = STAGE_IDS.filter(function (id) {
@@ -2853,7 +2991,7 @@ function randomDropLevel() {
           dev: String(c.dev || "").slice(0, 64),
           coins: clampInt(c.coins, 0, 100000, 0),
           tool: TOOL_NAMES.indexOf(c.tool) >= 0 ? c.tool : "",
-          comp: c.comp === true
+          comp: c.comp === true, compDevs: sanitizeCompDevs(c.compDevs)
         };
       });
     }
@@ -2926,6 +3064,47 @@ function randomDropLevel() {
       state: hagoraLoginState(out, dateStr), stats: out
     };
   }
+  // v8.11 audit: duplicate-grant compensation is per duplicate
+  // device (compDevs + idempotent synthetic keys), so a third
+  // device is compensated too; the old single comp flag skipped it.
+  function sanitizeCompDevs(v) {
+    if (!Array.isArray(v)) return [];
+    var out = [];
+    v.slice(0, 16).forEach(function (d) {
+      d = String(d || "").slice(0, 64);
+      if (d && out.indexOf(d) < 0) out.push(d);
+    });
+    return out;
+  }
+  function compKeyFor(prefix, dev) {
+    var h = 5381, str = String(dev || "");
+    for (var i = 0; i < str.length; i++) {
+      h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
+    }
+    return (prefix + h.toString(36)).slice(0, 64);
+  }
+  function compensateDuplicate(wallet, keep, dup, coins, tools, prefix) {
+    keep.compDevs = sanitizeCompDevs(
+      (keep.compDevs || []).concat(dup.compDevs || []));
+    if (!wallet || !dup.dev || dup.dev === keep.dev) return;
+    if (keep.compDevs.indexOf(dup.dev) >= 0) return;
+    var legacyComp = (keep.comp || dup.comp) && !keep.compDevs.length;
+    keep.compDevs.push(dup.dev);
+    keep.comp = true;
+    if (legacyComp) return; // already compensated by old code once
+    var key = compKeyFor(prefix, dup.dev);
+    if (coins > 0) {
+      wallet.spent[key] = Math.max(wallet.spent[key] || 0, coins);
+    }
+    (tools || []).forEach(function (tool) {
+      if (!tool) return;
+      if (!isPlainObj(wallet.used[key])) {
+        wallet.used[key] = { hammer: 0, bomb: 0, swap: 0,
+          shake: 0, shrink: 0 };
+      }
+      wallet.used[key][tool] = Math.max(wallet.used[key][tool] || 0, 1);
+    });
+  }
   // Merge two login-reward states; compensates a same-day duplicate
   // grant in the (already merged) wallet so the day pays out once.
   function mergeLoginRewards(a, b, wallet) {
@@ -2937,25 +3116,14 @@ function randomDropLevel() {
         if (!cur) { claims[date] = c; return; }
         if (cur.dev === c.dev) {
           if (c.comp) cur.comp = true;
+          cur.compDevs = sanitizeCompDevs(
+            (cur.compDevs || []).concat(c.compDevs || []));
           return;
         }
-        // Same day claimed on two devices: keep the canonical grant
-        // (smaller device id) and compensate the duplicate once.
         var keep = cur.dev < c.dev ? cur : c;
         var dup = cur.dev < c.dev ? c : cur;
-        if (!dup.comp && !keep.comp && wallet) {
-          if (dup.coins > 0) {
-            wallet.spent[dup.dev] = (wallet.spent[dup.dev] || 0) + dup.coins;
-          }
-          if (dup.tool) {
-            if (!isPlainObj(wallet.used[dup.dev])) {
-              wallet.used[dup.dev] = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
-            }
-            wallet.used[dup.dev][dup.tool] =
-              (wallet.used[dup.dev][dup.tool] || 0) + 1;
-          }
-        }
-        keep.comp = keep.comp || dup.comp || !!wallet;
+        compensateDuplicate(wallet, keep, dup, dup.coins,
+          dup.tool ? [dup.tool] : [], "grant-comp-login-" + date + "-");
         claims[date] = keep;
       });
     });
@@ -3619,7 +3787,7 @@ function randomDropLevel() {
   }
   function hagoraProfileName(v) {
     var name = String(v == null ? "" : v)
-      .replace(/[\u0000-\u001f\u007f<>]/g, " ")
+      .replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ")
       .replace(/\s+/g, " ").trim().slice(0, 24).trim();
     if (name && /[\uD800-\uDBFF]$/.test(name)) name = name.slice(0, -1);
     return name;
@@ -3920,7 +4088,8 @@ function randomDropLevel() {
     var avatar = hagoraAvatarParse(input.avatar);
     var kind = input.avatarKind === "google" ? "google" : "shape";
     var photo = typeof input.photo === "string" &&
-      input.photo.length <= 500 && /^https:\/\//.test(input.photo)
+      input.photo.length <= 500 &&
+      /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(input.photo)
       ? input.photo : "";
     if (kind === "google" && !photo) kind = "shape";
     var name = hagoraProfileName(input.name) || "Player";
@@ -4082,6 +4251,26 @@ function randomDropLevel() {
     });
     return mask;
   }
+  // ---- v8.11 game-over rescue (pure) ----------------------------------
+  // Once per run, from the game-over screen itself: hammer/bomb/shrink
+  // are targeted at a tapped shape, shake is immediate; swap cannot
+  // clear the danger pile so it is excluded. Friend runs keep their
+  // fixed loadout (no rescue, no shop), a daily win needs none.
+  var RESCUE_TOOLS = ["hammer", "bomb", "shake", "shrink"];
+  function hagoraRescueEligible(o) {
+    return !!(o && o.over && o.playing && !o.friendMode &&
+              !o.rescueUsed && !o.won);
+  }
+  // Run-end coins for a score; after a rescue only the delta over the
+  // already-finalized first loss is paid, never the whole amount twice.
+  function hagoraRunEndCoinDelta(finalizedScore, score) {
+    function amount(s) {
+      return Math.min(COIN_RATES.scoreCap,
+        Math.floor(Math.max(0, s) / COIN_RATES.scorePerCoin));
+    }
+    return Math.max(0, amount(score) -
+      (finalizedScore >= 0 ? amount(finalizedScore) : 0));
+  }
   // ---- v8.9 notifications (pure decision logic) -----------------------
   // Friend events worth a phone notification: an incoming pending
   // request, and my outgoing request becoming accepted (the sender is
@@ -4123,7 +4312,7 @@ function randomDropLevel() {
     // never blocks a future fresh one; events are always recorded as
     // seen even when suppressed (foreground/toggle off), so turning
     // notifications on later never replays old requests.
-    return { events: events, seen: current.slice(0, 300),
+    return { events: events, seen: current.slice(-1000),
              baseline: baseline };
   }
   // Notify only while backgrounded: in the foreground the red dot and
@@ -4149,7 +4338,7 @@ function randomDropLevel() {
       tool: v.tool === true,
       overflow: v.overflow === SHOP_PRICES[GOOGLE_REWARD_TOOL]
         ? SHOP_PRICES[GOOGLE_REWARD_TOOL] : 0,
-      comp: v.comp === true };
+      comp: v.comp === true, compDevs: sanitizeCompDevs(v.compDevs) };
   }
   function assertGoogleRewardGrant(out) {
     if (out.googleReward && out.googleReward.claimed) {
@@ -4214,26 +4403,15 @@ function randomDropLevel() {
     var dup = keep === a ? b : a;
     var out = { claimed: true, dev: keep.dev, at: keep.at,
       tool: keep.tool, overflow: keep.overflow,
-      comp: keep.comp || dup.comp };
+      comp: keep.comp || dup.comp,
+      compDevs: sanitizeCompDevs(
+        (keep.compDevs || []).concat(dup.compDevs || [])) };
     if (wallet) {
       wallet.earned[GOOGLE_REWARD_KEY] = Math.max(
         wallet.earned[GOOGLE_REWARD_KEY] || 0,
         GOOGLE_REWARD_COINS + keep.overflow);
-      if (!out.comp) {
-        if (dup.tool && dup.dev) {
-          if (!isPlainObj(wallet.used[dup.dev])) {
-            wallet.used[dup.dev] = { hammer: 0, bomb: 0, swap: 0,
-              shake: 0, shrink: 0 };
-          }
-          wallet.used[dup.dev][GOOGLE_REWARD_TOOL] =
-            (wallet.used[dup.dev][GOOGLE_REWARD_TOOL] || 0) + 1;
-        }
-        if (dup.overflow) {
-          wallet.spent[GOOGLE_REWARD_KEY + "-comp"] = Math.max(
-            wallet.spent[GOOGLE_REWARD_KEY + "-comp"] || 0, dup.overflow);
-        }
-        out.comp = true;
-      }
+      compensateDuplicate(wallet, out, dup, dup.overflow,
+        dup.tool ? [GOOGLE_REWARD_TOOL] : [], "grant-comp-google-");
     }
     return out;
   }
@@ -4278,7 +4456,7 @@ function randomDropLevel() {
         tools: LEGENDARY_TOOLS.filter(function (n) {
           return Array.isArray(e.tools) && e.tools.indexOf(n) >= 0;
         }),
-        comp: e.comp === true
+        comp: e.comp === true, compDevs: sanitizeCompDevs(e.compDevs)
       };
     });
     return out;
@@ -4364,30 +4542,15 @@ function randomDropLevel() {
         if (!cur) { out[id] = e; return; }
         if (cur.dev === e.dev) {
           if (e.comp) cur.comp = true;
+          cur.compDevs = sanitizeCompDevs(
+            (cur.compDevs || []).concat(e.compDevs || []));
           return;
         }
-        // Same run event granted on two devices: coins already pay
-        // once (shared synthetic key, max); compensate the duplicate
-        // tools/overflow exactly once.
         var keep = (cur.at && e.at) ? (cur.at <= e.at ? cur : e)
           : (cur.dev <= e.dev ? cur : e);
         var dup = keep === cur ? e : cur;
-        if (wallet && !keep.comp && !dup.comp) {
-          dup.tools.forEach(function (name) {
-            if (!isPlainObj(wallet.used[dup.dev])) {
-              wallet.used[dup.dev] = { hammer: 0, bomb: 0, swap: 0,
-                shake: 0, shrink: 0 };
-            }
-            wallet.used[dup.dev][name] =
-              (wallet.used[dup.dev][name] || 0) + 1;
-          });
-          if (dup.overflow) {
-            var ckey = legendaryEventKey(id) + "-comp";
-            wallet.spent[ckey] = Math.max(wallet.spent[ckey] || 0,
-              dup.overflow);
-          }
-        }
-        keep.comp = keep.comp || dup.comp || !!wallet;
+        compensateDuplicate(wallet, keep, dup, dup.overflow, dup.tools,
+          legendaryEventKey(id) + "-comp-");
         out[id] = keep;
       });
     });
@@ -4436,7 +4599,7 @@ function randomDropLevel() {
         tools: TOP_SHAPE_TOOLS.filter(function (n) {
           return Array.isArray(e.tools) && e.tools.indexOf(n) >= 0;
         }),
-        comp: e.comp === true
+        comp: e.comp === true, compDevs: sanitizeCompDevs(e.compDevs)
       };
     });
     return out;
@@ -4499,27 +4662,15 @@ function randomDropLevel() {
         if (!cur) { out[id] = e; return; }
         if (cur.dev === e.dev) {
           if (e.comp) cur.comp = true;
+          cur.compDevs = sanitizeCompDevs(
+            (cur.compDevs || []).concat(e.compDevs || []));
           return;
         }
         var keep = (cur.at && e.at) ? (cur.at <= e.at ? cur : e)
           : (cur.dev <= e.dev ? cur : e);
         var dup = keep === cur ? e : cur;
-        if (wallet && !keep.comp && !dup.comp) {
-          dup.tools.forEach(function (name) {
-            if (!isPlainObj(wallet.used[dup.dev])) {
-              wallet.used[dup.dev] = { hammer: 0, bomb: 0, swap: 0,
-                shake: 0, shrink: 0 };
-            }
-            wallet.used[dup.dev][name] =
-              (wallet.used[dup.dev][name] || 0) + 1;
-          });
-          if (dup.overflow) {
-            var ckey = topShapeEventKey(id) + "-comp";
-            wallet.spent[ckey] = Math.max(wallet.spent[ckey] || 0,
-              dup.overflow);
-          }
-        }
-        keep.comp = keep.comp || dup.comp || !!wallet;
+        compensateDuplicate(wallet, keep, dup, dup.overflow, dup.tools,
+          topShapeEventKey(id) + "-comp-");
         out[id] = keep;
       });
     });
@@ -4737,6 +4888,7 @@ function randomDropLevel() {
         ? STAGE_IDS.filter(function (id) {
             return v.topStages.indexOf(id) >= 0; }) : [],
       earnedTools: sanitizeToolsData(v.earnedTools, 10),
+      rescueAt: clampInt(v.rescueAt, 0, 10000001, 0),
       toolMilestoneMask: v.toolMilestoneMask === undefined
         ? hagoraScoreToolMaskForScore(clampInt(v.score, 0, 10000000, 0))
         : clampInt(v.toolMilestoneMask, 0, 31, 0),
@@ -4871,6 +5023,8 @@ function randomDropLevel() {
       // moment score crosses), so it need not travel; restore
       // re-derives it (friend runs grant none, mask unused there).
       delete out.run.toolMilestoneMask;
+      // v8.11: rescue state only travels once used (daily wire cap).
+      if (!out.run.rescueAt || out.run.friendMode) delete out.run.rescueAt;
       if (!out.run.dailyMode) {
         ["dailySeed", "dailyIndex", "dailyGoalLevel", "dailyDropsLeft",
          "dailyStageId", "dailyCard", "dailyDate"].forEach(function (k) {
@@ -5084,11 +5238,23 @@ function randomDropLevel() {
     if (b && b.friendMode) b = null;
     if (!a) return b;
     if (!b) return a;
+    // v8.11: a tombstone is decided by timestamp FIRST. It is not
+    // "meaningful", so the trivial-run guard below used to resurrect
+    // the stale pre-loss cloud run over the game-over tombstone:
+    // Continue reappeared after losing, re-entering restored the
+    // danger countdown, losing again looped forever (Amin).
+    if (a.deleted || b.deleted) return b.savedAt > a.savedAt ? b : a;
     // v8.6: a trivial fresh run (0 pts, no balls -- e.g. a new
     // browser that opened Play before signing in) never replaces a
-    // real cloud run just because its timestamp is newer.
-    if (!runMeaningful(a) && runMeaningful(b)) return b;
-    if (!runMeaningful(b) && runMeaningful(a)) return a;
+    // real cloud run just because its timestamp is newer. v8.11:
+    // unless it is this same device starting fresh after a loss --
+    // its own stale cloud run must not come back either.
+    if (!runMeaningful(a) && runMeaningful(b) &&
+        !(a.deviceId && a.deviceId === b.deviceId &&
+          a.savedAt >= b.savedAt)) return b;
+    if (!runMeaningful(b) && runMeaningful(a) &&
+        !(b.deviceId && b.deviceId === a.deviceId &&
+          b.savedAt >= a.savedAt)) return a;
     // Newer wins, including a deletion tombstone over an older live run
     // and a live run over an older tombstone. Ties keep this device's.
     return b.savedAt > a.savedAt ? b : a;
@@ -5115,10 +5281,13 @@ function randomDropLevel() {
         if (n > 0) stageBest[key] = n;
       });
     }
-    var name = typeof v.name === "string" ? v.name.trim().slice(0, 60) : "";
+    var name = typeof v.name === "string"
+      ? v.name.replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ")
+          .replace(/\s+/g, " ").trim().slice(0, 60) : "";
     if (name && /[\uD800-\uDBFF]$/.test(name)) name = name.slice(0, -1);
     var photo = typeof v.photo === "string" && v.photo.length <= 500 &&
-      /^https:\/\//.test(v.photo) ? v.photo : "";
+      /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(v.photo)
+      ? v.photo : "";
     var lbAvatar = hagoraAvatarParse(v.avatar);
     return {
       name: name, photo: photo,
@@ -5173,7 +5342,8 @@ function randomDropLevel() {
       if (n > 0) stageBest[key] = n;
     });
     return {
-      name: b.name, photo: b.photo, playerNumber: b.playerNumber,
+      name: b.name, photo: b.photo,
+      playerNumber: b.playerNumber || a.playerNumber,
       avatar: b.avatar, avatarKind: b.avatarKind,
       best: Math.max(a.best, b.best), stageBest: stageBest,
       maxLevel: Math.max(a.maxLevel, b.maxLevel),
@@ -5191,7 +5361,9 @@ function randomDropLevel() {
     }
     var now = isFinite(state.now) ? state.now : Date.now();
     var last = clampInt(state.lastSubmitAt, 0, 4102444800000, 0);
-    if (last && now - last < LB_SUBMIT_THROTTLE_MS) return "throttled";
+    if (!state.force && last && now - last < LB_SUBMIT_THROTTLE_MS) {
+      return "throttled";
+    }
     return "submit";
   }
   function leaderboardScoreOf(entry, stageKey) {
@@ -5493,6 +5665,9 @@ if (typeof module !== "undefined" && module.exports) {
     hagoraHighestReached: hagoraHighestReached,
     hagoraHighestGridState: hagoraHighestGridState,
     SCORE_TOOL_MILESTONES: SCORE_TOOL_MILESTONES,
+    hagoraDefaultLang: hagoraDefaultLang,
+    RESCUE_TOOLS: RESCUE_TOOLS, hagoraRescueEligible: hagoraRescueEligible,
+    hagoraRunEndCoinDelta: hagoraRunEndCoinDelta,
     hagoraScoreToolDue: hagoraScoreToolDue,
     hagoraScoreToolMaskForScore: hagoraScoreToolMaskForScore,
     sanitizeRunData: sanitizeRunData,
@@ -5525,6 +5700,10 @@ if (typeof module !== "undefined" && module.exports) {
   var topChoiceTimers = [];
   var runEarnedTools = { hammer: 0, bomb: 0, swap: 0, shake: 0, shrink: 0 };
   var runToolMilestoneMask = 0;
+  var runRescueUsed = false;      // once-per-run game-over rescue spent
+  var runEndFinalizedScore = -1;  // score already counted at first loss
+  var rescueTargeting = null;     // tool awaiting a tapped shape
+  var rescueShopTool = null;      // tool being bought for the rescue
   var toolFx = []; // {kind,x,y,r,born,dur} hammer/bomb effects
   var boardShakeAt = -10;
   var reduceMotionFx = false;
@@ -5817,11 +5996,12 @@ if (typeof module !== "undefined" && module.exports) {
       Math.floor(Math.max(0, score) / COIN_RATES.scorePerCoin));
     return awardCoins(amount);
   }
-  function recordStageRun() {
+  function recordStageRun(countRun) {
     if (friendMode) return; // challenge runs never touch stage stats
     var key = stageStatsKey(currentTheme);
     if (!isPlainObj(stats.stageStats[key])) stats.stageStats[key] = { best: 0, runs: 0, legendary: 0 };
-    stats.stageStats[key].runs = Math.min(1000000, stats.stageStats[key].runs + 1);
+    if (countRun !== false)
+      stats.stageStats[key].runs = Math.min(1000000, stats.stageStats[key].runs + 1);
     if (score > stats.stageStats[key].best) stats.stageStats[key].best = score;
   }
   function setStartLabel(id, text) {
@@ -5865,9 +6045,24 @@ if (typeof module !== "undefined" && module.exports) {
     MISSIONS.forEach(function (m) {
       if (!stats.missionsClaimed[m.id] && m.value() >= m.goal) {
         stats.missionsClaimed[m.id] = true;
+        // v8.11 audit: mission coins ride a synthetic max-merge key
+        // so two offline devices cannot both be paid.
+        var missionKey = "grant-mission-" + m.id;
+        var missionNew = !stats.wallet.earned[missionKey];
+        if (!TRIAL_ALL_UNLOCKED) {
+          stats.wallet.earned[missionKey] = Math.max(
+            stats.wallet.earned[missionKey] || 0, COIN_RATES.mission);
+          if (missionNew) runCoins += COIN_RATES.mission;
+        }
         saveStats();
         comboBanner = { text: t("missionDone"), bonus: 0, until: nowSec + 1.8, born: nowSec };
-        awardCoins(COIN_RATES.mission, W / 2, 150);
+        if (missionNew && !TRIAL_ALL_UNLOCKED &&
+            typeof popups !== "undefined" && Array.isArray(popups)) {
+          popups.push({ x: W / 2, y: 150,
+            text: "+" + fmtNum(COIN_RATES.mission) + " " + t("coinsShort"),
+            life: 1.3 });
+        }
+        if (typeof refreshShopTile === "function") refreshShopTile();
         yaaySound();
         if (playing && !over) earnTool();
         else addToolBank(1);
@@ -5987,7 +6182,12 @@ if (typeof module !== "undefined" && module.exports) {
     }
     stats.wallet.bought[dev][p.tool] += p.qty;
     saveStats();
-    if (shopFromGame && playing && !over && typeof tools !== "undefined") {
+    // v8.11 rescue buy: the bought tool lands in the lost run too,
+    // then the shop closes back to the game-over rescue row.
+    var rescueBuy = !!(rescueShopTool && p.tool === rescueShopTool &&
+      over && playing && !friendMode && !runRescueUsed);
+    if (typeof tools !== "undefined" &&
+        ((shopFromGame && playing && !over) || rescueBuy)) {
       tools[p.tool] = Math.min(toolRunCap(), tools[p.tool] + p.qty);
       refreshTools(); saveRun();
     }
@@ -5995,8 +6195,11 @@ if (typeof module !== "undefined" && module.exports) {
     shopMessageGood = true;
     renderShop();
     refreshStartScreen();
+    if (rescueBuy) { closeShop(); renderRescue(); }
   }
   function openShop(highlightTool, fromGame) {
+    if (!(over && rescueShopTool && rescueShopTool === highlightTool))
+      rescueShopTool = null;
     shopHighlightTool = highlightTool || null;
     shopFromGame = !!fromGame;
     shopMessage = ""; shopMessageGood = false; pendingPurchase = null;
@@ -6009,7 +6212,12 @@ if (typeof module !== "undefined" && module.exports) {
     pendingPurchase = null;
     if (shopFromGame && playing && !over) { paused = false; applyMusic(); }
     shopFromGame = false; shopHighlightTool = null;
+    // Back to the game-over rescue: keep the bought tool highlighted,
+    // drop the marker if nothing was bought (e.g. insufficient coins).
+    if (rescueShopTool && typeof tools !== "undefined" &&
+        tools[rescueShopTool] <= 0) rescueShopTool = null;
     refreshStartScreen();
+    if (over && typeof renderRescue === "function") renderRescue();
   }
   // Consume one tool from the run: free/earned tools first (including
   // the starting swap), then purchased inventory, so unused purchased
@@ -6107,6 +6315,7 @@ if (typeof module !== "undefined" && module.exports) {
       runBestCombo: runBestCombo, runCoins: runCoins,
       comboCoinMask: comboCoinMask, earnedTools: runEarnedTools,
       toolMilestoneMask: runToolMilestoneMask,
+      rescueAt: runRescueUsed ? runEndFinalizedScore + 1 : 0,
       runId: runId, runLegendary: runLegendary,
       topStages: Object.keys(runTopStages), farmChain: 2,
       v: 2, deviceId: walletDeviceId(),
@@ -6136,6 +6345,31 @@ if (typeof module !== "undefined" && module.exports) {
   // ---- score history (last 5 runs) -------------------------------------
   function loadHistory() {
     return sanitizeHistoryData(safeStoredJSON("suika-history", []));
+  }
+  // v8.11: a loss is finalized immediately (games/coins/history +
+  // tombstone, so exiting or closing can never resurrect it); if the
+  // rescue revives the run, its second loss finalizes only the delta
+  // -- no second game counted, no coins paid twice, history updated
+  // in place instead of duplicated.
+  function finalizeRunEndOnce() {
+    var first = runEndFinalizedScore < 0;
+    if (first) stats.games++;
+    if (score > stats.bestScoreRun) stats.bestScoreRun = score;
+    recordStageRun(first);
+    awardCoins(hagoraRunEndCoinDelta(runEndFinalizedScore, score));
+    saveStats();
+    checkMissions();
+    if (first) recordHistory(); else updateRescueHistory();
+    runEndFinalizedScore = Math.max(runEndFinalizedScore, score);
+    return first;
+  }
+  function updateRescueHistory() {
+    if (friendMode) return;
+    var h = loadHistory();
+    if (h.length && h[0].theme === currentTheme) {
+      h[0].score = score; h[0].maxLevel = maxLevelReached; h[0].ts = Date.now();
+      storeSet("suika-history", JSON.stringify(sanitizeHistoryData(h)));
+    } else recordHistory();
   }
   function recordHistory() {
     if (friendMode) return; // challenge runs stay out of run history
@@ -6276,8 +6510,6 @@ if (typeof module !== "undefined" && module.exports) {
     over = true;
     dailyEndPending = null;
     dailyEndSeq++;
-    stats.games++;
-    if (score > stats.bestScoreRun) stats.bestScoreRun = score;
     var challengeDate = dailyDateStr || localDateStr();
     var db = sanitizeDailyBestData(safeStoredJSON("suika-daily-best", null));
     var cardState = chalCardState(challengeDate)[dailyCard];
@@ -6316,6 +6548,17 @@ if (typeof module !== "undefined" && module.exports) {
     } else {
       balls.forEach(function (b) { if ((b.y - b.r) < LINE_Y) b.dead = true; });
       gameOverSound(); vibrate([120, 60, 120]);
+      // v8.11 audit: danger-death still records the card best
+      // (best-only: undo won/weekly marks, like a failed card).
+      var bestClaim = hagoraCardComplete(stats, challengeDate, dailyCard,
+        score, { trial: true });
+      stats = bestClaim.stats;
+      if (!alreadyWonThatDay &&
+          stats.challenges.daily.date === challengeDate) {
+        stats.challenges.daily.cards[dailyCard].won = false;
+        delete stats.challenges.weekly.done[challengeDate + ":" + dailyCard];
+      }
+      saveStats();
     }
     // Credit the day the challenge belongs to, never a later "today".
     if (dailyCard === "medium" && (!db || challengeDate >= db.date)) {
@@ -6324,13 +6567,13 @@ if (typeof module !== "undefined" && module.exports) {
         date: challengeDate, score: bestScore, won: won || alreadyWonThatDay
       }));
     }
-    recordStageRun(); awardRunEndCoins();
-    saveStats(); checkMissions(); recordHistory(); clearRun();
+    finalizeRunEndOnce(); clearRun();
     lastEndState = { type: "daily", won: won, dropsLeft: dailyDropsLeft, score: score,
       best: best, maxLevel: maxLevelReached, combo: runBestCombo,
       coins: runCoins, stage: currentTheme, prize: dailyPrize };
     renderDailyEndOverlay();
     overlay.classList.add("show");
+    if (typeof renderRescue === "function") renderRescue();
     applyMusic();
     if (typeof syncDailyReminder === "function") syncDailyReminder();
     if (window.__hagoraOnRunFinished) window.__hagoraOnRunFinished();
@@ -6351,7 +6594,8 @@ if (typeof module !== "undefined" && module.exports) {
       score, { trial: true });
     // best-only record: undo the won/weekly marks hagoraCardComplete set
     stats = failClaim.stats;
-    if (!alreadyWonThatDay) {
+    if (!alreadyWonThatDay &&
+        stats.challenges.daily.date === challengeDate) {
       stats.challenges.daily.cards[dailyCard].won = false;
       delete stats.challenges.weekly.done[challengeDate + ":" + dailyCard];
     }
@@ -6367,6 +6611,17 @@ if (typeof module !== "undefined" && module.exports) {
     dailyEndPending = null;
     dailyEndSeq++;
     dailyGoalReached = false;
+    // v8.11 audit: top shape reached during the daily card still
+    // offers the continue/next-stage choice once the run converts
+    // to normal (gift event id is unchanged, so no double gift).
+    if (runTopStages[currentTheme] && !topChoicePending) {
+      delete runTopStages[currentTheme];
+      setTimeout(function () {
+        if (playing && !over && !dailyMode && !friendMode) {
+          onTopShapeReached({ x: W / 2, y: 200 });
+        }
+      }, 900);
+    }
     comboBanner = { text: daily81Text().failed, bonus: 0,
       until: nowSec + 2.6, born: nowSec };
     vibrate([70, 40, 70]);
@@ -6841,7 +7096,47 @@ if (typeof module !== "undefined" && module.exports) {
     if (screen) screen.classList.add("hidden");
     renderLoginReward();
   }
+  // v8.11 audit: auto popups never stack over an open window;
+  // they defer and retry until the start screen is clear.
+  var autoPopupTimers = {};
+  function autoPopupBlocked() {
+    var start = document.getElementById("start-screen");
+    if (!start || start.classList.contains("hidden")) return true;
+    if (window.__hagoraUpdateBlocking &&
+        window.__hagoraUpdateBlocking()) return true;
+    var open = document.querySelectorAll(".screen:not(.hidden)");
+    for (var i = 0; i < open.length; i++) {
+      if (open[i].id !== "start-screen") return true;
+    }
+    var ids = ["login-screen", "gift-screen", "topshape-screen"];
+    for (var j = 0; j < ids.length; j++) {
+      var el = document.getElementById(ids[j]);
+      if (el && !el.classList.contains("hidden")) return true;
+    }
+    var ov = document.getElementById("overlay");
+    if (ov && ov.classList.contains("show")) return true;
+    return false;
+  }
+  function deferAutoPopup(name, fn) {
+    if (autoPopupTimers[name]) return true;
+    var tries = 0;
+    autoPopupTimers[name] = setInterval(function () {
+      tries++;
+      if (!autoPopupBlocked()) {
+        clearInterval(autoPopupTimers[name]);
+        autoPopupTimers[name] = null;
+        fn();
+      } else if (tries > 40) {
+        clearInterval(autoPopupTimers[name]);
+        autoPopupTimers[name] = null;
+      }
+    }, 1200);
+    return true;
+  }
   function maybeShowLoginReward() {
+    if (autoPopupBlocked()) {
+      deferAutoPopup("login", maybeShowLoginReward); return;
+    }
     if (typeof profileModalOpen === "function" && profileModalOpen()) return;
     if (typeof hagoraProfileShouldShowSetup === "function" &&
         hagoraProfileShouldShowSetup(stats)) return; // setup first
@@ -6980,6 +7275,24 @@ if (typeof module !== "undefined" && module.exports) {
   var updateGiftShownThisEntry = false;
   function maybeShowUpdateReward() {
     if (TRIAL_ALL_UNLOCKED || updateGiftShownThisEntry || giftPending) return;
+    // v8.11 audit: record the seen version on entry for a fresh
+    // install BEFORE profile setup/login can create "progress",
+    // so a new player never receives the update reward. Deferred
+    // while a signed-in account may still merge cloud progress.
+    var cloudPending = (typeof cloudUser !== "undefined" && !!cloudUser) ||
+      (typeof storeGet === "function" &&
+       storeGet("hagora-cloud-signed-in") === "1" &&
+       !(typeof cloudMergedForUid !== "undefined" && cloudMergedForUid));
+    if (!cloudPending && !hasExistingProgress() &&
+        hagoraVersionCmp(stats.updateRewards.seenVersion,
+          GAME_VERSION) < 0 &&
+        !stats.updateRewards.claimed[GAME_VERSION]) {
+      stats.updateRewards.seenVersion = GAME_VERSION;
+      saveStats();
+    }
+    if (autoPopupBlocked()) {
+      deferAutoPopup("update", maybeShowUpdateReward); return;
+    }
     var start = document.getElementById("start-screen");
     if (!start || start.classList.contains("hidden")) return;
     var login = document.getElementById("login-screen");
@@ -7090,6 +7403,9 @@ if (typeof module !== "undefined" && module.exports) {
     renderGiftEntry();
   }
   function maybeShowDodoGift() {
+    if (autoPopupBlocked()) {
+      deferAutoPopup("dodo", maybeShowDodoGift); return;
+    }
     renderGiftEntry();
     if (giftShownThisEntry || giftPending) return;
     var start = document.getElementById("start-screen");
@@ -7104,6 +7420,9 @@ if (typeof module !== "undefined" && module.exports) {
     openGiftWindow({ kind: "dodo" });
   }
   function maybeShowNumberGift() {
+    if (autoPopupBlocked()) {
+      deferAutoPopup("number", maybeShowNumberGift); return;
+    }
     renderGiftEntry();
     if (giftShownThisEntry || giftPending) return;
     var start = document.getElementById("start-screen");
@@ -7581,6 +7900,7 @@ if (typeof module !== "undefined" && module.exports) {
     return cloudDb.collection("referrals")
       .where("referrerUid", "==", uid).limit(50).get()
       .then(function (snap) {
+        if (!cloudUser || cloudUser.uid !== uid) return false;
         var refereeUids = [];
         snap.forEach(function (doc) {
           var data = doc.data() || {};
@@ -7617,6 +7937,7 @@ if (typeof module !== "undefined" && module.exports) {
     var uid = cloudUser.uid;
     return cloudDb.collection("referrals").doc(uid).get()
       .then(function (snap) {
+        if (!cloudUser || cloudUser.uid !== uid) return false;
         if (!snap || !snap.exists) return false;
         var data = snap.data() || {};
         if (!data.referrerUid || data.referrerUid === uid) return false;
@@ -8427,6 +8748,7 @@ if (typeof module !== "undefined" && module.exports) {
     if (login && !login.classList.contains("hidden")) return;
     var gift = document.getElementById("gift-screen");
     if (gift && !gift.classList.contains("hidden")) return;
+    if (typeof autoPopupBlocked === "function" && autoPopupBlocked()) return;
     profileSetupShown = true;
     openProfileSetup();
   }
@@ -8674,6 +8996,18 @@ if (typeof module !== "undefined" && module.exports) {
           if (data2.uid !== uid) throw collision();
           return number;
         });
+      }).catch(function (err) {
+        // v8.11 audit: candidate created by someone else between
+        // get and set surfaces as permission-denied; re-read and
+        // treat a foreign doc as a collision (next candidate).
+        if (!err || err.code !== "permission-denied") throw err;
+        return ref.get().then(function (snap3) {
+          var data3 = snap3 && snap3.exists ? (snap3.data() || {}) : {};
+          if (snap3 && snap3.exists && data3.uid !== uid) {
+            throw collision();
+          }
+          throw err;
+        });
       });
     });
   }
@@ -8851,7 +9185,12 @@ if (typeof module !== "undefined" && module.exports) {
     return tryNext(0);
     }
   }
+  var googleRewardShownThisEntry = false;
   function maybeShowGoogleReward() {
+    if (googleRewardShownThisEntry) return;
+    if (autoPopupBlocked()) {
+      deferAutoPopup("google", maybeShowGoogleReward); return;
+    }
     if (TRIAL_ALL_UNLOCKED || profileModalOpen()) return;
     if (typeof cloudUser === "undefined" || !cloudUser) return;
     if (stats.googleReward && stats.googleReward.claimed) return;
@@ -8864,6 +9203,7 @@ if (typeof module !== "undefined" && module.exports) {
     var gift = document.getElementById("gift-screen");
     if (gift && !gift.classList.contains("hidden")) return;
     if (typeof openGiftWindow === "function") {
+      googleRewardShownThisEntry = true;
       openGiftWindow({ kind: "googleReward" });
     }
   }
@@ -8995,6 +9335,7 @@ if (typeof module !== "undefined" && module.exports) {
         });
       });
       friendRequestsBusy = false;
+      if (!cloudUser || cloudUser.uid !== uid) return false;
       applyFriendRequests(out);
       return true;
     }).catch(function (err) {
@@ -9066,6 +9407,18 @@ if (typeof module !== "undefined" && module.exports) {
                       friendTab === "friends"),
       trial: TRIAL_ALL_UNLOCKED });
     if (!show) return;
+    if (result.events.length > 3) {
+      // v8.11 audit: events beyond the first 3 are un-seen and
+      // retried on the next fetch instead of swallowed forever.
+      var st2 = safeStoredJSON("hagora-notify-seen-v2", {});
+      if (isPlainObj(st2) && Array.isArray(st2[uid])) {
+        var later = {};
+        result.events.slice(3).forEach(function (e) { later[e.key] = true; });
+        st2[uid] = st2[uid].filter(function (k) { return !later[k]; });
+        storeSet("hagora-notify-seen-v2", JSON.stringify(st2));
+      }
+      setTimeout(function () { fetchFriendRequests(true); }, 5000);
+    }
     result.events.slice(0, 3).forEach(function (ev) {
       showFriendNotify(ev).then(function (posted) {
         if (posted) return;
@@ -9262,6 +9615,10 @@ if (typeof module !== "undefined" && module.exports) {
     if (TRIAL_ALL_UNLOCKED) {
       if (reqHost) reqHost.innerHTML = "";
       if (pendHost) pendHost.innerHTML = "";
+      var addCard = document.getElementById("friends-add-card");
+      if (addCard) addCard.hidden = true;
+      var inviteCard = document.getElementById("friends-invite");
+      if (inviteCard) inviteCard.hidden = true;
       list.innerHTML = '<div class="prof-empty"><img src="' +
         START_ICONS.friend + '" alt="">' + escHtml(pt.trialNote) + "</div>";
       return;
@@ -9292,13 +9649,20 @@ if (typeof module !== "undefined" && module.exports) {
     var missing = [];
     numbers.forEach(function (n) {
       var cached = profileFriendsCache[n];
-      if (cached && cached.entry) entries.push(cached.entry);
-      else if (!cached || fetchFresh) missing.push(n);
+      if (cached && cached.entry) {
+        entries.push(cached.entry);
+        // v8.11 audit: stale cached profiles refresh in background.
+        if (fetchFresh && Date.now() - (cached.at || 0) > 60000) {
+          missing.push(n);
+        }
+      } else if (!cached || fetchFresh) missing.push(n);
     });
     wanted.forEach(function (n) {
+      var c2 = profileFriendsCache[n];
       if (missing.indexOf(n) < 0 &&
-          !(profileFriendsCache[n] && profileFriendsCache[n].entry) &&
-          (!profileFriendsCache[n] || fetchFresh)) missing.push(n);
+          (!(c2 && c2.entry) || (fetchFresh && c2 &&
+            Date.now() - (c2.at || 0) > 60000)) &&
+          (!c2 || fetchFresh)) missing.push(n);
     });
     entries.sort(function (a, b) { return b.best - a.best; });
     var html = entries.map(function (e) {
@@ -9311,9 +9675,12 @@ if (typeof module !== "undefined" && module.exports) {
       html += '<div class="prof-empty">' + escHtml(pt.loading) + "</div>";
     }
     list.innerHTML = html;
-    function entryFor(number) {
+    function entryFor(number, expectUid) {
       var cached = profileFriendsCache[number];
-      if (cached && cached.entry) return cached.entry;
+      if (cached && cached.entry &&
+          (!expectUid || cached.entry.uid === expectUid)) {
+        return cached.entry;
+      }
       return { name: number, number: number, avatarKind: "shape",
         avatar: "garden:0", photo: "", best: 0, maxLevel: 0 };
     }
@@ -9322,7 +9689,7 @@ if (typeof module !== "undefined" && module.exports) {
         ? '<div class="prof-card"><div class="prof-sect">' +
           escHtml(pt.requestsTitle) + "</div>" +
           lists.incoming.map(function (r) {
-            return friendRequestRowHtml(entryFor(r.fromNumber), r);
+            return friendRequestRowHtml(entryFor(r.fromNumber, r.fromUid), r);
           }).join("") + "</div>"
         : "";
     }
@@ -9331,7 +9698,7 @@ if (typeof module !== "undefined" && module.exports) {
         ? '<div class="prof-card"><div class="prof-sect">' +
           escHtml(pt.pendingTitle) + "</div>" +
           lists.outgoing.map(function (r) {
-            return friendPendingRowHtml(entryFor(r.toNumber), r);
+            return friendPendingRowHtml(entryFor(r.toNumber, r.toUid), r);
           }).join("") + "</div>"
         : "";
     }
@@ -9456,8 +9823,11 @@ if (typeof module !== "undefined" && module.exports) {
       friendsStatus(pt.guestFriends, false);
       return;
     }
-    if (!profileFirestoreReady() || !stats.profile.number) {
-      friendsStatus(pt.unavailable, false);
+    if (!profileFirestoreReady() || !stats.profile.number ||
+        !stats.profile.numberClaimed) {
+      // v8.11 audit: never send a request from an unclaimed guest
+      // number (the other side could not reply to it).
+      friendsStatus(pt.numberLinking || pt.unavailable, false);
       ensurePlayerNumber();
       return;
     }
@@ -9678,7 +10048,7 @@ if (typeof module !== "undefined" && module.exports) {
       btn.classList.toggle("empty", tools[name] <= 0);
       btn.classList.toggle("active", toolMode === name);
     });
-    
+    if (typeof renderRescue === "function") renderRescue();
   }
   function earnTool() {
     // Fixed challenge loadout for both sides: no earned/banked tools.
@@ -9791,8 +10161,13 @@ if (typeof module !== "undefined" && module.exports) {
   function fruitFreq(level) { return 262 * NOTE_RATIOS[level]; }
   var audioCtx = null;
   // ---- settings (persisted) -------------------------------------------
-  var settings = sanitizeSettingsData(safeStoredJSON("suika-settings", null));
-  if (!safeStoredJSON("suika-settings", null)) settings.lang = LANG;
+  var _storedSettings = safeStoredJSON("suika-settings", null);
+  var settings = sanitizeSettingsData(_storedSettings);
+  // No explicit saved language choice: follow the device (LANG above),
+  // never the sanitize default; a saved choice always wins.
+  if (!_storedSettings ||
+      ["ar", "en", "fr", "de", "tr"].indexOf(_storedSettings.lang) < 0)
+    settings.lang = LANG;
   var _qlang = new URLSearchParams(location.search).get("lang");
   if (["ar", "en", "fr", "de", "tr"].indexOf(_qlang) >= 0) settings.lang = _qlang;
   LANG = settings.lang;
@@ -9860,6 +10235,12 @@ if (typeof module !== "undefined" && module.exports) {
       if (dangerTimer > 0) {
         target = Math.max(target, 0.55 + Math.min(dangerTimer / DANGER_SECONDS, 1) * 0.45);
       }
+    }
+    // v8.11 audit: skip the ~90ms near-silence at the loop seam
+    // (30ms head + 60ms tail) instead of an audible gap each loop.
+    if (music.duration && !music.paused &&
+        music.currentTime > music.duration - 0.07) {
+      try { music.currentTime = 0.03; } catch (e) {}
     }
     musicTension += (target - musicTension) * Math.min(1, dt * 3);
     music.playbackRate = 1 + musicTension * 0.38;
@@ -9972,8 +10353,10 @@ if (typeof module !== "undefined" && module.exports) {
   // -25.5..-27.5 dB at defaults, eff. peak below 0 dBFS before the
   // master compressor; desert trimmed of its ~190ms late head and
   // sea/desert limited up in-file, see audit-v80 REPORT).
-  var STAGE_SAMPLE_GAIN = { garden: 1.06, sea: 1.85, desert: 1.45,
-    night: 1.50, snow: 0.82, candy: 1.40, jungle: 0.75 };
+  // v8.11 audit rebalance toward -26 dB active RMS (was ~5.7 dB
+  // spread; sea/desert hottest, candy/snow/jungle quietest).
+  var STAGE_SAMPLE_GAIN = { garden: 1.03, sea: 1.43, desert: 1.05,
+    night: 1.55, snow: 1.01, candy: 1.75, jungle: 0.91 };
   var lastSampleStartAt = -1;
   function playStageSample(level, rateMul, delaySec) {
     if (!audioCtx || !settings.sfx || settings.sfxVol <= 0) return;
@@ -9982,7 +10365,9 @@ if (typeof module !== "undefined" && module.exports) {
     // used to stack samples into clipping). Delayed big-shape motif
     // notes are spaced 110ms and pass through.
     var startAt = audioCtx.currentTime + (delaySec || 0);
-    if (startAt - lastSampleStartAt < 0.06) return;
+    // Night chimes ring ~1.4s: space retriggers wider (audit).
+    var minGap = key === "night" ? 0.18 : 0.06;
+    if (startAt - lastSampleStartAt < minGap) return;
     lastSampleStartAt = startAt;
     function start(buf) {
       if (!settings.sfx || settings.sfxVol <= 0) return;
@@ -10083,6 +10468,9 @@ if (typeof module !== "undefined" && module.exports) {
   }
 
   function resetDailyChallenge(card) {
+    // v8.11 audit: restart/again with no card keeps the current
+    // card instead of silently switching easy/hard to medium.
+    if (CHAL_CARDS.indexOf(card) < 0) card = dailyCard;
     var cards = todaysCards();
     var ch = cards[CHAL_CARDS.indexOf(card)] || cards[1];
     dailyCard = ch.card;
@@ -10112,6 +10500,10 @@ if (typeof module !== "undefined" && module.exports) {
     document.getElementById("new-record").classList.add("hidden");
     runBestCombo = 0; runCoins = 0; comboCoinMask = 0;
     if (!keepSavedRun) {
+      runRescueUsed = false; runEndFinalizedScore = -1;
+      rescueTargeting = null; rescueShopTool = null;
+      var _rh = document.getElementById("rescue-hint");
+      if (_rh) _rh.hidden = true;
       runId = "r" + Date.now().toString(36) +
         Math.random().toString(36).slice(2, 8);
       runLegendary = 0;
@@ -10119,6 +10511,7 @@ if (typeof module !== "undefined" && module.exports) {
       runToolMilestoneMask = 0;
     }
     topChoicePending = false;
+    document.getElementById("topshape-screen").classList.add("hidden");
     runEarnedTools = { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 };
     tools = friendMode
       ? { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 }
@@ -10466,7 +10859,7 @@ if (typeof module !== "undefined" && module.exports) {
   var THEME_SETS = {
     "theme-sea": [
       { name: "صدفة", emoji: "", color: "#ffd6e7", dark: "#e598b8" , scale: 0.92 },
-      { name: "جمبري", animal: true, emoji: "", color: "#ffa8a8", dark: "#fa5252" , scale: 1.18 },
+      { name: "جمبري", animal: true, emoji: "", color: "#ffa8a8", dark: "#fa5252" , scale: 1.02 },
       { name: "سلطعون", animal: true, emoji: "", color: "#ff8787", dark: "#e03131" , scale: 0.95 },
       { name: "سمكة", animal: true, emoji: "", color: "#ffd43b", dark: "#f08c00" },
       { name: "سمكة منتفخة", animal: true, emoji: "", color: "#ffe066", dark: "#fab005" },
@@ -10751,6 +11144,19 @@ if (typeof module !== "undefined" && module.exports) {
   function shapePersonality(f, b, seed, expr) {
     var t = nowSec, r = b.r;
     switch (f.name) {
+      // v8.11 audit: garden fruit + date + pyramid had no movement.
+      case "كرز": ctx.translate(0, -Math.abs(Math.sin(t * 4.2 + seed)) * r * 0.1); ctx.rotate(Math.sin(t * 4.2 + seed) * 0.1); break;
+      case "فراولة": ctx.rotate(Math.sin(t * 3.4 + seed) * 0.1); ctx.translate(0, -Math.abs(Math.sin(t * 3.4 + seed)) * r * 0.06); break;
+      case "عنب": ctx.rotate(Math.sin(t * 2.2 + seed) * 0.08); { var gp2 = 1 + Math.sin(t * 2.8 + seed) * 0.035; ctx.scale(gp2, gp2); } break;
+      case "يوسفي": case "كاكا": ctx.rotate(Math.sin(t * 2.6 + seed) * 0.09); break;
+      case "تفاح": ctx.translate(0, -Math.abs(Math.sin(t * 3 + seed)) * r * 0.07); ctx.rotate(Math.sin(t * 3 + seed) * 0.06); break;
+      case "كمثرى": ctx.rotate(Math.sin(t * 2.4 + seed) * 0.11); break;
+      case "خوخ": { var pp = 1 + Math.sin(t * 2.6 + seed) * 0.04; ctx.scale(pp, 2 - pp > 0 ? 1 / pp : 1); } ctx.rotate(Math.sin(t * 2 + seed) * 0.05); break;
+      case "أناناس": ctx.rotate(Math.sin(t * 2.8 + seed) * 0.07); ctx.translate(Math.sin(t * 2.8 + seed) * r * 0.04, 0); break;
+      case "شمام": ctx.rotate(Math.sin(t * 1.9 + seed) * 0.06); ctx.translate(0, Math.sin(t * 2.4 + seed) * r * 0.03); break;
+      case "بطيخ": { var wp = 1 + Math.sin(t * 2.1 + seed) * 0.03; ctx.scale(wp, wp); } ctx.rotate(Math.sin(t * 1.7 + seed) * 0.04); break;
+      case "تمرة": ctx.rotate(Math.sin(t * 3.1 + seed) * 0.12); ctx.translate(0, -Math.abs(Math.sin(t * 3.1 + seed)) * r * 0.05); break;
+      case "هرم": ctx.rotate(Math.sin(t * 1.3 + seed) * 0.035); ctx.translate(0, Math.sin(t * 1.8 + seed) * r * 0.02); break;
       case "سلطعون": ctx.translate(Math.sin(t * 2.2 + seed) * r * 0.22, -Math.abs(Math.sin(t * 4.4 + seed)) * r * 0.05); ctx.rotate(Math.sin(t * 2.2 + seed) * 0.06); break;
       case "أخطبوط": case "حبار":
         ctx.translate(0, -Math.abs(Math.sin(t * 3.2 + seed)) * r * 0.14);
@@ -10790,10 +11196,10 @@ if (typeof module !== "undefined" && module.exports) {
       case "طبق طائر": ctx.translate(Math.sin(t * 2 + seed) * r * 0.1, Math.sin(t * 3.4 + seed) * r * 0.07); break;
       case "مجرة": ctx.rotate(Math.sin(t * 0.6 + seed) * 0.16); break;
       case "بطريق": ctx.rotate(Math.sin(t * 5.2 + seed) * 0.18); ctx.translate(Math.sin(t * 2.6 + seed) * r * 0.1, -Math.abs(Math.sin(t * 5.2 + seed)) * r * 0.09); break;
-      case "أرنب قطبي": case "أرنب": ctx.translate(0, -Math.abs(Math.sin(t * 3.4 + seed)) * r * 0.13); break;
+      case "أرنب": ctx.translate(0, -Math.abs(Math.sin(t * 3.4 + seed)) * r * 0.13); break;
       case "فقمة": ctx.rotate(Math.sin(t * 2.2 + seed) * 0.1); ctx.translate(Math.sin(t * 2.2 + seed) * r * 0.08, 0); break;
       case "بومة": ctx.rotate(Math.sin(t * 1.6 + seed) * 0.14); break;
-      case "ثعلب قطبي": case "نمر": ctx.translate(Math.sin(t * 3 + seed) * r * 0.09, -Math.abs(Math.sin(t * 3.8 + seed)) * r * 0.05); break;
+      case "نمر": ctx.translate(Math.sin(t * 3 + seed) * r * 0.09, -Math.abs(Math.sin(t * 3.8 + seed)) * r * 0.05); break;
       case "رنة": case "حصان": case "حمار وحشي": ctx.translate(0, Math.abs(Math.sin(t * 3.2 + seed)) * r * 0.06); ctx.rotate(Math.sin(t * 3.2 + seed) * 0.05); break;
       case "دب قطبي": case "فرس النهر": case "فيل": ctx.translate(Math.sin(t * 1.4 + seed) * r * 0.05, Math.sin(t * 1.8 + seed) * r * 0.03); break;
       case "رجل التلج": ctx.rotate(Math.sin(t * 1.8 + seed) * 0.07); break;
@@ -10846,8 +11252,9 @@ if (typeof module !== "undefined" && module.exports) {
       ctx.rotate(Math.sin(gp * Math.PI * 4) * 0.14);
     }
   }
-  // animal sprites (Noto Emoji artwork, Apache-2.0) with the animal's OWN
-  // eyes shifted/blinked per character, so eyes really move
+  // Generated 3D-style shape sprites (reviewed/approved in batches);
+  // each character's OWN eyes move/blink across its variant drawings.
+  // (v8.11 audit: an older comment wrongly credited Noto Emoji.)
   var ANIMAL_SPRITES = {"سلطعون": {"base": "assets/sprites/00-base.webp", "left": "assets/sprites/00-left.webp", "right": "assets/sprites/00-right.webp", "up": "assets/sprites/00-up.webp", "blink": "assets/sprites/00-blink.webp", "happy": "assets/sprites/00-happy.webp", "bored": "assets/sprites/00-bored.webp", "fear": "assets/sprites/00-fear.webp", "dead": "assets/sprites/00-dead.webp"}, "جمبري": {"base": "assets/sprites/01-base.webp", "left": "assets/sprites/01-left.webp", "right": "assets/sprites/01-right.webp", "up": "assets/sprites/01-up.webp", "blink": "assets/sprites/01-blink.webp", "happy": "assets/sprites/01-happy.webp", "bored": "assets/sprites/01-bored.webp", "fear": "assets/sprites/01-fear.webp", "dead": "assets/sprites/01-dead.webp"}, "سمكة": {"base": "assets/sprites/02-base.webp", "left": "assets/sprites/02-left.webp", "right": "assets/sprites/02-right.webp", "up": "assets/sprites/02-up.webp", "blink": "assets/sprites/02-blink.webp", "happy": "assets/sprites/02-happy.webp", "bored": "assets/sprites/02-bored.webp", "fear": "assets/sprites/02-fear.webp", "dead": "assets/sprites/02-dead.webp"}, "أخطبوط": {"base": "assets/sprites/03-base.webp", "left": "assets/sprites/03-left.webp", "right": "assets/sprites/03-right.webp", "up": "assets/sprites/03-up.webp", "blink": "assets/sprites/03-blink.webp", "happy": "assets/sprites/03-happy.webp", "bored": "assets/sprites/03-bored.webp", "fear": "assets/sprites/03-fear.webp", "dead": "assets/sprites/03-dead.webp"}, "سمكة منتفخة": {"base": "assets/sprites/04-base.webp", "left": "assets/sprites/04-left.webp", "right": "assets/sprites/04-right.webp", "up": "assets/sprites/04-up.webp", "blink": "assets/sprites/04-blink.webp", "happy": "assets/sprites/04-happy.webp", "bored": "assets/sprites/04-bored.webp", "fear": "assets/sprites/04-fear.webp", "dead": "assets/sprites/04-dead.webp"}, "حبار": {"base": "assets/sprites/05-base.webp", "left": "assets/sprites/05-left.webp", "right": "assets/sprites/05-right.webp", "up": "assets/sprites/05-up.webp", "blink": "assets/sprites/05-blink.webp", "happy": "assets/sprites/05-happy.webp", "bored": "assets/sprites/05-bored.webp", "fear": "assets/sprites/05-fear.webp", "dead": "assets/sprites/05-dead.webp"}, "سلحفاة": {"base": "assets/sprites/06-base.webp", "left": "assets/sprites/06-left.webp", "right": "assets/sprites/06-right.webp", "up": "assets/sprites/06-up.webp", "blink": "assets/sprites/06-blink.webp", "happy": "assets/sprites/06-happy.webp", "bored": "assets/sprites/06-bored.webp", "fear": "assets/sprites/06-fear.webp", "dead": "assets/sprites/06-dead.webp"}, "قرش": {"base": "assets/sprites/07-base.webp", "left": "assets/sprites/07-left.webp", "right": "assets/sprites/07-right.webp", "up": "assets/sprites/07-up.webp", "blink": "assets/sprites/07-blink.webp", "happy": "assets/sprites/07-happy.webp", "bored": "assets/sprites/07-bored.webp", "fear": "assets/sprites/07-fear.webp", "dead": "assets/sprites/07-dead.webp"}, "دولفين": {"base": "assets/sprites/08-base.webp", "left": "assets/sprites/08-left.webp", "right": "assets/sprites/08-right.webp", "up": "assets/sprites/08-up.webp", "blink": "assets/sprites/08-blink.webp", "happy": "assets/sprites/08-happy.webp", "bored": "assets/sprites/08-bored.webp", "fear": "assets/sprites/08-fear.webp", "dead": "assets/sprites/08-dead.webp"}, "حوت": {"base": "assets/sprites/09-base.webp", "left": "assets/sprites/09-left.webp", "right": "assets/sprites/09-right.webp", "up": "assets/sprites/09-up.webp", "blink": "assets/sprites/09-blink.webp", "happy": "assets/sprites/09-happy.webp", "bored": "assets/sprites/09-bored.webp", "fear": "assets/sprites/09-fear.webp", "dead": "assets/sprites/09-dead.webp"}, "عقرب": {"base": "assets/sprites/10-base.webp", "left": "assets/sprites/10-left.webp", "right": "assets/sprites/10-right.webp", "up": "assets/sprites/10-up.webp", "blink": "assets/sprites/10-blink.webp", "happy": "assets/sprites/10-happy.webp", "bored": "assets/sprites/10-bored.webp", "fear": "assets/sprites/10-fear.webp", "dead": "assets/sprites/10-dead.webp"}, "سحلية": {"base": "assets/sprites/11-base.webp", "left": "assets/sprites/11-left.webp", "right": "assets/sprites/11-right.webp", "up": "assets/sprites/11-up.webp", "blink": "assets/sprites/11-blink.webp", "happy": "assets/sprites/11-happy.webp", "bored": "assets/sprites/11-bored.webp", "fear": "assets/sprites/11-fear.webp", "dead": "assets/sprites/11-dead.webp"}, "ثعبان": {"base": "assets/sprites/12-base.webp", "left": "assets/sprites/12-left.webp", "right": "assets/sprites/12-right.webp", "up": "assets/sprites/12-up.webp", "blink": "assets/sprites/12-blink.webp", "happy": "assets/sprites/12-happy.webp", "bored": "assets/sprites/12-bored.webp", "fear": "assets/sprites/12-fear.webp", "dead": "assets/sprites/12-dead.webp"}, "جمل": {"base": "assets/sprites/13-base.webp", "left": "assets/sprites/13-left.webp", "right": "assets/sprites/13-right.webp", "up": "assets/sprites/13-up.webp", "blink": "assets/sprites/13-blink.webp", "happy": "assets/sprites/13-happy.webp", "bored": "assets/sprites/13-bored.webp", "fear": "assets/sprites/13-fear.webp", "dead": "assets/sprites/13-dead.webp"}, "رائد فضاء": {"base": "assets/sprites/14-base.webp", "left": "assets/sprites/14-left.webp", "right": "assets/sprites/14-right.webp", "up": "assets/sprites/14-up.webp", "blink": "assets/sprites/14-blink.webp", "happy": "assets/sprites/14-happy.webp", "bored": "assets/sprites/14-bored.webp", "fear": "assets/sprites/14-fear.webp", "dead": "assets/sprites/14-dead.webp"}, "صدفة": {"base": "assets/sprites/15-base.webp", "left": "assets/sprites/15-left.webp", "right": "assets/sprites/15-right.webp", "up": "assets/sprites/15-up.webp", "blink": "assets/sprites/15-blink.webp", "happy": "assets/sprites/15-happy.webp", "bored": "assets/sprites/15-bored.webp", "fear": "assets/sprites/15-fear.webp", "dead": "assets/sprites/15-dead.webp"}, "صبار صغير": {"base": "assets/sprites/16-base.webp", "left": "assets/sprites/16-left.webp", "right": "assets/sprites/16-right.webp", "up": "assets/sprites/16-up.webp", "blink": "assets/sprites/16-blink.webp", "happy": "assets/sprites/16-happy.webp", "bored": "assets/sprites/16-bored.webp", "fear": "assets/sprites/16-fear.webp", "dead": "assets/sprites/16-dead.webp"}, "نخلة": {"base": "assets/sprites/17-base.webp", "left": "assets/sprites/17-left.webp", "right": "assets/sprites/17-right.webp", "up": "assets/sprites/17-up.webp", "blink": "assets/sprites/17-blink.webp", "happy": "assets/sprites/17-happy.webp", "bored": "assets/sprites/17-bored.webp", "fear": "assets/sprites/17-fear.webp", "dead": "assets/sprites/17-dead.webp"}, "واحة": {"base": "assets/sprites/18-base.webp", "left": "assets/sprites/18-left.webp", "right": "assets/sprites/18-right.webp", "up": "assets/sprites/18-up.webp", "blink": "assets/sprites/18-blink.webp", "happy": "assets/sprites/18-happy.webp", "bored": "assets/sprites/18-bored.webp", "fear": "assets/sprites/18-fear.webp", "dead": "assets/sprites/18-dead.webp"}, "شمس": {"base": "assets/sprites/19-base.webp", "left": "assets/sprites/19-left.webp", "right": "assets/sprites/19-right.webp", "up": "assets/sprites/19-up.webp", "blink": "assets/sprites/19-blink.webp", "happy": "assets/sprites/19-happy.webp", "bored": "assets/sprites/19-bored.webp", "fear": "assets/sprites/19-fear.webp", "dead": "assets/sprites/19-dead.webp"}, "الشمس": {"base": "assets/sprites/20-base.webp", "left": "assets/sprites/20-left.webp", "right": "assets/sprites/20-right.webp", "up": "assets/sprites/20-up.webp", "blink": "assets/sprites/20-blink.webp", "happy": "assets/sprites/20-happy.webp", "bored": "assets/sprites/20-bored.webp", "fear": "assets/sprites/20-fear.webp", "dead": "assets/sprites/20-dead.webp"}, "نجمة صغيرة": {"base": "assets/sprites/21-base.webp", "left": "assets/sprites/21-left.webp", "right": "assets/sprites/21-right.webp", "up": "assets/sprites/21-up.webp", "blink": "assets/sprites/21-blink.webp", "happy": "assets/sprites/21-happy.webp", "bored": "assets/sprites/21-bored.webp", "fear": "assets/sprites/21-fear.webp", "dead": "assets/sprites/21-dead.webp"}, "صاروخ": {"base": "assets/sprites/22-base.webp", "left": "assets/sprites/22-left.webp", "right": "assets/sprites/22-right.webp", "up": "assets/sprites/22-up.webp", "blink": "assets/sprites/22-blink.webp", "happy": "assets/sprites/22-happy.webp", "bored": "assets/sprites/22-bored.webp", "fear": "assets/sprites/22-fear.webp", "dead": "assets/sprites/22-dead.webp"}, "طبق طائر": {"base": "assets/sprites/23-base.webp", "left": "assets/sprites/23-left.webp", "right": "assets/sprites/23-right.webp", "up": "assets/sprites/23-up.webp", "blink": "assets/sprites/23-blink.webp", "happy": "assets/sprites/23-happy.webp", "bored": "assets/sprites/23-bored.webp", "fear": "assets/sprites/23-fear.webp", "dead": "assets/sprites/23-dead.webp"}, "كوكب الأرض": {"base": "assets/sprites/24-base.webp", "left": "assets/sprites/24-left.webp", "right": "assets/sprites/24-right.webp", "up": "assets/sprites/24-up.webp", "blink": "assets/sprites/24-blink.webp", "happy": "assets/sprites/24-happy.webp", "bored": "assets/sprites/24-bored.webp", "fear": "assets/sprites/24-fear.webp", "dead": "assets/sprites/24-dead.webp"}, "زحل": {"base": "assets/sprites/25-base.webp", "left": "assets/sprites/25-left.webp", "right": "assets/sprites/25-right.webp", "up": "assets/sprites/25-up.webp", "blink": "assets/sprites/25-blink.webp", "happy": "assets/sprites/25-happy.webp", "bored": "assets/sprites/25-bored.webp", "fear": "assets/sprites/25-fear.webp", "dead": "assets/sprites/25-dead.webp"}, "مجرة": {"base": "assets/sprites/26-base.webp", "left": "assets/sprites/26-left.webp", "right": "assets/sprites/26-right.webp", "up": "assets/sprites/26-up.webp", "blink": "assets/sprites/26-blink.webp", "happy": "assets/sprites/26-happy.webp", "bored": "assets/sprites/26-bored.webp", "fear": "assets/sprites/26-fear.webp", "dead": "assets/sprites/26-dead.webp"}, "ندفة تلج": {"base": "assets/sprites/27-base.webp", "left": "assets/sprites/27-left.webp", "right": "assets/sprites/27-right.webp", "up": "assets/sprites/27-up.webp", "blink": "assets/sprites/27-blink.webp", "happy": "assets/sprites/27-happy.webp", "bored": "assets/sprites/27-bored.webp", "fear": "assets/sprites/27-fear.webp", "dead": "assets/sprites/27-dead.webp"}, "بطريق": {"base": "assets/sprites/28-base.webp", "left": "assets/sprites/28-left.webp", "right": "assets/sprites/28-right.webp", "up": "assets/sprites/28-up.webp", "blink": "assets/sprites/28-blink.webp", "happy": "assets/sprites/28-happy.webp", "bored": "assets/sprites/28-bored.webp", "fear": "assets/sprites/28-fear.webp", "dead": "assets/sprites/28-dead.webp"}, "فقمة": {"base": "assets/sprites/29-base.webp", "left": "assets/sprites/29-left.webp", "right": "assets/sprites/29-right.webp", "up": "assets/sprites/29-up.webp", "blink": "assets/sprites/29-blink.webp", "happy": "assets/sprites/29-happy.webp", "bored": "assets/sprites/29-bored.webp", "fear": "assets/sprites/29-fear.webp", "dead": "assets/sprites/29-dead.webp"}, "بومة": {"base": "assets/sprites/30-base.webp", "left": "assets/sprites/30-left.webp", "right": "assets/sprites/30-right.webp", "up": "assets/sprites/30-up.webp", "blink": "assets/sprites/30-blink.webp", "happy": "assets/sprites/30-happy.webp", "bored": "assets/sprites/30-bored.webp", "fear": "assets/sprites/30-fear.webp", "dead": "assets/sprites/30-dead.webp"}, "رنة": {"base": "assets/sprites/31-base.webp", "left": "assets/sprites/31-left.webp", "right": "assets/sprites/31-right.webp", "up": "assets/sprites/31-up.webp", "blink": "assets/sprites/31-blink.webp", "happy": "assets/sprites/31-happy.webp", "bored": "assets/sprites/31-bored.webp", "fear": "assets/sprites/31-fear.webp", "dead": "assets/sprites/31-dead.webp"}, "جبل تلج": {"base": "assets/sprites/32-base.webp", "left": "assets/sprites/32-left.webp", "right": "assets/sprites/32-right.webp", "up": "assets/sprites/32-up.webp", "blink": "assets/sprites/32-blink.webp", "happy": "assets/sprites/32-happy.webp", "bored": "assets/sprites/32-bored.webp", "fear": "assets/sprites/32-fear.webp", "dead": "assets/sprites/32-dead.webp"}, "رجل التلج": {"base": "assets/sprites/33-base.webp", "left": "assets/sprites/33-left.webp", "right": "assets/sprites/33-right.webp", "up": "assets/sprites/33-up.webp", "blink": "assets/sprites/33-blink.webp", "happy": "assets/sprites/33-happy.webp", "bored": "assets/sprites/33-bored.webp", "fear": "assets/sprites/33-fear.webp", "dead": "assets/sprites/33-dead.webp"}, "بونبوني": {"base": "assets/sprites/34-base.webp", "left": "assets/sprites/34-left.webp", "right": "assets/sprites/34-right.webp", "up": "assets/sprites/34-up.webp", "blink": "assets/sprites/34-blink.webp", "happy": "assets/sprites/34-happy.webp", "bored": "assets/sprites/34-bored.webp", "fear": "assets/sprites/34-fear.webp", "dead": "assets/sprites/34-dead.webp"}, "مصاصة": {"base": "assets/sprites/35-base.webp", "left": "assets/sprites/35-left.webp", "right": "assets/sprites/35-right.webp", "up": "assets/sprites/35-up.webp", "blink": "assets/sprites/35-blink.webp", "happy": "assets/sprites/35-happy.webp", "bored": "assets/sprites/35-bored.webp", "fear": "assets/sprites/35-fear.webp", "dead": "assets/sprites/35-dead.webp"}, "كب كيك": {"base": "assets/sprites/36-base.webp", "left": "assets/sprites/36-left.webp", "right": "assets/sprites/36-right.webp", "up": "assets/sprites/36-up.webp", "blink": "assets/sprites/36-blink.webp", "happy": "assets/sprites/36-happy.webp", "bored": "assets/sprites/36-bored.webp", "fear": "assets/sprites/36-fear.webp", "dead": "assets/sprites/36-dead.webp"}, "بان كيك": {"base": "assets/sprites/37-base.webp", "left": "assets/sprites/37-left.webp", "right": "assets/sprites/37-right.webp", "up": "assets/sprites/37-up.webp", "blink": "assets/sprites/37-blink.webp", "happy": "assets/sprites/37-happy.webp", "bored": "assets/sprites/37-bored.webp", "fear": "assets/sprites/37-fear.webp", "dead": "assets/sprites/37-dead.webp"}, "آيس كريم": {"base": "assets/sprites/38-base.webp", "left": "assets/sprites/38-left.webp", "right": "assets/sprites/38-right.webp", "up": "assets/sprites/38-up.webp", "blink": "assets/sprites/38-blink.webp", "happy": "assets/sprites/38-happy.webp", "bored": "assets/sprites/38-bored.webp", "fear": "assets/sprites/38-fear.webp", "dead": "assets/sprites/38-dead.webp"}, "كوكيز": {"base": "assets/sprites/39-base.webp", "left": "assets/sprites/39-left.webp", "right": "assets/sprites/39-right.webp", "up": "assets/sprites/39-up.webp", "blink": "assets/sprites/39-blink.webp", "happy": "assets/sprites/39-happy.webp", "bored": "assets/sprites/39-bored.webp", "fear": "assets/sprites/39-fear.webp", "dead": "assets/sprites/39-dead.webp"}, "شوكولاتة": {"base": "assets/sprites/40-base.webp", "left": "assets/sprites/40-left.webp", "right": "assets/sprites/40-right.webp", "up": "assets/sprites/40-up.webp", "blink": "assets/sprites/40-blink.webp", "happy": "assets/sprites/40-happy.webp", "bored": "assets/sprites/40-bored.webp", "fear": "assets/sprites/40-fear.webp", "dead": "assets/sprites/40-dead.webp"}, "تورتة": {"base": "assets/sprites/41-base.webp", "left": "assets/sprites/41-left.webp", "right": "assets/sprites/41-right.webp", "up": "assets/sprites/41-up.webp", "blink": "assets/sprites/41-blink.webp", "happy": "assets/sprites/41-happy.webp", "bored": "assets/sprites/41-bored.webp", "fear": "assets/sprites/41-fear.webp", "dead": "assets/sprites/41-dead.webp"}, "كريم كراميل": {"base": "assets/sprites/42-base.webp", "left": "assets/sprites/42-left.webp", "right": "assets/sprites/42-right.webp", "up": "assets/sprites/42-up.webp", "blink": "assets/sprites/42-blink.webp", "happy": "assets/sprites/42-happy.webp", "bored": "assets/sprites/42-bored.webp", "fear": "assets/sprites/42-fear.webp", "dead": "assets/sprites/42-dead.webp"}, "كيكة فراولة": {"base": "assets/sprites/43-base.webp", "left": "assets/sprites/43-left.webp", "right": "assets/sprites/43-right.webp", "up": "assets/sprites/43-up.webp", "blink": "assets/sprites/43-blink.webp", "happy": "assets/sprites/43-happy.webp", "bored": "assets/sprites/43-bored.webp", "fear": "assets/sprites/43-fear.webp", "dead": "assets/sprites/43-dead.webp"}, "تاج الحلويات": {"base": "assets/sprites/44-base.webp", "left": "assets/sprites/44-left.webp", "right": "assets/sprites/44-right.webp", "up": "assets/sprites/44-up.webp", "blink": "assets/sprites/44-blink.webp", "happy": "assets/sprites/44-happy.webp", "bored": "assets/sprites/44-bored.webp", "fear": "assets/sprites/44-fear.webp", "dead": "assets/sprites/44-dead.webp"}, "بيضة": {"base": "assets/sprites/45-base.webp", "left": "assets/sprites/45-left.webp", "right": "assets/sprites/45-right.webp", "up": "assets/sprites/45-up.webp", "blink": "assets/sprites/45-blink.webp", "happy": "assets/sprites/45-happy.webp", "bored": "assets/sprites/45-bored.webp", "fear": "assets/sprites/45-fear.webp", "dead": "assets/sprites/45-dead.webp"}, "كتكوت": {"base": "assets/sprites/46-base.webp", "left": "assets/sprites/46-left.webp", "right": "assets/sprites/46-right.webp", "up": "assets/sprites/46-up.webp", "blink": "assets/sprites/46-blink.webp", "happy": "assets/sprites/46-happy.webp", "bored": "assets/sprites/46-bored.webp", "fear": "assets/sprites/46-fear.webp", "dead": "assets/sprites/46-dead.webp"}, "بطة": {"base": "assets/sprites/47-base.webp", "left": "assets/sprites/47-left.webp", "right": "assets/sprites/47-right.webp", "up": "assets/sprites/47-up.webp", "blink": "assets/sprites/47-blink.webp", "happy": "assets/sprites/47-happy.webp", "bored": "assets/sprites/47-bored.webp", "fear": "assets/sprites/47-fear.webp", "dead": "assets/sprites/47-dead.webp"}, "أرنب": {"base": "assets/sprites/48-base.webp", "left": "assets/sprites/48-left.webp", "right": "assets/sprites/48-right.webp", "up": "assets/sprites/48-up.webp", "blink": "assets/sprites/48-blink.webp", "happy": "assets/sprites/48-happy.webp", "bored": "assets/sprites/48-bored.webp", "fear": "assets/sprites/48-fear.webp", "dead": "assets/sprites/48-dead.webp"}, "خروف": {"base": "assets/sprites/49-base.webp", "left": "assets/sprites/49-left.webp", "right": "assets/sprites/49-right.webp", "up": "assets/sprites/49-up.webp", "blink": "assets/sprites/49-blink.webp", "happy": "assets/sprites/49-happy.webp", "bored": "assets/sprites/49-bored.webp", "fear": "assets/sprites/49-fear.webp", "dead": "assets/sprites/49-dead.webp"}, "ماعز": {"base": "assets/sprites/50-base.webp", "left": "assets/sprites/50-left.webp", "right": "assets/sprites/50-right.webp", "up": "assets/sprites/50-up.webp", "blink": "assets/sprites/50-blink.webp", "happy": "assets/sprites/50-happy.webp", "bored": "assets/sprites/50-bored.webp", "fear": "assets/sprites/50-fear.webp", "dead": "assets/sprites/50-dead.webp"}, "بقرة": {"base": "assets/sprites/51-base.webp", "left": "assets/sprites/51-left.webp", "right": "assets/sprites/51-right.webp", "up": "assets/sprites/51-up.webp", "blink": "assets/sprites/51-blink.webp", "happy": "assets/sprites/51-happy.webp", "bored": "assets/sprites/51-bored.webp", "fear": "assets/sprites/51-fear.webp", "dead": "assets/sprites/51-dead.webp"}, "حصان": {"base": "assets/sprites/52-base.webp", "left": "assets/sprites/52-left.webp", "right": "assets/sprites/52-right.webp", "up": "assets/sprites/52-up.webp", "blink": "assets/sprites/52-blink.webp", "happy": "assets/sprites/52-happy.webp", "bored": "assets/sprites/52-bored.webp", "fear": "assets/sprites/52-fear.webp", "dead": "assets/sprites/52-dead.webp"}, "عباد الشمس": {"base": "assets/sprites/53-base.webp", "left": "assets/sprites/53-left.webp", "right": "assets/sprites/53-right.webp", "up": "assets/sprites/53-up.webp", "blink": "assets/sprites/53-blink.webp", "happy": "assets/sprites/53-happy.webp", "bored": "assets/sprites/53-bored.webp", "fear": "assets/sprites/53-fear.webp", "dead": "assets/sprites/53-dead.webp"}, "دودة": {"base": "assets/sprites/54-base.webp", "left": "assets/sprites/54-left.webp", "right": "assets/sprites/54-right.webp", "up": "assets/sprites/54-up.webp", "blink": "assets/sprites/54-blink.webp", "happy": "assets/sprites/54-happy.webp", "bored": "assets/sprites/54-bored.webp", "fear": "assets/sprites/54-fear.webp", "dead": "assets/sprites/54-dead.webp"}, "فراشة": {"base": "assets/sprites/55-base.webp", "left": "assets/sprites/55-left.webp", "right": "assets/sprites/55-right.webp", "up": "assets/sprites/55-up.webp", "blink": "assets/sprites/55-blink.webp", "happy": "assets/sprites/55-happy.webp", "bored": "assets/sprites/55-bored.webp", "fear": "assets/sprites/55-fear.webp", "dead": "assets/sprites/55-dead.webp"}, "ضفدع": {"base": "assets/sprites/56-base.webp", "left": "assets/sprites/56-left.webp", "right": "assets/sprites/56-right.webp", "up": "assets/sprites/56-up.webp", "blink": "assets/sprites/56-blink.webp", "happy": "assets/sprites/56-happy.webp", "bored": "assets/sprites/56-bored.webp", "fear": "assets/sprites/56-fear.webp", "dead": "assets/sprites/56-dead.webp"}, "قرد": {"base": "assets/sprites/57-base.webp", "left": "assets/sprites/57-left.webp", "right": "assets/sprites/57-right.webp", "up": "assets/sprites/57-up.webp", "blink": "assets/sprites/57-blink.webp", "happy": "assets/sprites/57-happy.webp", "bored": "assets/sprites/57-bored.webp", "fear": "assets/sprites/57-fear.webp", "dead": "assets/sprites/57-dead.webp"}, "ببغاء": {"base": "assets/sprites/58-base.webp", "left": "assets/sprites/58-left.webp", "right": "assets/sprites/58-right.webp", "up": "assets/sprites/58-up.webp", "blink": "assets/sprites/58-blink.webp", "happy": "assets/sprites/58-happy.webp", "bored": "assets/sprites/58-bored.webp", "fear": "assets/sprites/58-fear.webp", "dead": "assets/sprites/58-dead.webp"}, "حمار وحشي": {"base": "assets/sprites/59-base.webp", "left": "assets/sprites/59-left.webp", "right": "assets/sprites/59-right.webp", "up": "assets/sprites/59-up.webp", "blink": "assets/sprites/59-blink.webp", "happy": "assets/sprites/59-happy.webp", "bored": "assets/sprites/59-bored.webp", "fear": "assets/sprites/59-fear.webp", "dead": "assets/sprites/59-dead.webp"}, "زرافة": {"base": "assets/sprites/60-base.webp", "left": "assets/sprites/60-left.webp", "right": "assets/sprites/60-right.webp", "up": "assets/sprites/60-up.webp", "blink": "assets/sprites/60-blink.webp", "happy": "assets/sprites/60-happy.webp", "bored": "assets/sprites/60-bored.webp", "fear": "assets/sprites/60-fear.webp", "dead": "assets/sprites/60-dead.webp"}, "فرس النهر": {"base": "assets/sprites/61-base.webp", "left": "assets/sprites/61-left.webp", "right": "assets/sprites/61-right.webp", "up": "assets/sprites/61-up.webp", "blink": "assets/sprites/61-blink.webp", "happy": "assets/sprites/61-happy.webp", "bored": "assets/sprites/61-bored.webp", "fear": "assets/sprites/61-fear.webp", "dead": "assets/sprites/61-dead.webp"}, "نمر": {"base": "assets/sprites/62-base.webp", "left": "assets/sprites/62-left.webp", "right": "assets/sprites/62-right.webp", "up": "assets/sprites/62-up.webp", "blink": "assets/sprites/62-blink.webp", "happy": "assets/sprites/62-happy.webp", "bored": "assets/sprites/62-bored.webp", "fear": "assets/sprites/62-fear.webp", "dead": "assets/sprites/62-dead.webp"}, "فيل": {"base": "assets/sprites/63-base.webp", "left": "assets/sprites/63-left.webp", "right": "assets/sprites/63-right.webp", "up": "assets/sprites/63-up.webp", "blink": "assets/sprites/63-blink.webp", "happy": "assets/sprites/63-happy.webp", "bored": "assets/sprites/63-bored.webp", "fear": "assets/sprites/63-fear.webp", "dead": "assets/sprites/63-dead.webp"}, "أسد": {"base": "assets/sprites/64-base.webp", "left": "assets/sprites/64-left.webp", "right": "assets/sprites/64-right.webp", "up": "assets/sprites/64-up.webp", "blink": "assets/sprites/64-blink.webp", "happy": "assets/sprites/64-happy.webp", "bored": "assets/sprites/64-bored.webp", "fear": "assets/sprites/64-fear.webp", "dead": "assets/sprites/64-dead.webp"}, "زلاجة بابا نويل": {"base": "assets/sprites/65-base.webp", "left": "assets/sprites/65-left.webp", "right": "assets/sprites/65-right.webp", "up": "assets/sprites/65-up.webp", "blink": "assets/sprites/65-blink.webp", "happy": "assets/sprites/65-happy.webp", "bored": "assets/sprites/65-bored.webp", "fear": "assets/sprites/65-fear.webp", "dead": "assets/sprites/65-dead.webp"}, "بابا نويل": {"base": "assets/sprites/66-base.webp", "left": "assets/sprites/66-left.webp", "right": "assets/sprites/66-right.webp", "up": "assets/sprites/66-up.webp", "blink": "assets/sprites/66-blink.webp", "happy": "assets/sprites/66-happy.webp", "bored": "assets/sprites/66-bored.webp", "fear": "assets/sprites/66-fear.webp", "dead": "assets/sprites/66-dead.webp"}, "بيت إسكيمو": {"base": "assets/sprites/67-base.webp", "left": "assets/sprites/67-left.webp", "right": "assets/sprites/67-right.webp", "up": "assets/sprites/67-up.webp", "blink": "assets/sprites/67-blink.webp", "happy": "assets/sprites/67-happy.webp", "bored": "assets/sprites/67-bored.webp", "fear": "assets/sprites/67-fear.webp", "dead": "assets/sprites/67-dead.webp"}, "تمرة": {"base": "assets/sprites/68-base.webp", "left": "assets/sprites/68-left.webp", "right": "assets/sprites/68-right.webp", "up": "assets/sprites/68-up.webp", "blink": "assets/sprites/68-blink.webp", "happy": "assets/sprites/68-happy.webp", "bored": "assets/sprites/68-bored.webp", "fear": "assets/sprites/68-fear.webp", "dead": "assets/sprites/68-dead.webp"}, "هرم": {"base": "assets/sprites/69-base.webp", "left": "assets/sprites/69-left.webp", "right": "assets/sprites/69-right.webp", "up": "assets/sprites/69-up.webp", "blink": "assets/sprites/69-blink.webp", "happy": "assets/sprites/69-happy.webp", "bored": "assets/sprites/69-bored.webp", "fear": "assets/sprites/69-fear.webp", "dead": "assets/sprites/69-dead.webp"}, "كوكب صغير": {"base": "assets/sprites/70-base.webp", "left": "assets/sprites/70-left.webp", "right": "assets/sprites/70-right.webp", "up": "assets/sprites/70-up.webp", "blink": "assets/sprites/70-blink.webp", "happy": "assets/sprites/70-happy.webp", "bored": "assets/sprites/70-bored.webp", "fear": "assets/sprites/70-fear.webp", "dead": "assets/sprites/70-dead.webp"}, "كرز": {"base": "assets/sprites/71-base.webp", "left": "assets/sprites/71-left.webp", "right": "assets/sprites/71-right.webp", "up": "assets/sprites/71-up.webp", "blink": "assets/sprites/71-blink.webp", "happy": "assets/sprites/71-happy.webp", "bored": "assets/sprites/71-bored.webp", "fear": "assets/sprites/71-fear.webp", "dead": "assets/sprites/71-dead.webp"}, "فراولة": {"base": "assets/sprites/72-base.webp", "left": "assets/sprites/72-left.webp", "right": "assets/sprites/72-right.webp", "up": "assets/sprites/72-up.webp", "blink": "assets/sprites/72-blink.webp", "happy": "assets/sprites/72-happy.webp", "bored": "assets/sprites/72-bored.webp", "fear": "assets/sprites/72-fear.webp", "dead": "assets/sprites/72-dead.webp"}, "عنب": {"base": "assets/sprites/73-base.webp", "left": "assets/sprites/73-left.webp", "right": "assets/sprites/73-right.webp", "up": "assets/sprites/73-up.webp", "blink": "assets/sprites/73-blink.webp", "happy": "assets/sprites/73-happy.webp", "bored": "assets/sprites/73-bored.webp", "fear": "assets/sprites/73-fear.webp", "dead": "assets/sprites/73-dead.webp"}, "يوسفي": {"base": "assets/sprites/74-base.webp", "left": "assets/sprites/74-left.webp", "right": "assets/sprites/74-right.webp", "up": "assets/sprites/74-up.webp", "blink": "assets/sprites/74-blink.webp", "happy": "assets/sprites/74-happy.webp", "bored": "assets/sprites/74-bored.webp", "fear": "assets/sprites/74-fear.webp", "dead": "assets/sprites/74-dead.webp"}, "كاكا": {"base": "assets/sprites/75-base.webp", "left": "assets/sprites/75-left.webp", "right": "assets/sprites/75-right.webp", "up": "assets/sprites/75-up.webp", "blink": "assets/sprites/75-blink.webp", "happy": "assets/sprites/75-happy.webp", "bored": "assets/sprites/75-bored.webp", "fear": "assets/sprites/75-fear.webp", "dead": "assets/sprites/75-dead.webp"}, "تفاح": {"base": "assets/sprites/76-base.webp", "left": "assets/sprites/76-left.webp", "right": "assets/sprites/76-right.webp", "up": "assets/sprites/76-up.webp", "blink": "assets/sprites/76-blink.webp", "happy": "assets/sprites/76-happy.webp", "bored": "assets/sprites/76-bored.webp", "fear": "assets/sprites/76-fear.webp", "dead": "assets/sprites/76-dead.webp"}, "كمثرى": {"base": "assets/sprites/77-base.webp", "left": "assets/sprites/77-left.webp", "right": "assets/sprites/77-right.webp", "up": "assets/sprites/77-up.webp", "blink": "assets/sprites/77-blink.webp", "happy": "assets/sprites/77-happy.webp", "bored": "assets/sprites/77-bored.webp", "fear": "assets/sprites/77-fear.webp", "dead": "assets/sprites/77-dead.webp"}, "خوخ": {"base": "assets/sprites/78-base.webp", "left": "assets/sprites/78-left.webp", "right": "assets/sprites/78-right.webp", "up": "assets/sprites/78-up.webp", "blink": "assets/sprites/78-blink.webp", "happy": "assets/sprites/78-happy.webp", "bored": "assets/sprites/78-bored.webp", "fear": "assets/sprites/78-fear.webp", "dead": "assets/sprites/78-dead.webp"}, "أناناس": {"base": "assets/sprites/79-base.webp", "left": "assets/sprites/79-left.webp", "right": "assets/sprites/79-right.webp", "up": "assets/sprites/79-up.webp", "blink": "assets/sprites/79-blink.webp", "happy": "assets/sprites/79-happy.webp", "bored": "assets/sprites/79-bored.webp", "fear": "assets/sprites/79-fear.webp", "dead": "assets/sprites/79-dead.webp"}, "شمام": {"base": "assets/sprites/80-base.webp", "left": "assets/sprites/80-left.webp", "right": "assets/sprites/80-right.webp", "up": "assets/sprites/80-up.webp", "blink": "assets/sprites/80-blink.webp", "happy": "assets/sprites/80-happy.webp", "bored": "assets/sprites/80-bored.webp", "fear": "assets/sprites/80-fear.webp", "dead": "assets/sprites/80-dead.webp"}, "بطيخ": {"base": "assets/sprites/81-base.webp", "left": "assets/sprites/81-left.webp", "right": "assets/sprites/81-right.webp", "up": "assets/sprites/81-up.webp", "blink": "assets/sprites/81-blink.webp", "happy": "assets/sprites/81-happy.webp", "bored": "assets/sprites/81-bored.webp", "fear": "assets/sprites/81-fear.webp", "dead": "assets/sprites/81-dead.webp"}, "هلال": {"base": "assets/sprites/82-base.webp", "left": "assets/sprites/82-left.webp", "right": "assets/sprites/82-right.webp", "up": "assets/sprites/82-up.webp", "blink": "assets/sprites/82-blink.webp", "happy": "assets/sprites/82-happy.webp", "bored": "assets/sprites/82-bored.webp", "fear": "assets/sprites/82-fear.webp", "dead": "assets/sprites/82-dead.webp"}, "قمر كامل": {"base": "assets/sprites/83-base.webp", "left": "assets/sprites/83-left.webp", "right": "assets/sprites/83-right.webp", "up": "assets/sprites/83-up.webp", "blink": "assets/sprites/83-blink.webp", "happy": "assets/sprites/83-happy.webp", "bored": "assets/sprites/83-bored.webp", "fear": "assets/sprites/83-fear.webp", "dead": "assets/sprites/83-dead.webp"}, "حمار": {"base": "assets/sprites/84-base.webp", "left": "assets/sprites/84-left.webp", "right": "assets/sprites/84-right.webp", "up": "assets/sprites/84-up.webp", "blink": "assets/sprites/84-blink.webp", "happy": "assets/sprites/84-happy.webp", "bored": "assets/sprites/84-bored.webp", "fear": "assets/sprites/84-fear.webp", "dead": "assets/sprites/84-dead.webp"}, "خيمة": {"base": "assets/sprites/85-base.webp", "left": "assets/sprites/85-left.webp", "right": "assets/sprites/85-right.webp", "up": "assets/sprites/85-up.webp", "blink": "assets/sprites/85-blink.webp", "happy": "assets/sprites/85-happy.webp", "bored": "assets/sprites/85-bored.webp", "fear": "assets/sprites/85-fear.webp", "dead": "assets/sprites/85-dead.webp"}, "دب قطبي": {"base": "assets/sprites/86-base.webp", "left": "assets/sprites/86-left.webp", "right": "assets/sprites/86-right.webp", "up": "assets/sprites/86-up.webp", "blink": "assets/sprites/86-blink.webp", "happy": "assets/sprites/86-happy.webp", "bored": "assets/sprites/86-bored.webp", "fear": "assets/sprites/86-fear.webp", "dead": "assets/sprites/86-dead.webp"}, "فرخة": {"base": "assets/sprites/87-base.webp", "left": "assets/sprites/87-left.webp", "right": "assets/sprites/87-right.webp", "up": "assets/sprites/87-up.webp", "blink": "assets/sprites/87-blink.webp", "happy": "assets/sprites/87-happy.webp", "bored": "assets/sprites/87-bored.webp", "fear": "assets/sprites/87-fear.webp", "dead": "assets/sprites/87-dead.webp"}};
 var SPRITE_BOOST = {"سلطعون": 1.16, "جمبري": 1.18, "سمكة": 1.027, "أخطبوط": 1.0, "سمكة منتفخة": 1.028, "حبار": 1.046, "سلحفاة": 1.098, "قرش": 1.145, "دولفين": 1.103, "حوت": 1.08, "عقرب": 1.038, "سحلية": 1.02, "ثعبان": 1.031, "جمل": 1.135, "رائد فضاء": 1.18, "صدفة": 1.18, "صبار صغير": 1.046, "نخلة": 1.085, "واحة": 1.003, "شمس": 1.007, "الشمس": 1.007, "نجمة صغيرة": 1.02, "صاروخ": 1.043, "طبق طائر": 1.18, "كوكب الأرض": 1.025, "زحل": 1.18, "مجرة": 1.09, "ندفة تلج": 1.053, "بطريق": 1.106, "فقمة": 1.053, "بومة": 1.081, "رنة": 1.18, "جبل تلج": 1.135, "رجل التلج": 1.084, "بونبوني": 1.18, "مصاصة": 1.18, "كب كيك": 1.116, "بان كيك": 1.067, "آيس كريم": 1.18, "كوكيز": 1.01, "شوكولاتة": 1.165, "تورتة": 1.013, "كريم كراميل": 1.18, "كيكة فراولة": 1.007, "تاج الحلويات": 1.107, "بيضة": 1.112, "كتكوت": 1.155, "بطة": 1.135, "أرنب": 1.18, "خروف": 1.038, "ماعز": 1.09, "بقرة": 1.073, "حصان": 1.18, "عباد الشمس": 1.103, "دودة": 1.18, "فراشة": 1.081, "ضفدع": 1.053, "قرد": 1.106, "ببغاء": 1.18, "حمار وحشي": 1.18, "زرافة": 1.18, "فرس النهر": 1.155, "نمر": 1.135, "فيل": 1.065, "أسد": 1.075, "زلاجة بابا نويل": 1.135, "بابا نويل": 1.18, "بيت إسكيمو": 1.18, "تمرة": 1.18, "هرم": 1.103, "كوكب صغير": 1.003, "كرز": 1.035, "فراولة": 1.107, "عنب": 1.09, "يوسفي": 1.0, "كاكا": 1.003, "تفاح": 1.013, "كمثرى": 1.121, "خوخ": 1.038, "أناناس": 1.18, "شمام": 1.069, "بطيخ": 1.027, "هلال": 1.057, "قمر كامل": 1.035, "حمار": 1.135, "خيمة": 1.075, "دب قطبي": 1.16, "فرخة": 1.18};
 function spriteBoost(nm) { return (typeof SPRITE_BOOST !== "undefined" && SPRITE_BOOST[nm]) || 1; }
@@ -10860,7 +11267,7 @@ function chainSprites(names) {
     return nm;
   }).join("");
 }
-  var SPRITE_NORM = {"سلطعون": {"base": [1.0, 0.0, 0.0], "left": [1.009, 0.0, -0.0063], "right": [1.0229, 0.0, -0.0031], "up": [1.0277, 0.0, 0.0001], "blink": [1.0229, 0.0, -0.0031], "happy": [1.0, 0.0, 0.0], "bored": [1.0045, 0.0, -0.0031], "fear": [1.0135, 0.0, -0.0031], "dead": [1.009, 0.0, 0.0]}, "جمبري": {"base": [1.0, 0.0, 0.0], "left": [1.0403, 0.0001, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9815, -0.0031, 0.0], "blink": [0.9876, -0.0, 0.0], "happy": [0.9815, -0.0031, 0.0], "bored": [0.9876, -0.0, 0.0], "fear": [0.9876, -0.0, 0.0], "dead": [0.9815, -0.0031, 0.0]}, "سمكة": {"base": [1.0, 0.0, 0.0], "left": [1.0215, 0.0, 0.0], "right": [1.029, 0.0, 0.0], "up": [0.9965, 0.0031, 0.0], "blink": [0.9931, 0.0, 0.0], "happy": [0.9864, 0.0, 0.0], "bored": [0.9931, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9864, 0.0, 0.0]}, "أخطبوط": {"base": [0.94, 0.0, -0.01], "left": [0.8855, 0.0, 0.0028], "right": [0.889, 0.0, 0.0], "up": [0.889, 0.0, 0.0], "blink": [0.889, 0.0, 0.0], "happy": [0.8821, 0.0, 0.0], "bored": [0.8821, 0.0, 0.0], "fear": [0.889, 0.0, 0.0], "dead": [0.8855, 0.0, -0.0028]}, "سمكة منتفخة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9929, 0.0, 0.0], "up": [0.9929, 0.0, 0.0], "blink": [0.9929, 0.0, 0.0], "happy": [0.9929, 0.0, 0.0], "bored": [0.9929, 0.0, 0.0], "fear": [0.986, 0.0, 0.0], "dead": [0.9929, 0.0, 0.0]}, "حبار": {"base": [1.0, 0.0, 0.0], "left": [1.0036, 0.0031, 0.0], "right": [1.011, 0.0031, 0.0], "up": [0.9929, 0.0062, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9964, 0.0031, 0.0], "bored": [0.9964, 0.0031, 0.0], "fear": [1.0, 0.0063, 0.0], "dead": [0.9964, 0.0031, 0.0]}, "سلحفاة": {"base": [1.0, 0.0, 0.0], "left": [1.008, 0.0, 0.0], "right": [0.9922, 0.0, 0.0], "up": [1.008, 0.0, 0.0], "blink": [1.0163, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.008, 0.0, 0.0], "fear": [1.0163, 0.0, 0.0], "dead": [1.0121, 0.0, 0.0032]}, "قرش": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0]}, "دولفين": {"base": [1.0, 0.0, 0.0], "left": [1.0612, 0.0002, 0.0], "right": [1.0, -0.0063, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [1.004, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0081, 0.0, 0.0], "fear": [1.0081, 0.0, 0.0], "dead": [1.004, -0.0031, 0.0]}, "حوت": {"base": [1.0, 0.0, 0.0], "left": [1.0555, -0.0031, 0.0], "right": [1.012, -0.0031, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [0.9961, -0.0031, 0.0], "happy": [1.0, -0.0063, 0.0], "bored": [0.9961, -0.0031, 0.0], "fear": [0.9961, -0.0031, 0.0], "dead": [0.9961, -0.0031, 0.0]}, "عقرب": {"base": [1.0, 0.0, 0.0], "left": [0.9959, -0.0031, 0.0], "right": [0.9761, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.993, -0.0, 0.0], "happy": [0.9965, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9965, -0.0031, 0.0]}, "سحلية": {"base": [1.0, 0.0, 0.0], "left": [0.9801, 0.0, 0.0], "right": [0.9932, 0.0, 0.0], "up": [0.9932, 0.0, 0.0], "blink": [0.9932, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9899, 0.0031, 0.0], "fear": [0.9801, 0.0, 0.0], "dead": [0.9866, 0.0, 0.0]}, "ثعبان": {"base": [1.0, 0.0, 0.0], "left": [1.0071, 0.0, 0.0], "right": [1.0107, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.9965, -0.0031, 0.0], "happy": [0.9897, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9897, -0.0031, 0.0]}, "جمل": {"base": [1.0, 0.0, 0.0], "left": [1.0756, 0.0, 0.0], "right": [1.031, 0.0032, 0.0], "up": [0.9916, 0.0, 0.0], "blink": [0.9916, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [0.9958, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "رائد فضاء": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9905, 0.0, 0.0], "happy": [0.9905, 0.0, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صدفة": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0049, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9903, 0.0, 0.0], "fear": [1.01, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صبار صغير": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, -0.0031, 0.0], "up": [1.0137, 0.0, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0278, -0.0031, 0.0]}, "نخلة": {"base": [1.0, 0.0, 0.0], "left": [0.9961, -0.0031, 0.0], "right": [0.9886, -0.0031, 0.0], "up": [0.9775, -0.0001, 0.0], "blink": [0.9812, -0.0031, 0.0], "happy": [0.9961, -0.0031, 0.0], "bored": [0.9812, -0.0031, 0.0], "fear": [0.9812, -0.0031, 0.0], "dead": [0.9775, -0.0001, 0.0]}, "واحة": {"base": [1.0, 0.0, 0.0], "left": [1.0104, 0.0, -0.0031], "right": [1.0104, 0.0, -0.0031], "up": [1.0104, 0.0, -0.0031], "blink": [1.0104, 0.0, -0.0031], "happy": [1.0104, 0.0, -0.0031], "bored": [1.0104, 0.0, -0.0031], "fear": [1.0104, 0.0, -0.0031], "dead": [1.0069, 0.0, 0.0]}, "شمس": {"base": [1.0, 0.0, 0.0], "left": [1.0067, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0136, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [1.0136, 0.0, 0.0], "bored": [1.0136, 0.0, 0.0], "fear": [1.0102, 0.0, 0.0032], "dead": [1.0067, 0.0, 0.0]}, "الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.9934, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0067, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0034, 0.0, 0.0031], "dead": [1.0067, 0.0, 0.0]}, "نجمة صغيرة": {"base": [1.0, 0.0, 0.0], "left": [0.9932, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.014, 0.0, 0.0], "blink": [1.0069, 0.0, 0.0], "happy": [1.014, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0032], "fear": [1.0069, 0.0, 0.0], "dead": [1.0104, 0.0, 0.0032]}, "صاروخ": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [0.9927, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9963, -0.0031, 0.0], "dead": [0.9963, 0.0031, 0.0]}, "طبق طائر": {"base": [1.0, 0.0, 0.0], "left": [1.0157, 0.0, 0.0032], "right": [1.0104, 0.0, 0.0], "up": [1.0104, 0.0, 0.0], "blink": [1.0157, 0.0, -0.0032], "happy": [1.0211, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0], "fear": [1.0051, 0.0, 0.0031], "dead": [1.0157, 0.0, 0.0032]}, "كوكب الأرض": {"base": [1.0337, -0.032, 0.0112], "left": [0.9897, 0.0139, -0.0021], "right": [0.9827, 0.0138, -0.0041], "up": [0.9897, 0.0139, -0.0021], "blink": [0.9827, 0.0138, -0.0031], "happy": [0.9827, 0.0138, -0.0031], "bored": [0.9827, 0.0138, -0.0031], "fear": [0.9967, 0.014, -0.0031], "dead": [0.9827, 0.0138, -0.0031]}, "زحل": {"base": [1.0, 0.0, 0.0], "left": [1.0106, 0.0, 0.0], "right": [1.0215, 0.0, 0.0], "up": [1.0215, 0.0, 0.0], "blink": [1.0106, 0.0, 0.0], "happy": [1.0106, 0.0, 0.0], "bored": [1.0106, 0.0, 0.0], "fear": [1.0106, 0.0, 0.0], "dead": [1.0106, 0.0, 0.0]}, "مجرة": {"base": [1.0, 0.0, 0.0], "left": [1.0039, 0.0, 0.0031], "right": [0.9774, 0.0, 0.0], "up": [1.0039, 0.0, 0.0031], "blink": [1.0079, 0.0, 0.0], "happy": [1.0243, 0.0, 0.0], "bored": [1.0079, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0039, 0.0, 0.0031]}, "ندفة تلج": {"base": [1.0, 0.0, 0.0], "left": [0.9857, -0.0, 0.0], "right": [0.9857, -0.0, 0.0], "up": [0.9928, -0.0, 0.0], "blink": [0.9857, -0.0, 0.0], "happy": [0.9857, -0.0, 0.0], "bored": [0.9892, -0.0031, 0.0], "fear": [0.9857, -0.0, 0.0], "dead": [0.9857, -0.0, 0.0]}, "بطريق": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [0.9932, -0.0031, -0.0031], "up": [0.9932, -0.0031, -0.0031], "blink": [1.0, -0.0031, 0.0], "happy": [0.9865, -0.0031, -0.0062], "bored": [1.0657, -0.0065, -0.0029], "fear": [0.9865, -0.0155, -0.0062], "dead": [1.0, -0.075, 0.0]}, "فقمة": {"base": [1.0, 0.0, 0.0], "left": [1.0324, -0.0031, 0.0], "right": [1.0134, 0.0, 0.0], "up": [1.0171, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0037, -0.0031, 0.0], "fear": [1.0037, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "بومة": {"base": [1.0, 0.0, 0.0], "left": [0.9887, 0.0031, 0.0], "right": [0.9962, 0.0031, 0.0], "up": [0.9924, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9962, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "رنة": {"base": [1.0, 0.0, 0.0], "left": [0.9905, 0.0, 0.0], "right": [1.0198, 0.0, 0.0], "up": [0.9952, 0.0031, 0.0], "blink": [0.9952, 0.0031, 0.0], "happy": [0.9952, -0.0031, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [0.9859, 0.0031, 0.0], "dead": [0.9859, 0.0031, 0.0]}, "جبل تلج": {"base": [1.0, 0.0, 0.0], "left": [1.0667, -0.0384, 0.0034], "right": [0.9573, 0.0115, 0.0055], "up": [1.0467, -0.0304, 0.0024], "blink": [0.8875, -0.016, 0.0752], "happy": [1.0467, -0.0324, 0.0034], "bored": [0.9106, 0.0118, 0.0583], "fear": [1.0, -0.013, 0.002], "dead": [1.0, -0.014, 0.002]}, "رجل التلج": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.005, 0.006], "right": [1.0, -0.041, -0.02], "up": [0.9452, -0.0416, -0.0162], "blink": [1.0, 0.013, -0.008], "happy": [1.0, -0.001, -0.01], "bored": [0.9511, -0.0371, -0.0117], "fear": [1.0, 0.007, -0.002], "dead": [1.0, 0.012, -0.008]}, "بونبوني": {"base": [1.0, 0.0, 0.0], "left": [1.023, 0.0, 0.0], "right": [1.0171, 0.0, 0.0032], "up": [1.0113, 0.0, 0.0], "blink": [1.0351, 0.0, 0.0], "happy": [1.023, 0.0, 0.0], "bored": [1.023, 0.0, 0.0], "fear": [1.0171, 0.0, 0.0032], "dead": [1.0171, 0.0, 0.0032]}, "مصاصة": {"base": [1.0, 0.0, 0.0], "left": [0.9865, -0.0031, 0.0], "right": [0.9865, -0.0031, 0.0], "up": [0.991, -0.0, 0.0], "blink": [0.9865, -0.0031, 0.0], "happy": [0.9865, -0.0031, 0.0], "bored": [0.9865, -0.0031, 0.0], "fear": [0.9821, -0.0001, 0.0], "dead": [0.9821, -0.0001, 0.0]}, "كب كيك": {"base": [1.0, 0.0, 0.0], "left": [0.9919, 0.0, 0.0], "right": [0.9879, 0.0031, 0.0], "up": [0.9919, 0.0, 0.0], "blink": [0.9879, 0.0031, 0.0], "happy": [0.9959, 0.0031, 0.0], "bored": [0.9959, -0.0031, 0.0], "fear": [0.9879, -0.0031, 0.0], "dead": [0.984, 0.0, 0.0]}, "بان كيك": {"base": [1.0, 0.0, 0.0], "left": [1.0023, 0.0, 0.0], "right": [1.0357, 0.0, 0.0], "up": [1.0551, -0.0099, 0.0], "blink": [0.9944, 0.0, 0.0], "happy": [0.9906, 0.0, 0.0031], "bored": [1.0103, 0.0, 0.0], "fear": [0.9944, 0.0, 0.0], "dead": [0.9944, 0.0, 0.0]}, "آيس كريم": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0051, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كوكيز": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, -0.0031], "right": [1.0068, 0.0, 0.0], "up": [1.0102, 0.0, -0.0031], "blink": [1.0034, 0.0, -0.0031], "happy": [1.0102, 0.0, -0.0031], "bored": [1.0034, 0.0, -0.0031], "fear": [1.0068, 0.0, 0.0], "dead": [1.0102, 0.0, -0.0031]}, "شوكولاتة": {"base": [1.0, 0.0, 0.0], "left": [1.0045, 0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9956, 0.0031, 0.0], "blink": [0.9826, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9956, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.009, 0.0, 0.0]}, "تورتة": {"base": [0.9856, 0.0197, -0.0132], "left": [0.9721, 0.0399, 0.0333], "right": [1.0138, 0.0497, 0.0187], "up": [1.1002, 0.0616, -0.002], "blink": [1.0436, 0.0501, -0.0039], "happy": [1.0138, 0.0223, -0.0097], "bored": [0.9721, 0.0321, 0.0255], "fear": [1.1088, 0.061, -0.0023], "dead": [1.0285, 0.0226, -0.0104]}, "كريم كراميل": {"base": [1.0, 0.0, 0.0], "left": [1.0047, 0.0, -0.0031], "right": [1.0095, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0378, -0.0032, -0.0031], "happy": [1.0192, 0.0, 0.0001], "bored": [1.0, 0.0, 0.0], "fear": [0.9954, 0.0, -0.0031], "dead": [1.0143, 0.0, -0.0031]}, "كيكة فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0032, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [0.9934, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0102, 0.0032, 0.0], "dead": [0.9934, 0.0, 0.0]}, "تاج الحلويات": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0041, 0.0, 0.0031], "up": [0.996, 0.0, 0.0031], "blink": [1.0041, 0.0, 0.0031], "happy": [0.996, 0.0, 0.0031], "bored": [0.992, 0.0, 0.0], "fear": [1.0082, 0.0, 0.0], "dead": [0.996, 0.0, 0.0031]}, "بيضة": {"base": [1.0, 0.0, 0.0], "left": [1.0082, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0041, -0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.996, -0.0031, 0.0], "bored": [1.0082, 0.0, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "كتكوت": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.004, 0.001], "right": [1.0541, 0.0042, 0.017], "up": [1.0, 0.003, -0.003], "blink": [1.0, 0.003, -0.002], "happy": [1.0, 0.002, -0.001], "bored": [1.0, 0.005, -0.016], "fear": [1.0, 0.005, 0.002], "dead": [1.0068, 0.004, -0.0082]}, "بطة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9958, 0.0031, 0.0], "happy": [0.9958, 0.0031, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0043, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "أرنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0031, 0.0], "up": [1.0, -0.0969, 0.0], "blink": [1.0, -0.0438, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خروف": {"base": [1.0, 0.0, 0.0], "left": [1.0258, -0.0031, 0.0], "right": [1.0108, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [1.0072, 0.0, 0.0], "happy": [0.9895, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.022, -0.0063, 0.0], "dead": [1.0, 0.0, 0.0]}, "ماعز": {"base": [1.0, 0.0, 0.0], "left": [0.9643, 0.0039, -0.0035], "right": [1.0, 0.025, -0.001], "up": [0.9505, 0.0038, 0.0087], "blink": [0.946, 0.0028, 0.0029], "happy": [1.0, 0.002, 0.012], "bored": [0.946, 0.0028, 0.001], "fear": [1.0, 0.006, 0.013], "dead": [1.0, -0.002, 0.026]}, "بقرة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0155, 0.0, 0.0], "up": [0.9925, 0.0, 0.0], "blink": [0.9852, 0.0, 0.0], "happy": [0.9888, -0.0031, 0.0], "bored": [0.9852, 0.0, 0.0], "fear": [0.9925, 0.0, 0.0], "dead": [0.9888, 0.0031, 0.0]}, "حصان": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9948, -0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.039, -0.0031, 0.0], "bored": [1.039, -0.0031, 0.0], "fear": [0.9948, -0.0031, 0.0], "dead": [1.045, 0.0001, 0.0]}, "عباد الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.996, -0.0031, 0.0], "right": [0.996, -0.0031, 0.0], "up": [0.9882, -0.0031, 0.0], "blink": [0.996, -0.0031, 0.0], "happy": [0.9921, -0.0, 0.0], "bored": [0.9921, -0.0, 0.0], "fear": [0.9882, -0.0031, 0.0], "dead": [0.9882, -0.0031, 0.0]}, "دودة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9931, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "فراشة": {"base": [1.0, 0.0, 0.0], "left": [0.985, 0.0, 0.0], "right": [0.985, 0.0, 0.0], "up": [0.985, 0.0, 0.0], "blink": [0.9777, 0.0, 0.0], "happy": [0.985, 0.0, 0.0], "bored": [0.985, 0.0, 0.0], "fear": [0.9777, 0.0, 0.0], "dead": [0.9777, 0.0, 0.0]}, "ضفدع": {"base": [1.0, 0.0, 0.0], "left": [0.9964, -0.0031, 0.0], "right": [0.9964, -0.0031, 0.0], "up": [0.9892, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0037, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9928, -0.0, 0.0]}, "قرد": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.006, -0.003], "right": [1.0, -0.003, -0.002], "up": [1.0, -0.003, -0.004], "blink": [1.0, -0.004, -0.003], "happy": [1.0, -0.007, -0.003], "bored": [1.0, -0.039, -0.004], "fear": [1.0, -0.003, -0.002], "dead": [1.0, -0.002, -0.004]}, "ببغاء": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9856, 0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9856, 0.0031, 0.0], "dead": [0.9903, 0.0, 0.0]}, "حمار وحشي": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0882, 0.0139, 0.0272], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, -0.0031, 0.0]}, "زرافة": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.005, -0.018], "right": [1.052, 0.0053, -0.02], "up": [1.0, 0.004, 0.001], "blink": [1.0, -0.003, -0.014], "happy": [1.0, -0.006, -0.004], "bored": [0.9442, -0.0066, 0.0055], "fear": [1.0, 0.007, 0.014], "dead": [1.0, 0.003, -0.009]}, "فرس النهر": {"base": [1.0, 0.0, 0.0], "left": [0.9913, 0.0, 0.0], "right": [0.9913, 0.0, 0.0], "up": [0.9913, 0.0, 0.0], "blink": [0.9913, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9913, 0.0, 0.0], "fear": [0.9913, 0.0, 0.0], "dead": [0.9913, 0.0, 0.0]}, "نمر": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.004, 0.002], "right": [1.0, -0.004, 0.0], "up": [1.0, -0.004, 0.001], "blink": [1.0, -0.034, 0.002], "happy": [1.0, -0.006, 0.0], "bored": [1.0, -0.069, -0.013], "fear": [1.0, -0.001, 0.0], "dead": [1.0, -0.001, 0.001]}, "فيل": {"base": [1.0, 0.0, 0.0], "left": [1.0075, 0.0, 0.0], "right": [1.0114, 0.0, 0.0032], "up": [1.0114, 0.0, 0.0032], "blink": [1.0075, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0075, 0.0, 0.0], "fear": [1.0038, 0.0, 0.0031], "dead": [1.0075, 0.0, 0.0]}, "أسد": {"base": [1.0, 0.0, 0.0], "left": [0.9717, 0.0, 0.0], "right": [0.9868, 0.0, 0.0], "up": [0.9868, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [0.9868, 0.0, 0.0], "bored": [0.9791, 0.0, 0.0], "fear": [0.9791, 0.0, 0.0], "dead": [0.9868, 0.0, 0.0]}, "زلاجة بابا نويل": {"base": [1.0, 0.0, 0.0], "left": [1.0219, 0.0, 0.0032], "right": [1.0174, 0.0, 0.0], "up": [1.0174, 0.0, 0.0], "blink": [1.0174, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0086, 0.0, 0.0], "fear": [1.0086, 0.0, 0.0], "dead": [1.0264, 0.0, 0.0]}, "بابا نويل": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.056, -0.01], "right": [1.0, 0.003, -0.016], "up": [1.0, 0.006, -0.016], "blink": [1.0, -0.001, -0.01], "happy": [0.9165, 0.0018, -0.015], "bored": [1.0, -0.004, -0.016], "fear": [0.9238, -0.0046, -0.0075], "dead": [1.0, 0.001, -0.011]}, "بيت إسكيمو": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9953, 0.0, -0.0031], "up": [0.9953, 0.0, -0.0031], "blink": [1.0048, 0.0, -0.0031], "happy": [1.0048, 0.0, -0.0031], "bored": [1.0048, 0.0, -0.0031], "fear": [1.0, 0.0, 0.0], "dead": [1.0048, 0.0, -0.0031]}, "تمرة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9901, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "هرم": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0344, -0.0031], "right": [1.0, 0.0344, -0.0094], "up": [1.0, 0.0188, -0.0062], "blink": [1.0, 0.0, -0.0031], "happy": [1.0, 0.0, 0.0], "bored": [1.0, -0.0031, -0.0062], "fear": [1.0, 0.0125, -0.0031], "dead": [1.0, 0.0, -0.0031]}, "كوكب صغير": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [0.9967, -0.0031, 0.0], "up": [1.0, -0.0031, 0.0031], "blink": [1.0236, -0.0031, 0.0], "happy": [1.0236, -0.0031, 0.0], "bored": [1.0236, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0031]}, "كرز": {"base": [1.0, 0.0, 0.0], "left": [1.0107, 0.0, 0.0032], "right": [1.0107, 0.0, 0.0032], "up": [1.0181, 0.0, 0.0032], "blink": [1.0218, 0.0, 0.0], "happy": [1.0181, 0.0, 0.0032], "bored": [1.0071, 0.0, 0.0], "fear": [1.0035, 0.0, 0.0031], "dead": [1.0218, 0.0, 0.0]}, "فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0123, 0.0032, 0.0], "right": [1.0123, 0.0032, 0.0], "up": [0.996, 0.0031, 0.0], "blink": [0.9881, 0.0031, 0.0], "happy": [0.996, 0.0031, 0.0], "bored": [0.9881, 0.0031, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "عنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9885, 0.0031, 0.0], "blink": [0.9774, 0.0, 0.0], "happy": [0.9847, 0.0, 0.0], "bored": [0.9847, 0.0, 0.0], "fear": [0.9885, 0.0031, 0.0], "dead": [0.9923, 0.0, 0.0]}, "يوسفي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0066, 0.0, 0.0], "up": [1.0066, 0.0, 0.0], "blink": [1.0134, 0.0, 0.0], "happy": [1.01, 0.0, 0.0032], "bored": [1.0134, 0.0, 0.0], "fear": [1.0134, 0.0, 0.0], "dead": [1.0033, 0.0, -0.0031]}, "كاكا": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [1.0033, -0.0031, 0.0], "up": [0.9967, -0.0031, 0.0], "blink": [0.9967, -0.0031, 0.0], "happy": [0.9967, -0.0031, 0.0], "bored": [0.9967, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0033, -0.0031, 0.0]}, "تفاح": {"base": [1.0, 0.0, 0.0], "left": [1.0173, 0.0032, 0.0], "right": [1.0245, 0.0032, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0068, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كمثرى": {"base": [1.0, 0.0, 0.0], "left": [1.0126, -0.0031, 0.0], "right": [1.0126, -0.0031, 0.0], "up": [0.9918, -0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0126, -0.0031, 0.0], "bored": [1.0042, -0.0031, 0.0], "fear": [1.0042, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خوخ": {"base": [1.0, 0.0, 0.0], "left": [0.9895, -0.0031, 0.0], "right": [0.9794, -0.0001, 0.0], "up": [0.9761, -0.0031, 0.0], "blink": [0.9761, -0.0031, 0.0], "happy": [0.9794, -0.0001, 0.0], "bored": [0.9827, -0.0031, 0.0], "fear": [0.9827, -0.0031, 0.0], "dead": [0.9827, -0.0031, 0.0]}, "أناناس": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9903, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [0.9951, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9903, 0.0, 0.0], "dead": [0.9951, 0.0031, 0.0]}, "شمام": {"base": [1.0, 0.0, 0.0], "left": [0.9712, -0.0001, 0.0], "right": [0.9817, -0.0031, 0.0], "up": [0.9817, -0.0031, 0.0], "blink": [0.9817, -0.0031, 0.0], "happy": [0.9712, -0.0001, 0.0], "bored": [0.9889, -0.0031, 0.0], "fear": [0.9853, -0.0, 0.0], "dead": [0.9817, -0.0031, 0.0]}, "بطيخ": {"base": [1.0431, -0.025, 0.0014], "left": [1.029, 0.0041, 0.0031], "right": [1.036, 0.0052, -0.0003], "up": [1.029, 0.0021, -0.001], "blink": [1.029, 0.0031, 0.001], "happy": [1.029, 0.0041, 0.0], "bored": [1.029, 0.0062, 0.001], "fear": [1.029, 0.0021, -0.001], "dead": [1.029, 0.0031, 0.0051]}, "هلال": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [1.0037, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9963, 0.0031, 0.0], "fear": [0.9963, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "قمر كامل": {"base": [1.0, 0.0, 0.0], "left": [0.9896, 0.0031, 0.0], "right": [0.993, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9896, 0.0031, 0.0], "happy": [0.993, 0.0, 0.0], "bored": [0.993, 0.0, 0.0], "fear": [0.993, 0.0, 0.0], "dead": [0.9896, 0.0031, 0.0]}, "حمار": {"base": [1.0, 0.0, 0.0], "left": [0.9916, 0.0, 0.0], "right": [0.9916, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9916, 0.0, 0.0]}, "خيمة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "دب قطبي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0046, 0.0031, 0.0], "bored": [1.0046, 0.0031, 0.0], "fear": [1.0092, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "فرخة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}};
+  var SPRITE_NORM = {"سلطعون": {"base": [1.0, 0.0, 0.0], "left": [1.009, 0.0, -0.0063], "right": [1.0229, 0.0, -0.0031], "up": [1.0277, 0.0, 0.0001], "blink": [1.0229, 0.0, -0.0031], "happy": [1.0, 0.0, 0.0], "bored": [1.0045, 0.0, -0.0031], "fear": [1.0135, 0.0, -0.0031], "dead": [1.009, 0.0, 0.0]}, "جمبري": {"base": [1.0, 0.0, 0.0], "left": [1.0403, 0.0001, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9815, -0.0031, 0.0], "blink": [0.9876, -0.0, 0.0], "happy": [0.9815, -0.0031, 0.0], "bored": [0.9876, -0.0, 0.0], "fear": [0.9876, -0.0, 0.0], "dead": [0.9815, -0.0031, 0.0]}, "سمكة": {"base": [1.0, 0.0, 0.0], "left": [1.0215, 0.0, 0.0], "right": [1.029, 0.0, 0.0], "up": [0.9965, 0.0031, 0.0], "blink": [0.9931, 0.0, 0.0], "happy": [0.9864, 0.0, 0.0], "bored": [0.9931, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9864, 0.0, 0.0]}, "أخطبوط": {"base": [0.793, 0.0025, -0.0174], "left": [0.8819, 0.0, 0.0027], "right": [0.889, 0.0, 0.0], "up": [0.889, 0.0, 0.0], "blink": [0.889, 0.0, 0.0], "happy": [0.8749, 0.0, 0.0], "bored": [0.8749, 0.0, 0.0], "fear": [0.889, 0.0, 0.0], "dead": [0.889, 0.0, 0.0]}, "سمكة منتفخة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9929, 0.0, 0.0], "up": [0.9929, 0.0, 0.0], "blink": [0.9929, 0.0, 0.0], "happy": [0.9929, 0.0, 0.0], "bored": [0.9929, 0.0, 0.0], "fear": [0.986, 0.0, 0.0], "dead": [0.9929, 0.0, 0.0]}, "حبار": {"base": [1.0, 0.0, 0.0], "left": [1.0036, 0.0031, 0.0], "right": [1.011, 0.0031, 0.0], "up": [0.9929, 0.0062, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9964, 0.0031, 0.0], "bored": [0.9964, 0.0031, 0.0], "fear": [1.0, 0.0063, 0.0], "dead": [0.9964, 0.0031, 0.0]}, "سلحفاة": {"base": [1.0, 0.0, 0.0], "left": [1.008, 0.0, 0.0], "right": [0.9922, 0.0, 0.0], "up": [1.008, 0.0, 0.0], "blink": [1.0163, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.008, 0.0, 0.0], "fear": [1.0163, 0.0, 0.0], "dead": [1.0121, 0.0, 0.0032]}, "قرش": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0]}, "دولفين": {"base": [1.0, 0.0, 0.0], "left": [1.0612, 0.0002, 0.0], "right": [1.0, -0.0063, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [1.004, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0081, 0.0, 0.0], "fear": [1.0081, 0.0, 0.0], "dead": [1.004, -0.0031, 0.0]}, "حوت": {"base": [1.0, 0.0, 0.0], "left": [1.0555, -0.0031, 0.0], "right": [1.012, -0.0031, 0.0], "up": [1.004, -0.0031, 0.0], "blink": [0.9961, -0.0031, 0.0], "happy": [1.0, -0.0063, 0.0], "bored": [0.9961, -0.0031, 0.0], "fear": [0.9961, -0.0031, 0.0], "dead": [0.9961, -0.0031, 0.0]}, "عقرب": {"base": [1.0, 0.0, 0.0], "left": [0.9959, -0.0031, 0.0], "right": [0.9761, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.993, -0.0, 0.0], "happy": [0.9965, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9965, -0.0031, 0.0]}, "سحلية": {"base": [1.0, 0.0, 0.0], "left": [0.9801, 0.0, 0.0], "right": [0.9932, 0.0, 0.0], "up": [0.9932, 0.0, 0.0], "blink": [0.9932, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9899, 0.0031, 0.0], "fear": [0.9801, 0.0, 0.0], "dead": [0.9866, 0.0, 0.0]}, "ثعبان": {"base": [1.0, 0.0, 0.0], "left": [1.0071, 0.0, 0.0], "right": [1.0107, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [0.9965, -0.0031, 0.0], "happy": [0.9897, -0.0031, 0.0], "bored": [0.9965, -0.0031, 0.0], "fear": [0.9965, -0.0031, 0.0], "dead": [0.9897, -0.0031, 0.0]}, "جمل": {"base": [1.0, 0.0, 0.0], "left": [1.0756, 0.0, 0.0], "right": [1.031, 0.0032, 0.0], "up": [0.9916, 0.0, 0.0], "blink": [0.9916, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [0.9958, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "رائد فضاء": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9905, 0.0, 0.0], "happy": [0.9905, 0.0, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صدفة": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0049, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9903, 0.0, 0.0], "fear": [1.01, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "صبار صغير": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, -0.0031, 0.0], "up": [1.0137, 0.0, 0.0], "blink": [1.0, -0.0031, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0278, -0.0031, 0.0]}, "نخلة": {"base": [1.0, 0.0, 0.0], "left": [0.9961, -0.0031, 0.0], "right": [0.9886, -0.0031, 0.0], "up": [0.9775, -0.0001, 0.0], "blink": [0.9812, -0.0031, 0.0], "happy": [0.9961, -0.0031, 0.0], "bored": [0.9812, -0.0031, 0.0], "fear": [0.9812, -0.0031, 0.0], "dead": [0.9775, -0.0001, 0.0]}, "واحة": {"base": [1.0, 0.0, 0.0], "left": [1.0104, 0.0, -0.0031], "right": [1.0104, 0.0, -0.0031], "up": [1.0104, 0.0, -0.0031], "blink": [1.0104, 0.0, -0.0031], "happy": [1.0104, 0.0, -0.0031], "bored": [1.0104, 0.0, -0.0031], "fear": [1.0104, 0.0, -0.0031], "dead": [1.0069, 0.0, 0.0]}, "شمس": {"base": [1.0, 0.0, 0.0], "left": [1.0067, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0136, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [1.0136, 0.0, 0.0], "bored": [1.0136, 0.0, 0.0], "fear": [1.0102, 0.0, 0.0032], "dead": [1.0067, 0.0, 0.0]}, "الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.9934, 0.0, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0067, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0034, 0.0, 0.0031], "dead": [1.0067, 0.0, 0.0]}, "نجمة صغيرة": {"base": [1.0, 0.0, 0.0], "left": [0.9932, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.014, 0.0, 0.0], "blink": [1.0069, 0.0, 0.0], "happy": [1.014, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0032], "fear": [1.0069, 0.0, 0.0], "dead": [1.0104, 0.0, 0.0032]}, "صاروخ": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [0.9927, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9963, -0.0031, 0.0], "dead": [0.9963, 0.0031, 0.0]}, "طبق طائر": {"base": [1.0, 0.0, 0.0], "left": [1.0157, 0.0, 0.0032], "right": [1.0104, 0.0, 0.0], "up": [1.0104, 0.0, 0.0], "blink": [1.0157, 0.0, -0.0032], "happy": [1.0211, 0.0, 0.0], "bored": [1.0104, 0.0, 0.0], "fear": [1.0051, 0.0, 0.0031], "dead": [1.0157, 0.0, 0.0032]}, "كوكب الأرض": {"base": [1.0336, -0.0282, 0.0001], "left": [0.9897, 0.0138, -0.0], "right": [0.9827, 0.0138, -0.0031], "up": [0.9897, 0.0138, -0.0], "blink": [0.9827, 0.0138, -0.0031], "happy": [0.9827, 0.0138, -0.0031], "bored": [0.9827, 0.0138, -0.0031], "fear": [0.9967, 0.0138, -0.0031], "dead": [0.9827, 0.0138, -0.0031]}, "زحل": {"base": [1.0, 0.0, 0.0], "left": [1.0106, 0.0, 0.0], "right": [1.0215, 0.0, 0.0], "up": [1.0215, 0.0, 0.0], "blink": [1.0106, 0.0, 0.0], "happy": [1.0106, 0.0, 0.0], "bored": [1.0106, 0.0, 0.0], "fear": [1.0106, 0.0, 0.0], "dead": [1.0106, 0.0, 0.0]}, "مجرة": {"base": [1.0, 0.0, 0.0], "left": [1.0039, 0.0, 0.0031], "right": [0.9774, 0.0, 0.0], "up": [1.0039, 0.0, 0.0031], "blink": [1.0079, 0.0, 0.0], "happy": [1.0243, 0.0, 0.0], "bored": [1.0079, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0039, 0.0, 0.0031]}, "ندفة تلج": {"base": [1.0, 0.0, 0.0], "left": [0.9857, -0.0, 0.0], "right": [0.9857, -0.0, 0.0], "up": [0.9928, -0.0, 0.0], "blink": [0.9857, -0.0, 0.0], "happy": [0.9857, -0.0, 0.0], "bored": [0.9892, -0.0031, 0.0], "fear": [0.9857, -0.0, 0.0], "dead": [0.9857, -0.0, 0.0]}, "بطريق": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [0.9932, -0.0031, -0.0031], "up": [0.9932, -0.0031, -0.0031], "blink": [1.0, -0.0031, 0.0], "happy": [0.9865, -0.0031, -0.0062], "bored": [1.0657, -0.0065, -0.0029], "fear": [0.9865, -0.0155, -0.0062], "dead": [1.0, -0.075, 0.0]}, "فقمة": {"base": [1.0, 0.0, 0.0], "left": [1.0324, -0.0031, 0.0], "right": [1.0134, 0.0, 0.0], "up": [1.0171, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0037, -0.0031, 0.0], "fear": [1.0037, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "بومة": {"base": [1.0, 0.0, 0.0], "left": [0.9887, 0.0031, 0.0], "right": [0.9962, 0.0031, 0.0], "up": [0.9924, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9962, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "رنة": {"base": [1.0, 0.0, 0.0], "left": [0.9905, 0.0, 0.0], "right": [1.0198, 0.0, 0.0], "up": [0.9952, 0.0031, 0.0], "blink": [0.9952, 0.0031, 0.0], "happy": [0.9952, -0.0031, 0.0], "bored": [0.9952, 0.0031, 0.0], "fear": [0.9859, 0.0031, 0.0], "dead": [0.9859, 0.0031, 0.0]}, "جبل تلج": {"base": [1.0, -0.014, 0.002], "left": [1.0667, -0.0209, 0.0053], "right": [0.9573, -0.0109, -0.001], "up": [1.0468, -0.0141, 0.0052], "blink": [0.8358, -0.0213, 0.002], "happy": [1.0468, -0.0141, 0.0052], "bored": [0.9105, 0.0119, 0.0048], "fear": [1.0, -0.0203, 0.002], "dead": [1.0, -0.014, 0.002]}, "رجل التلج": {"base": [1.0, 0.0052, -0.008], "left": [1.0, 0.0021, -0.008], "right": [1.0, 0.0021, -0.008], "up": [1.0, 0.0021, -0.008], "blink": [1.0, 0.0021, -0.008], "happy": [1.0, -0.001, -0.008], "bored": [1.0, 0.0052, -0.008], "fear": [1.0, 0.0021, -0.008], "dead": [1.0, 0.0021, -0.008]}, "بونبوني": {"base": [1.0, 0.0, 0.0], "left": [1.023, 0.0, 0.0], "right": [1.0171, 0.0, 0.0032], "up": [1.0113, 0.0, 0.0], "blink": [1.0351, 0.0, 0.0], "happy": [1.023, 0.0, 0.0], "bored": [1.023, 0.0, 0.0], "fear": [1.0171, 0.0, 0.0032], "dead": [1.0171, 0.0, 0.0032]}, "مصاصة": {"base": [1.0, 0.0, 0.0], "left": [0.9865, -0.0031, 0.0], "right": [0.9865, -0.0031, 0.0], "up": [0.991, -0.0, 0.0], "blink": [0.9865, -0.0031, 0.0], "happy": [0.9865, -0.0031, 0.0], "bored": [0.9865, -0.0031, 0.0], "fear": [0.9821, -0.0001, 0.0], "dead": [0.9821, -0.0001, 0.0]}, "كب كيك": {"base": [1.0, 0.0, 0.0], "left": [0.9919, 0.0, 0.0], "right": [0.9879, 0.0031, 0.0], "up": [0.9919, 0.0, 0.0], "blink": [0.9879, 0.0031, 0.0], "happy": [0.9959, 0.0031, 0.0], "bored": [0.9959, -0.0031, 0.0], "fear": [0.9879, -0.0031, 0.0], "dead": [0.984, 0.0, 0.0]}, "بان كيك": {"base": [1.0, 0.0, 0.0], "left": [1.0023, 0.0, 0.0], "right": [1.0357, 0.0, 0.0], "up": [1.0551, -0.0099, 0.0], "blink": [0.9944, 0.0, 0.0], "happy": [0.9906, 0.0, 0.0031], "bored": [1.0103, 0.0, 0.0], "fear": [0.9944, 0.0, 0.0], "dead": [0.9944, 0.0, 0.0]}, "آيس كريم": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0051, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كوكيز": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, -0.0031], "right": [1.0068, 0.0, 0.0], "up": [1.0102, 0.0, -0.0031], "blink": [1.0034, 0.0, -0.0031], "happy": [1.0102, 0.0, -0.0031], "bored": [1.0034, 0.0, -0.0031], "fear": [1.0068, 0.0, 0.0], "dead": [1.0102, 0.0, -0.0031]}, "شوكولاتة": {"base": [1.0, 0.0, 0.0], "left": [1.0045, 0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9956, 0.0031, 0.0], "blink": [0.9826, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9956, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.009, 0.0, 0.0]}, "تورتة": {"base": [0.9995, 0.023, 0.0008], "left": [0.9721, 0.023, -0.0054], "right": [1.0138, 0.023, -0.0054], "up": [1.1002, 0.0539, -0.002], "blink": [1.0436, 0.0458, -0.0054], "happy": [1.0138, 0.023, -0.0054], "bored": [0.9721, 0.0321, -0.0054], "fear": [1.1088, 0.0611, 0.0015], "dead": [1.0285, 0.023, -0.0054]}, "كريم كراميل": {"base": [1.0, 0.0, 0.0], "left": [1.0047, 0.0, -0.0031], "right": [1.0095, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0378, -0.0032, -0.0031], "happy": [1.0192, 0.0, 0.0001], "bored": [1.0, 0.0, 0.0], "fear": [0.9954, 0.0, -0.0031], "dead": [1.0143, 0.0, -0.0031]}, "كيكة فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0032, 0.0], "right": [1.0067, 0.0, 0.0], "up": [1.0067, 0.0, 0.0], "blink": [1.0136, 0.0, 0.0], "happy": [0.9934, 0.0, 0.0], "bored": [1.0067, 0.0, 0.0], "fear": [1.0102, 0.0032, 0.0], "dead": [0.9934, 0.0, 0.0]}, "تاج الحلويات": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0041, 0.0, 0.0031], "up": [0.996, 0.0, 0.0031], "blink": [1.0041, 0.0, 0.0031], "happy": [0.996, 0.0, 0.0031], "bored": [0.992, 0.0, 0.0], "fear": [1.0082, 0.0, 0.0], "dead": [0.996, 0.0, 0.0031]}, "بيضة": {"base": [1.0, 0.0, 0.0], "left": [1.0082, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0041, -0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.996, -0.0031, 0.0], "bored": [1.0082, 0.0, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "كتكوت": {"base": [1.0, 0.002, -0.001], "left": [1.0, 0.002, -0.001], "right": [1.0, 0.002, -0.001], "up": [1.0, 0.0051, -0.001], "blink": [1.0, 0.002, -0.001], "happy": [1.0, 0.002, -0.001], "bored": [1.0, 0.0051, -0.001], "fear": [1.0, 0.002, -0.001], "dead": [1.0069, 0.0051, 0.0021]}, "بطة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9958, 0.0031, 0.0], "happy": [0.9958, 0.0031, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0043, 0.0031, 0.0], "dead": [0.9916, 0.0, 0.0]}, "أرنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0031, 0.0], "up": [1.0, -0.0969, 0.0], "blink": [1.0, -0.0438, 0.0], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, -0.0031, 0.0], "fear": [1.0, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خروف": {"base": [1.0, 0.0, 0.0], "left": [1.0258, -0.0031, 0.0], "right": [1.0108, -0.0031, 0.0], "up": [0.9965, -0.0031, 0.0], "blink": [1.0072, 0.0, 0.0], "happy": [0.9895, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.022, -0.0063, 0.0], "dead": [1.0, 0.0, 0.0]}, "ماعز": {"base": [1.0, 0.0059, 0.0029], "left": [1.0278, 0.0028, 0.0029], "right": [1.0, 0.0028, 0.0029], "up": [1.0069, 0.0028, 0.006], "blink": [1.0, 0.0028, 0.0029], "happy": [1.0, 0.0028, 0.0029], "bored": [1.0, 0.0028, 0.0029], "fear": [1.0, 0.0059, 0.0029], "dead": [1.0, 0.0059, 0.0029]}, "بقرة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0155, 0.0, 0.0], "up": [0.9925, 0.0, 0.0], "blink": [0.9852, 0.0, 0.0], "happy": [0.9888, -0.0031, 0.0], "bored": [0.9852, 0.0, 0.0], "fear": [0.9925, 0.0, 0.0], "dead": [0.9888, 0.0031, 0.0]}, "حصان": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9948, -0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.039, -0.0031, 0.0], "bored": [1.039, -0.0031, 0.0], "fear": [0.9948, -0.0031, 0.0], "dead": [1.045, 0.0001, 0.0]}, "عباد الشمس": {"base": [1.0, 0.0, 0.0], "left": [0.996, -0.0031, 0.0], "right": [0.996, -0.0031, 0.0], "up": [0.9882, -0.0031, 0.0], "blink": [0.996, -0.0031, 0.0], "happy": [0.9921, -0.0, 0.0], "bored": [0.9921, -0.0, 0.0], "fear": [0.9882, -0.0031, 0.0], "dead": [0.9882, -0.0031, 0.0]}, "دودة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9931, 0.0031, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "فراشة": {"base": [1.0, 0.0, 0.0], "left": [0.985, 0.0, 0.0], "right": [0.985, 0.0, 0.0], "up": [0.985, 0.0, 0.0], "blink": [0.9777, 0.0, 0.0], "happy": [0.985, 0.0, 0.0], "bored": [0.985, 0.0, 0.0], "fear": [0.9777, 0.0, 0.0], "dead": [0.9777, 0.0, 0.0]}, "ضفدع": {"base": [1.0, 0.0, 0.0], "left": [0.9964, -0.0031, 0.0], "right": [0.9964, -0.0031, 0.0], "up": [0.9892, -0.0031, 0.0], "blink": [0.9964, -0.0031, 0.0], "happy": [1.0037, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9928, -0.0, 0.0]}, "قرد": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.006, -0.003], "right": [1.0, -0.003, -0.002], "up": [1.0, -0.003, -0.004], "blink": [1.0, -0.004, -0.003], "happy": [1.0, -0.007, -0.003], "bored": [1.0, -0.039, -0.004], "fear": [1.0, -0.003, -0.002], "dead": [1.0, -0.002, -0.004]}, "ببغاء": {"base": [1.0, 0.0, 0.0], "left": [1.0202, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9856, 0.0031, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9856, 0.0031, 0.0], "dead": [0.9903, 0.0, 0.0]}, "حمار وحشي": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.0031, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, -0.0031, 0.0], "blink": [1.0882, 0.0139, 0.0272], "happy": [1.0, -0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, -0.0031, 0.0]}, "زرافة": {"base": [1.0, -0.0001, -0.004], "left": [1.0, 0.003, -0.004], "right": [1.0, -0.0001, -0.004], "up": [1.0, -0.0032, -0.004], "blink": [1.0, 0.003, -0.004], "happy": [1.0, -0.0001, -0.004], "bored": [1.0, 0.003, -0.004], "fear": [1.0, -0.0001, -0.004], "dead": [1.0, 0.003, -0.004]}, "فرس النهر": {"base": [1.0, 0.0, 0.0], "left": [0.9913, 0.0, 0.0], "right": [0.9913, 0.0, 0.0], "up": [0.9913, 0.0, 0.0], "blink": [0.9913, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9913, 0.0, 0.0], "fear": [0.9913, 0.0, 0.0], "dead": [0.9913, 0.0, 0.0]}, "نمر": {"base": [1.0, 0.0, 0.0], "left": [1.0, -0.004, 0.002], "right": [1.0, -0.004, 0.0], "up": [1.0, -0.004, 0.001], "blink": [1.0, -0.034, 0.002], "happy": [1.0, -0.006, 0.0], "bored": [1.0, -0.069, -0.013], "fear": [1.0, -0.001, 0.0], "dead": [1.0, -0.001, 0.001]}, "فيل": {"base": [1.0, 0.0, 0.0], "left": [1.0075, 0.0, 0.0], "right": [1.0114, 0.0, 0.0032], "up": [1.0114, 0.0, 0.0032], "blink": [1.0075, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0075, 0.0, 0.0], "fear": [1.0038, 0.0, 0.0031], "dead": [1.0075, 0.0, 0.0]}, "أسد": {"base": [1.0, 0.0, 0.0], "left": [0.9717, 0.0, 0.0], "right": [0.9868, 0.0, 0.0], "up": [0.9868, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [0.9868, 0.0, 0.0], "bored": [0.9791, 0.0, 0.0], "fear": [0.9791, 0.0, 0.0], "dead": [0.9868, 0.0, 0.0]}, "زلاجة بابا نويل": {"base": [1.0, 0.0, 0.0], "left": [1.0219, 0.0, 0.0032], "right": [1.0174, 0.0, 0.0], "up": [1.0174, 0.0, 0.0], "blink": [1.0174, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0086, 0.0, 0.0], "fear": [1.0086, 0.0, 0.0], "dead": [1.0264, 0.0, 0.0]}, "بابا نويل": {"base": [1.0, -0.001, -0.011], "left": [1.0, 0.0584, -0.011], "right": [1.0, -0.001, -0.011], "up": [1.0, -0.0041, -0.011], "blink": [1.0, -0.001, -0.011], "happy": [1.0, 0.0021, -0.011], "bored": [1.0, -0.001, -0.011], "fear": [1.0, -0.001, -0.011], "dead": [1.0, 0.0021, -0.011]}, "بيت إسكيمو": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [0.9953, 0.0, -0.0031], "up": [0.9953, 0.0, -0.0031], "blink": [1.0048, 0.0, -0.0031], "happy": [1.0048, 0.0, -0.0031], "bored": [1.0048, 0.0, -0.0031], "fear": [1.0, 0.0, 0.0], "dead": [1.0048, 0.0, -0.0031]}, "تمرة": {"base": [1.0, 0.0, 0.0], "left": [1.0102, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9901, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "هرم": {"base": [1.0, 0.0, 0.0], "left": [0.9918, 0.0344, -0.0031], "right": [0.9755, 0.0344, -0.0092], "up": [0.9836, 0.0191, -0.0062], "blink": [1.0257, -0.0009, -0.003], "happy": [1.0345, -0.0012, 0.0002], "bored": [1.0257, -0.0041, -0.003], "fear": [0.9918, 0.0127, -0.0031], "dead": [1.0083, -0.0003, -0.0031]}, "كوكب صغير": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [0.9967, -0.0031, 0.0], "up": [1.0, -0.0031, 0.0031], "blink": [1.0236, -0.0031, 0.0], "happy": [1.0236, -0.0031, 0.0], "bored": [1.0236, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0, -0.0031, 0.0031]}, "كرز": {"base": [1.0, 0.0, 0.0], "left": [1.0107, 0.0, 0.0032], "right": [1.0107, 0.0, 0.0032], "up": [1.0181, 0.0, 0.0032], "blink": [1.0218, 0.0, 0.0], "happy": [1.0181, 0.0, 0.0032], "bored": [1.0071, 0.0, 0.0], "fear": [1.0035, 0.0, 0.0031], "dead": [1.0218, 0.0, 0.0]}, "فراولة": {"base": [1.0, 0.0, 0.0], "left": [1.0123, 0.0032, 0.0], "right": [1.0123, 0.0032, 0.0], "up": [0.996, 0.0031, 0.0], "blink": [0.9881, 0.0031, 0.0], "happy": [0.996, 0.0031, 0.0], "bored": [0.9881, 0.0031, 0.0], "fear": [0.996, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "عنب": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9885, 0.0031, 0.0], "blink": [0.9774, 0.0, 0.0], "happy": [0.9847, 0.0, 0.0], "bored": [0.9847, 0.0, 0.0], "fear": [0.9885, 0.0031, 0.0], "dead": [0.9923, 0.0, 0.0]}, "يوسفي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0066, 0.0, 0.0], "up": [1.0066, 0.0, 0.0], "blink": [1.0134, 0.0, 0.0], "happy": [1.01, 0.0, 0.0032], "bored": [1.0134, 0.0, 0.0], "fear": [1.0134, 0.0, 0.0], "dead": [1.0033, 0.0, -0.0031]}, "كاكا": {"base": [1.0, 0.0, 0.0], "left": [0.9967, -0.0031, 0.0], "right": [1.0033, -0.0031, 0.0], "up": [0.9967, -0.0031, 0.0], "blink": [0.9967, -0.0031, 0.0], "happy": [0.9967, -0.0031, 0.0], "bored": [0.9967, -0.0031, 0.0], "fear": [0.9967, -0.0031, 0.0], "dead": [1.0033, -0.0031, 0.0]}, "تفاح": {"base": [1.0, 0.0, 0.0], "left": [1.0173, 0.0032, 0.0], "right": [1.0245, 0.0032, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9868, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0068, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "كمثرى": {"base": [1.0, 0.0, 0.0], "left": [1.0126, -0.0031, 0.0], "right": [1.0126, -0.0031, 0.0], "up": [0.9918, -0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0126, -0.0031, 0.0], "bored": [1.0042, -0.0031, 0.0], "fear": [1.0042, -0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "خوخ": {"base": [1.0208, 0.0001, 0.0191], "left": [0.9794, -0.0031, 0.0], "right": [0.9794, -0.0031, 0.0], "up": [0.9794, -0.0031, 0.0], "blink": [0.9794, -0.0001, 0.0], "happy": [0.9794, -0.0031, 0.0], "bored": [0.9794, -0.0031, 0.0], "fear": [0.9794, -0.0031, 0.0], "dead": [0.9794, -0.0031, 0.0]}, "أناناس": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [0.9903, 0.0, 0.0], "blink": [0.9951, 0.0031, 0.0], "happy": [0.9951, 0.0031, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [0.9903, 0.0, 0.0], "dead": [0.9951, 0.0031, 0.0]}, "شمام": {"base": [1.0, 0.0, 0.0], "left": [0.9712, -0.0001, 0.0], "right": [0.9817, -0.0031, 0.0], "up": [0.9817, -0.0031, 0.0], "blink": [0.9817, -0.0031, 0.0], "happy": [0.9712, -0.0001, 0.0], "bored": [0.9889, -0.0031, 0.0], "fear": [0.9853, -0.0, 0.0], "dead": [0.9817, -0.0031, 0.0]}, "بطيخ": {"base": [1.0219, -0.0224, -0.0023], "left": [1.029, -0.0001, 0.001], "right": [1.0219, 0.0031, -0.0023], "up": [1.029, 0.0031, 0.001], "blink": [1.029, 0.0031, 0.001], "happy": [1.029, 0.0031, 0.001], "bored": [1.029, 0.0063, 0.001], "fear": [1.0361, -0.0001, 0.0043], "dead": [1.0361, 0.0031, 0.0043]}, "هلال": {"base": [1.0, 0.0, 0.0], "left": [0.9927, 0.0, 0.0], "right": [1.0037, 0.0031, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [0.9963, 0.0031, 0.0], "fear": [0.9963, 0.0031, 0.0], "dead": [1.0, 0.0, 0.0]}, "قمر كامل": {"base": [1.0, 0.0, 0.0], "left": [0.9896, 0.0031, 0.0], "right": [0.993, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [0.9896, 0.0031, 0.0], "happy": [0.993, 0.0, 0.0], "bored": [0.993, 0.0, 0.0], "fear": [0.993, 0.0, 0.0], "dead": [0.9896, 0.0031, 0.0]}, "حمار": {"base": [1.0, 0.0, 0.0], "left": [0.9916, 0.0, 0.0], "right": [0.9916, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [0.9916, 0.0, 0.0], "bored": [0.9916, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [0.9916, 0.0, 0.0]}, "خيمة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "دب قطبي": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0046, 0.0031, 0.0], "bored": [1.0046, 0.0031, 0.0], "fear": [1.0092, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}, "فرخة": {"base": [1.0, 0.0, 0.0], "left": [1.0, 0.0, 0.0], "right": [1.0, 0.0, 0.0], "up": [1.0, 0.0, 0.0], "blink": [1.0, 0.0, 0.0], "happy": [1.0, 0.0, 0.0], "bored": [1.0, 0.0, 0.0], "fear": [1.0, 0.0, 0.0], "dead": [1.0, 0.0, 0.0]}};
   var spriteImgs = {};
   function spriteImg(name, v) {
     if (!spriteImgs[name]) spriteImgs[name] = {};
@@ -10889,8 +11296,8 @@ function chainSprites(names) {
     if (expr === "dead") v = set["dead"] ? "dead" : "fear";
     else if (expr === "happy" || expr === "hearts") v = "happy";
     else if (expr === "bored") v = set["bored"] ? "bored" : "blink";
-    else if (blinkCycle < 0.13) v = "blink";
     else if (expr === "fear") v = set["fear"] ? "fear" : "up";
+    else if (blinkCycle < 0.13) v = "blink";
     else {
       var look = Math.floor((nowSec + seed * 2.3) / 2.6) % 4;
       v = ["base", "left", "base", "right"][look];
@@ -11062,7 +11469,11 @@ function chainSprites(names) {
       return;
     }
     // fruit sprite 3d: same generated style, size fills the ball
-    var fspr = animalSprite(f, b, ((b.id || 0) * 1.37) % 6.28, expressionOf(b));
+    var fexpr = expressionOf(b);
+    if (fexpr !== "dead") {
+      shapePersonality(f, b, ((b.id || 0) * 1.37) % 6.28, fexpr);
+    }
+    var fspr = animalSprite(f, b, ((b.id || 0) * 1.37) % 6.28, fexpr);
     if (fspr) {
       var fss = b.r * 2.08;
       var fnm = (typeof SPRITE_NORM !== "undefined" && SPRITE_NORM[f.name] && SPRITE_NORM[f.name][b._sprVariant]) || [1,0,0];
@@ -11264,12 +11675,7 @@ function chainSprites(names) {
         endFriendChallenge();
       } else if (dangerTimer > DANGER_SECONDS && !dailyMode) {
         over = true;
-        stats.games++;
-        if (score > stats.bestScoreRun) stats.bestScoreRun = score;
-        recordStageRun(); awardRunEndCoins();
-        saveStats();
-        checkMissions();
-        recordHistory();
+        finalizeRunEndOnce();
         clearRun();
         // the fruit that crossed the line dies: X eyes + tongue out
         balls.forEach(function (b) {
@@ -11287,6 +11693,7 @@ function chainSprites(names) {
           t("overText")(score, best, "", shapeName(setItem(maxLevelReached).name)) +
           (runCoins > 0 ? "\n" + t("coinsEarned")(runCoins) : "");
         overlay.classList.add("show");
+        renderRescue();
         applyMusic();
         if (window.__hagoraOnRunFinished) window.__hagoraOnRunFinished();
       }
@@ -11574,6 +11981,10 @@ function chainSprites(names) {
   canvas.addEventListener("pointerup", function (e) {
     if (!releasePointer(e)) return;
     aimX = pointerX(e);
+    if (rescueTargeting && playing && over) {
+      rescueUseAt(aimX, pointerY(e));
+      return;
+    }
     if (toolMode && playing && !paused && !over) {
       useToolAt(aimX, pointerY(e));
       return;
@@ -11814,8 +12225,138 @@ function chainSprites(names) {
     bubblePop(900, 0.16);
     saveRun();
   });
+  // ---- v8.11 game-over rescue --------------------------------------
+  function rescueEligibleNow() {
+    return hagoraRescueEligible({ over: over, playing: playing,
+      friendMode: friendMode, rescueUsed: runRescueUsed,
+      won: !!(lastEndState && lastEndState.type === "daily" &&
+              lastEndState.won) });
+  }
+  function renderRescue() {
+    var box = document.getElementById("rescue-box");
+    if (!box) return;
+    var dailyWon = !!(lastEndState && lastEndState.type === "daily" &&
+                      lastEndState.won);
+    var show = !!(over && playing && !friendMode && !dailyWon);
+    box.hidden = !show;
+    if (!show) return;
+    document.getElementById("rescue-title").textContent = t("rescueTitle");
+    document.getElementById("rescue-sub").textContent = t("rescueSub");
+    document.getElementById("rescue-swap-note").textContent =
+      t("rescueSwapNote");
+    var used = document.getElementById("rescue-used");
+    used.hidden = !runRescueUsed;
+    used.textContent = t("rescueUsed");
+    document.getElementById("rescue-tools").style.display =
+      runRescueUsed ? "none" : "";
+    document.getElementById("rescue-swap-note").style.display =
+      runRescueUsed ? "none" : "";
+    RESCUE_TOOLS.concat(["swap"]).forEach(function (name) {
+      var cnt = document.getElementById("rescue-count-" + name);
+      cnt.textContent = tools[name];
+      cnt.classList.toggle("zero", tools[name] <= 0);
+      var btn = document.getElementById("rescue-" + name);
+      btn.classList.toggle("empty", tools[name] <= 0);
+      btn.classList.toggle("bought", rescueShopTool === name &&
+                           tools[name] > 0);
+      btn.title = t(name);
+      btn.setAttribute("aria-label", t(name) + " " + tools[name]);
+    });
+  }
+  function reviveRun() {
+    runRescueUsed = true;
+    rescueTargeting = null; rescueShopTool = null; toolMode = null;
+    over = false; paused = false; dangerTimer = 0;
+    balls.forEach(function (b) { b.dead = false; });
+    overlay.classList.remove("show");
+    document.getElementById("rescue-hint").hidden = true;
+    lastEndState = null;
+    comboBanner = { text: t("rescueDone"), bonus: 0,
+      until: nowSec + 2.2, born: nowSec };
+    refreshTools(); updateScoreLabel(); applyMusic();
+    saveRun(); // live rescued run (newer than the loss tombstone)
+    if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
+    if (dailyMode && dailyDropsLeft <= 0) scheduleDailyEnd(false, 900);
+  }
+  function cancelRescueTargeting() {
+    rescueTargeting = null; toolMode = null;
+    document.getElementById("rescue-hint").hidden = true;
+    overlay.classList.add("show");
+    refreshTools(); renderRescue();
+  }
+  function startRescueTool(name) {
+    if (!rescueEligibleNow() || RESCUE_TOOLS.indexOf(name) < 0) return;
+    ensureAudio();
+    if (tools[name] <= 0) {
+      rescueShopTool = name; openShop(name, true); return;
+    }
+    if (!balls.length) return;
+    if (name === "shake") {
+      consumeTool("shake");
+      boardShakeAt = nowSec;
+      balls.forEach(function (b) {
+        b.sleeping = false; b.sleep = 0;
+        b.vx += (Math.random() - 0.5) * 520;
+        b.vy -= 140 + Math.random() * 220;
+      });
+      tone(90, 0.45, "triangle", 0.25, 55);
+      vibrate([60, 40, 60, 40, 60]);
+      reviveRun();
+      return;
+    }
+    // Targeted tools: hide the overlay so the board can be tapped;
+    // nothing is consumed and the rescue is not spent until a shape
+    // is actually hit. Cancel returns to the game-over screen.
+    rescueTargeting = name;
+    toolMode = name === "shrink" ? null : name;
+    overlay.classList.remove("show");
+    document.getElementById("rescue-hint-text").textContent =
+      t("rescueTap")(t(name).trim());
+    document.getElementById("rescue-cancel").textContent = t("rescueCancel");
+    document.getElementById("rescue-hint").hidden = false;
+    refreshTools();
+  }
+  function rescueUseAt(x, y) {
+    var name = rescueTargeting;
+    if (!name || !over) return false;
+    var ok = false;
+    if (name === "shrink") {
+      var hit = balls.some(function (b) {
+        return Math.hypot(b.x - x, b.y - y) < b.r + 14;
+      });
+      if (!hit || !balls.some(function (b) { return b.r > 10.01; }))
+        return false;
+      consumeTool("shrink");
+      balls.forEach(function (b) {
+        b.shrinkFrom = b.r;
+        b.shrinkTo = Math.max(10, b.r * 0.84);
+        b.shrinkAt = nowSec;
+      });
+      tone(1200, 0.35, "sine", 0.16, 500);
+      vibrate(45);
+      ok = true;
+    } else {
+      ok = useToolAt(x, y); // consumes only on a real hit
+    }
+    if (!ok) return false;
+    reviveRun();
+    return true;
+  }
+  RESCUE_TOOLS.forEach(function (name) {
+    document.getElementById("rescue-" + name)
+      .addEventListener("click", function () { startRescueTool(name); });
+  });
+  document.getElementById("rescue-cancel")
+    .addEventListener("click", cancelRescueTargeting);
   function exitToStart() {
-    saveRun(); // keep the run so it can be continued (friend slot if any)
+    // v8.11: leaving after a loss re-asserts the tombstone (fresh
+    // timestamp) instead of saving, in every mode; a live run is
+    // kept so it can be continued (friend slot if any). A finished
+    // friend run clears only its own slot, never the normal run.
+    if (over) { if (friendMode) clearFriendRun(); else clearRun(); }
+    else saveRun();
+    rescueTargeting = null; rescueShopTool = null; toolMode = null;
+    document.getElementById("rescue-hint").hidden = true;
     cancelDailyEnd();
     dailyMode = false;
     if (friendMode) {
@@ -11837,6 +12378,13 @@ function chainSprites(names) {
     document.getElementById("friend-screen").classList.add("hidden");
     document.getElementById("profile-screen").classList.add("hidden");
     document.getElementById("friend-screen").classList.add("hidden");
+    // v8.11 audit: top-shape choice never survives exit.
+    if (typeof topChoiceTimers !== "undefined") {
+      topChoiceTimers.forEach(clearTimeout); topChoiceTimers = [];
+    }
+    topChoicePending = false; topChoiceNextId = null;
+    document.getElementById("topshape-screen").classList.add("hidden");
+    document.getElementById("topshape-confirm").hidden = true;
     showGameUI(false);
     refreshStartScreen();
     startScreen.classList.remove("hidden");
@@ -11844,6 +12392,7 @@ function chainSprites(names) {
     if (window.__hagoraMaybeShowRunConflict) window.__hagoraMaybeShowRunConflict();
     applyMusic(); // music only in gameplay
     start();
+    refreshStartScreen(); // Continue reflects the final saved state
     if (typeof cloudPendingTheme !== "undefined" && cloudPendingTheme) {
       applyTheme(cloudPendingTheme.id, { ts: cloudPendingTheme.ts });
       cloudPendingTheme = null;
@@ -11891,6 +12440,11 @@ function chainSprites(names) {
     window.__hagoraAppHidden = true;
     if (music) music.pause();
     if (playing && !over && !paused) { paused = true; hiddenPause = true; saveRun(); }
+    // v8.11: closing/hiding on the game-over screen keeps the
+    // tombstone (and syncs it below), never the lost run.
+    else if (playing && over) {
+      if (friendMode) clearFriendRun(); else clearRun();
+    }
     if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
   };
   window.__onShow = function () {
@@ -11911,7 +12465,9 @@ function chainSprites(names) {
   });
   // Android back gesture/button: never quit mid-game by accident
   window.__onBack = function () {
-    if (!document.getElementById("gift-screen").classList.contains("hidden")) {
+    if (!document.getElementById("topshape-screen").classList.contains("hidden")) {
+      closeTopShapeChoice(); // back = keep playing here
+    } else if (!document.getElementById("gift-screen").classList.contains("hidden")) {
       closeGiftWindow();
     } else if (!document.getElementById("login-screen").classList.contains("hidden")) {
       closeLoginReward();
@@ -11942,6 +12498,8 @@ function chainSprites(names) {
       pauseScreen.classList.add("hidden");
       paused = false;
       applyMusic();
+    } else if (rescueTargeting) {
+      cancelRescueTargeting();
     } else if (playing && over) {
       exitToStart();
     } else if (playing && !over) {
@@ -12457,6 +13015,8 @@ function chainSprites(names) {
     runTopStages = {};
     (run.topStages || []).forEach(function (id) { runTopStages[id] = true; });
     runToolMilestoneMask = run.toolMilestoneMask || 0;
+    runRescueUsed = run.rescueAt > 0;
+    runEndFinalizedScore = run.rescueAt > 0 ? run.rescueAt - 1 : -1;
     runEarnedTools = sanitizeToolsData(run.earnedTools, 10);
     tools = sanitizeToolsData(run.tools, toolRunCap());
     topUpRunTools();
@@ -12881,6 +13441,7 @@ function chalShapeSrc(stageId, level) {
   var cloudMergedForUid = "", cloudBusy = false, cloudSyncPromise = null;
   var cloudKnownRev = -1, cloudUnsubscribe = null;
   var cloudProfileReadyForUid = "", cloudInitialSyncPromise = null;
+  var cloudInitialSyncUid = "", cloudListenerUid = "";
   var cloudListenerAppliedForUid = "";
   var cloudExplicitSignIn = false, cloudDeleting = false;
   var cloudPendingTheme = null;
@@ -12923,7 +13484,36 @@ function chalShapeSrc(stageId, level) {
      "suika-daily-best", "suika-toolbank", "hagora-toolbank-spent-at",
      "hagora-lb-optin", "hagora-lb-submitted", "hagora-coupon-guard",
      "hagora-precloud-backup", "hagora-cloud-dirty",
-     "hagora-cloud-last-sync"].forEach(function (k) { storeRemove(k); });
+     "hagora-cloud-last-sync", "suika-settings",
+     "hagora-settings-updated-at", "suika-theme",
+     "hagora-theme-updated-at", "hagora-friend-requests-dot",
+     "hagora-notify-seen-v1", "hagora-notify-seen-v2",
+     "hagora-account-hint"].forEach(function (k) { storeRemove(k); });
+    // v8.11 audit: previous account's settings/theme/caches/flags
+    // must not leak into (or upload to) the new account.
+    try {
+      var keepLang = settings.lang;
+      settings = sanitizeSettingsData(null);
+      settings.lang = keepLang;
+      LANG = keepLang;
+      settingsUpdatedAt = 0; themeUpdatedAt = 0;
+      if (typeof applyTheme === "function") {
+        applyTheme("", { keepTs: true });
+      }
+      soundOn = settings.sfx;
+    } catch (e) {}
+    try {
+      friendRequestsCache = null; friendRequestsAt = 0;
+      profileFriendsCache = {}; profileDraft = null;
+      giftShownThisEntry = false; updateGiftShownThisEntry = false;
+      googleRewardShownThisEntry = false; loginPopupShownFor = "";
+      giftPending = null; profileSetupShown = false;
+      referralConfirmedCode = ""; referralEnsuredForUid = "";
+      referralRewardCheckedForUid = "";
+      if (typeof updateFriendRequestDot === "function") {
+        updateFriendRequestDot();
+      }
+    } catch (e) {}
     Object.keys(stats).forEach(function (k) { delete stats[k]; });
     Object.assign(stats, sanitizeStatsData(null));
     best = 0;
@@ -13227,7 +13817,9 @@ function chalShapeSrc(stageId, level) {
           }
           if (cloudMergedForUid !== user.uid) {
             cloudMergedForUid = user.uid;
+            var syncUid = user.uid;
             cloudInitialSync().then(function () {
+              if (!cloudUser || cloudUser.uid !== syncUid) return;
               if (typeof maybeShowDodoGift === "function") {
                 maybeShowDodoGift();
               }
@@ -13268,10 +13860,16 @@ function chalShapeSrc(stageId, level) {
       try { cloudUnsubscribe(); } catch (e) {}
       cloudUnsubscribe = null;
     }
+    cloudListenerUid = "";
   }
   function cloudStartListener() {
-    if (!cloudUser || !cloudDb || cloudUnsubscribe || cloudSyncSuppressed()) return;
+    if (!cloudUser || !cloudDb || cloudSyncSuppressed()) return;
+    if (cloudUnsubscribe && cloudListenerUid !== cloudUser.uid) {
+      cloudStopListener(); // listener belonged to previous account
+    }
+    if (cloudUnsubscribe) return;
     var uid = cloudUser.uid;
+    cloudListenerUid = uid;
     cloudUnsubscribe = cloudDocRef().onSnapshot(function (snap) {
       if (!cloudUser || cloudUser.uid !== uid || cloudSyncSuppressed()) return;
       if (!snap || !snap.exists) {
@@ -13368,7 +13966,7 @@ function chalShapeSrc(stageId, level) {
         return merged;
       });
     }).then(function (merged) {
-      cloudApply(merged);
+      if (cloudUser && cloudUser.uid === uid) cloudApply(merged);
       if (cloudUser && cloudUser.uid === uid) {
         cloudKnownRev = merged.rev;
         cloudLastHash = cloudHash(merged);
@@ -13424,9 +14022,21 @@ function chalShapeSrc(stageId, level) {
   }
   function cloudInitialSync() {
     if (!cloudUser || !cloudDb || cloudSyncSuppressed()) return Promise.resolve(false);
-    if (cloudInitialSyncPromise) return cloudInitialSyncPromise;
-    cloudSetStatus("cloudSyncing");
     var uid = cloudUser.uid;
+    if (cloudInitialSyncPromise) {
+      if (cloudInitialSyncUid === uid) return cloudInitialSyncPromise;
+      // v8.11 audit: account switched mid-sync; chain a fresh sync
+      // for the new account instead of returning the old promise
+      // (which left the new account unsynced with no listener).
+      return cloudInitialSyncPromise.catch(function () {
+        return false;
+      }).then(function () {
+        return cloudUser && cloudUser.uid === uid
+          ? cloudInitialSync() : false;
+      });
+    }
+    cloudInitialSyncUid = uid;
+    cloudSetStatus("cloudSyncing");
     // v8.6 read-first: restore/merge the cloud doc BEFORE any write
     // or player-number claim. Previously the initial sync was a
     // write transaction; when that write was permission-denied
@@ -13457,7 +14067,10 @@ function chalShapeSrc(stageId, level) {
       }
       return false;
     }).then(function (ok) {
-      cloudInitialSyncPromise = null;
+      if (cloudInitialSyncUid === uid) {
+        cloudInitialSyncPromise = null;
+        cloudInitialSyncUid = "";
+      }
       if (cloudUser && cloudUser.uid === uid) cloudStartListener();
       return ok;
     });
@@ -13535,6 +14148,9 @@ function chalShapeSrc(stageId, level) {
     var user = cloudUser;
     cloudDeleting = true;
     cloudStopListener();
+    if (typeof stopFriendRequestListener === "function") {
+      stopFriendRequestListener();
+    }
     if (cloudSyncTimer) { clearTimeout(cloudSyncTimer); cloudSyncTimer = null; }
     // Suppress sync for this uid BEFORE deleting: if deleting the auth
     // user then fails (recent-login required), no later sync, listener
@@ -13548,19 +14164,30 @@ function chalShapeSrc(stageId, level) {
     // (rules allow delete only by the deleted owner's uid).
     cloudDb.collection("leaderboard").doc(user.uid).delete()
       .then(function () {
+        // Public profile doc must go too (no silent orphan).
         var ownNumber = stats.profile && stats.profile.number;
         if (!ownNumber) return null;
         return cloudDb.collection("playerNumbers").doc(ownNumber)
-          .delete().catch(function () { return null; });
+          .delete();
       })
       .then(function () {
         // Best effort: own referral code mapping (rules v8.0 allow
         // owner delete; older rules deny and the doc remains — the
         // privacy policy discloses this honestly).
-        var code = referralConfirmedCode || referralDerivedCode();
-        if (!code) return null;
-        return cloudDb.collection("referralCodes").doc(code).delete()
-          .catch(function () { return null; })
+        var codes = {};
+        if (referralConfirmedCode) codes[referralConfirmedCode] = true;
+        for (var attempt = 0; attempt < 10; attempt++) {
+          codes[hagoraReferralCodeForUid(user.uid, attempt)] = true;
+        }
+        return Promise.all(Object.keys(codes).map(function (code) {
+          var ref = cloudDb.collection("referralCodes").doc(code);
+          return ref.get().then(function (snap) {
+            var d = snap && snap.exists ? (snap.data() || {}) : {};
+            return d.uid === user.uid
+              ? cloudDb.collection("referralCodes").doc(code).delete()
+              : null;
+          }).catch(function () { return null; });
+        }))
           .then(function () {
             // Own referee claim record too (rules v8.0 allow the
             // referee to delete it). Claims other players addressed
@@ -13710,7 +14337,7 @@ function chalShapeSrc(stageId, level) {
     var decision = hagoraLeaderboardShouldSubmit({
       trial: TRIAL_ALL_UNLOCKED, signedIn: !!cloudUser,
       prev: last ? last.payload : null, next: next,
-      lastSubmitAt: last ? last.at : 0, now: Date.now()
+      lastSubmitAt: last ? last.at : 0, now: Date.now(), force: !!force
     });
     if (decision === "throttled") {
       if (!lbSubmitTimer) {
@@ -14277,6 +14904,7 @@ function chalShapeSrc(stageId, level) {
     runTopStages = {};
     (run.topStages || []).forEach(function (id) { runTopStages[id] = true; });
     runToolMilestoneMask = run.toolMilestoneMask || 0;
+    runRescueUsed = false; runEndFinalizedScore = -1;
     runEarnedTools = { hammer: 0, bomb: 0, swap: 1, shake: 0, shrink: 0 };
     tools = sanitizeToolsData(run.tools, toolRunCap());
     balls = run.balls.map(function (sb) {
@@ -14332,6 +14960,7 @@ function chalShapeSrc(stageId, level) {
       combo: runBestCombo, coins: 0, stage: currentTheme };
     renderFriendEndOverlay();
     overlay.classList.add("show");
+    if (typeof renderRescue === "function") renderRescue();
     applyMusic();
     refreshStartScreen();
   }
@@ -14714,6 +15343,7 @@ function chalShapeSrc(stageId, level) {
       setIconText("again", "play", t("playAgain"));
     }
     setIconText("overlay-exit", "home", t("exitHome"));
+    if (typeof renderRescue === "function") renderRescue();
     setIconText("pause-title", "pause", t("pause"));
     setIconText("resume", "play", t("resume"));
     setIconText("pause-restart", "refresh", t("restart"));

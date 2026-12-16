@@ -107,6 +107,49 @@
     gap: 12px; text-align: center; padding: 16px;
   }
   #overlay.show { display: flex; }
+  /* v8.11 rescue: tool icons on the game-over screen itself */
+  #rescue-box { background: rgba(255,255,255,.94); color: #5b3a1e;
+    border-radius: 18px; padding: 10px 12px 8px; max-width: 330px; width: 100%;
+    box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+  #rescue-box[hidden] { display: none; }
+  #rescue-title { font-size: 19px; font-weight: 900; }
+  #rescue-sub { font-size: 13px; font-weight: 700; color: #8a6a45; margin: 2px 0 6px; }
+  #rescue-tools { display: flex; gap: 4px; justify-content: center; }
+  .rescue-tool { position: relative; flex: 1; min-width: 0; min-height: 52px;
+    background: rgba(255,243,214,.9); border-radius: 14px; padding: 5px 2px;
+    display: flex; align-items: center; justify-content: center; }
+  .rescue-tool img { width: 40px; height: 40px; object-fit: contain; pointer-events: none;
+    filter: drop-shadow(0 2px 2px rgba(91,58,30,.25)); }
+  .rescue-tool .count { position: absolute; top: -6px; inset-inline-end: -2px; z-index: 2;
+    min-width: 22px; height: 22px; padding: 0 5px; display: flex; align-items: center;
+    justify-content: center; border-radius: 999px; color: #fff;
+    background: linear-gradient(180deg,#d6336c,#a61e4d); border: 2px solid #fff;
+    font: 800 13px/1 system-ui, sans-serif; pointer-events: none; }
+  .rescue-tool .count.zero { background: linear-gradient(180deg,#cdc8c0,#a59e94); }
+  .rescue-tool.empty img { opacity: .45; filter: grayscale(.7); }
+  .rescue-tool.bought { outline: 3px solid #e8590c; animation: record-pop .5s ease infinite alternate; }
+  .rescue-tool:disabled { opacity: .55; }
+  #rescue-swap-note, #rescue-used { font-size: 12.5px; font-weight: 800; color: #8a6a45; margin-top: 5px; }
+  #rescue-hint { position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    z-index: 6; display: flex; gap: 8px; align-items: center; max-width: 94%;
+    background: rgba(91,58,30,.94); color: #fff; border-radius: 999px;
+    padding: 7px 8px 7px 16px; font-weight: 900; font-size: 15px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.35); white-space: nowrap; }
+  #rescue-hint[hidden] { display: none; }
+  #rescue-cancel { background: #fff; color: #5b3a1e; border-radius: 999px;
+    min-height: 38px; padding: 6px 14px; font-weight: 900; }
+  /* rescue row makes the overlay tall: compact it so title/exit fit */
+  #overlay { gap: 6px; padding: 8px 14px; overflow-y: auto; scrollbar-width: none; }
+  #overlay::-webkit-scrollbar { display: none; }
+  #overlay .big { font-size: 24px; }
+  #overlay .record { font-size: 16px; padding: 4px 16px; }
+  #overlay-text { font-size: 14.5px; line-height: 1.45; }
+  #rescue-title { font-size: 17px; }
+  #rescue-sub { font-size: 12px; }
+  .rescue-tool { min-height: 44px; }
+  .rescue-tool img { width: 34px; height: 34px; }
+  #overlay .big-btn { min-height: 46px; }
+  #overlay .ghost-btn { min-height: 38px; padding: 5px 20px; }
   #overlay .ghost-btn { background: rgba(255,255,255,.92); color: #5b3a1e; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
   .screen {
     position: absolute; inset: 0; border-radius: 16px; z-index: 5;
@@ -3056,3 +3099,73 @@
     .chal-card,.chal-shape img{animation:none!important}
     .chal-progress-fill{transition:none}
   }
+
+  /* ===== v8.11 audit layout fixes (E-02..E-11) ===== */
+  /* E-02 friends close X clear of tabs */
+  #friend-screen{padding-top:64px}
+  .friend-tabs{margin-top:2px}
+  /* E-03 sub-44px targets */
+  .prof-tab{min-height:44px}
+  .prof-av{height:48px;min-height:44px}
+  #profile-setup-screen .prof-av{height:48px}
+  .prof-edit{width:44px;height:44px;vertical-align:-14px}
+  .prof-pid{min-height:44px;padding:8px 16px}
+  .prof-remove{width:44px;height:44px}
+  #profile-setup-screen .prof-input{min-height:44px}
+  #profile-setup-screen .prof-skip{min-height:44px}
+  #login-later{min-height:44px}
+  /* E-04 stage card clipping + badge clear of shape */
+  .theme-btn{overflow:hidden}
+  .theme-btn .t-status{font-size:11.5px;line-height:1.2;max-width:100%}
+  .stage-state{top:5px;inset-inline-end:5px}
+  @media (max-height:680px){
+    .theme-btn{height:clamp(86px,14.5dvh,104px);padding:5px 5px 4px}
+    .stage-art{width:30px;height:30px}
+    .stage-name{font-size:15px;line-height:1.15}
+  }
+  /* E-05/E-11 start labels: readable minimums, no edge touch */
+  #start-screen .btn-label{font-size:11px;line-height:1.2;
+    overflow-wrap:break-word;hyphens:none}
+  #account-chip .account-chip-name{font-size:12px}
+  #account-chip .account-chip-sub{font-size:11px}
+  .mini-stat span{font-size:11.5px}
+  /* E-06 sticky bars: stronger scroll clearance */
+  .screen{scroll-padding-top:72px;scroll-padding-bottom:96px}
+  #settings-screen,#missions-screen,#album-screen,#shop-screen,
+  #stats-screen,#leaderboard-screen,#friend-screen,#feedback-screen,
+  #profile-screen{padding-bottom:96px}
+  #daily-cards{padding-bottom:14px;scroll-padding-bottom:14px}
+  /* E-07 avatar tabs scroll cue + badge smaller */
+  .prof-tabs{mask-image:linear-gradient(to right,#000 88%,transparent);
+    -webkit-mask-image:linear-gradient(to right,#000 88%,transparent);
+    padding-inline-end:18px}
+  html[dir="rtl"] .prof-tabs{
+    mask-image:linear-gradient(to left,#000 88%,transparent);
+    -webkit-mask-image:linear-gradient(to left,#000 88%,transparent)}
+  .prof-newtag{font-size:9px;padding:0 5px;top:-7px}
+  /* E-08 friend card text */
+  .prof-fmain{min-width:0}
+  .prof-fmeta{flex-wrap:wrap;row-gap:2px}
+  .prof-fstat span{white-space:normal}
+  /* E-09 contrast: darker green/orange for white text */
+  .prof-tab.active,.friend-tab.active{background:#1e7a34;border-color:#1e7a34}
+  .album-tab.active{background:#1e7a34 !important;border-color:#1e7a34 !important}
+  .medium .chal-diff{background:#b25e00}
+  /* E-10 profile setup actions visible at short heights */
+  @media (max-height:700px){
+    #profile-setup-screen{gap:6px;padding:8px 12px 12px}
+    #profile-setup-screen .prof-logo{height:30px}
+    #profile-setup-screen .prof-h1{font-size:19px}
+    #profile-setup-screen .prof-card{padding:8px 11px}
+    #profile-setup-screen .prof-gbtn{min-height:48px}
+    #profile-setup-screen .prof-reward{padding:6px 10px}
+    #profile-setup-screen .prof-reward img{width:32px;height:32px}
+    #profile-setup-screen .prof-btn{min-height:48px;padding:9px}
+  }
+/* v8.11 audit screenshot iteration */
+#friend-screen{padding-top:16px}
+#friend-screen>.v78-close-btn{margin-bottom:-6px}
+#start-screen .mini-stat span{font-size:11px}
+.chal-diff{background:#1e7a34}
+#account-chip{max-width:196px}
+.theme-btn .t-status{font-size:11px;padding-inline:1px;overflow-wrap:break-word}
