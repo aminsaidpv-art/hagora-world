@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-16T13:34:50Z",
+  "generatedAt": "2026-12-16T15:18:27Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.13",
-      "versionCode": 84,
+      "versionName": "8.14",
+      "versionCode": 85,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.13/hagora-world-v8.13.apk",
-      "size": 30705505,
-      "sha256": "c5cab052b6cb954e05280a7ceefc0f371b38bf06a8ee6c506caf2774b1c2b2be",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.14/hagora-world-v8.14.apk",
+      "size": 30713697,
+      "sha256": "03317cd482fd4e97fdb401da86b8627f8530fa32d14878d8cee24030456abb28",
       "notes": {
-        "ar": "تحديث إلزامي: مدخل البطولة على الشاشة الرئيسية، الملاحظات داخل الإعدادات، إصلاح حجم كلمة العب، الضغط على الأشكال العلوية يفتح ألبومها، وإصلاح المزامنة وكود الدعوة. اللاعبون الحاليون يحصلون على 500 عملة.",
-        "en": "Mandatory update: tournament entry on the start screen, feedback in Settings, Play word size fixed, tapping top shapes opens their album, sync and invite code fixes. Updating players get 500 coins.",
-        "fr": "Mise à jour obligatoire : tournoi sur l’écran principal, avis dans les réglages, taille du mot Jouer corrigée, album depuis les formes, synchronisation et code d’invitation corrigés. 500 pièces pour les joueurs actuels.",
-        "de": "Pflicht-Update: Turnier auf dem Startbildschirm, Feedback in den Einstellungen, Spielwort-Größe korrigiert, Album über die Formen, Sync- und Einladungscode-Fixes. Aktuelle Spieler erhalten 500 Münzen.",
-        "tr": "Zorunlu güncelleme: ana ekranda turnuva, geri bildirim Ayarlar’da, Oyna yazısı düzeltildi, şekiller albümü açar, senkron ve davet kodu düzeltmeleri. Mevcut oyunculara 500 para."
+        "ar": "تحديث إلزامي: رقم اللاعب الأصلي يثبت على حسابك ولا يعود رقم ضيف قديم مكانه، وطلبات الصداقة توضح إذا كان الرقم غير مسجّل بعد. اللاعبون الحاليون يحصلون على 500 عملة.",
+        "en": "Mandatory update: your original player number stays fixed to your account and an old guest number can no longer replace it, and friend requests explain when a number is not registered yet. Updating players get 500 coins.",
+        "fr": "Mise à jour obligatoire : ton numéro de joueur d'origine reste lié à ton compte et un ancien numéro d'invité ne peut plus le remplacer, et les demandes d'ami expliquent quand un numéro n'est pas encore enregistré. 500 pièces pour les joueurs actuels.",
+        "de": "Pflicht-Update: Deine ursprüngliche Spielernummer bleibt fest mit deinem Konto verbunden und eine alte Gastnummer kann sie nicht mehr ersetzen, und Freundschaftsanfragen erklären, wenn eine Nummer noch nicht registriert ist. Aktuelle Spieler erhalten 500 Münzen.",
+        "tr": "Zorunlu güncelleme: Asıl oyuncu numaran hesabına sabit kalır ve eski bir misafir numarası onun yerini alamaz; arkadaşlık istekleri bir numaranın henüz kayıtlı olmadığını açıklar. Mevcut oyunculara 500 para."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-8.12",
-      "versionCode": 51,
+      "versionName": "trial-8.14",
+      "versionCode": 53,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
