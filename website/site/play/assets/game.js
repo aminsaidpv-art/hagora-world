@@ -189,7 +189,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.12";
+  var GAME_VERSION = "8.13";
   // Trial and main must never share saved data when served from one origin:
   // every storage key goes through storeKey(), which namespaces the trial.
   function storeKey(key) { return TRIAL_ALL_UNLOCKED ? "trial:" + key : key; }
@@ -7559,20 +7559,32 @@ if (typeof module !== "undefined" && module.exports) {
       host.innerHTML = "";
       STAGE_IDS.forEach(function (id) {
         var goal = stageItem(id, 10);
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "start-shape-btn";
+        btn.dataset.stage = id;
         var img = document.createElement("img");
         img.src = (typeof ANIMAL_SPRITES !== "undefined" &&
           ANIMAL_SPRITES[goal.name])
           ? ANIMAL_SPRITES[goal.name].base : START_ICONS.watermelon;
-        host.appendChild(img);
+        img.alt = "";
+        img.setAttribute("aria-hidden", "true");
+        btn.appendChild(img);
+        btn.addEventListener("click", function () {
+          openAlbumForStage(id);
+        });
+        host.appendChild(btn);
       });
     }
     STAGE_IDS.forEach(function (id, idx) {
-      var img = host.children[idx];
+      var btn = host.children[idx];
+      var img = btn.querySelector("img");
       var goal = stageItem(id, 10);
       img.className = state[idx] ? "reached" : "locked";
-      img.alt = shapeName(goal.name) + " — " + stageName(id) +
+      var label = shapeName(goal.name) + " — " + stageName(id) +
         (state[idx] ? "" : " (" + t("notReachedYet") + ")");
-      img.title = img.alt;
+      btn.setAttribute("aria-label", label);
+      btn.title = label;
     });
   }
 
@@ -8665,7 +8677,7 @@ if (typeof module !== "undefined" && module.exports) {
         return Promise.reject(new Error("deleting"));
       }
       return cloudDb.collection("referralCodes").doc(code)
-        .set({ uid: cloudUser.uid, createdAt: Date.now() });
+        .set({ uid: cloudUser.uid, createdAt: Date.now() }, { merge: true });
     },
     onState: function (state, code, error) {
       if (state === "confirmed" && code) {
@@ -12994,6 +13006,22 @@ function chainSprites(names) {
     if (typeof renderLoginReward === "function") renderLoginReward();
     if (typeof renderGiftEntry === "function") renderGiftEntry();
     setStartLabel("album-btn", t("album"));
+    var _tEntry = document.getElementById("tournament-entry");
+    if (_tEntry) {
+      _tEntry.hidden = TRIAL_ALL_UNLOCKED;
+      document.getElementById("tournament-entry-label").textContent =
+        tourneyText().title;
+      _tEntry.setAttribute("aria-label", tourneyText().title);
+      _tEntry.classList.toggle("claimable",
+        typeof tourneyClaimReadyNow === "function" &&
+        !!tourneyClaimReadyNow());
+      if (!_tEntry.dataset.bound) {
+        _tEntry.dataset.bound = "1";
+        _tEntry.addEventListener("click", function () {
+          openTournament();
+        });
+      }
+    }
     refreshShopTile();
     setStartLabel("feedback-open", t("feedbackTileShort"));
     var lbBtn = document.getElementById("leaderboard-btn");
@@ -13465,16 +13493,44 @@ function chainSprites(names) {
         '<div class="a-emoji">' + (locked ? uiIcon("mystery") : emoji) + "</div>" +
         '<div class="a-name">' + (locked ? (LANG === "ar" ? "؟؟؟" : "???") : name) + "</div>" +
         '<div class="a-count">' + (c > 0 ? (i <= 4 ? t("droppedTimes")(c) : t("madeTimes")(c)) : ((locked || reachedBefore < i) ? t("notReachedYet") : t("reachedBefore"))) + "</div></div>";
-    }).join("") + '<div class="screen-sub" style="grid-column:1/-1; margin-top:2px; font-size:12px;">' +
+    }).join("") +
+      '<button type="button" class="album-play-card' +
+      ((TRIAL_ALL_UNLOCKED || stageUnlocked(STAGE_IDS.indexOf(albumTheme))) ? "" : " locked") +
+      '" id="album-play-card" aria-label="' +
+      escText(t("startStageNamed")(stageName(albumTheme)).trim()) + '">' +
+      uiIcon("play") +
+      '<span class="a-name">' + escText(stageName(albumTheme)) + "</span></button>" +
+      '<div class="screen-sub" style="grid-column:1/-1; margin-top:2px; font-size:12px;">' +
       t("albumNote") + " · " +
       escText(t("legendaryCount")(
         (stats.stageStats[stageStatsKey(albumTheme)] || {}).legendary || 0
       ).trim()) + '</div>';
+    var playCard = document.getElementById("album-play-card");
+    if (playCard) playCard.addEventListener("click", function () {
+      playAlbumStage(albumTheme);
+    });
   }
-  document.getElementById("album-btn").addEventListener("click", function () {
-    albumTheme = currentTheme;
+  function playAlbumStage(id) {
+    var idx = STAGE_IDS.indexOf(id);
+    if (idx < 0) return;
+    if (!TRIAL_ALL_UNLOCKED && !stageUnlocked(idx)) {
+      // Locked: unlock/purchase flow on the stages screen, never free play.
+      document.getElementById("album-screen").classList.add("hidden");
+      selectedTheme = currentTheme;
+      document.getElementById("themes-screen").classList.remove("hidden");
+      requestStageUnlock(idx);
+      return;
+    }
+    document.getElementById("album-screen").classList.add("hidden");
+    startStageRun(id);
+  }
+  function openAlbumForStage(id) {
+    albumTheme = STAGE_IDS.indexOf(id) >= 0 ? id : currentTheme;
     renderAlbum();
     document.getElementById("album-screen").classList.remove("hidden");
+  }
+  document.getElementById("album-btn").addEventListener("click", function () {
+    openAlbumForStage(currentTheme);
   });
   document.getElementById("close-album").addEventListener("click", function () {
     document.getElementById("album-screen").classList.add("hidden");
@@ -13671,10 +13727,9 @@ function chainSprites(names) {
     .addEventListener("click", function () {
       pendingStageUnlock = null; stageUnlockMessage = ""; renderThemes();
     });
-  document.getElementById("start-stage").addEventListener("click", function () {
-    var themeId = selectedTheme === null ? currentTheme : selectedTheme;
+  function startStageRun(themeId) {
     var idx = THEMES.findIndex(function (x) { return x.id === themeId; });
-    if (!stageUnlocked(idx)) return;
+    if (!TRIAL_ALL_UNLOCKED && !stageUnlocked(idx)) return;
     applyTheme(themeId);
     document.getElementById("themes-screen").classList.add("hidden");
     ensureAudio();
@@ -13691,6 +13746,9 @@ function chainSprites(names) {
     refreshStartScreen();
     renderEvolution();
     applyMusic();
+  }
+  document.getElementById("start-stage").addEventListener("click", function () {
+    startStageRun(selectedTheme === null ? currentTheme : selectedTheme);
   });
   document.getElementById("close-themes").addEventListener("click", function () {
     document.getElementById("themes-screen").classList.add("hidden");

@@ -2115,16 +2115,59 @@
     column-gap:16px;align-items:center;justify-items:center}
   #start-shape-grid img{width:52px;height:52px;object-fit:contain;
     animation:v77-bob 2.6s ease-in-out infinite}
-  #start-shape-grid img:nth-child(2n){animation-delay:.4s}
-  #start-shape-grid img:nth-child(3),
-  #start-shape-grid img:nth-child(4){animation-delay:.7s}
-  #start-shape-grid img:nth-child(5),
-  #start-shape-grid img:nth-child(6){animation-delay:1.05s}
-  #start-shape-grid img:nth-child(7),
-  #start-shape-grid img:nth-child(8){animation-delay:1.4s}
+  #start-shape-grid .start-shape-btn:nth-child(2n) img{animation-delay:.4s}
+  #start-shape-grid .start-shape-btn:nth-child(3) img,
+  #start-shape-grid .start-shape-btn:nth-child(4) img{animation-delay:.7s}
+  #start-shape-grid .start-shape-btn:nth-child(5) img,
+  #start-shape-grid .start-shape-btn:nth-child(6) img{animation-delay:1.05s}
+  #start-shape-grid .start-shape-btn:nth-child(7) img,
+  #start-shape-grid .start-shape-btn:nth-child(8) img{animation-delay:1.4s}
   #start-shape-grid img.reached{
     filter:drop-shadow(0 4px 5px rgba(120,70,0,.28))}
   #start-shape-grid img.locked{filter:brightness(0);opacity:.30}
+  /* v8.13: each centre top shape is a real button opening that
+     stage's album (locked silhouettes included) */
+  #start-shape-grid .start-shape-btn{width:58px;height:58px;min-width:44px;
+    min-height:44px;padding:3px;margin:0;border:0;border-radius:16px;
+    background:transparent;box-shadow:none;display:flex;align-items:center;
+    justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #start-shape-grid .start-shape-btn:active{transform:scale(.94)}
+  #start-shape-grid .start-shape-btn:focus-visible{outline:3px solid #e8590c;
+    outline-offset:2px}
+  /* v8.13 album Play card in the empty 12th grid slot */
+  .album-play-card{display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:2px;width:100%;height:100%;min-height:44px;
+    padding:10px 4px;border-radius:14px;border:2px solid #2f9e44;
+    background:linear-gradient(180deg,#e6fcf0,#c3fae0);color:#1e7a34;
+    font:inherit;cursor:pointer;box-shadow:0 3px 8px rgba(47,158,68,.18)}
+  .album-play-card:active{transform:scale(.96)}
+  .album-play-card .ui-icon{width:44px;height:44px;margin:0}
+  .album-play-card .a-name{font-weight:900;color:#1e7a34;font-size:14px;
+    line-height:1.25;text-align:center}
+  .album-play-card.locked{border-color:#eab543;
+    background:linear-gradient(180deg,#fff8e1,#ffe9a8);color:#7a5200}
+  .album-play-card.locked .a-name{color:#7a5200}
+  /* v8.13 prominent tournament entry above the stats card */
+  #tournament-entry{grid-area:spacer;justify-self:center;align-self:end;
+    position:relative;display:flex;align-items:center;gap:9px;
+    min-height:48px;margin:6px 0 10px;padding:6px 20px 6px 14px;
+    border-radius:999px;border:2px solid #e8a812;
+    background:linear-gradient(180deg,#fff8e1,#ffe9a8);color:#7a5200;
+    font:inherit;font-size:17px;font-weight:900;cursor:pointer;
+    box-shadow:0 4px 12px rgba(184,134,11,.28)}
+  html[dir="rtl"] #tournament-entry{padding:6px 14px 6px 20px}
+  #tournament-entry:active{transform:scale(.97)}
+  #tournament-entry .start-icon{width:34px;height:34px;flex:none}
+  #tournament-entry[hidden]{display:none}
+  #tournament-dot{display:none;position:absolute;top:-3px;
+    inset-inline-end:-3px;width:14px;height:14px;border-radius:50%;
+    background:#e03131;border:2px solid #fff}
+  #tournament-entry.claimable #tournament-dot{display:block}
+  @media (max-height:720px){
+    #tournament-entry{min-height:44px;margin:3px 0 7px;font-size:15.5px;
+      padding-top:4px;padding-bottom:4px}
+    #tournament-entry .start-icon{width:29px;height:29px}
+  }
   @keyframes v77-bob{0%,100%{transform:translateY(0)}
     50%{transform:translateY(-4px)}}
   #start-screen.hidden #start-shape-grid img,
@@ -3126,7 +3169,7 @@
     .stage-name{font-size:15px;line-height:1.15}
   }
   /* E-05/E-11 start labels: readable minimums, no edge touch */
-  #start-screen .btn-label{font-size:11px;line-height:1.2;
+  #start-screen .v77-bare .btn-label{font-size:11px;line-height:1.2;
     overflow-wrap:break-word;hyphens:none}
   #account-chip .account-chip-name{font-size:12px}
   #account-chip .account-chip-sub{font-size:11px}
@@ -3281,4 +3324,27 @@
   @media (prefers-reduced-motion: reduce){
     .coin-pill-pulse{animation:none}
     .coin-fx-coin,.coin-fx-spark{display:none}
+  }
+  /* v8.13 held: tournament in feedback spot, feedback in settings,
+     tournament window fits viewport (list scrolls internally). */
+  #tournament-entry{grid-area:feedback;position:relative}
+  #tournament-entry .tournament-entry-dot{position:absolute;top:2px;inset-inline-end:8px;width:13px;height:13px;border-radius:50%;background:#e03131;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);z-index:2}
+  #feedback-setting{padding:10px 14px}
+  #feedback-open{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;background:linear-gradient(180deg,#e7f5ff,#d0ebff);color:#1864ab;border:1.5px dashed #74c0fc;border-radius:16px;font-size:16px;font-weight:900;cursor:pointer}
+  #feedback-open img{width:34px;height:34px;object-fit:contain}
+  #tournament-screen{overflow:hidden;padding-bottom:14px;gap:7px}
+  #tournament-screen>*{flex:none}
+  #tourney-list{flex:1 1 auto;min-height:0;overflow-y:auto;width:100%;max-width:360px;margin-inline:auto}
+  #close-tournament{margin-bottom:2px}
+  @media (max-height:820px){
+    #tournament-screen{gap:5px;padding-top:10px}
+    #tournament-screen .screen-title.small{font-size:21px}
+    #tourney-sub{display:none}
+    .tourney-prize{padding:5px 6px 4px}
+    .tp-head{min-height:26px}.tp-medal .ui-icon{width:27px;height:27px}
+    .tp-coins{font-size:21px}.rank-1 .tp-coins{font-size:25px}
+    .tp-tools{min-height:42px;padding-top:2px}
+    .tp-tool .ui-icon{width:32px;height:32px}
+    .tp-tool-shake .ui-icon{width:37px;height:37px}
+    #tourney-tabs .lb-tab{min-height:38px}
   }
