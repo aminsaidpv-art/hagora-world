@@ -1,6 +1,6 @@
-// عالم هجورة service worker — version 467396d9a741
+// عالم هجورة service worker — version 0aad785f9193
 "use strict";
-var VERSION = "467396d9a741";
+var VERSION = "0aad785f9193";
 var SHELL = "hagora-shell-" + VERSION;
 // Runtime cache is versioned too: activating a new SW deletes the old
 // runtime cache, so runtime entries expire with each release instead
@@ -108,7 +108,7 @@ var PRECACHE = [
  "/manifest.webmanifest",
  "/offline",
  "/play/",
- "/play/assets/game.css?v=c5ae6f1c",
+ "/play/assets/game.css?v=f950d3f3",
  "/play/assets/game.js?v=014f9856",
  "/play/assets/music/00.bin",
  "/play/assets/music/01.bin",

@@ -3184,6 +3184,16 @@
   /* v8.12 tournament + coin fx */
   #tournament-screen{padding-bottom:96px;scrollbar-width:none;-ms-overflow-style:none}
   #tournament-screen::-webkit-scrollbar{display:none;width:0;height:0}
+  /* v8.12: no visible scrollbar anywhere in the game UI (Amin asked
+     why the tournament window had one; every other long screen --
+     settings, missions, album, themes, feedback, shop, stats,
+     leaderboard, friend(s), profile, daily cards, login/gift/
+     topshape cards, game-over overlay, tabs, and the inline-styled
+     update-block card -- had the same latent bar). One global rule
+     covers present and future scroll containers, inline-styled ones
+     included; scrolling itself (touch, wheel, keyboard) is untouched. */
+  *{scrollbar-width:none;-ms-overflow-style:none}
+  *::-webkit-scrollbar{display:none;width:0;height:0}
   .chal-card.tournament{border-color:#e8a812;background:linear-gradient(160deg,#fff8e1,#ffe9a8)}
   .tournament .chal-diff{background:#b25e00}
   /* v8.12 tournament window polish */
