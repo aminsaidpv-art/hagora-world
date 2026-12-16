@@ -2239,17 +2239,38 @@ function seededRoll() {
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
-function dropLevelForRoll(roll) {
-  // drop weights levels 1-5: 43/34/15/6/2% (tightened 2026-12-16:
-  // Amin felt the game got much easier; levels 4-5 rarer, small drops
-  // fill the board faster. Danger 5s and tool tiers unchanged).
-  // Single source for normal, daily-seeded and friend-challenge drops.
+// Age difficulty (Amin 2026-12-16): age 30 is the hardest point
+// (drop weights 43/34/15/6/2, tool tiers 1000-5000). Younger or
+// older gradually eases toward weights 30/30/22/12/6 and tool
+// tiers x0.6, capped at age <=6 and >=70. No age = 30. Danger
+// countdown unchanged (5s). Age is private profile data, never
+// published. Daily/friend runs use standard age-30 difficulty
+// (seeded fairness); normal runs (incl. tournament entry) use
+// the player's age curve.
+function hagoraAgeDifficulty(age) {
+  age = Math.floor(Number(age));
+  if (!isFinite(age) || age < 3 || age > 99) age = 30;
+  var f = age < 30 ? Math.min(1, (30 - age) / 24)
+                   : Math.min(1, (age - 30) / 40);
+  var hard = [43, 34, 15, 6, 2], easy = [30, 30, 22, 12, 6];
+  var weights = hard.map(function (w, i) {
+    return Math.round((w + (easy[i] - w) * f) * 10) / 10;
+  });
+  weights[4] = Math.round((100 - weights[0] - weights[1] -
+    weights[2] - weights[3]) * 10) / 10;
+  return { age: age, ease: Math.round(f * 1000) / 1000,
+           weights: weights,
+           toolScale: Math.round((1 - 0.4 * f) * 1000) / 1000 };
+}
+function dropLevelForRoll(roll, age) {
+  var w = hagoraAgeDifficulty(age).weights, acc = 0;
   if (!isFinite(roll)) roll = 0;
-  if (roll < 0.43) return 0;
-  if (roll < 0.77) return 1;
-  if (roll < 0.92) return 2;
-  if (roll < 0.98) return 3;
+  for (var i = 0; i < 5; i++) { acc += w[i] / 100; if (roll < acc) return i; }
   return 4;
+}
+function playerAgeForDifficulty() {
+  return (typeof stats !== "undefined" && stats && stats.profile)
+    ? stats.profile.age : 0;
 }
 function seededDropLevel(seed, index) {
   var t = ((seed >>> 0) + Math.floor(index || 0) * 0x6D2B79F5) >>> 0;
@@ -2260,8 +2281,8 @@ function seededDropLevel(seed, index) {
 function randomDropLevel() {
   // Daily challenge drops are seeded: every player/retry gets the same
   // sequence today. Normal runs stay random.
-  if (dailyMode || friendMode) return dropLevelForRoll(seededRoll());
-  return dropLevelForRoll(Math.random());
+  if (dailyMode || friendMode) return dropLevelForRoll(seededRoll(), 30);
+  return dropLevelForRoll(Math.random(), playerAgeForDifficulty());
 }
 
   // ---- v7.1 friends challenge (pure helpers, exposed for tests) -------
@@ -4451,20 +4472,21 @@ function randomDropLevel() {
     { at: 3000, tool: "bomb" }, { at: 4000, tool: "shake" },
     { at: 5000, tool: "shrink" }
   ];
-  function hagoraScoreToolDue(score, mask) {
+  function hagoraScoreToolDue(score, mask, age) {
     score = clampInt(score, 0, 10000000, 0);
     mask = clampInt(mask, 0, 31, 0);
-    var due = [];
+    var scale = hagoraAgeDifficulty(age).toolScale, due = [];
     SCORE_TOOL_MILESTONES.forEach(function (m, i) {
-      if (score >= m.at && !(mask & (1 << i)))
-        due.push({ at: m.at, tool: m.tool, index: i });
+      var at = Math.round(m.at * scale);
+      if (score >= at && !(mask & (1 << i)))
+        due.push({ at: at, tool: m.tool, index: i });
     });
     return due;
   }
-  function hagoraScoreToolMaskForScore(score) {
-    var mask = 0;
+  function hagoraScoreToolMaskForScore(score, age) {
+    var mask = 0, scale = hagoraAgeDifficulty(age).toolScale;
     SCORE_TOOL_MILESTONES.forEach(function (m, i) {
-      if (score >= m.at) mask |= (1 << i);
+      if (score >= Math.round(m.at * scale)) mask |= (1 << i);
     });
     return mask;
   }
@@ -5901,6 +5923,7 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     FRUITS: FRUITS, makeBall: makeBall, stepPhysics: stepPhysics,
     randomDropLevel: randomDropLevel, dropLevelForRoll: dropLevelForRoll,
+    hagoraAgeDifficulty: hagoraAgeDifficulty,
     seededDropLevel: seededDropLevel, dailyChallengeFor: dailyChallengeFor,
     dailySeedFor: dailySeedFor, isDanger: isDanger, W: W, H: H, LINE_Y: LINE_Y, DANGER_SECONDS: DANGER_SECONDS,
     STAGE_IDS: STAGE_IDS, LEGACY_STAGE_IDS: LEGACY_STAGE_IDS,
@@ -6744,19 +6767,24 @@ if (typeof module !== "undefined" && module.exports) {
       });
       saveStats();
     }
-    balls = [];
-    particles = [];
-    combo = 0; lastMergeAt = -10; comboBanner = null;
-    maxLevelReached = 0;
-    toolMode = null;
-    applyTheme(nextId);
-    current = randomDropLevel();
-    next = randomDropLevel();
-    aimX = W / 2; cooldown = 0;
-    refreshTools();
-    renderEvolution();
-    updateBar();
-    closeTopShapeChoice();
+    if (stageStartPending) return;
+    stageStartPending = true;
+    preloadStageSpritesBeforePlay(nextId, function () {
+      stageStartPending = false;
+      balls = [];
+      particles = [];
+      combo = 0; lastMergeAt = -10; comboBanner = null;
+      maxLevelReached = 0;
+      toolMode = null;
+      applyTheme(nextId);
+      current = randomDropLevel();
+      next = randomDropLevel();
+      aimX = W / 2; cooldown = 0;
+      refreshTools();
+      renderEvolution();
+      updateBar();
+      closeTopShapeChoice();
+    });
   }
   function awardRunEndCoins() {
     var amount = Math.min(COIN_RATES.scoreCap,
@@ -7793,6 +7821,9 @@ if (typeof module !== "undefined" && module.exports) {
     var scr = document.getElementById("loading-screen");
     if (!scr) return;
     refreshStartLogo();
+    if (typeof preloadStageSprites === "function") {
+      preloadStageSprites(currentTheme);
+    }
     if (typeof renderLoginReward === "function") renderLoginReward();
     var urls = [], seen = {};
     function add(u) {
@@ -9178,7 +9209,7 @@ if (typeof module !== "undefined" && module.exports) {
       profileTitle: "ملفي الشخصي", linkAccount: "ربط الحساب", linkAccountSub: "سجّل الدخول بحساب Google لحفظ تقدمك واستعادته على أي جهاز", createProfile: "أنشئ ملفك",
       priv: function (age, gender) {
         return (age ? "السن: " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
-          "السن والنوع خاصان، لا يظهران للاعبين الآخرين"; },
+          "السن والنوع خاصان، لا يظهران للاعبين الآخرين. السن يضبط صعوبة اللعب: 30 هي الأصعب، والأصغر والأكبر أسهل تدريجيًا"; },
       picture: "صورتي", gameShape: "شكل من اللعبة",
       googlePhoto: "صورة حساب Google",
       changePicture: "غيّر صورتك — الأشكال التي وصلت إليها مفتوحة",
@@ -9234,7 +9265,7 @@ if (typeof module !== "undefined" && module.exports) {
       profileTitle: "My Profile", linkAccount: "Link account", linkAccountSub: "Sign in with Google to save and restore your progress on any device", createProfile: "Create your profile",
       priv: function (age, gender) {
         return (age ? "Age: " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
-          "Age and gender are private, never shown to other players"; },
+          "Age and gender are private, never shown to other players. Age sets difficulty: 30 is hardest, younger and older are gradually easier"; },
       picture: "My picture", gameShape: "Game shape",
       googlePhoto: "Google photo",
       changePicture: "Change your picture — shapes you reached are unlocked",
@@ -9290,7 +9321,7 @@ if (typeof module !== "undefined" && module.exports) {
       profileTitle: "Mon profil", linkAccount: "Lier le compte", linkAccountSub: "Connecte-toi avec Google pour sauvegarder et retrouver ta progression sur tout appareil", createProfile: "Crée ton profil",
       priv: function (age, gender) {
         return (age ? "Âge : " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
-          "L'âge et le genre sont privés, jamais montrés aux autres joueurs"; },
+          "L'âge et le genre sont privés, jamais montrés aux autres joueurs. L'âge règle la difficulté : 30 est le plus dur, plus jeune et plus âgé sont progressivement plus faciles"; },
       picture: "Ma photo", gameShape: "Forme du jeu",
       googlePhoto: "Photo Google",
       changePicture: "Change ta photo — les formes atteintes sont débloquées",
@@ -9346,7 +9377,7 @@ if (typeof module !== "undefined" && module.exports) {
       profileTitle: "Mein Profil", linkAccount: "Konto verknüpfen", linkAccountSub: "Mit Google anmelden, um deinen Fortschritt auf jedem Gerät zu speichern und wiederzufinden", createProfile: "Profil erstellen",
       priv: function (age, gender) {
         return (age ? "Alter: " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
-          "Alter und Geschlecht sind privat und werden anderen Spielern nie gezeigt"; },
+          "Alter und Geschlecht sind privat und werden anderen Spielern nie gezeigt. Das Alter stellt die Schwierigkeit ein: 30 ist am schwersten, jünger und älter werden allmählich leichter"; },
       picture: "Mein Bild", gameShape: "Spielfigur",
       googlePhoto: "Google-Foto",
       changePicture: "Ändere dein Bild — erreichte Formen sind frei",
@@ -9402,7 +9433,7 @@ if (typeof module !== "undefined" && module.exports) {
       profileTitle: "Profilim", linkAccount: "Hesabı bağla", linkAccountSub: "İlerlemeni her cihazda kaydetmek ve geri yüklemek için Google ile giriş yap", createProfile: "Profilini oluştur",
       priv: function (age, gender) {
         return (age ? "Yaş: " + age + (gender ? "  •  " + gender : "") + "<br>" : "") +
-          "Yaş ve cinsiyet özeldir, diğer oyunculara asla gösterilmez"; },
+          "Yaş ve cinsiyet özeldir, diğer oyunculara asla gösterilmez. Yaş zorluğu ayarlar: 30 en zorudur, daha genç ve daha yaşlı kademeli olarak kolaylaşır"; },
       picture: "Resmim", gameShape: "Oyun şekli",
       googlePhoto: "Google fotoğrafı",
       changePicture: "Resmini değiştir — ulaştığın şekiller açık",
@@ -11412,7 +11443,8 @@ if (typeof module !== "undefined" && module.exports) {
   }
   function checkScoreToolMilestones() {
     if (friendMode || !playing || over) return;
-    hagoraScoreToolDue(score, runToolMilestoneMask).forEach(function (m) {
+    hagoraScoreToolDue(score, runToolMilestoneMask,
+      dailyMode ? 30 : playerAgeForDifficulty()).forEach(function (m) {
       runToolMilestoneMask |= (1 << m.index);
       earnSpecificTool(m.tool, m.at);
     });
@@ -11820,6 +11852,9 @@ if (typeof module !== "undefined" && module.exports) {
     return ch;
   }
   function start(keepSavedRun) {
+    if (typeof preloadStageSprites === "function") {
+      preloadStageSprites(currentTheme);
+    }
     balls = []; score = 0; over = false; dangerTimer = 0; nowSec = 0;
     combo = 0; lastMergeAt = -10; comboBanner = null; nextMilestone = 300;
     maxLevelReached = 0; bestAtRunStart = best;
@@ -12607,6 +12642,7 @@ function chainSprites(names) {
     if (!spriteImgs[name]) spriteImgs[name] = {};
     if (!spriteImgs[name][v]) {
       var img = new Image();
+      img.decoding = "async";
       img.src = ANIMAL_SPRITES[name][v];
       spriteImgs[name][v] = img;
       // preload other expressions only once a non-base variant is used
@@ -12622,6 +12658,86 @@ function chainSprites(names) {
   }
   // preload base art for every shape (album/evolution/start screens)
   Object.keys(ANIMAL_SPRITES).forEach(function (name) { spriteImg(name, "base"); });
+  // Held merge-flash fix: assigning src to all 792 drawings does not
+  // decode them. At a stage's first merge the wanted (happy) variant
+  // could still be undecoded, animalSprite returned null, and
+  // drawFruit painted its gradient-circle fallback -- the pale
+  // egg-like placeholder Amin saw for a frame. Decode the selected
+  // stage's whole chain (base/happy first) before play, and never
+  // fall back to the placeholder while any real drawing is ready.
+  var stageSpritePreloads = {};
+  var stageStartPending = false;
+  function spriteImageReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function decodeSpriteImage(img) {
+    if (!img || spriteImageReady(img)) return Promise.resolve(true);
+    if (img.complete) return Promise.resolve(false); // broken: never wait
+    return new Promise(function (resolve) {
+      var done = false;
+      function once(ok) { if (!done) { done = true; resolve(!!ok); } }
+      img.addEventListener("load", function () { once(true); }, { once: true });
+      img.addEventListener("error", function () { once(false); }, { once: true });
+      if (img.decode) img.decode().then(function () { once(true); },
+                                         function () { once(spriteImageReady(img)); });
+      setTimeout(function () { once(spriteImageReady(img)); }, 2500);
+    });
+  }
+  function preloadStageSprites(themeId) {
+    var key = themeId || "garden";
+    if (stageSpritePreloads[key]) return stageSpritePreloads[key];
+    if (typeof spriteImgs === "undefined" || !spriteImgs) {
+      return Promise.resolve(false);
+    }
+    var set = (typeof THEME_SETS !== "undefined" && THEME_SETS[themeId]) || null;
+    var names = set ? set.map(function (f) { return f.name; })
+                    : FRUITS.map(function (f) { return f.name; });
+    var imgs = [], seen = [];
+    ["base", "happy", "blink", "left", "right", "up", "fear",
+     "bored", "dead"].forEach(function (v) {
+      names.forEach(function (name) {
+        // Web build loads sprites lazily via spriteImg(); creating
+        // the Image here is what starts its fetch/decode pre-play.
+        var img = (typeof spriteImg === "function" &&
+                   ANIMAL_SPRITES[name] && ANIMAL_SPRITES[name][v])
+          ? spriteImg(name, v)
+          : (spriteImgs[name] && spriteImgs[name][v]);
+        if (img && seen.indexOf(img) < 0) { seen.push(img); imgs.push(img); }
+      });
+    });
+    names.forEach(function (name) {
+      Object.keys(ANIMAL_SPRITES[name] || {}).forEach(function (v) {
+        var img = (typeof spriteImg === "function")
+          ? spriteImg(name, v) : spriteImgs[name][v];
+        if (seen.indexOf(img) < 0) { seen.push(img); imgs.push(img); }
+      });
+    });
+    var index = 0;
+    function batch() {
+      var jobs = [];
+      while (index < imgs.length && jobs.length < 12) {
+        jobs.push(decodeSpriteImage(imgs[index++]));
+      }
+      return Promise.all(jobs).then(function () {
+        return index < imgs.length ? batch() : true;
+      });
+    }
+    var promise = batch();
+    stageSpritePreloads[key] = promise;
+    return promise;
+  }
+  function preloadStageSpritesBeforePlay(themeId, done) {
+    var finished = false;
+    function once() {
+      if (finished) return;
+      finished = true;
+      if (done) done();
+    }
+    // Bounded wait: entry never hangs on a slow decode; the ready-
+    // variant fallback in animalSprite covers a timeout frame.
+    preloadStageSprites(themeId).then(once, once);
+    setTimeout(once, 1800);
+  }
   function animalSprite(f, b, seed, expr) {
     var set = ANIMAL_SPRITES[f.name];
     if (!set) return null;
@@ -12637,8 +12753,17 @@ function chainSprites(names) {
       v = ["base", "left", "base", "right"][look];
       if (b.vy > 220) v = "up";
     }
-    var img = spriteImg(f.name, v);
-    if (img && img.complete && img.naturalWidth) { b._sprVariant = v; return img; }
+    // Wanted variant first, then the real base/any ready drawing:
+    // a not-yet-decoded expression must never expose the gradient
+    // placeholder circle for a frame.
+    var candidates = [v, "base", "left", "right", "blink", "happy",
+                      "up", "bored", "fear", "dead"];
+    for (var ci = 0; ci < candidates.length; ci++) {
+      var cand = candidates[ci];
+      if (candidates.indexOf(cand) !== ci) continue;
+      var img = set[cand] ? spriteImg(f.name, cand) : null;
+      if (spriteImageReady(img)) { b._sprVariant = cand; return img; }
+    }
     return null;
   }
   function drawFruit(b) {
@@ -13866,6 +13991,7 @@ function chainSprites(names) {
   document.getElementById("cancel-exit").addEventListener("click", cancelExit);
   document.getElementById("play").addEventListener("click", function () {
     selectedTheme = currentTheme;
+    preloadStageSprites(selectedTheme);
     renderThemes();
     document.getElementById("themes-screen").classList.remove("hidden");
   });
@@ -13989,6 +14115,7 @@ function chainSprites(names) {
     id = sanitizeThemeId(id);
     var changed = id !== currentTheme;
     currentTheme = id;
+    if (typeof preloadStageSprites === "function") preloadStageSprites(id);
     document.body.className = id;
     // Transient (friends challenge in a possibly locked stage): the
     // stage is shown for this run only and is never saved/synced as
@@ -14115,6 +14242,7 @@ function chainSprites(names) {
         if (!stageUnlocked(idx)) { requestStageUnlock(idx); return; }
         pendingStageUnlock = null; stageUnlockMessage = "";
         selectedTheme = btn.dataset.theme;
+        preloadStageSprites(selectedTheme);
         renderThemes();
       });
     });
@@ -14172,22 +14300,27 @@ function chainSprites(names) {
   function startStageRun(themeId) {
     var idx = THEMES.findIndex(function (x) { return x.id === themeId; });
     if (!TRIAL_ALL_UNLOCKED && !stageUnlocked(idx)) return;
-    applyTheme(themeId);
-    document.getElementById("themes-screen").classList.add("hidden");
-    ensureAudio();
-    dailyMode = false;
-    friendMode = false; friendPrevTheme = null;
-    cancelDailyEnd();
-    updateScoreLabel();
-    clearRun();
-    playing = true;
-    paused = false;
-    startScreen.classList.add("hidden");
-    showGameUI(true);
-    start();
-    refreshStartScreen();
-    renderEvolution();
-    applyMusic();
+    if (stageStartPending) return;
+    stageStartPending = true;
+    preloadStageSpritesBeforePlay(themeId, function () {
+      stageStartPending = false;
+      applyTheme(themeId);
+      document.getElementById("themes-screen").classList.add("hidden");
+      ensureAudio();
+      dailyMode = false;
+      friendMode = false; friendPrevTheme = null;
+      cancelDailyEnd();
+      updateScoreLabel();
+      clearRun();
+      playing = true;
+      paused = false;
+      startScreen.classList.add("hidden");
+      showGameUI(true);
+      start();
+      refreshStartScreen();
+      renderEvolution();
+      applyMusic();
+    });
   }
   document.getElementById("start-stage").addEventListener("click", function () {
     startStageRun(selectedTheme === null ? currentTheme : selectedTheme);
@@ -14385,6 +14518,11 @@ function chainSprites(names) {
     .addEventListener("click", cancelTopStageTransfer);
   document.getElementById("continue-btn").addEventListener("click", function () {
     var run = loadRun();
+    if (!run || stageStartPending) return;
+    stageStartPending = true;
+    preloadStageSpritesBeforePlay(run.theme, function () {
+    stageStartPending = false;
+    run = loadRun();
     if (!run) return;
     ensureAudio();
     friendMode = false; friendPrevTheme = null;
@@ -14452,6 +14590,7 @@ function chainSprites(names) {
     applyMusic();
     if (dailyMode && maxLevelReached >= dailyGoalLevel) scheduleDailyEnd(true, 600);
     else if (dailyMode && dailyDropsLeft <= 0) scheduleDailyEnd(false, 900);
+    });
   });
   document.getElementById("exit-btn").addEventListener("click", askExit);
   document.getElementById("overlay-exit").addEventListener("click", exitToStart);
@@ -14702,24 +14841,29 @@ function chalShapeSrc(stageId, level) {
     refreshDailyScreen();
   }
   function startDailyCard(card) {
+    if (stageStartPending) return;
+    stageStartPending = true;
     ensureAudio();
     friendMode = false; friendPrevTheme = null;
-    document.getElementById("daily-screen").classList.add("hidden");
     clearRun();
-    playing = true;
-    paused = false;
-    startScreen.classList.add("hidden");
-    showGameUI(true);
     var ch = resetDailyChallenge(card);
-    start();
-    updateScoreLabel();
-    popups.push({ x: W / 2, y: 200, text: challengeGoalText(ch), life: 2.4 });
-    var prize = hagoraCardPrizeFor(ch.date, ch.card);
-    if (!chalCardState(ch.date)[ch.card].won && !TRIAL_ALL_UNLOCKED) {
-      popups.push({ x: W / 2, y: 248, text: chalText().prize(prize.coins,
-        prize.tool ? t(prize.tool).trim() : ""), life: 2.4 });
-    }
-    applyMusic();
+    preloadStageSpritesBeforePlay(ch.stageId, function () {
+      stageStartPending = false;
+      document.getElementById("daily-screen").classList.add("hidden");
+      playing = true;
+      paused = false;
+      startScreen.classList.add("hidden");
+      showGameUI(true);
+      start();
+      updateScoreLabel();
+      popups.push({ x: W / 2, y: 200, text: challengeGoalText(ch), life: 2.4 });
+      var prize = hagoraCardPrizeFor(ch.date, ch.card);
+      if (!chalCardState(ch.date)[ch.card].won && !TRIAL_ALL_UNLOCKED) {
+        popups.push({ x: W / 2, y: 248, text: chalText().prize(prize.coins,
+          prize.tool ? t(prize.tool).trim() : ""), life: 2.4 });
+      }
+      applyMusic();
+    });
   }
 
   /* Feedback: set Amin's Web3Forms access key here when provided.
@@ -17126,25 +17270,35 @@ function chalShapeSrc(stageId, level) {
     friendCreator = !!creator;
     friendPendingChallenge = null;
     friendMsg = ""; friendMsgGood = false;
+    if (stageStartPending) return;
+    stageStartPending = true;
     applyTheme(ch.stageId, { transient: true });
     ensureAudio();
-    document.getElementById("friend-screen").classList.add("hidden");
-    startScreen.classList.add("hidden");
-    overlay.classList.remove("show");
-    playing = true;
-    paused = false;
-    showGameUI(true);
-    start();
-    updateScoreLabel();
-    saveRun(); // survives pause/hide from the first moment
-    popups.push({ x: W / 2, y: 200, life: 2.4, text: creator
-      ? t("friendHudCreator").trim()
-      : t("friendIntroText")(stageName(ch.stageId), ch.target) });
-    applyMusic();
-    refreshStartScreen();
+    preloadStageSpritesBeforePlay(ch.stageId, function () {
+      stageStartPending = false;
+      document.getElementById("friend-screen").classList.add("hidden");
+      startScreen.classList.add("hidden");
+      overlay.classList.remove("show");
+      playing = true;
+      paused = false;
+      showGameUI(true);
+      start();
+      updateScoreLabel();
+      saveRun(); // survives pause/hide from the first moment
+      popups.push({ x: W / 2, y: 200, life: 2.4, text: creator
+        ? t("friendHudCreator").trim()
+        : t("friendIntroText")(stageName(ch.stageId), ch.target) });
+      applyMusic();
+      refreshStartScreen();
+    });
   }
   function restoreFriendRun() {
     var run = loadFriendRun();
+    if (!run || stageStartPending) return;
+    stageStartPending = true;
+    preloadStageSpritesBeforePlay(run.theme, function () {
+    stageStartPending = false;
+    run = loadFriendRun();
     if (!run) return;
     if (!friendMode) friendPrevTheme = currentTheme;
     friendMode = true;
@@ -17192,6 +17346,7 @@ function chalShapeSrc(stageId, level) {
     renderEvolution();
     updateBar();
     applyMusic();
+    });
   }
   function renderFriendEndOverlay() {
     if (!lastEndState || lastEndState.type !== "friend") return;
