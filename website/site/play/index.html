@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="عالم هجورة">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/game.css?v=a5f73102">
+<link rel="stylesheet" href="assets/game.css?v=81db3444">
 </head>
 <body>
   <div id="loading-screen" role="status" aria-live="polite" aria-label="جارٍ تجهيز اللعبة…">
@@ -203,6 +203,7 @@
       <div id="friend-panel-friends" hidden>
         <div class="prof-sub" id="friends-sub"></div>
         <div id="friends-requests"></div>
+        <div id="friends-gifts"></div>
         <div class="prof-card" id="friends-list-card"><div id="friends-list"></div></div>
         <div id="friends-pending"></div>
         <div class="prof-card" id="friends-add-card">
@@ -258,6 +259,7 @@
       <button class="v78-close-btn" type="button" data-v78-close="close-friend-profile" data-v78-label="back" aria-label="إغلاق"><img data-v78-close-icon alt="" aria-hidden="true"></button>
       <div class="screen-title small" id="friend-profile-title"></div>
       <div class="fp-card" id="friend-profile-card"></div>
+      <div class="fp-gift" id="friend-profile-gift"></div>
       <div class="fp-actions">
         <button id="friend-profile-challenge" class="fp-challenge" type="button"></button>
         <button id="friend-profile-remove" class="fp-remove" type="button"></button>
@@ -300,8 +302,10 @@
       <div class="topshape-card">
         <h2 id="topshape-title"></h2>
         <p class="topshape-sub" id="topshape-sub"></p>
-        <button id="topshape-next" type="button"></button>
-        <button id="topshape-continue" type="button"></button>
+        <div class="topshape-row" id="topshape-row">
+          <button id="topshape-continue" type="button"></button>
+          <button id="topshape-transfer" type="button" hidden><img id="topshape-transfer-img" alt="" aria-hidden="true"><span id="topshape-transfer-name"></span></button>
+        </div>
         <div class="topshape-confirm" id="topshape-confirm" hidden>
           <p id="topshape-confirm-text"></p>
           <button id="topshape-confirm-next" type="button"></button>
@@ -1101,7 +1105,7 @@
 })();
 </script>
 <!-- UPDATE-UI-END -->
-<script src="assets/game.js?v=5ed4c87f"></script>
+<script src="assets/game.js?v=4d252deb"></script>
 <script src="../pwa.js" defer></script>
 
   <div id="coin-fx" aria-hidden="true"></div>
