@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-17T05:13:58Z",
+  "generatedAt": "2026-12-17T06:12:01Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.17",
-      "versionCode": 88,
+      "versionName": "8.18",
+      "versionCode": 89,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.17/hagora-world-v8.17.apk",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.18/hagora-world-v8.18.apk",
       "size": 30734177,
-      "sha256": "b8256205b429c6ea27d56fdc5250e84fe0dc57157a5fbf5cb368008bf7389303",
+      "sha256": "296ae1e8ed94cf2ecf0f5a3041d82e6aa47711cff4d2af32a09130579d4a40bc",
       "notes": {
-        "ar": "تحديث إلزامي: إصلاحات تجربة اللعب — خلفية نظيفة من الأشكال المضللة، شريط تطور أوضح، رسائل لا تتراكب، عدّاد خطر في الزاوية، وأشكال متدرجة الأحجام قاعدتها على الأرض. اللاعبون الحاليون يحصلون على 500 عملة.",
-        "en": "Mandatory update: playtest fixes — clean background with no decoy shapes, clearer evolution strip, messages that no longer overlap, danger countdown in the corner, and shapes sized in order with bases on the ground. Updating players get 500 coins.",
-        "fr": "Mise à jour obligatoire : correctifs d'essai — fond propre sans formes trompeuses, bande d'évolution plus claire, messages sans chevauchement, compte à rebours de danger dans le coin, formes aux tailles progressives posées au sol. 500 pièces pour les joueurs actuels.",
-        "de": "Pflicht-Update: Spieltest-Fixes — sauberer Hintergrund ohne Täuschungsformen, klarere Entwicklungsleiste, Meldungen ohne Überlappung, Gefahren-Countdown in der Ecke, Formen in geordneter Größe mit Basis am Boden. Aktuelle Spieler erhalten 500 Münzen.",
-        "tr": "Zorunlu güncelleme: oyun testi düzeltmeleri — yanıltıcı şekilsiz temiz arka plan, daha net evrim şeridi, çakışmayan mesajlar, köşede tehlike sayacı, sıralı boyutta ve tabanı yerde şekiller. Mevcut oyunculara 500 para."
+        "ar": "تحديث إلزامي: مراجعة بصرية لكل النوافذ والكروت — كروت أصدقاء وحالة صديق كاملة، وأزرار لا تغطي الكروت، وشاشة مراحل أنظف بزر «العب»، وصوت دمج الغابة كصوت الفاكهة. اللاعبون الحاليون يحصلون على 500 عملة.",
+        "en": "Mandatory update: visual review of every window and card — complete friend and friend-status cards, buttons no longer cover cards, cleaner stages screen with a Play button, jungle merge sound like the fruit. Updating players get 500 coins.",
+        "fr": "Mise à jour obligatoire : revue visuelle de chaque fenêtre et carte — cartes amis et statut complètes, les boutons ne couvrent plus les cartes, niveaux plus propres avec bouton Jouer, son de fusion jungle comme les fruits. 500 pièces pour les joueurs actuels.",
+        "de": "Pflicht-Update: visuelle Prüfung aller Fenster und Karten — vollständige Freundes- und Statuskarten, Knöpfe verdecken keine Karten, aufgeräumte Welten mit Spielen-Knopf, Dschungel-Fusionssound wie Obst. Aktuelle Spieler erhalten 500 Münzen.",
+        "tr": "Zorunlu güncelleme: her pencere ve kartın görsel incelemesi — arkadaş ve durum kartları eksiksiz, düğmeler kartları kapatmıyor, bölümler daha sade ve Oyna düğmesi, orman birleşme sesi meyve gibi. Mevcut oyunculara 500 para."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-8.17",
-      "versionCode": 56,
+      "versionName": "trial-8.18",
+      "versionCode": 57,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
