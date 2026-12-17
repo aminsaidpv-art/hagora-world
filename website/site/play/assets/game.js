@@ -20,6 +20,12 @@ var FRUITS = [
   { name: "بطيخ",   icon: "", r: 112, color: "#51cf66", dark: "#2b8a3e", points: 55 }
 ];
 var MAX_LEVEL = FRUITS.length - 1;
+  /* v8.17 shape fit (no redraw): per-shape sprite scale/anchor
+     from measured alpha bounding boxes so drawn width grows
+     with level (pear/pineapple no longer narrower than the
+     previous tier) and sprite bottoms sit on the physics
+     bottom instead of floating. [sx, sy, dyFracOfR] */
+  var SHAPE_FIT = {"سلطعون": [0.973, 1.05, 0.16], "جمبري": [1.16, 0.995, 0.023], "سمكة": [1.043, 1.029, 0.057], "أخطبوط": [0.986, 1.05, 0.011], "سمكة منتفخة": [1.075, 0.995, 0.023], "حبار": [0.94, 0.9, 0.1], "سلحفاة": [0.973, 1.05, 0.16], "قرش": [1.16, 0.995, 0.023], "دولفين": [1.16, 0.995, 0.023], "حوت": [1.16, 0.995, 0.023], "عقرب": [1.067, 0.995, 0.023], "سحلية": [1.029, 0.995, 0.023], "ثعبان": [1.043, 0.995, 0.023], "جمل": [1.16, 0.995, 0.023], "رائد فضاء": [1.16, 0.995, 0.023], "صدفة": [1.16, 1.008, 0.036], "صبار صغير": [0.96, 0.92, 0.075], "نخلة": [1.16, 0.995, 0.023], "واحة": [0.973, 1.037, 0.023], "شمس": [0.973, 1.022, 0.023], "الشمس": [0.973, 1.022, 0.023], "نجمة صغيرة": [0.973, 1.037, 0.023], "صاروخ": [1.108, 0.995, 0.023], "طبق طائر": [0.973, 1.05, 0.16], "كوكب الأرض": [1.075, 1.05, 0.093], "زحل": [0.92, 1.05, 0.16], "مجرة": [0.973, 1.05, 0.147], "ندفة تلج": [1.099, 0.995, 0.023], "بطريق": [1.16, 1.008, 0.036], "فقمة": [1.099, 0.995, 0.023], "بومة": [1.16, 1.015, 0.043], "رنة": [1.16, 1.008, 0.036], "جبل تلج": [1.021, 1.05, 0.16], "رجل التلج": [1.16, 0.995, 0.023], "بونبوني": [1.08, 1.3, 0.22], "مصاصة": [1.16, 0.995, 0.023], "كب كيك": [1.16, 0.995, 0.023], "بان كيك": [1.051, 1.05, 0.16], "آيس كريم": [1.16, 0.995, 0.023], "كوكيز": [0.973, 1.022, 0.023], "شوكولاتة": [1.16, 1.008, 0.036], "تورتة": [0.973, 1.044, 0.03], "كريم كراميل": [0.973, 1.05, 0.16], "كيكة فراولة": [1.0, 0.995, 0.023], "تاج الحلويات": [0.973, 1.05, 0.16], "بيضة": [1.16, 0.995, 0.023], "كتكوت": [1.16, 0.995, 0.023], "بطة": [1.16, 0.995, 0.023], "أرنب": [1.16, 0.995, 0.023], "خروف": [1.067, 0.995, 0.023], "ماعز": [1.02, 0.92, 0.082], "بقرة": [1.143, 0.995, 0.023], "حصان": [1.16, 0.995, 0.023], "عباد الشمس": [1.24, 1.06, -0.03], "دودة": [1.5, 1.06, -0.03], "فراشة": [0.973, 1.05, 0.134], "ضفدع": [1.099, 1.015, 0.043], "قرد": [1.16, 1.001, 0.03], "ببغاء": [1.16, 0.995, 0.023], "حمار وحشي": [1.16, 1.001, 0.017], "زرافة": [1.16, 0.995, 0.023], "فرس النهر": [1.16, 0.995, 0.023], "نمر": [1.16, 0.995, 0.023], "فيل": [0.986, 1.05, 0.12], "أسد": [1.16, 0.995, 0.023], "زلاجة بابا نويل": [0.973, 1.05, 0.16], "بابا نويل": [1.16, 0.995, 0.023], "بيت إسكيمو": [0.98, 1.05, 0.16], "تمرة": [1.38, 1.06, -0.03], "هرم": [1.067, 1.05, 0.16], "كوكب صغير": [0.986, 0.995, 0.023], "كرز": [0.973, 1.05, 0.093], "فراولة": [1.16, 1.015, 0.043], "عنب": [1.16, 0.995, 0.023], "يوسفي": [0.98, 1.008, 0.023], "كاكا": [0.986, 1.015, 0.043], "كمثرى": [1.16, 0.995, 0.023], "خوخ": [0.96, 1.037, 0.064], "أناناس": [1.22, 0.995, 0.023], "شمام": [1.125, 1.029, 0.057], "بطيخ": [1.116, 1.008, 0.036], "هلال": [1.108, 0.995, 0.023], "قمر كامل": [1.043, 0.995, 0.023], "حمار": [1.16, 1.001, 0.03], "خيمة": [0.973, 1.05, 0.147], "دب قطبي": [1.16, 0.995, 0.023], "فرخة": [1.16, 0.968, 0.023]};
 
 var ballSeq = 0;
 function makeBall(level, x, y) {
@@ -189,7 +195,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.16";
+  var GAME_VERSION = "8.17";
   // v8.16 held: block the browser context menu / image drag /
   // selection callout across the game UI (app + website + PWA),
   // while leaving text inputs editable/selectable for paste etc.
@@ -387,7 +393,7 @@ function isDanger(balls) {
       stageUnlockedToast: function (name) { return "أحسنت! فتحت مرحلة " + name + " "; },
       unlockStageYes: "نعم، افتح ",
       startStageNamed: function (name) { return " ابدأ اللعب: " + name; },
-      biggestShort: "أكبر شكل صنعته", comboShort: "أكبر مجموعة", gamesShort: "عدد الجولات",
+      biggestShort: "أعلى شكل صنعته", comboShort: "أكبر مجموعة", gamesShort: "عدد الجولات",
       shopTile: "المتجر", statsTile: "إحصائياتي",
       shopTitle: " متجر المساعدات",
       shopSub: "اشترِ الأدوات بعملات تكسبها من اللعب. اللعبة مجانية حاليًا، وقد تُضاف مشتريات أو إعلانات لاحقًا.",
@@ -631,7 +637,7 @@ function isDanger(balls) {
       stageUnlockedToast: function (name) { return "Well done! You unlocked the " + name + " stage "; },
       unlockStageYes: "Yes, unlock ",
       startStageNamed: function (name) { return " Start playing: " + name; },
-      biggestShort: "Biggest shape made", comboShort: "Best combo", gamesShort: "Games played",
+      biggestShort: "Top shape made", comboShort: "Best combo", gamesShort: "Games played",
       shopTile: "Tools shop", statsTile: "My stats",
       shopTitle: " Tools shop",
       shopSub: "Buy tools with coins you earn by playing. The game is free for now; purchases or ads may be added later.",
@@ -885,7 +891,7 @@ function isDanger(balls) {
       stageUnlockedToast: function (name) { return "Bravo ! Tu as débloqué le niveau " + name + " "; },
       unlockStageYes: "Oui, débloquer ",
       startStageNamed: function (name) { return " Commencer à jouer : " + name; },
-      biggestShort: "Plus grande forme créée",
+      biggestShort: "Forme finale créée",
       comboShort: "Meilleur combo",
       gamesShort: "Parties jouées",
       shopTile: "Boutique d'outils",
@@ -1145,7 +1151,7 @@ function isDanger(balls) {
       stageUnlockedToast: function (name) { return "Gut gemacht! Du hast die Welt " + name + " freigeschaltet "; },
       unlockStageYes: "Ja, freischalten ",
       startStageNamed: function (name) { return " Spiel starten: " + name; },
-      biggestShort: "Größte geschaffene Form",
+      biggestShort: "Größte Endform",
       comboShort: "Beste Combo",
       gamesShort: "Gespielte Spiele",
       shopTile: "Werkzeug-Shop",
@@ -1425,7 +1431,7 @@ function isDanger(balls) {
       stageUnlockedToast: function (name) { return "Aferin! " + name + " bölümünü açtın "; },
       unlockStageYes: "Evet, aç ",
       startStageNamed: function (name) { return " Oynamaya başla: " + name; },
-      biggestShort: "Yapılan en büyük şekil",
+      biggestShort: "Yapılan en üst şekil",
       comboShort: "En iyi kombo",
       gamesShort: "Oynanan oyun",
       shopTile: "Araç dükkânı",
@@ -5069,6 +5075,14 @@ function randomDropLevel() {
     if (Array.isArray(v.unlockedStages)) {
       out.unlockedStages = STAGE_IDS.filter(function (id) { return v.unlockedStages.indexOf(id) >= 0; });
     }
+    // v8.17: top-shape counter can lag the album (older builds /
+    // other stages); the album's made[10] sum is the floor.
+    var _topMade = 0;
+    STAGE_IDS.forEach(function (id) {
+      var al = out.album[id];
+      if (al && Array.isArray(al.made)) _topMade += al.made[MAX_LEVEL] || 0;
+    });
+    if (_topMade > out.watermelons) out.watermelons = Math.min(1000000, _topMade);
     var contrib = sanitizeContrib(v._contrib);
     if (Object.keys(contrib).length) out._contrib = contrib;
     var syncMeta = sanitizeSyncMeta(v._sync);
@@ -6173,6 +6187,20 @@ if (typeof module !== "undefined" && module.exports) {
   var current, next, aimX, cooldown, over, dangerTimer, particles, popups, lastTime;
   var nowSec = 0;
   var combo = 0, comboBanner = null, nextMilestone = 300;
+  // New-tool popups queue/stagger (stage playtests: several earned
+  // close together -- combo 3/6/9 + score tiers -- printed two
+  // "new tool" lines in the same spot). Each queued popup starts
+  // 30px below the previous and 0.35s later, at y>=340, clear of
+  // the combo/Yaaay banner (y148 + sub-line ~180).
+  function pushToolPopup(text, life) {
+    if (typeof popups === "undefined" || !Array.isArray(popups)) return;
+    var slot = popups.filter(function (p) {
+      return p.kind === "tool";
+    }).length;
+    popups.push({ kind: "tool", x: W / 2,
+      y: 340 + (slot % 4) * 30, text: text,
+      life: life || 1.4, delay: slot * 0.35 });
+  }
   // Move-based combo (Amin, v8.16): every merge counts, whenever
   // it happens (drop-caused, spontaneous, or tool-caused). The
   // chain resets only when a shape the player dropped settles
@@ -6314,6 +6342,12 @@ if (typeof module !== "undefined" && module.exports) {
      "stats-coin-num", "coin-fx-pill-num"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.textContent = v;
+    });
+    ["hud-coin-pill", "start-coin-pill"].forEach(function (id) {
+      var pill = document.getElementById(id);
+      if (pill) pill.setAttribute("aria-label",
+        String(t("coinsBalance")(displayCoinBalance())).trim() +
+        " — " + t("shopTile"));
     });
     var shop = document.getElementById("shop-balance");
     if (shop && shop.childNodes.length) {
@@ -6979,15 +7013,14 @@ if (typeof module !== "undefined" && module.exports) {
           runCoins += COIN_RATES.mission;
           fxGranted += res.coins;
           if (typeof popups !== "undefined" && Array.isArray(popups)) {
-            popups.push({ x: W / 2, y: 150,
+            popups.push({ x: W / 2, y: 300,
               text: "+" + fmtNum(res.coins) + " " + t("coinsShort"),
               life: 1.3 });
           }
         }
         if (res.tool && typeof popups !== "undefined" &&
             Array.isArray(popups)) {
-          popups.push({ x: W / 2, y: 210,
-            text: t("newTool") + t(res.tool), life: 1.4 });
+          pushToolPopup(t("newTool") + t(res.tool), 1.4);
         }
         if (typeof refreshShopTile === "function") refreshShopTile();
         yaaySound();
@@ -7563,6 +7596,7 @@ if (typeof module !== "undefined" && module.exports) {
   function endChallenge(won) {
     if (over || !playing || !dailyMode) return;
     over = true;
+    comboBanner = null;
     dailyEndPending = null;
     dailyEndSeq++;
     var challengeDate = dailyDateStr || localDateStr();
@@ -7593,8 +7627,8 @@ if (typeof module !== "undefined" && module.exports) {
           popups.push({ x: W / 2, y: 150, text: "+" +
             fmtNum(claim.granted.coins) + " " + t("coinsShort"), life: 1.6 });
           if (claim.granted.tools.length) {
-            popups.push({ x: W / 2, y: 196, text: t("newTool") +
-              t(claim.granted.tools[0]), life: 1.6 });
+            pushToolPopup(t("newTool") +
+              t(claim.granted.tools[0]), 1.6);
           }
           if (typeof refreshShopTile === "function") refreshShopTile();
         }
@@ -11578,7 +11612,7 @@ if (typeof module !== "undefined" && module.exports) {
     runEarnedTools[name]++;
     refreshTools();
     flyToolToSlot(name, origin);
-    popups.push({ x: W / 2, y: 300, text: t("newTool") + t(name), life: 1.4 });
+    pushToolPopup(t("newTool") + t(name), 1.4);
     return true;
   }
   function earnSpecificTool(name, atScore, origin) {
@@ -11593,9 +11627,8 @@ if (typeof module !== "undefined" && module.exports) {
     }
     refreshTools();
     if (grantedToRun) flyToolToSlot(name, origin);
-    popups.push({ x: W / 2, y: 300,
-      text: t("newTool") + t(name) +
-        (atScore ? " · " + fmtNum(atScore) : ""), life: 1.6 });
+    pushToolPopup(t("newTool") + t(name) +
+        (atScore ? " · " + fmtNum(atScore) : ""), 1.6);
     return true;
   }
   function checkScoreToolMilestones(origin) {
@@ -12075,6 +12108,8 @@ if (typeof module !== "undefined" && module.exports) {
   var lastBarKey = "";
   function updateBar() {
     var barKey = score + "|" + best + "|" + next + "|" + currentTheme + "|" + LANG;
+    var _hc = document.getElementById("hud-coin-num");
+    if (_hc && _hc.textContent !== fmtNum(displayCoinBalance())) syncCoinDisplays();
     if (barKey === lastBarKey) return;
     lastBarKey = barKey;
     scoreEl.textContent = fmtNum(score);
@@ -12539,6 +12574,9 @@ if (typeof module !== "undefined" && module.exports) {
     ctx.restore();
   }
   function drawThemeBackground() {
+    /* v8.17: no shape sprites in the background — faded decoy
+       fruit/animals inside the playfield read as real pieces.
+       Ambient hills/waves/stars/snow only. */
     var theme = currentTheme;
     ctx.save();
     if (theme === "theme-sea") {
@@ -12553,11 +12591,6 @@ if (typeof module !== "undefined" && module.exports) {
         ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
       }
       ctx.globalAlpha = 0.35;
-      for (var fi = 0; fi < 3; fi++) {
-        var fx = ((nowSec * (16 + fi * 7) + fi * 170) % (W + 90)) - 45;
-        decorSprite(fi % 2 ? "سمكة" : "جمبري", fx,
-          150 + fi * 190 + Math.sin(nowSec * 2 + fi * 2) * 9, 34);
-      }
       ctx.globalAlpha = 0.35;
       ctx.strokeStyle = "#74c0fc";
       ctx.lineWidth = 2;
@@ -12574,8 +12607,6 @@ if (typeof module !== "undefined" && module.exports) {
       ctx.beginPath(); ctx.ellipse(60 + Math.sin(nowSec * 0.35) * 14, H + 30, 260, 90, 0, Math.PI, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(W - 40, H + 46, 300, 110, 0, Math.PI, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 0.5;
-      decorSprite("صبار صغير", 34, H - 30, 52);
-      decorSprite("نخلة", W - 34, H - 30, 52);
     } else if (theme === "theme-night") {
       ctx.fillStyle = "#fff3bf";
       ctx.globalAlpha = 0.9;
@@ -12608,21 +12639,11 @@ if (typeof module !== "undefined" && module.exports) {
         drawSnowflake(snx, sny, 5 + (sn % 3) * 2);
       }
       ctx.globalAlpha = 0.55;
-      decorSprite("بيت إسكيمو", 34, H - 28, 54);
-      decorSprite("رجل التلج", W - 34, H - 28, 54);
     } else if (theme === "theme-candy") {
       ctx.globalAlpha = 0.16; ctx.fillStyle = "#f783ac";
       ctx.beginPath(); ctx.ellipse(50 + Math.sin(nowSec * 0.6) * 10, H + 34, 250, 88, 0, Math.PI, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 106, 0, Math.PI, Math.PI * 2); ctx.fill();
-      for (var cd = 0; cd < 5; cd++) {
-        var cdx = ((nowSec * (12 + cd * 4) + cd * 110) % (W + 60)) - 30;
-        var cdy = 100 + cd * 120 + Math.sin(nowSec * 1.7 + cd * 2) * 15;
-        ctx.globalAlpha = 0.45;
-        decorSprite(cd % 2 ? "بونبوني" : "مصاصة", cdx, cdy, 34);
-      }
       ctx.globalAlpha = 0.55;
-      decorSprite("كب كيك", 34, H - 28, 52);
-      decorSprite("كوكيز", W - 34, H - 28, 52);
     } else if (theme === "theme-farm") {
       ctx.globalAlpha = 0.5; ctx.fillStyle = "#ffd43b";
       ctx.beginPath(); ctx.arc(56, 72, 27 + Math.sin(nowSec * 1.5) * 2.5, 0, Math.PI * 2); ctx.fill();
@@ -12630,41 +12651,18 @@ if (typeof module !== "undefined" && module.exports) {
       ctx.beginPath(); ctx.ellipse(50 + Math.sin(nowSec * 0.45) * 10, H + 34, 250, 88, 0, Math.PI, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 106, 0, Math.PI, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 0.5;
-      for (var fm = 0; fm < 4; fm++) {
-        var fmx = ((nowSec * (11 + fm * 5) + fm * 140) % (W + 60)) - 30;
-        decorSprite(fm % 2 ? "عباد الشمس" : "كتكوت", fmx,
-          110 + fm * 130 + Math.sin(nowSec * 1.9 + fm * 2) * 14, 34);
-      }
-      decorSprite("عباد الشمس", 34, H - 28, 52);
-      decorSprite("بطة", W - 34, H - 28, 52);
     } else if (theme === "theme-jungle") {
       ctx.globalAlpha = 0.2; ctx.fillStyle = "#2b8a3e";
       ctx.beginPath(); ctx.ellipse(40 + Math.sin(nowSec * 0.5) * 8, H + 34, 250, 92, 0, Math.PI, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(W - 40, H + 50, 290, 108, 0, Math.PI, Math.PI * 2); ctx.fill();
-      for (var jg = 0; jg < 5; jg++) {
-        var jgx = ((nowSec * (10 + jg * 4) + jg * 105) % (W + 60)) - 30;
-        ctx.globalAlpha = 0.45;
-        decorSprite(jg % 2 ? "فراشة" : "ببغاء", jgx,
-          95 + jg * 118 + Math.sin(nowSec * 1.8 + jg * 2.1) * 15, 34);
-      }
       ctx.globalAlpha = 0.55;
-      decorSprite("ضفدع", 34, H - 28, 52);
-      decorSprite("فراشة", W - 34, H - 28, 52);
     } else {
       ctx.globalAlpha = 0.14;
       ctx.fillStyle = "#51cf66";
       ctx.beginPath(); ctx.ellipse(40 + Math.sin(nowSec * 0.5) * 10, H + 36, 240, 86, 0, Math.PI, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(W - 30, H + 52, 280, 104, 0, Math.PI, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 0.45;
-      for (var lf = 0; lf < 4; lf++) {
-        var lx = ((nowSec * (13 + lf * 5) + lf * 130) % (W + 60)) - 30;
-        var ly = 90 + lf * 130 + Math.sin(nowSec * 1.8 + lf * 2.2) * 16;
-        decorSprite(lf % 2 ? "كرز" : "فراولة", lx, ly, 32);
-      }
       ctx.globalAlpha = 0.55;
-      decorSprite("عنب", 32 + Math.sin(nowSec * 1.4) * 3, H - 26, 50);
-      decorSprite("خوخ", W - 32 + Math.cos(nowSec * 1.2) * 3,
-        H - 26 + Math.sin(nowSec * 1.7) * 2, 50);
     }
     ctx.restore();
   }
@@ -12974,8 +12972,12 @@ function chainSprites(names) {
       if (spr) {
         var ss = b.r * 2.08 * (f.scale || 1);
         var nm = (typeof SPRITE_NORM !== "undefined" && SPRITE_NORM[f.name] && SPRITE_NORM[f.name][b._sprVariant]) || [1,0,0];
-        var dsx = ss * nm[0], dsy = ss * (nm[3] || nm[0]);
-        ctx.drawImage(spr, -dsx / 2 + ss * nm[1], -dsy / 2 + ss * nm[2], dsx, dsy);
+        var fit = SHAPE_FIT[f.name] || [1, 1, 0];
+        var dsx = ss * nm[0] * fit[0], dsy = ss * (nm[3] || nm[0]) * fit[1];
+        ctx.drawImage(spr, -dsx / 2 + ss * nm[1], -dsy / 2 + ss * nm[2] + b.r * fit[2], dsx, dsy);
+        ctx.save(); ctx.globalAlpha = 0.5;
+        ctx.drawImage(spr, -dsx / 2 + ss * nm[1], -dsy / 2 + ss * nm[2] + b.r * fit[2], dsx, dsy);
+        ctx.restore();
         drewSprite = true;
       } else if (f.custom === "date") {
         // a real date: brown oval with wrinkle lines and a little stem
@@ -13096,8 +13098,12 @@ function chainSprites(names) {
     if (fspr) {
       var fss = b.r * 2.08;
       var fnm = (typeof SPRITE_NORM !== "undefined" && SPRITE_NORM[f.name] && SPRITE_NORM[f.name][b._sprVariant]) || [1,0,0];
-      var fdsx = fss * fnm[0], fdsy = fss * (fnm[3] || fnm[0]);
-      ctx.drawImage(fspr, -fdsx / 2 + fss * fnm[1], -fdsy / 2 + fss * fnm[2], fdsx, fdsy);
+      var ffit = SHAPE_FIT[f.name] || [1, 1, 0];
+      var fdsx = fss * fnm[0] * ffit[0], fdsy = fss * (fnm[3] || fnm[0]) * ffit[1];
+      ctx.drawImage(fspr, -fdsx / 2 + fss * fnm[1], -fdsy / 2 + fss * fnm[2] + b.r * ffit[2], fdsx, fdsy);
+      ctx.save(); ctx.globalAlpha = 0.5;
+      ctx.drawImage(fspr, -fdsx / 2 + fss * fnm[1], -fdsy / 2 + fss * fnm[2] + b.r * ffit[2], fdsx, fdsy);
+      ctx.restore();
       ctx.restore();
       return;
     }
@@ -13263,7 +13269,10 @@ function chainSprites(names) {
             }
           });
           if (!m.popped) {
-            popups.push({ x: m.x, y: m.y - 10, text: "+" + m.points, life: 1 });
+            var _sp = popups.filter(function (p) { return p.kind === "score"; }).length;
+            popups.push({ x: m.x + ((_sp % 3) - 1) * 20,
+              y: m.y - 12 - (_sp % 3) * 26, text: "+" + m.points,
+              life: 1, kind: "score" });
           }
           for (var p = 0; p < 14; p++) {
             var ang = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 160;
@@ -13297,6 +13306,7 @@ function chainSprites(names) {
         endFriendChallenge();
       } else if (dangerTimer > DANGER_SECONDS && !dailyMode) {
         over = true;
+        comboBanner = null;
         finalizeRunEndOnce();
         clearRun();
         // the fruit that crossed the line dies: X eyes + tongue out
@@ -13358,10 +13368,14 @@ function chainSprites(names) {
       vg.addColorStop(1, "rgba(224,49,49," + pulse + ")");
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, W, H);
+      ctx.beginPath(); ctx.arc(36, 42, 25, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,248,225,.94)"; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = "#e03131"; ctx.stroke();
       ctx.fillStyle = "#e03131";
-      ctx.font = "900 54px Tahoma, Arial";
-      ctx.textAlign = "center";
-      ctx.fillText(String(Math.max(1, Math.ceil(DANGER_SECONDS - dangerTimer))), W / 2, 92);
+      ctx.font = "900 34px Tahoma, Arial";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(Math.max(1, Math.ceil(DANGER_SECONDS - dangerTimer))), 36, 44);
+      ctx.textBaseline = "alphabetic";
     }
     // tool aiming hint
     if (toolMode && playing && !over) {
@@ -13423,16 +13437,17 @@ function chainSprites(names) {
       }
     });
 
-    // combo / yaay banner
-    if (comboBanner && nowSec < comboBanner.until) {
+    // combo / yaay banner (never behind the game-over overlay:
+    // sea/snow finals showed Yaaay through the title)
+    if (!over && comboBanner && nowSec < comboBanner.until) {
       var age = nowSec - comboBanner.born;
-      var scale = age < 0.18 ? 0.5 + (age / 0.18) * 0.7 : 1.2 - Math.min((age - 0.18) * 0.35, 0.2);
+      var scale = age < 0.18 ? 0.5 + (age / 0.18) * 0.55 : 1.05 - Math.min((age - 0.18) * 0.3, 0.15);
       ctx.save();
       ctx.direction = LANG === "ar" ? "rtl" : "ltr";
-      ctx.translate(W / 2, 190);
+      ctx.translate(W / 2, 148);
       ctx.scale(scale, scale);
       ctx.globalAlpha = Math.min(1, (comboBanner.until - nowSec) / 0.35);
-      var bannerSize = 40;
+      var bannerSize = 34;
       ctx.font = "900 " + bannerSize + "px Tahoma, Arial";
       while (bannerSize > 16 &&
              ctx.measureText(comboBanner.text).width * scale > W - 24) {
@@ -13465,6 +13480,7 @@ function chainSprites(names) {
 
     popups = popups.filter(function (p) { return p.life > 0; });
     popups.forEach(function (p) {
+      if (p.delay > 0) { p.delay -= gameDt; return; }
       p.life -= gameDt; p.y -= 42 * gameDt;
       ctx.globalAlpha = Math.max(p.life, 0);
       ctx.fillStyle = "#8a5a2b";
@@ -13488,8 +13504,11 @@ function chainSprites(names) {
         size -= 1;
         ctx.font = "800 " + size + "px Tahoma, Arial";
       }
+      var px = Math.max(46, Math.min(W - 46, p.x || W / 2));
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,248,225,.92)";
       lines.forEach(function (ln, li) {
-        ctx.fillText(ln, W / 2, p.y + li * (size + 5));
+        ctx.strokeText(ln, px, p.y + li * (size + 5));
+        ctx.fillText(ln, px, p.y + li * (size + 5));
       });
       ctx.globalAlpha = 1;
     });
@@ -13766,7 +13785,8 @@ function chainSprites(names) {
     var _coinNum = document.getElementById("start-coin-num");
     if (_coinNum) _coinNum.textContent = fmtNum(displayCoinBalance());
     var _coinPill = document.getElementById("start-coin-pill");
-    if (_coinPill) _coinPill.setAttribute("aria-label", t("shop"));
+    if (_coinPill) _coinPill.setAttribute("aria-label",
+        String(t("coinsBalance")(displayCoinBalance())).trim() + " — " + t("shopTile"));
     var _dailyBtn = document.getElementById("daily-btn");
     if (_dailyBtn && typeof dailyDoneDate === "function")
       _dailyBtn.classList.toggle("claimable",
@@ -13879,12 +13899,15 @@ function chainSprites(names) {
     var show = !!(over && playing && !friendMode && !dailyWon);
     box.hidden = !show;
     if (!show) return;
-    document.getElementById("rescue-title").textContent = t("rescueTitle");
-    document.getElementById("rescue-sub").textContent = t("rescueSub");
+    document.getElementById("rescue-title").textContent =
+      runRescueUsed ? t("rescueUsed") : t("rescueTitle");
+    var _rsub = document.getElementById("rescue-sub");
+    _rsub.textContent = t("rescueSub");
+    _rsub.style.display = runRescueUsed ? "none" : "";
     document.getElementById("rescue-swap-note").textContent =
       t("rescueSwapNote");
     var used = document.getElementById("rescue-used");
-    used.hidden = !runRescueUsed;
+    used.hidden = true;
     used.textContent = t("rescueUsed");
     document.getElementById("rescue-tools").style.display =
       runRescueUsed ? "none" : "";
@@ -14264,6 +14287,10 @@ function chainSprites(names) {
   });
   var THEMES = STAGE_IDS.map(function (id) { return { id: id }; });
   function stageUnlocked(idx) {
+    // Trial: every stage is open everywhere this is asked (stage
+    // select, album, friend chips) -- stage select used to ignore
+    // TRIAL_ALL_UNLOCKED and showed later stages locked (playtest).
+    if (TRIAL_ALL_UNLOCKED) return true;
     if (idx === 0) return true;
     // v7.3 order; migrated/played stages stay unlocked (see
     // stageUnlockedFor), the next locked stage opens by completing
@@ -17533,6 +17560,7 @@ function chalShapeSrc(stageId, level) {
   function endFriendChallenge() {
     if (over || !playing || !friendMode) return;
     over = true;
+    comboBanner = null;
     var result = hagoraFriendResult(score, friendCreator ? 0 : friendTarget);
     clearFriendRun();
     balls.forEach(function (b) { if ((b.y - b.r) < LINE_Y) b.dead = true; });
