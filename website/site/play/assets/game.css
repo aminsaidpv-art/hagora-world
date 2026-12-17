@@ -3578,3 +3578,18 @@
     #next-stage-btn img{width:52px;height:52px}
     #pause-btn{width:40px;height:40px}
   }
+
+  /* v8.17 playtest fixes (held): evolution strip readable + unclipped,
+     locked silhouettes clearer, game-over text lines, install pill
+     clear of the stats card */
+  #evolution{padding:5px 10px;overflow:visible}
+  #evolution .evo{opacity:.74;filter:grayscale(.32)}
+  #evolution .evo.reached{opacity:1;filter:none}
+  #evolution .evo-sprite{width:26px;height:26px;max-width:26px;object-fit:contain}
+  #evolution .evo.max{transform:scale(1.12)}
+  #pause-evolution .evo-sprite{object-fit:contain}
+  .theme-btn.locked .stage-art{filter:brightness(0);opacity:.5}
+  .a-silhouette{opacity:.48}
+  #overlay-text{white-space:pre-line}
+  #install-btn{bottom:8px}
+  #start-screen:has(#install-btn:not([hidden])){padding-bottom:68px}
