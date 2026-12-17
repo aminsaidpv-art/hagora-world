@@ -195,7 +195,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.18";
+  var GAME_VERSION = "8.19";
   // v8.16 held: block the browser context menu / image drag /
   // selection callout across the game UI (app + website + PWA),
   // while leaving text inputs editable/selectable for paste etc.
@@ -2559,7 +2559,7 @@ function randomDropLevel() {
       return k !== "__proto__" && k !== "constructor" && k !== "prototype";
     });
     var synthetic = keys.filter(function (k) {
-      return /^(coupon-|grant-|referral-)/.test(k);
+      return /^(coupon-|grant-|referral-|gift-)/.test(k);
     }).sort();
     var rest = keys.filter(function (k) {
       return synthetic.indexOf(k) < 0;
@@ -4517,6 +4517,296 @@ function randomDropLevel() {
     }
     return "none";
   }
+
+  // ---- v8.19 friend gifts + gift requests (pure) ---------------------
+  // A signed-in player may gift a mutual friend 1 owned tool or 50
+  // coins (deducted from the sender), or request 1 tool / 50 coins
+  // from a friend who approves (deducted then) or declines. One doc
+  // per gift/request in friendGifts. Limits (Africa/Cairo day):
+  // send max 3/day (direct gifts + approved requests), request max
+  // 1/friend/day, claim max 5/day. Deduction/refund/claim ride
+  // synthetic wallet-ledger keys derived from the doc id, so every
+  // step is idempotent across retries, crashes and devices: applying
+  // the same key twice is a no-op (max-merge). A declined gift is
+  // refunded to the sender by the same key mechanism.
+  var FRIEND_GIFT_COINS = 50;
+  var FRIEND_GIFT_SEND_LIMIT = 3;
+  var FRIEND_GIFT_REQUEST_LIMIT = 1;
+  var FRIEND_GIFT_RECEIVE_LIMIT = 5;
+  function hagoraFriendGiftKey(id) {
+    // Short stable wallet-ledger key for a (possibly long) doc id.
+    var str = String(id || ""), h1 = 5381, h2 = 52711, i, c;
+    for (i = 0; i < str.length; i++) {
+      c = str.charCodeAt(i);
+      h1 = ((h1 * 33) ^ c) >>> 0;
+      h2 = ((h2 * 31) + c) >>> 0;
+    }
+    return h1.toString(36) + "-" + h2.toString(36);
+  }
+  function hagoraFriendGiftRequestId(fromUid, toUid, day) {
+    fromUid = String(fromUid || "").slice(0, 128);
+    toUid = String(toUid || "").slice(0, 128);
+    if (!fromUid || !toUid || fromUid === toUid) return "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ""))) return "";
+    return "req_" + fromUid + "_" + toUid + "_" + day;
+  }
+  function hagoraFriendGiftPayload(input) {
+    input = isPlainObj(input) ? input : {};
+    var now = clampInt(input.now, 0, 4102444800000, 0) || Date.now();
+    var kind = input.kind === "request" ? "request" : "gift";
+    var itemType = input.itemType === "tool" ? "tool" : "coins";
+    var tool = itemType === "tool" &&
+      TOOL_NAMES.indexOf(input.tool) >= 0 ? input.tool : "";
+    if (itemType === "tool" && !tool) itemType = "coins";
+    var day = /^\d{4}-\d{2}-\d{2}$/.test(String(input.day || ""))
+      ? String(input.day) : hagoraCairoDateStr(now);
+    var status = ["pending", "approved", "declined", "claimed"]
+      .indexOf(input.status) >= 0 ? input.status : "pending";
+    return {
+      kind: kind,
+      fromUid: String(input.fromUid || "").slice(0, 128),
+      toUid: String(input.toUid || "").slice(0, 128),
+      fromNumber: hagoraPlayerNumberNormalize(input.fromNumber),
+      toNumber: hagoraPlayerNumberNormalize(input.toNumber),
+      itemType: itemType, tool: tool,
+      amount: itemType === "coins" ? FRIEND_GIFT_COINS : 0,
+      day: day,
+      sentDay: /^\d{4}-\d{2}-\d{2}$/.test(String(input.sentDay || ""))
+        ? String(input.sentDay) : (kind === "gift" ? day : ""),
+      claimDay: /^\d{4}-\d{2}-\d{2}$/.test(String(input.claimDay || ""))
+        ? String(input.claimDay) : "",
+      overflow: itemType === "tool"
+        ? clampInt(input.overflow, 0, 1000, 0) : 0,
+      status: status,
+      createdAt: clampInt(input.createdAt, 0, 4102444800000, 0) || now,
+      updatedAt: now
+    };
+  }
+  function sanitizeFriendGift(v, id) {
+    if (!isPlainObj(v)) return null;
+    if (v.kind !== "gift" && v.kind !== "request") return null;
+    if (["pending", "approved", "declined", "claimed"]
+        .indexOf(v.status) < 0) return null;
+    // Status must fit the kind: gifts are claimed/declined, requests
+    // are approved/declined; both start pending.
+    if (v.kind === "gift" && v.status === "approved") return null;
+    if (v.kind === "request" && v.status === "claimed") return null;
+    var p = hagoraFriendGiftPayload({
+      kind: v.kind, fromUid: v.fromUid, toUid: v.toUid,
+      fromNumber: v.fromNumber, toNumber: v.toNumber,
+      itemType: v.itemType, tool: v.tool, day: v.day,
+      sentDay: v.sentDay, claimDay: v.claimDay,
+      overflow: v.overflow, status: v.status,
+      createdAt: v.createdAt, now: v.updatedAt });
+    if (!p.fromUid || !p.toUid || p.fromUid === p.toUid) return null;
+    if (!p.fromNumber || !p.toNumber) return null;
+    if (v.itemType === "tool" && !p.tool) return null;
+    if (p.itemType === "coins" && v.amount !== FRIEND_GIFT_COINS) {
+      return null;
+    }
+    if (p.overflow && p.overflow !== SHOP_PRICES[p.tool]) return null;
+    p.id = String(id || v.id || "").slice(0, 400);
+    if (!p.id) return null;
+    return p;
+  }
+  // Split docs touching `uid` + today's limit counters (Cairo day).
+  function hagoraFriendGiftLists(gifts, uid, day) {
+    var out = { incomingGifts: [], incomingRequests: [],
+      outgoingRequests: [], sentGifts: [], sentToday: 0,
+      receivedToday: 0, requestsToday: {} };
+    uid = String(uid || "");
+    if (!uid || !Array.isArray(gifts)) return out;
+    var seen = {};
+    gifts.forEach(function (raw) {
+      var g = sanitizeFriendGift(raw, raw && raw.id);
+      if (!g || seen[g.id]) return;
+      seen[g.id] = true;
+      if (g.kind === "gift" && g.fromUid === uid) {
+        out.sentGifts.push(g);
+        if (g.sentDay === day) out.sentToday++;
+      }
+      if (g.kind === "gift" && g.toUid === uid) {
+        if (g.status === "pending") out.incomingGifts.push(g);
+        if (g.status === "claimed" && g.claimDay === day) {
+          out.receivedToday++;
+        }
+      }
+      if (g.kind === "request" && g.toUid === uid &&
+          g.status === "pending") out.incomingRequests.push(g);
+      if (g.kind === "request" && g.fromUid === uid) {
+        if (g.status === "pending") out.outgoingRequests.push(g);
+        if (g.day === day) {
+          out.requestsToday[g.toUid] =
+            (out.requestsToday[g.toUid] || 0) + 1;
+        }
+      }
+    });
+    var byNew = function (a, b) { return b.createdAt - a.createdAt; };
+    out.incomingGifts.sort(byNew);
+    out.incomingRequests.sort(byNew);
+    out.outgoingRequests.sort(byNew);
+    out.sentGifts.sort(byNew);
+    return out;
+  }
+  function hagoraFriendGiftCanSend(lists) {
+    return !!lists && lists.sentToday < FRIEND_GIFT_SEND_LIMIT;
+  }
+  function hagoraFriendGiftCanRequest(lists, friendUid) {
+    return !!lists &&
+      (lists.requestsToday[friendUid] || 0) <
+        FRIEND_GIFT_REQUEST_LIMIT;
+  }
+  function hagoraFriendGiftCanClaim(lists) {
+    return !!lists &&
+      lists.receivedToday < FRIEND_GIFT_RECEIVE_LIMIT;
+  }
+  // Deduct a gift from the sender (idempotent synthetic ledger key).
+  function hagoraFriendGiftDeduct(statsData, gift) {
+    var out = sanitizeStatsData(statsData);
+    var g = sanitizeFriendGift(gift, gift && gift.id);
+    if (!g || g.kind !== "gift") {
+      return { ok: false, reason: "invalid", stats: out };
+    }
+    var key = "gift-send-" + hagoraFriendGiftKey(g.id);
+    if (g.itemType === "coins") {
+      if (out.wallet.spent[key] >= FRIEND_GIFT_COINS) {
+        return { ok: true, reason: "already", stats: out };
+      }
+      if (walletBalance(out.wallet) < FRIEND_GIFT_COINS) {
+        return { ok: false, reason: "coins", stats: out };
+      }
+      out.wallet.spent[key] = FRIEND_GIFT_COINS;
+    } else {
+      if (out.wallet.used[key] &&
+          out.wallet.used[key][g.tool] >= 1) {
+        return { ok: true, reason: "already", stats: out };
+      }
+      if (walletOwned(out.wallet, g.tool) < 1) {
+        return { ok: false, reason: "tool", stats: out };
+      }
+      if (!isPlainObj(out.wallet.used[key])) {
+        out.wallet.used[key] = { hammer: 0, bomb: 0, swap: 0,
+          shake: 0, shrink: 0 };
+      }
+      out.wallet.used[key][g.tool] = 1;
+    }
+    out.wallet = sanitizeWalletData(out.wallet);
+    return { ok: true, reason: "deducted", stats: out };
+  }
+  // Refund a declined gift to its sender (idempotent; only when the
+  // deduction key is present, so a forged decline mints nothing).
+  function hagoraFriendGiftRefund(statsData, gift) {
+    var out = sanitizeStatsData(statsData);
+    var g = sanitizeFriendGift(gift, gift && gift.id);
+    if (!g || g.kind !== "gift" || g.status !== "declined") {
+      return { ok: false, reason: "invalid", stats: out };
+    }
+    var sendKey = "gift-send-" + hagoraFriendGiftKey(g.id);
+    var key = "gift-refund-" + hagoraFriendGiftKey(g.id);
+    if (g.itemType === "coins") {
+      if (!(out.wallet.spent[sendKey] >= FRIEND_GIFT_COINS)) {
+        return { ok: false, reason: "not-deducted", stats: out };
+      }
+      if (out.wallet.earned[key] >= FRIEND_GIFT_COINS) {
+        return { ok: true, reason: "already", stats: out };
+      }
+      out.wallet.earned[key] = FRIEND_GIFT_COINS;
+    } else {
+      if (!(out.wallet.used[sendKey] &&
+            out.wallet.used[sendKey][g.tool] >= 1)) {
+        return { ok: false, reason: "not-deducted", stats: out };
+      }
+      if (out.wallet.bought[key] &&
+          out.wallet.bought[key][g.tool] >= 1) {
+        return { ok: true, reason: "already", stats: out };
+      }
+      if (!isPlainObj(out.wallet.bought[key])) {
+        out.wallet.bought[key] = { hammer: 0, bomb: 0, swap: 0,
+          shake: 0, shrink: 0 };
+      }
+      out.wallet.bought[key][g.tool] = 1;
+    }
+    out.wallet = sanitizeWalletData(out.wallet);
+    return { ok: true, reason: "refunded", stats: out };
+  }
+  // Grant a claimed gift to the recipient (idempotent). A tool at
+  // the owned cap converts to its shop price in coins; the overflow
+  // amount is frozen on the doc at claim time so reconciliation on
+  // another device grants exactly the same thing.
+  function hagoraFriendGiftGrant(statsData, gift) {
+    var out = sanitizeStatsData(statsData);
+    var g = sanitizeFriendGift(gift, gift && gift.id);
+    if (!g || g.kind !== "gift") {
+      return { ok: false, reason: "invalid", stats: out,
+               coins: 0, tool: "", overflowCoins: 0 };
+    }
+    var key = "grant-friendgift-" + hagoraFriendGiftKey(g.id);
+    var already = (out.wallet.earned[key] || 0) > 0 ||
+      (out.wallet.bought[key] && g.tool &&
+       out.wallet.bought[key][g.tool] >= 1);
+    if (already) {
+      return { ok: true, reason: "already", stats: out,
+               coins: out.wallet.earned[key] || 0,
+               tool: g.tool && !g.overflow ? g.tool : "",
+               overflowCoins: g.overflow || 0 };
+    }
+    var coins = 0, overflow = 0;
+    if (g.itemType === "coins") {
+      coins = FRIEND_GIFT_COINS;
+      out.wallet.earned[key] = coins;
+    } else if (g.overflow) {
+      overflow = g.overflow; coins = overflow;
+      out.wallet.earned[key] = overflow;
+    } else if (walletOwned(out.wallet, g.tool) >= SHOP_OWNED_CAP) {
+      overflow = SHOP_PRICES[g.tool]; coins = overflow;
+      out.wallet.earned[key] = overflow;
+    } else {
+      if (!isPlainObj(out.wallet.bought[key])) {
+        out.wallet.bought[key] = { hammer: 0, bomb: 0, swap: 0,
+          shake: 0, shrink: 0 };
+      }
+      out.wallet.bought[key][g.tool] = 1;
+    }
+    out.wallet = sanitizeWalletData(out.wallet);
+    return { ok: true, reason: "granted", stats: out, coins: coins,
+             tool: g.itemType === "tool" && !overflow ? g.tool : "",
+             overflowCoins: overflow };
+  }
+  // Phone-notification events: a gift waiting for me, a gift request
+  // asking me, my request approved. Same baseline/dedupe contract as
+  // hagoraFriendNotifyEvents.
+  function hagoraGiftNotifyEvents(gifts, uid, seenKeys) {
+    var baseline = !Array.isArray(seenKeys);
+    var seen = {};
+    (baseline ? [] : seenKeys).forEach(function (k) { seen[k] = true; });
+    var events = [], current = [], done = {};
+    uid = String(uid || "");
+    (Array.isArray(gifts) ? gifts : []).forEach(function (raw) {
+      var g = sanitizeFriendGift(raw, raw && raw.id);
+      if (!g || !uid) return;
+      var kind = "", number = "";
+      if (g.kind === "gift" && g.toUid === uid &&
+          g.status === "pending") {
+        kind = "gift"; number = g.fromNumber;
+      } else if (g.kind === "request" && g.toUid === uid &&
+                 g.status === "pending") {
+        kind = "giftRequest"; number = g.fromNumber;
+      } else if (g.kind === "request" && g.fromUid === uid &&
+                 g.status === "approved") {
+        kind = "giftApproved"; number = g.toNumber;
+      } else return;
+      var key = g.id + "|" + kind + "|" +
+        (kind === "giftApproved" ? g.updatedAt : g.createdAt);
+      if (done[key]) return;
+      done[key] = true;
+      current.push(key);
+      if (!baseline && !seen[key]) {
+        events.push({ kind: kind, id: g.id, number: number, key: key });
+      }
+    });
+    return { events: events, seen: current.slice(-1000),
+             baseline: baseline };
+  }
   // ---- v8.10 score tool milestones (pure) -----------------------------
   // Amin order: 1000 swap, 2000 hammer, 3000 bomb, 4000 shake,
   // 5000 shrink; once each per run (mask bits), combo points count.
@@ -6150,6 +6440,22 @@ if (typeof module !== "undefined" && module.exports) {
     hagoraFriendRequestPayload: hagoraFriendRequestPayload,
     sanitizeFriendRequest: sanitizeFriendRequest,
     hagoraFriendRequestLists: hagoraFriendRequestLists,
+    FRIEND_GIFT_COINS: FRIEND_GIFT_COINS,
+    FRIEND_GIFT_SEND_LIMIT: FRIEND_GIFT_SEND_LIMIT,
+    FRIEND_GIFT_REQUEST_LIMIT: FRIEND_GIFT_REQUEST_LIMIT,
+    FRIEND_GIFT_RECEIVE_LIMIT: FRIEND_GIFT_RECEIVE_LIMIT,
+    hagoraFriendGiftKey: hagoraFriendGiftKey,
+    hagoraFriendGiftRequestId: hagoraFriendGiftRequestId,
+    hagoraFriendGiftPayload: hagoraFriendGiftPayload,
+    sanitizeFriendGift: sanitizeFriendGift,
+    hagoraFriendGiftLists: hagoraFriendGiftLists,
+    hagoraFriendGiftCanSend: hagoraFriendGiftCanSend,
+    hagoraFriendGiftCanRequest: hagoraFriendGiftCanRequest,
+    hagoraFriendGiftCanClaim: hagoraFriendGiftCanClaim,
+    hagoraFriendGiftDeduct: hagoraFriendGiftDeduct,
+    hagoraFriendGiftRefund: hagoraFriendGiftRefund,
+    hagoraFriendGiftGrant: hagoraFriendGiftGrant,
+    hagoraGiftNotifyEvents: hagoraGiftNotifyEvents,
     hagoraFriendRequestState: hagoraFriendRequestState,
     sanitizeGoogleReward: sanitizeGoogleReward,
     hagoraGoogleRewardClaim: hagoraGoogleRewardClaim,
@@ -6773,15 +7079,15 @@ if (typeof module !== "undefined" && module.exports) {
       t("topGiftSub")(shapeName(setItem(MAX_LEVEL).name),
         stageName(currentTheme)) +
       (nextId ? "" : " " + t("topGiftLast"));
-    var nextBtn = document.getElementById("topshape-next");
+    var nextBtn = document.getElementById("topshape-transfer");
     var continueBtn = document.getElementById("topshape-continue");
     var confirmBox = document.getElementById("topshape-confirm");
     topChoiceNextId = nextId;
     confirmBox.hidden = true;
-    nextBtn.hidden = !nextId;
+    document.getElementById("topshape-row").hidden = false;
+    renderTopshapeTransfer(nextId); // hidden on sweets (last stage)
     nextBtn.disabled = true;
     continueBtn.disabled = true;
-    if (nextId) nextBtn.textContent = t("topGiftNext")(stageName(nextId));
     continueBtn.textContent = t("topGiftContinue");
     // Accidental-tap guard (Amin): the modal appears suddenly mid-play,
     // so both choices stay locked briefly while the player reads the
@@ -6795,6 +7101,81 @@ if (typeof module !== "undefined" && module.exports) {
       continueBtn.disabled = false;
     }, 900)];
     saveRun();
+  }
+  // v8.19 (Amin): the transfer icon is the FIRST shape (level 0)
+  // of the NEXT stage — never the current stage's top shape and
+  // never the next stage's top shape (the old HUD icon wrongly
+  // used stageItem(next, MAX_LEVEL), the next stage's biggest
+  // shape, which read as a same-stage icon beside the message).
+  function nextStageFirstShapeSrc(nextId) {
+    if (!nextId) return "";
+    var item = stageItem(nextId, 0);
+    var spr = (typeof ANIMAL_SPRITES !== "undefined" && item &&
+      ANIMAL_SPRITES[item.name]) || null;
+    return spr ? spr.base : "";
+  }
+  function renderTopshapeTransfer(nextId) {
+    var btn = document.getElementById("topshape-transfer");
+    if (!btn) return;
+    var src = nextStageFirstShapeSrc(nextId);
+    btn.hidden = !nextId || !src;
+    if (btn.hidden) return;
+    var img = document.getElementById("topshape-transfer-img");
+    if (img && img.src !== src) img.src = src;
+    document.getElementById("topshape-transfer-name").textContent =
+      stageName(nextId);
+    var label = t("topGiftNext")(stageName(nextId));
+    btn.title = label; btn.setAttribute("aria-label", label);
+  }
+  // Stay chosen: the message icon flies to its HUD top spot, then
+  // the HUD offer icon (same first-shape image) takes over.
+  function flyTopshapeIconToHud() {
+    var srcImg = document.getElementById("topshape-transfer-img");
+    var hudBtn = document.getElementById("next-stage-btn");
+    if (!srcImg || !hudBtn || !srcImg.src) return;
+    var from = srcImg.getBoundingClientRect();
+    var to = hudBtn.getBoundingClientRect();
+    if (!from.width || !to.width) return;
+    if (window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    var clone = document.createElement("img");
+    clone.className = "topshape-fly";
+    clone.src = srcImg.src;
+    clone.style.left = from.left + "px";
+    clone.style.top = from.top + "px";
+    clone.style.width = from.width + "px";
+    clone.style.height = from.height + "px";
+    document.body.appendChild(clone);
+    hudBtn.classList.add("landing");
+    var dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+    var dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+    var scale = Math.max(.5, Math.min(1.15, to.width / from.width));
+    var done = function () {
+      clone.remove();
+      hudBtn.classList.remove("landing");
+    };
+    if (clone.animate) {
+      var anim = clone.animate([
+        { transform: "translate(0,0) scale(1)", opacity: 1 },
+        { transform: "translate(" + (dx * .55) + "px," +
+            (dy * .55 - 46) + "px) scale(" +
+            ((1 + scale) / 2) + ")", opacity: 1, offset: .55 },
+        { transform: "translate(" + dx + "px," + dy + "px) scale(" +
+            scale + ")", opacity: 1 }
+      ], { duration: 720, easing: "cubic-bezier(.3,.7,.3,1)" });
+      anim.onfinish = done;
+      anim.oncancel = done;
+      setTimeout(done, 1100);
+    } else {
+      clone.style.transition = "transform .72s ease";
+      requestAnimationFrame(function () {
+        clone.style.transform = "translate(" + dx + "px," + dy +
+          "px) scale(" + scale + ")";
+      });
+      setTimeout(done, 780);
+    }
   }
   function refreshTopStageOffer() {
     var btn = document.getElementById("next-stage-btn");
@@ -6811,9 +7192,8 @@ if (typeof module !== "undefined" && module.exports) {
     btn.setAttribute("aria-hidden", valid ? "false" : "true");
     if (valid) {
       var img = document.getElementById("next-stage-img");
-      var spr = (typeof ANIMAL_SPRITES !== "undefined" &&
-        ANIMAL_SPRITES[stageItem(topStageOfferNextId, MAX_LEVEL).name]) || null;
-      if (img && spr && img.src !== spr.base) img.src = spr.base;
+      var src = nextStageFirstShapeSrc(topStageOfferNextId);
+      if (img && src && img.src !== src) img.src = src;
       var label = t("topGiftNext")(stageName(topStageOfferNextId));
       btn.title = label; btn.setAttribute("aria-label", label);
     } else {
@@ -6830,8 +7210,7 @@ if (typeof module !== "undefined" && module.exports) {
     document.getElementById("topshape-title").textContent =
       t("topGiftNext")(stageName(topChoiceNextId));
     document.getElementById("topshape-sub").hidden = true;
-    document.getElementById("topshape-next").hidden = true;
-    document.getElementById("topshape-continue").hidden = true;
+    document.getElementById("topshape-row").hidden = true;
     document.getElementById("topshape-confirm-text").textContent =
       t("topGiftConfirm")(stageName(topChoiceNextId));
     document.getElementById("topshape-confirm-next").textContent =
@@ -6852,13 +7231,10 @@ if (typeof module !== "undefined" && module.exports) {
   }
   function requestTopStageTransfer() {
     if (!topChoicePending || !topChoiceNextId) return;
-    var nextBtn = document.getElementById("topshape-next");
-    var continueBtn = document.getElementById("topshape-continue");
     var confirmBox = document.getElementById("topshape-confirm");
     var confirmBtn = document.getElementById("topshape-confirm-next");
     var stayBtn = document.getElementById("topshape-stay");
-    nextBtn.hidden = true;
-    continueBtn.hidden = true;
+    document.getElementById("topshape-row").hidden = true;
     document.getElementById("topshape-sub").hidden = true;
     document.getElementById("topshape-confirm-text").textContent =
       t("topGiftConfirm")(stageName(topChoiceNextId));
@@ -6883,20 +7259,17 @@ if (typeof module !== "undefined" && module.exports) {
     topChoiceTimers = [];
     document.getElementById("topshape-confirm").hidden = true;
     document.getElementById("topshape-sub").hidden = false;
-    var nextBtn = document.getElementById("topshape-next");
-    var continueBtn = document.getElementById("topshape-continue");
-    nextBtn.hidden = !topChoiceNextId;
-    continueBtn.hidden = false;
-    nextBtn.disabled = false;
-    continueBtn.disabled = false;
+    document.getElementById("topshape-row").hidden = false;
+    renderTopshapeTransfer(topChoiceNextId);
+    document.getElementById("topshape-transfer").disabled = false;
+    document.getElementById("topshape-continue").disabled = false;
   }
   function closeTopShapeChoice(keepOffer) {
     topChoiceTimers.forEach(clearTimeout);
     topChoiceTimers = [];
     document.getElementById("topshape-screen").classList.add("hidden");
     document.getElementById("topshape-confirm").hidden = true;
-    document.getElementById("topshape-next").hidden = false;
-    document.getElementById("topshape-continue").hidden = false;
+    document.getElementById("topshape-row").hidden = false;
     // Continuing here keeps the transfer on offer in the HUD;
     // moving stage (or last stage) clears it.
     topStageOfferNextId = keepOffer && topChoiceNextId
@@ -8484,6 +8857,8 @@ if (typeof module !== "undefined" && module.exports) {
       : pending.kind === "referralReward" ? pending.amount
       : pending.kind === "tournament"
         ? (hagoraTournamentPrizeForRank(pending.rank) || { coins: 0 }).coins
+      : pending.kind === "friendGift"
+        ? (pending.gift.itemType === "coins" ? FRIEND_GIFT_COINS : 0)
       : pending.coupon.amount;
     var rt = v79Text();
     document.getElementById("gift-title").textContent =
@@ -8494,6 +8869,7 @@ if (typeof module !== "undefined" && module.exports) {
       : pending.kind === "referral" ? rt.giftTitle
       : pending.kind === "referralReward" ? rt.rewardTitle
       : pending.kind === "tournament" ? tourneyText().giftTitle
+      : pending.kind === "friendGift" ? giftText().windowTitle
       : vt.couponGiftTitle;
     document.getElementById("gift-sub").textContent =
       pending.kind === "updateReward" ? updateText().sub
@@ -8504,6 +8880,9 @@ if (typeof module !== "undefined" && module.exports) {
       : pending.kind === "referralReward" ? rt.rewardSub
       : pending.kind === "tournament"
         ? tourneyText().giftSub(pending.rank)
+      : pending.kind === "friendGift"
+        ? giftText().windowSub(pending.fromName || "",
+            giftItemLabel(pending.gift))
       : vt.couponGiftSub;
     var hero = document.getElementById("gift-hero");
     if (pending.kind === "tournament" &&
@@ -8514,7 +8893,13 @@ if (typeof module !== "undefined" && module.exports) {
     }
     var giftTools = document.getElementById("gift-tools");
     if (giftTools) {
-      if (pending.kind === "tournament") {
+      if (pending.kind === "friendGift" &&
+          pending.gift.itemType === "tool") {
+        giftTools.hidden = false;
+        giftTools.innerHTML = '<span class="gift-tool">' +
+          uiIcon(pending.gift.tool) +
+          escText(t(pending.gift.tool).trim()) + "</span>";
+      } else if (pending.kind === "tournament") {
         var prize = hagoraTournamentPrizeForRank(pending.rank);
         giftTools.hidden = false;
         giftTools.innerHTML = (prize ? prize.tools : []).map(
@@ -8529,6 +8914,8 @@ if (typeof module !== "undefined" && module.exports) {
     }
     var coinImg = document.getElementById("gift-coin-img");
     if (coinImg) coinImg.src = COIN_ICON;
+    var amountPill = document.querySelector(".gift-amount");
+    if (amountPill) amountPill.style.display = amount > 0 ? "" : "none";
     document.getElementById("gift-amount-num").textContent =
       fmtNum(amount);
     document.getElementById("gift-amount-label").textContent =
@@ -8638,6 +9025,9 @@ if (typeof module !== "undefined" && module.exports) {
     }
     if (pending.kind === "tournament") {
       claimTournamentGift(pending); return;
+    }
+    if (pending.kind === "friendGift") {
+      claimFriendGift(pending.gift, true); return;
     }
     if (pending.kind === "referral") { claimReferralGift(pending); return; }
     if (pending.kind === "referralReward") {
@@ -9643,6 +10033,13 @@ if (typeof module !== "undefined" && module.exports) {
   var friendRequestsCache = null; // [sanitized requests touching me]
   var friendRequestsAt = 0;
   var friendRequestsBusy = false;
+  var friendGiftsCache = null; // [sanitized friendGifts touching me]
+  var friendGiftsAt = 0;
+  var friendGiftsBusy = false;
+  var friendGiftActionBusy = false;
+  var giftCompose = { mode: "send", itemType: "coins", tool: "",
+                      nonce: "" };
+  var giftWindowShownFor = "";
   var profileNumberBusy = false;
   var profileToastTimer = null;
   function profileModalOpen() {
@@ -10526,6 +10923,8 @@ if (typeof module !== "undefined" && module.exports) {
     ensureGuestNumber();
     fetchFriendRequests(true);
     startFriendRequestListener();
+    fetchFriendGifts(true);
+    startFriendGiftListener();
     refreshProfileChip();
     ensurePlayerNumber().then(function () {
       if (typeof maybeShowNumberGift === "function") {
@@ -10620,6 +11019,10 @@ if (typeof module !== "undefined" && module.exports) {
   }
   function updateFriendRequestDot() {
     var count = friendRequestLists().incoming.length;
+    if (typeof friendGiftLists === "function" && friendGiftsCache) {
+      var gl = friendGiftLists();
+      count += gl.incomingGifts.length + gl.incomingRequests.length;
+    }
     if (!friendRequestsCache) {
       count = clampInt(storeGet("hagora-friend-requests-dot"), 0, 99, 0);
     } else {
@@ -10771,7 +11174,11 @@ if (typeof module !== "undefined" && module.exports) {
     if (typeof Notification === "undefined" ||
         Notification.permission !== "granted") return false;
     var body = ev.kind === "accepted"
-      ? t("notifyFriendAccepted")(name) : t("notifyFriendRequest")(name);
+      ? t("notifyFriendAccepted")(name)
+      : ev.kind === "gift" ? giftText().notifyGift(name)
+      : ev.kind === "giftRequest" ? giftText().notifyGiftRequest(name)
+      : ev.kind === "giftApproved" ? giftText().notifyGiftApproved(name)
+      : t("notifyFriendRequest")(name);
     try {
       if (navigator.serviceWorker &&
           navigator.serviceWorker.getRegistration) {
@@ -10918,10 +11325,1121 @@ if (typeof module !== "undefined" && module.exports) {
         friendsStatus(pt.unavailable, false);
       });
   }
+  // ---- v8.19 friend gifts + gift requests (Firestore friendGifts) --
+  var GIFT_TEXT = {
+    ar: { title: "هدايا الأصدقاء", send: "إهداء", request: "طلب هدية",
+      chooseSend: "اختر ما تهديه لصديقك (يُخصم منك)",
+      chooseRequest: "اختر ما تطلبه من صديقك",
+      confirmSend: "إرسال الهدية", confirmRequest: "إرسال الطلب",
+      owned: function (n) { return "عندك: " + fmtNum(n); },
+      balance: function (n) { return "رصيدك: " + fmtNum(n); },
+      limits: function (sent, reqLeft) {
+        return "أهديت اليوم " + fmtNum(sent) + " من 3" +
+          (reqLeft ? " • يمكنك طلب هدية من هذا الصديق اليوم"
+                   : " • طلبت من هذا الصديق اليوم"); },
+      sentOk: "أُرسلت الهدية إلى صديقك!",
+      requestOk: "أُرسل طلبك إلى صديقك!",
+      requestAlready: "طلبت هدية من هذا الصديق اليوم من قبل.",
+      sendLimit: "وصلت إلى حد الإهداء اليوم (3 هدايا). جرّب غدًا.",
+      requestLimit: "يمكنك طلب هدية واحدة من كل صديق في اليوم.",
+      receiveLimit: "استلمت 5 هدايا اليوم، وهو الحد اليومي. استلم الباقي غدًا.",
+      insufficientCoins: "عملاتك لا تكفي لإهداء 50 عملة.",
+      insufficientTool: "لا تملك هذه المساعدة لإهدائها.",
+      notMutual: "الهدايا بين الأصدقاء المؤكدين فقط: يجب أن يقبل صديقك طلب الصداقة أولًا.",
+      guest: "سجّل الدخول بحساب Google لتبادل الهدايا مع الأصدقاء.",
+      trial: "الهدايا غير متاحة في النسخة التجريبية.",
+      incomingTitle: "هدايا وصلتك", requestsTitle: "طلبات هدايا من أصدقائك",
+      outgoingTitle: "طلبات هدايا أرسلتها", sentTitle: "هدايا أرسلتها",
+      claim: "استلام", approve: "موافقة وإرسال", waiting: "بانتظار الموافقة",
+      claimedTag: "استُلمت", pendingTag: "لم تُستلم بعد",
+      fromGift: function (name, item) {
+        return name + " أهداك: " + item; },
+      wantsGift: function (name, item) {
+        return name + " يطلب منك: " + item; },
+      youAsked: function (item, name) {
+        return "طلبت " + item + " من " + name; },
+      youSent: function (item, name) {
+        return "أهديت " + item + " إلى " + name; },
+      windowTitle: "هدية من صديق",
+      windowSub: function (name, item) {
+        return (name ? name + " أهداك " : "وصلتك هدية: ") + item +
+          ". اضغط لاستلامها."; },
+      claimOk: function (item) { return "استلمت الهدية: " + item; },
+      overflowOk: function (n) {
+        return "المساعدة ممتلئة عندك، فأخذت " + fmtNum(n) +
+          " عملة بدلًا منها."; },
+      declinedOk: "رُفضت الهدية، وستعود إلى مرسلها.",
+      requestDeclinedOk: "رُفض طلب الهدية.",
+      approvedOk: "أُرسلت الهدية إلى صديقك!",
+      cancelledOk: "أُلغي طلب الهدية.",
+      notifyGift: function (name) {
+        return name ? name + " أرسل إليك هدية" : "وصلتك هدية من صديق"; },
+      notifyGiftRequest: function (name) {
+        return name ? name + " يطلب منك هدية"
+                    : "صديق يطلب منك هدية"; },
+      notifyGiftApproved: function (name) {
+        return name ? name + " وافق على طلب هديتك"
+                    : "وُوفق على طلب هديتك"; } },
+    en: { title: "Friend gifts", send: "Send a gift",
+      request: "Request a gift",
+      chooseSend: "Choose what to gift your friend (deducted from you)",
+      chooseRequest: "Choose what to ask your friend for",
+      confirmSend: "Send gift", confirmRequest: "Send request",
+      owned: function (n) { return "You have: " + fmtNum(n); },
+      balance: function (n) { return "Balance: " + fmtNum(n); },
+      limits: function (sent, reqLeft) {
+        return "Gifted today: " + fmtNum(sent) + " of 3" +
+          (reqLeft ? " • You can request a gift from this friend today"
+                   : " • Already requested from this friend today"); },
+      sentOk: "Gift sent to your friend!",
+      requestOk: "Request sent to your friend!",
+      requestAlready: "You already requested a gift from this friend today.",
+      sendLimit: "You reached today's gift limit (3 gifts). Try tomorrow.",
+      requestLimit: "You can request one gift from each friend per day.",
+      receiveLimit: "You claimed 5 gifts today, the daily limit. Claim the rest tomorrow.",
+      insufficientCoins: "You do not have 50 coins to gift.",
+      insufficientTool: "You do not own this tool to gift it.",
+      notMutual: "Gifts are between confirmed friends only: your friend must accept the friend request first.",
+      guest: "Sign in with Google to exchange gifts with friends.",
+      trial: "Gifts are not available in the trial.",
+      incomingTitle: "Gifts for you",
+      requestsTitle: "Gift requests from friends",
+      outgoingTitle: "Gift requests you sent",
+      sentTitle: "Gifts you sent",
+      claim: "Claim", approve: "Approve & send",
+      waiting: "Waiting for approval",
+      claimedTag: "Claimed", pendingTag: "Not claimed yet",
+      fromGift: function (name, item) {
+        return name + " gifted you: " + item; },
+      wantsGift: function (name, item) {
+        return name + " asks you for: " + item; },
+      youAsked: function (item, name) {
+        return "You asked " + name + " for " + item; },
+      youSent: function (item, name) {
+        return "You gifted " + item + " to " + name; },
+      windowTitle: "A gift from a friend",
+      windowSub: function (name, item) {
+        return (name ? name + " gifted you " : "You received a gift: ") +
+          item + ". Tap to claim it."; },
+      claimOk: function (item) { return "Gift claimed: " + item; },
+      overflowOk: function (n) {
+        return "That tool is full, so you received " + fmtNum(n) +
+          " coins instead."; },
+      declinedOk: "Gift declined; it returns to the sender.",
+      requestDeclinedOk: "Gift request declined.",
+      approvedOk: "Gift sent to your friend!",
+      cancelledOk: "Gift request cancelled.",
+      notifyGift: function (name) {
+        return name ? name + " sent you a gift"
+                    : "You received a gift from a friend"; },
+      notifyGiftRequest: function (name) {
+        return name ? name + " is asking you for a gift"
+                    : "A friend is asking you for a gift"; },
+      notifyGiftApproved: function (name) {
+        return name ? name + " approved your gift request"
+                    : "Your gift request was approved"; } },
+    fr: { title: "Cadeaux d'amis", send: "Offrir",
+      request: "Demander un cadeau",
+      chooseSend: "Choisis ton cadeau (déduit de ton solde)",
+      chooseRequest: "Choisis ce que tu demandes à ton ami",
+      confirmSend: "Envoyer le cadeau",
+      confirmRequest: "Envoyer la demande",
+      owned: function (n) { return "Tu en as : " + fmtNum(n); },
+      balance: function (n) { return "Solde : " + fmtNum(n); },
+      limits: function (sent, reqLeft) {
+        return "Cadeaux aujourd'hui : " + fmtNum(sent) + " sur 3" +
+          (reqLeft ? " • Tu peux demander un cadeau à cet ami aujourd'hui"
+                   : " • Déjà demandé à cet ami aujourd'hui"); },
+      sentOk: "Cadeau envoyé à ton ami !",
+      requestOk: "Demande envoyée à ton ami !",
+      requestAlready: "Tu as déjà demandé un cadeau à cet ami aujourd'hui.",
+      sendLimit: "Limite de cadeaux du jour atteinte (3). Réessaie demain.",
+      requestLimit: "Un seul cadeau demandé par ami et par jour.",
+      receiveLimit: "Tu as reçu 5 cadeaux aujourd'hui, la limite du jour. Le reste demain.",
+      insufficientCoins: "Tu n'as pas 50 pièces à offrir.",
+      insufficientTool: "Tu ne possèdes pas cet outil à offrir.",
+      notMutual: "Les cadeaux sont entre amis confirmés : ton ami doit d'abord accepter la demande d'ami.",
+      guest: "Connecte-toi avec Google pour échanger des cadeaux.",
+      trial: "Les cadeaux ne sont pas disponibles dans la démo.",
+      incomingTitle: "Cadeaux pour toi",
+      requestsTitle: "Demandes de cadeaux d'amis",
+      outgoingTitle: "Demandes que tu as envoyées",
+      sentTitle: "Cadeaux que tu as envoyés",
+      claim: "Recevoir", approve: "Accepter et envoyer",
+      waiting: "En attente d'approbation",
+      claimedTag: "Reçu", pendingTag: "Pas encore reçu",
+      fromGift: function (name, item) {
+        return name + " t'a offert : " + item; },
+      wantsGift: function (name, item) {
+        return name + " te demande : " + item; },
+      youAsked: function (item, name) {
+        return "Tu as demandé " + item + " à " + name; },
+      youSent: function (item, name) {
+        return "Tu as offert " + item + " à " + name; },
+      windowTitle: "Un cadeau d'un ami",
+      windowSub: function (name, item) {
+        return (name ? name + " t'a offert " : "Tu as reçu un cadeau : ") +
+          item + ". Touche pour le recevoir."; },
+      claimOk: function (item) { return "Cadeau reçu : " + item; },
+      overflowOk: function (n) {
+        return "Cet outil est plein : tu reçois " + fmtNum(n) +
+          " pièces à la place."; },
+      declinedOk: "Cadeau refusé ; il retourne à l'expéditeur.",
+      requestDeclinedOk: "Demande de cadeau refusée.",
+      approvedOk: "Cadeau envoyé à ton ami !",
+      cancelledOk: "Demande de cadeau annulée.",
+      notifyGift: function (name) {
+        return name ? name + " t'a envoyé un cadeau"
+                    : "Tu as reçu un cadeau d'un ami"; },
+      notifyGiftRequest: function (name) {
+        return name ? name + " te demande un cadeau"
+                    : "Un ami te demande un cadeau"; },
+      notifyGiftApproved: function (name) {
+        return name ? name + " a accepté ta demande de cadeau"
+                    : "Ta demande de cadeau a été acceptée"; } },
+    de: { title: "Freundesgeschenke", send: "Verschenken",
+      request: "Geschenk wünschen",
+      chooseSend: "Wähle dein Geschenk (wird dir abgezogen)",
+      chooseRequest: "Wähle, was du dir von deinem Freund wünschst",
+      confirmSend: "Geschenk senden",
+      confirmRequest: "Wunsch senden",
+      owned: function (n) { return "Du hast: " + fmtNum(n); },
+      balance: function (n) { return "Guthaben: " + fmtNum(n); },
+      limits: function (sent, reqLeft) {
+        return "Heute verschenkt: " + fmtNum(sent) + " von 3" +
+          (reqLeft ? " • Du kannst dir heute ein Geschenk von diesem Freund wünschen"
+                   : " • Heute schon bei diesem Freund gewünscht"); },
+      sentOk: "Geschenk an deinen Freund gesendet!",
+      requestOk: "Wunsch an deinen Freund gesendet!",
+      requestAlready: "Du hast dir heute schon ein Geschenk von diesem Freund gewünscht.",
+      sendLimit: "Tageslimit erreicht (3 Geschenke). Versuch es morgen.",
+      requestLimit: "Ein Geschenkwunsch pro Freund und Tag.",
+      receiveLimit: "Du hast heute 5 Geschenke abgeholt, das Tageslimit. Den Rest morgen.",
+      insufficientCoins: "Du hast keine 50 Münzen zum Verschenken.",
+      insufficientTool: "Du besitzt dieses Werkzeug nicht.",
+      notMutual: "Geschenke nur zwischen bestätigten Freunden: Dein Freund muss die Anfrage erst annehmen.",
+      guest: "Melde dich mit Google an, um Geschenke auszutauschen.",
+      trial: "Geschenke sind in der Testversion nicht verfügbar.",
+      incomingTitle: "Geschenke für dich",
+      requestsTitle: "Geschenkwünsche von Freunden",
+      outgoingTitle: "Gesendete Geschenkwünsche",
+      sentTitle: "Gesendete Geschenke",
+      claim: "Abholen", approve: "Genehmigen & senden",
+      waiting: "Wartet auf Zustimmung",
+      claimedTag: "Abgeholt", pendingTag: "Noch nicht abgeholt",
+      fromGift: function (name, item) {
+        return name + " schenkt dir: " + item; },
+      wantsGift: function (name, item) {
+        return name + " wünscht sich von dir: " + item; },
+      youAsked: function (item, name) {
+        return "Du hast dir " + item + " von " + name + " gewünscht"; },
+      youSent: function (item, name) {
+        return "Du hast " + item + " an " + name + " verschenkt"; },
+      windowTitle: "Ein Geschenk von einem Freund",
+      windowSub: function (name, item) {
+        return (name ? name + " schenkt dir " : "Du hast ein Geschenk erhalten: ") +
+          item + ". Tippe, um es abzuholen."; },
+      claimOk: function (item) { return "Geschenk abgeholt: " + item; },
+      overflowOk: function (n) {
+        return "Dieses Werkzeug ist voll: Du erhältst " + fmtNum(n) +
+          " Münzen stattdessen."; },
+      declinedOk: "Geschenk abgelehnt; es geht an den Sender zurück.",
+      requestDeclinedOk: "Geschenkwunsch abgelehnt.",
+      approvedOk: "Geschenk an deinen Freund gesendet!",
+      cancelledOk: "Geschenkwunsch abgebrochen.",
+      notifyGift: function (name) {
+        return name ? name + " hat dir ein Geschenk gesendet"
+                    : "Du hast ein Geschenk von einem Freund erhalten"; },
+      notifyGiftRequest: function (name) {
+        return name ? name + " wünscht sich ein Geschenk von dir"
+                    : "Ein Freund wünscht sich ein Geschenk von dir"; },
+      notifyGiftApproved: function (name) {
+        return name ? name + " hat deinen Geschenkwunsch genehmigt"
+                    : "Dein Geschenkwunsch wurde genehmigt"; } },
+    tr: { title: "Arkadaş hediyeleri", send: "Hediye gönder",
+      request: "Hediye iste",
+      chooseSend: "Hediyeni seç (senden düşülür)",
+      chooseRequest: "Arkadaşından ne isteyeceğini seç",
+      confirmSend: "Hediyeyi gönder",
+      confirmRequest: "İsteği gönder",
+      owned: function (n) { return "Sende var: " + fmtNum(n); },
+      balance: function (n) { return "Bakiye: " + fmtNum(n); },
+      limits: function (sent, reqLeft) {
+        return "Bugün gönderilen: 3 hediyeden " + fmtNum(sent) +
+          (reqLeft ? " • Bugün bu arkadaştan hediye isteyebilirsin"
+                   : " • Bugün bu arkadaştan zaten istedin"); },
+      sentOk: "Hediye arkadaşına gönderildi!",
+      requestOk: "İsteğin arkadaşına gönderildi!",
+      requestAlready: "Bugün bu arkadaştan zaten hediye istedin.",
+      sendLimit: "Bugünkü hediye sınırına ulaştın (3 hediye). Yarın dene.",
+      requestLimit: "Her arkadaştan günde bir hediye isteyebilirsin.",
+      receiveLimit: "Bugün 5 hediye aldın, günlük sınır. Kalanı yarın al.",
+      insufficientCoins: "Hediye edecek 50 paran yok.",
+      insufficientTool: "Bu araca sahip değilsin.",
+      notMutual: "Hediyeler yalnızca onaylanmış arkadaşlar arasında: arkadaşın önce arkadaşlık isteğini kabul etmeli.",
+      guest: "Arkadaşlarla hediyeleşmek için Google ile giriş yap.",
+      trial: "Hediyeler deneme sürümünde yok.",
+      incomingTitle: "Sana gelen hediyeler",
+      requestsTitle: "Arkadaşlarından hediye istekleri",
+      outgoingTitle: "Gönderdiğin hediye istekleri",
+      sentTitle: "Gönderdiğin hediyeler",
+      claim: "Al", approve: "Onayla ve gönder",
+      waiting: "Onay bekleniyor",
+      claimedTag: "Alındı", pendingTag: "Henüz alınmadı",
+      fromGift: function (name, item) {
+        return name + " sana hediye etti: " + item; },
+      wantsGift: function (name, item) {
+        return name + " senden istiyor: " + item; },
+      youAsked: function (item, name) {
+        return name + " arkadaşından " + item + " istedin"; },
+      youSent: function (item, name) {
+        return name + " arkadaşına " + item + " hediye ettin"; },
+      windowTitle: "Arkadaştan bir hediye",
+      windowSub: function (name, item) {
+        return (name ? name + " sana hediye etti: "
+                     : "Bir hediye aldın: ") + item +
+          ". Almak için dokun."; },
+      claimOk: function (item) { return "Hediye alındı: " + item; },
+      overflowOk: function (n) {
+        return "Bu araç dolu; onun yerine " + fmtNum(n) + " para aldın."; },
+      declinedOk: "Hediye reddedildi; gönderene geri döner.",
+      requestDeclinedOk: "Hediye isteği reddedildi.",
+      approvedOk: "Hediye arkadaşına gönderildi!",
+      cancelledOk: "Hediye isteği iptal edildi.",
+      notifyGift: function (name) {
+        return name ? name + " sana bir hediye gönderdi"
+                    : "Bir arkadaştan hediye aldın"; },
+      notifyGiftRequest: function (name) {
+        return name ? name + " senden hediye istiyor"
+                    : "Bir arkadaşın senden hediye istiyor"; },
+      notifyGiftApproved: function (name) {
+        return name ? name + " hediye isteğini onayladı"
+                    : "Hediye isteğin onaylandı"; } }
+  };
+  function giftText() { return GIFT_TEXT[LANG] || GIFT_TEXT.ar; }
+  function giftItemLabel(g) {
+    if (!g || g.itemType !== "tool") {
+      return fmtNum(FRIEND_GIFT_COINS) + " " + t("coinsShort");
+    }
+    return t(g.tool).trim();
+  }
+  function giftItemIcon(g) {
+    return g && g.itemType === "tool" && HUD_ICONS[g.tool]
+      ? HUD_ICONS[g.tool] : COIN_ICON;
+  }
+  function friendGiftLists() {
+    var uid = typeof cloudUser !== "undefined" && cloudUser
+      ? cloudUser.uid : "";
+    return hagoraFriendGiftLists(friendGiftsCache || [], uid,
+      localDateStr());
+  }
+  function giftMutualFriend(uid) {
+    return !!uid && friendRequestLists().friends.some(function (f) {
+      return f.uid === uid; });
+  }
+  function giftStatus(text, good) {
+    var el = document.getElementById("fg-status");
+    if (el) {
+      el.textContent = text;
+      el.classList.toggle("bad", !good);
+    }
+    friendsStatus(text, good);
+  }
+  // Wallet reconciliation from fetched docs: claimed gifts to me
+  // grant (once), declined gifts from me refund (once). Heals a
+  // crash between the Firestore transition and the local grant.
+  function reconcileFriendGifts(gifts) {
+    if (typeof cloudUser === "undefined" || !cloudUser) return;
+    var uid = cloudUser.uid, changed = false;
+    (gifts || []).forEach(function (g) {
+      var res = null;
+      if (g.kind === "gift" && g.toUid === uid &&
+          g.status === "claimed") {
+        res = hagoraFriendGiftGrant(stats, g);
+      } else if (g.kind === "gift" && g.fromUid === uid &&
+                 g.status === "declined") {
+        res = hagoraFriendGiftRefund(stats, g);
+      }
+      if (res && res.ok && res.reason !== "already") {
+        stats = res.stats; changed = true;
+      }
+    });
+    if (changed) {
+      saveStats();
+      if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+      refreshStartScreen();
+    }
+  }
+  var giftPendingSendChecked = false;
+  function reconcilePendingSend() {
+    if (giftPendingSendChecked || !profileFirestoreReady()) return;
+    var rec = safeStoredJSON("hagora-gift-pending-send", null);
+    if (!isPlainObj(rec) || !rec.id || !rec.uid ||
+        rec.uid !== cloudUser.uid) return;
+    giftPendingSendChecked = true;
+    cloudDb.collection("friendGifts").doc(rec.id).get()
+      .then(function (snap) {
+        if (snap && snap.exists) {
+          var g = sanitizeFriendGift(snap.data(), snap.id);
+          if (g) {
+            var res = hagoraFriendGiftDeduct(stats, g);
+            if (res.ok && res.reason !== "already") {
+              stats = res.stats; saveStats();
+              if (typeof cloudScheduleSync === "function") {
+                cloudScheduleSync();
+              }
+              refreshStartScreen();
+            }
+          }
+        } else if (isPlainObj(rec.gift)) {
+          // Deducted locally but the doc never landed: refund via a
+          // synthetic declined copy (same idempotent keys).
+          var ghost = Object.assign({}, rec.gift,
+            { status: "declined" });
+          var back = hagoraFriendGiftRefund(stats, ghost);
+          if (back.ok && back.reason !== "already") {
+            stats = back.stats; saveStats();
+            if (typeof cloudScheduleSync === "function") {
+              cloudScheduleSync();
+            }
+            refreshStartScreen();
+          }
+        }
+        storeRemove("hagora-gift-pending-send");
+      }).catch(function () { giftPendingSendChecked = false; });
+  }
+  function applyFriendGifts(out) {
+    friendGiftsCache = out;
+    friendGiftsAt = Date.now();
+    reconcileFriendGifts(out);
+    reconcilePendingSend();
+    updateFriendRequestDot();
+    renderFriendGifts();
+    if (friendProfileEntry &&
+        !document.getElementById("friend-profile-screen")
+          .classList.contains("hidden")) {
+      renderFriendGiftPanel(friendProfileEntry);
+    }
+    detectGiftNotify(out);
+    maybeShowFriendGift();
+  }
+  function fetchFriendGifts(force) {
+    if (TRIAL_ALL_UNLOCKED || friendGiftsBusy) {
+      return Promise.resolve(false);
+    }
+    if (typeof cloudUser === "undefined" || !cloudUser ||
+        !profileFirestoreReady()) return Promise.resolve(false);
+    if (!force && friendGiftsCache &&
+        Date.now() - friendGiftsAt < 60000) {
+      return Promise.resolve(true);
+    }
+    friendGiftsBusy = true;
+    var uid = cloudUser.uid;
+    var col = cloudDb.collection("friendGifts");
+    return Promise.all([
+      col.where("toUid", "==", uid).get(),
+      col.where("fromUid", "==", uid).get()
+    ]).then(function (snaps) {
+      var out = [], seen = {};
+      snaps.forEach(function (snap) {
+        (snap && snap.docs ? snap.docs : []).forEach(function (doc) {
+          var g = sanitizeFriendGift(doc.data(), doc.id);
+          if (g && !seen[g.id]) { seen[g.id] = true; out.push(g); }
+        });
+      });
+      friendGiftsBusy = false;
+      if (!cloudUser || cloudUser.uid !== uid ||
+          (typeof cloudDeleting !== "undefined" && cloudDeleting)) {
+        return false;
+      }
+      applyFriendGifts(out);
+      return true;
+    }).catch(function (err) {
+      friendGiftsBusy = false;
+      cloudWarn("friend-gifts-fetch", err);
+      return false;
+    });
+  }
+  var friendGiftListenerUnsubs = [], friendGiftListenerUid = "";
+  var friendGiftListenerParts = { to: null, from: null };
+  var friendGiftListenerTimer = null;
+  function stopFriendGiftListener() {
+    friendGiftListenerUnsubs.forEach(function (u) {
+      try { u(); } catch (e) {}
+    });
+    friendGiftListenerUnsubs = [];
+    friendGiftListenerUid = "";
+    friendGiftListenerParts = { to: null, from: null };
+    if (friendGiftListenerTimer) {
+      clearTimeout(friendGiftListenerTimer);
+      friendGiftListenerTimer = null;
+    }
+  }
+  function startFriendGiftListener() {
+    if (TRIAL_ALL_UNLOCKED) return;
+    if (typeof cloudUser === "undefined" || !cloudUser ||
+        !profileFirestoreReady()) return;
+    var uid = cloudUser.uid;
+    if (friendGiftListenerUid === uid &&
+        friendGiftListenerUnsubs.length) return;
+    stopFriendGiftListener();
+    friendGiftListenerUid = uid;
+    var col = cloudDb.collection("friendGifts");
+    function onPart(which) {
+      return function (snap) {
+        if (friendGiftListenerUid !== uid) return;
+        var out = [];
+        (snap && snap.docs ? snap.docs : []).forEach(function (doc) {
+          var g = sanitizeFriendGift(doc.data(), doc.id);
+          if (g) out.push(g);
+        });
+        friendGiftListenerParts[which] = out;
+        if (!friendGiftListenerParts.to ||
+            !friendGiftListenerParts.from) return;
+        if (friendGiftListenerTimer) {
+          clearTimeout(friendGiftListenerTimer);
+        }
+        friendGiftListenerTimer = setTimeout(function () {
+          friendGiftListenerTimer = null;
+          if (friendGiftListenerUid !== uid) return;
+          var merged = [], seenIds = {};
+          friendGiftListenerParts.to
+            .concat(friendGiftListenerParts.from)
+            .forEach(function (g) {
+              if (!seenIds[g.id]) {
+                seenIds[g.id] = true; merged.push(g);
+              }
+            });
+          applyFriendGifts(merged);
+        }, 300);
+      };
+    }
+    function onError(err) { cloudWarn("friend-gifts-listener", err); }
+    try {
+      friendGiftListenerUnsubs = [
+        col.where("toUid", "==", uid).onSnapshot(onPart("to"), onError),
+        col.where("fromUid", "==", uid)
+          .onSnapshot(onPart("from"), onError)
+      ];
+    } catch (e) {
+      cloudWarn("friend-gifts-listener", e);
+      friendGiftListenerUnsubs = [];
+    }
+  }
+  function detectGiftNotify(out) {
+    if (TRIAL_ALL_UNLOCKED) return;
+    if (typeof cloudUser === "undefined" || !cloudUser) return;
+    var uid = cloudUser.uid;
+    var store = safeStoredJSON("hagora-gift-notify-seen-v1", {});
+    if (!isPlainObj(store)) store = {};
+    var seen = Array.isArray(store[uid]) ? store[uid] : null;
+    var result = hagoraGiftNotifyEvents(out, uid, seen);
+    store[uid] = result.seen;
+    var uids = Object.keys(store);
+    while (uids.length > 4) {
+      var drop = uids[0] === uid ? uids[1] : uids[0];
+      delete store[drop];
+      uids = Object.keys(store);
+    }
+    storeSet("hagora-gift-notify-seen-v1", JSON.stringify(store));
+    if (!result.events.length) return;
+    var screen = document.getElementById("friend-screen");
+    var show = hagoraNotifyShouldShow({
+      enabled: settings.notifyFriends !== false,
+      hidden: document.hidden || window.__hagoraAppHidden === true,
+      friendsOpen: !!(screen && !screen.classList.contains("hidden") &&
+                      friendTab === "friends"),
+      trial: TRIAL_ALL_UNLOCKED });
+    if (!show) return;
+    result.events.slice(0, 3).forEach(function (ev) {
+      showFriendNotify(ev).then(function (posted) {
+        if (posted) return;
+        var st = safeStoredJSON("hagora-gift-notify-seen-v1", {});
+        if (isPlainObj(st) && Array.isArray(st[uid])) {
+          st[uid] = st[uid].filter(function (k) {
+            return k !== ev.key; });
+          storeSet("hagora-gift-notify-seen-v1", JSON.stringify(st));
+        }
+      });
+    });
+  }
+  function giftEntryFor(number) {
+    var cached = profileFriendsCache[number];
+    if (cached && cached.entry) return cached.entry;
+    return { name: number, number: number, avatarKind: "shape",
+      avatar: "garden:0", photo: "", best: 0, maxLevel: 0,
+      stagesOpen: -1, albumCount: -1 };
+  }
+  function giftFetchNames(numbers) {
+    var missing = numbers.filter(function (n) {
+      var c = profileFriendsCache[n];
+      return n && (!c || !c.entry);
+    });
+    if (!missing.length || !profileFirestoreReady()) return;
+    Promise.all(missing.map(function (n) {
+      return cloudDb.collection("playerNumbers").doc(n).get()
+        .then(function (snap) {
+          profileFriendsCache[n] = { at: Date.now(),
+            entry: snap && snap.exists
+              ? sanitizePublicProfile(snap.data(), n) : null };
+        }).catch(function () {
+          profileFriendsCache[n] = { at: Date.now(), entry: null };
+        });
+    })).then(function () { renderFriendGifts(); });
+  }
+  function giftRowHtml(entry, text, item, actionsHtml) {
+    return '<div class="prof-frow"><span class="prof-pa">' +
+      friendAvatarHtml(entry) +
+      '</span><span class="prof-fmain"><span class="prof-fn">' +
+      escHtml(text) + "</span>" +
+      (entry.name && entry.name !== entry.number
+        ? '<span class="prof-fid">' + escHtml(entry.number) +
+          "</span>" : "") +
+      "</span>" +
+      '<span class="prof-fmeta"><span class="fg-row-item">' +
+      '<img src="' + giftItemIcon(item) + '" alt="">' +
+      escHtml(giftItemLabel(item)) + "</span></span>" +
+      (actionsHtml
+        ? '<span class="prof-fact">' + actionsHtml + "</span>" : "") +
+      "</div>";
+  }
+  function renderFriendGifts() {
+    var host = document.getElementById("friends-gifts");
+    if (!host) return;
+    var gt = giftText(), pt = profileText();
+    if (TRIAL_ALL_UNLOCKED || typeof cloudUser === "undefined" ||
+        !cloudUser || !friendGiftsCache) {
+      host.innerHTML = "";
+      return;
+    }
+    var lists = friendGiftLists();
+    var numbers = [];
+    function note(n) { if (numbers.indexOf(n) < 0) numbers.push(n); }
+    lists.incomingGifts.forEach(function (g) { note(g.fromNumber); });
+    lists.incomingRequests.forEach(function (g) { note(g.fromNumber); });
+    lists.outgoingRequests.forEach(function (g) { note(g.toNumber); });
+    lists.sentGifts.slice(0, 5).forEach(function (g) {
+      note(g.toNumber); });
+    var html = "";
+    if (lists.incomingGifts.length) {
+      html += '<div class="prof-card"><div class="prof-sect">' +
+        escHtml(gt.incomingTitle) + "</div>" +
+        lists.incomingGifts.map(function (g) {
+          var e = giftEntryFor(g.fromNumber);
+          return giftRowHtml(e,
+            gt.fromGift(e.name, giftItemLabel(g)), g,
+            '<button type="button" class="prof-accept" ' +
+            'data-gift-claim="' + escHtml(g.id) + '">' +
+            escHtml(gt.claim) + "</button>" +
+            '<button type="button" class="prof-decline" ' +
+            'data-gift-decline="' + escHtml(g.id) + '">' +
+            '<img src="' + UI_ICONS.close + '" alt="">' +
+            escHtml(pt.decline) + "</button>");
+        }).join("") + "</div>";
+    }
+    if (lists.incomingRequests.length) {
+      html += '<div class="prof-card"><div class="prof-sect">' +
+        escHtml(gt.requestsTitle) + "</div>" +
+        lists.incomingRequests.map(function (g) {
+          var e = giftEntryFor(g.fromNumber);
+          return giftRowHtml(e,
+            gt.wantsGift(e.name, giftItemLabel(g)), g,
+            '<button type="button" class="prof-accept" ' +
+            'data-gift-approve="' + escHtml(g.id) + '">' +
+            escHtml(gt.approve) + "</button>" +
+            '<button type="button" class="prof-decline" ' +
+            'data-gift-req-decline="' + escHtml(g.id) + '">' +
+            '<img src="' + UI_ICONS.close + '" alt="">' +
+            escHtml(pt.decline) + "</button>");
+        }).join("") + "</div>";
+    }
+    if (lists.outgoingRequests.length) {
+      html += '<div class="prof-card"><div class="prof-sect">' +
+        escHtml(gt.outgoingTitle) + "</div>" +
+        lists.outgoingRequests.map(function (g) {
+          var e = giftEntryFor(g.toNumber);
+          return giftRowHtml(e,
+            gt.youAsked(giftItemLabel(g), e.name), g,
+            '<span class="prof-pending-tag">' +
+            escHtml(gt.waiting) + "</span>" +
+            '<button type="button" class="prof-decline" ' +
+            'data-gift-req-cancel="' + escHtml(g.id) + '">' +
+            '<img src="' + UI_ICONS.close + '" alt="">' +
+            escHtml(pt.cancelRequest) + "</button>");
+        }).join("") + "</div>";
+    }
+    if (lists.sentGifts.length) {
+      html += '<div class="prof-card"><div class="prof-sect">' +
+        escHtml(gt.sentTitle) + "</div>" +
+        lists.sentGifts.slice(0, 5).map(function (g) {
+          var e = giftEntryFor(g.toNumber);
+          return giftRowHtml(e,
+            gt.youSent(giftItemLabel(g), e.name), g,
+            '<span class="prof-pending-tag">' +
+            escHtml(g.status === "claimed" ? gt.claimedTag
+              : g.status === "declined" ? pt.requestDeclined
+              : gt.pendingTag) + "</span>");
+        }).join("") + "</div>";
+    }
+    host.innerHTML = html;
+    function bind(attr, fn) {
+      host.querySelectorAll("[" + attr + "]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          fn(btn.getAttribute(attr));
+        });
+      });
+    }
+    bind("data-gift-claim", function (id) {
+      var g = (friendGiftsCache || []).filter(function (x) {
+        return x.id === id; })[0];
+      if (g) {
+        openGiftWindow({ kind: "friendGift", gift: g,
+          fromName: giftEntryFor(g.fromNumber).name });
+      }
+    });
+    bind("data-gift-decline", declineFriendGift);
+    bind("data-gift-approve", approveGiftRequest);
+    bind("data-gift-req-decline", declineGiftRequest);
+    bind("data-gift-req-cancel", cancelGiftRequest);
+    giftFetchNames(numbers);
+  }
+  function maybeShowFriendGift() {
+    if (TRIAL_ALL_UNLOCKED || giftPending) return;
+    var lists = friendGiftLists();
+    if (!lists.incomingGifts.length) return;
+    var g = lists.incomingGifts[0];
+    if (giftWindowShownFor === g.id) return;
+    if (autoPopupBlocked()) {
+      deferAutoPopup("friendGift", maybeShowFriendGift);
+      return;
+    }
+    var start = document.getElementById("start-screen");
+    if (!start || start.classList.contains("hidden")) return;
+    if (typeof profileModalOpen === "function" &&
+        profileModalOpen()) return;
+    giftWindowShownFor = g.id;
+    openGiftWindow({ kind: "friendGift", gift: g,
+      fromName: giftEntryFor(g.fromNumber).name });
+  }
+  function giftComposeNonce() {
+    if (!giftCompose.nonce) {
+      giftCompose.nonce = Math.random().toString(36).slice(2, 10) +
+        Date.now().toString(36);
+    }
+    return giftCompose.nonce;
+  }
+  function renderFriendGiftPanel(entry) {
+    var host = document.getElementById("friend-profile-gift");
+    if (!host || !entry) return;
+    var gt = giftText();
+    var signedIn = typeof cloudUser !== "undefined" && !!cloudUser;
+    var mutual = signedIn && giftMutualFriend(entry.uid);
+    var lists = friendGiftLists();
+    var canSend = mutual && hagoraFriendGiftCanSend(lists);
+    var canRequest = mutual &&
+      hagoraFriendGiftCanRequest(lists, entry.uid);
+    var mode = giftCompose.mode;
+    var items = [{ itemType: "coins", tool: "" }].concat(
+      TOOL_NAMES.map(function (n) {
+        return { itemType: "tool", tool: n }; }));
+    var itemsHtml = items.map(function (it) {
+      var active = giftCompose.itemType === it.itemType &&
+        giftCompose.tool === it.tool;
+      var have = it.itemType === "coins" ? coinBalance()
+        : ownedTools(it.tool);
+      var enough = it.itemType === "coins"
+        ? have >= FRIEND_GIFT_COINS : have >= 1;
+      var disabled = mode === "send" && !enough;
+      return '<button type="button" class="fg-item' +
+        (active ? " active" : "") + '" data-gift-item="' +
+        it.itemType + ":" + it.tool + '"' +
+        (disabled ? " disabled" : "") + ' aria-pressed="' +
+        (active ? "true" : "false") + '">' +
+        '<img src="' + giftItemIcon(it) + '" alt="">' +
+        "<span>" + escHtml(giftItemLabel(it)) + "</span>" +
+        "<small>" + escHtml(it.itemType === "coins"
+          ? gt.balance(have) : gt.owned(have)) + "</small></button>";
+    }).join("");
+    var selectedHave = giftCompose.itemType === "coins"
+      ? coinBalance() : ownedTools(giftCompose.tool);
+    var selectedEnough = giftCompose.itemType === "coins"
+      ? selectedHave >= FRIEND_GIFT_COINS : selectedHave >= 1;
+    var note = TRIAL_ALL_UNLOCKED ? gt.trial
+      : !signedIn ? gt.guest
+      : !mutual ? gt.notMutual
+      : mode === "send" && !selectedEnough
+        ? (giftCompose.itemType === "coins"
+            ? gt.insufficientCoins : gt.insufficientTool)
+      : mode === "send" && !canSend ? gt.sendLimit
+      : mode === "request" && !canRequest ? gt.requestLimit
+      : (mode === "send" ? gt.chooseSend : gt.chooseRequest) +
+        " • " + gt.limits(lists.sentToday, canRequest);
+    var confirmDisabled = !mutual ||
+      (mode === "send" ? (!canSend || !selectedEnough)
+                       : !canRequest) ||
+      friendGiftActionBusy;
+    host.innerHTML =
+      '<div class="fg-title"><img src="' + UI_ICONS.gift +
+      '" alt="">' + escHtml(gt.title) + "</div>" +
+      '<div class="fg-modes">' +
+      '<button type="button" class="fg-mode' +
+      (mode === "send" ? " active" : "") + '" data-gift-mode="send">' +
+      escHtml(gt.send) + "</button>" +
+      '<button type="button" class="fg-mode' +
+      (mode === "request" ? " active" : "") +
+      '" data-gift-mode="request">' + escHtml(gt.request) +
+      "</button></div>" +
+      '<div class="fg-items">' + itemsHtml + "</div>" +
+      '<button type="button" class="fg-confirm" id="fg-confirm"' +
+      (confirmDisabled ? " disabled" : "") + ">" +
+      escHtml(mode === "send" ? gt.confirmSend : gt.confirmRequest) +
+      "</button>" +
+      '<div class="fg-note">' + escHtml(note) + "</div>" +
+      '<div class="fg-status" id="fg-status" role="status"></div>';
+    host.querySelectorAll("[data-gift-mode]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        giftCompose.mode = btn.getAttribute("data-gift-mode");
+        renderFriendGiftPanel(entry);
+      });
+    });
+    host.querySelectorAll("[data-gift-item]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var parts = btn.getAttribute("data-gift-item").split(":");
+        giftCompose.itemType = parts[0];
+        giftCompose.tool = parts[1] || "";
+        renderFriendGiftPanel(entry);
+      });
+    });
+    var confirm = document.getElementById("fg-confirm");
+    if (confirm) confirm.addEventListener("click", function () {
+      if (giftCompose.mode === "send") sendFriendGift(entry);
+      else requestFriendGift(entry);
+    });
+  }
+  function giftGuard(entry) {
+    var gt = giftText();
+    if (TRIAL_ALL_UNLOCKED) { giftStatus(gt.trial, false); return false; }
+    if (typeof cloudUser === "undefined" || !cloudUser) {
+      giftStatus(gt.guest, false); return false;
+    }
+    if (!profileFirestoreReady()) {
+      giftStatus(profileText().unavailable, false); return false;
+    }
+    if (!entry || !entry.uid || entry.uid === cloudUser.uid ||
+        !giftMutualFriend(entry.uid)) {
+      giftStatus(gt.notMutual, false); return false;
+    }
+    if (friendGiftActionBusy) return false;
+    return true;
+  }
+  function giftPayloadFor(entry, kind) {
+    return hagoraFriendGiftPayload({
+      kind: kind, fromUid: cloudUser.uid, toUid: entry.uid,
+      fromNumber: stats.profile.number, toNumber: entry.number,
+      itemType: giftCompose.itemType, tool: giftCompose.tool,
+      day: localDateStr(), status: "pending", now: Date.now() });
+  }
+  function sendFriendGift(entry) {
+    if (!giftGuard(entry)) return;
+    var gt = giftText();
+    friendGiftActionBusy = true;
+    renderFriendGiftPanel(entry);
+    fetchFriendGifts(true).then(function () {
+      if (!hagoraFriendGiftCanSend(friendGiftLists())) {
+        giftStatus(gt.sendLimit, false);
+        return null;
+      }
+      var payload = giftPayloadFor(entry, "gift");
+      var id = "gift_" + cloudUser.uid + "_" + entry.uid + "_" +
+        payload.day + "_" + giftComposeNonce();
+      var gift = Object.assign({ id: id }, payload);
+      var ded = hagoraFriendGiftDeduct(stats, gift);
+      if (!ded.ok) {
+        giftStatus(ded.reason === "coins" ? gt.insufficientCoins
+          : gt.insufficientTool, false);
+        return null;
+      }
+      stats = ded.stats; saveStats();
+      if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+      refreshStartScreen();
+      storeSet("hagora-gift-pending-send", JSON.stringify(
+        { id: id, uid: cloudUser.uid, gift: gift }));
+      return cloudDb.collection("friendGifts").doc(id).set(payload)
+        .then(function () {
+          storeRemove("hagora-gift-pending-send");
+          giftCompose.nonce = "";
+          giftStatus(gt.sentOk, true);
+          return fetchFriendGifts(true);
+        }).catch(function (err) {
+          // Doc never landed: refund the deduction (idempotent).
+          cloudWarn("friend-gift-send", err);
+          var back = hagoraFriendGiftRefund(stats,
+            Object.assign({}, gift, { status: "declined" }));
+          if (back.ok && back.reason !== "already") {
+            stats = back.stats; saveStats();
+            if (typeof cloudScheduleSync === "function") {
+              cloudScheduleSync();
+            }
+            refreshStartScreen();
+          }
+          storeRemove("hagora-gift-pending-send");
+          giftStatus(profileText().unavailable, false);
+          return null;
+        });
+    }).then(function () {
+      friendGiftActionBusy = false;
+      if (friendProfileEntry) {
+        renderFriendGiftPanel(friendProfileEntry);
+      }
+    });
+  }
+  function requestFriendGift(entry) {
+    if (!giftGuard(entry)) return;
+    var gt = giftText();
+    friendGiftActionBusy = true;
+    renderFriendGiftPanel(entry);
+    fetchFriendGifts(true).then(function () {
+      if (!hagoraFriendGiftCanRequest(friendGiftLists(), entry.uid)) {
+        giftStatus(gt.requestLimit, false);
+        return null;
+      }
+      var payload = giftPayloadFor(entry, "request");
+      var id = hagoraFriendGiftRequestId(cloudUser.uid, entry.uid,
+        payload.day);
+      return cloudDb.collection("friendGifts").doc(id).set(payload)
+        .then(function () {
+          giftStatus(gt.requestOk, true);
+          return fetchFriendGifts(true);
+        }).catch(function (err) {
+          cloudWarn("friend-gift-request", err);
+          return fetchFriendGifts(true).then(function () {
+            var exists = (friendGiftsCache || []).some(function (g) {
+              return g.id === id; });
+            giftStatus(exists ? gt.requestAlready
+              : profileText().unavailable, false);
+          });
+        });
+    }).then(function () {
+      friendGiftActionBusy = false;
+      if (friendProfileEntry) {
+        renderFriendGiftPanel(friendProfileEntry);
+      }
+    });
+  }
+  function approveGiftRequest(id) {
+    var gt = giftText();
+    var req = (friendGiftsCache || []).filter(function (g) {
+      return g.id === id; })[0];
+    if (!req || friendGiftActionBusy ||
+        !profileFirestoreReady()) return;
+    friendGiftActionBusy = true;
+    fetchFriendGifts(true).then(function () {
+      req = (friendGiftsCache || []).filter(function (g) {
+        return g.id === id; })[0] || req;
+      if (req.status !== "pending") return null;
+      if (!hagoraFriendGiftCanSend(friendGiftLists())) {
+        friendsStatus(gt.sendLimit, false);
+        return null;
+      }
+      var giftId = "gift_req-" + req.id;
+      var payload = hagoraFriendGiftPayload({
+        kind: "gift", fromUid: cloudUser.uid, toUid: req.fromUid,
+        fromNumber: stats.profile.number, toNumber: req.fromNumber,
+        itemType: req.itemType, tool: req.tool,
+        day: localDateStr(), status: "pending", now: Date.now() });
+      var gift = Object.assign({ id: giftId }, payload);
+      var ded = hagoraFriendGiftDeduct(stats, gift);
+      if (!ded.ok) {
+        friendsStatus(ded.reason === "coins" ? gt.insufficientCoins
+          : gt.insufficientTool, false);
+        return null;
+      }
+      stats = ded.stats; saveStats();
+      if (typeof cloudScheduleSync === "function") cloudScheduleSync();
+      refreshStartScreen();
+      storeSet("hagora-gift-pending-send", JSON.stringify(
+        { id: giftId, uid: cloudUser.uid, gift: gift }));
+      var reqRef = cloudDb.collection("friendGifts").doc(req.id);
+      var giftRef = cloudDb.collection("friendGifts").doc(giftId);
+      return cloudDb.runTransaction(function (tx) {
+        return tx.get(reqRef).then(function (snap) {
+          if (!snap.exists) throw new Error("request-gone");
+          var cur = sanitizeFriendGift(snap.data(), snap.id);
+          if (!cur || cur.toUid !== cloudUser.uid) {
+            throw new Error("request-invalid");
+          }
+          if (cur.status === "declined") {
+            throw new Error("request-declined");
+          }
+          return tx.get(giftRef).then(function (gsnap) {
+            if (!gsnap.exists) tx.set(giftRef, payload);
+            if (cur.status === "pending") {
+              tx.update(reqRef, { status: "approved",
+                updatedAt: Date.now() });
+            }
+          });
+        });
+      }).then(function () {
+        storeRemove("hagora-gift-pending-send");
+        friendsStatus(gt.approvedOk, true);
+        return fetchFriendGifts(true);
+      }).catch(function (err) {
+        cloudWarn("friend-gift-approve", err);
+        var back = hagoraFriendGiftRefund(stats,
+          Object.assign({}, gift, { status: "declined" }));
+        if (back.ok && back.reason !== "already") {
+          stats = back.stats; saveStats();
+          if (typeof cloudScheduleSync === "function") {
+            cloudScheduleSync();
+          }
+          refreshStartScreen();
+        }
+        storeRemove("hagora-gift-pending-send");
+        friendsStatus(profileText().unavailable, false);
+        return fetchFriendGifts(true);
+      });
+    }).then(function () {
+      friendGiftActionBusy = false;
+      renderFriendGifts();
+    });
+  }
+  function giftTransition(id, status, okText) {
+    if (friendGiftActionBusy || !profileFirestoreReady()) return;
+    friendGiftActionBusy = true;
+    cloudDb.collection("friendGifts").doc(id)
+      .update({ status: status, updatedAt: Date.now() })
+      .then(function () {
+        friendsStatus(okText, true);
+        return fetchFriendGifts(true);
+      }).catch(function (err) {
+        cloudWarn("friend-gift-" + status, err);
+        friendsStatus(profileText().unavailable, false);
+        return fetchFriendGifts(true);
+      }).then(function () {
+        friendGiftActionBusy = false;
+        renderFriendGifts();
+      });
+  }
+  function declineFriendGift(id) {
+    giftTransition(id, "declined", giftText().declinedOk);
+  }
+  function declineGiftRequest(id) {
+    giftTransition(id, "declined", giftText().requestDeclinedOk);
+  }
+  function cancelGiftRequest(id) {
+    if (friendGiftActionBusy || !profileFirestoreReady()) return;
+    friendGiftActionBusy = true;
+    cloudDb.collection("friendGifts").doc(id).delete()
+      .then(function () {
+        friendsStatus(giftText().cancelledOk, true);
+        return fetchFriendGifts(true);
+      }).catch(function (err) {
+        cloudWarn("friend-gift-cancel", err);
+        friendsStatus(profileText().unavailable, false);
+        return fetchFriendGifts(true);
+      }).then(function () {
+        friendGiftActionBusy = false;
+        renderFriendGifts();
+      });
+  }
+  function claimFriendGift(gift, fromWindow) {
+    var gt = giftText();
+    if (!gift || friendGiftActionBusy ||
+        !profileFirestoreReady()) return;
+    friendGiftActionBusy = true;
+    var fxBefore = coinBalance();
+    fetchFriendGifts(true).then(function () {
+      var cur = (friendGiftsCache || []).filter(function (g) {
+        return g.id === gift.id; })[0] || gift;
+      if (cur.status === "claimed") {
+        var again = hagoraFriendGiftGrant(stats, cur);
+        if (again.ok && again.reason !== "already") {
+          stats = again.stats; saveStats();
+          if (typeof cloudScheduleSync === "function") {
+            cloudScheduleSync();
+          }
+          refreshStartScreen();
+        }
+        if (fromWindow) {
+          document.getElementById("gift-note").textContent =
+            gt.claimOk(giftItemLabel(cur));
+          document.getElementById("gift-claim").disabled = true;
+          setTimeout(closeGiftWindow, 2400);
+        }
+        return null;
+      }
+      if (cur.status !== "pending") return null;
+      if (!hagoraFriendGiftCanClaim(friendGiftLists())) {
+        if (fromWindow) {
+          document.getElementById("gift-note").textContent =
+            gt.receiveLimit;
+        }
+        friendsStatus(gt.receiveLimit, false);
+        return null;
+      }
+      var overflow = cur.itemType === "tool" &&
+        ownedTools(cur.tool) >= SHOP_OWNED_CAP
+        ? SHOP_PRICES[cur.tool] : 0;
+      var ref = cloudDb.collection("friendGifts").doc(cur.id);
+      return cloudDb.runTransaction(function (tx) {
+        return tx.get(ref).then(function (snap) {
+          if (!snap.exists) throw new Error("gift-gone");
+          var doc = sanitizeFriendGift(snap.data(), snap.id);
+          if (!doc || doc.toUid !== cloudUser.uid) {
+            throw new Error("gift-invalid");
+          }
+          if (doc.status === "pending") {
+            tx.update(ref, { status: "claimed",
+              claimDay: localDateStr(), overflow: overflow,
+              updatedAt: Date.now() });
+            doc.status = "claimed";
+            doc.claimDay = localDateStr();
+            doc.overflow = overflow;
+          }
+          return doc;
+        });
+      }).then(function (doc) {
+        var res = hagoraFriendGiftGrant(stats, doc);
+        if (res.ok && res.reason !== "already") {
+          stats = res.stats; saveStats();
+          if (typeof cloudScheduleSync === "function") {
+            cloudScheduleSync();
+          }
+          refreshStartScreen();
+        }
+        enqueueCoinGain(fxBefore, coinBalance(),
+          { el: document.querySelector(".gift-amount") },
+          "gift-friend");
+        if (fromWindow) {
+          document.getElementById("gift-note").textContent =
+            res.overflowCoins ? gt.overflowOk(res.overflowCoins)
+              : gt.claimOk(giftItemLabel(doc));
+          document.getElementById("gift-claim").disabled = true;
+          setTimeout(closeGiftWindow, 2400);
+        } else {
+          friendsStatus(gt.claimOk(giftItemLabel(doc)), true);
+        }
+        return fetchFriendGifts(true);
+      }).catch(function (err) {
+        cloudWarn("friend-gift-claim", err);
+        if (fromWindow) {
+          document.getElementById("gift-note").textContent =
+            profileText().unavailable;
+        }
+        friendsStatus(profileText().unavailable, false);
+        return fetchFriendGifts(true);
+      });
+    }).then(function () {
+      friendGiftActionBusy = false;
+      renderFriendGifts();
+    });
+  }
   var friendProfileEntry = null;
   function openFriendProfile(entry) {
     var pt = profileText();
     friendProfileEntry = entry;
+    giftCompose = { mode: "send", itemType: "coins", tool: "",
+                    nonce: "" };
     setText("friend-profile-title", pt.friendProfile);
     setText("close-friend-profile", t("back"));
     var biggest = entry.maxLevel > 0
@@ -10960,6 +12478,8 @@ if (typeof module !== "undefined" && module.exports) {
       .addEventListener("click", function () {
         copyPlayerNumber(entry.number);
       });
+    renderFriendGiftPanel(entry);
+    fetchFriendGifts(false);
     document.getElementById("friend-screen").classList.add("hidden");
     document.getElementById("friend-profile-screen")
       .classList.remove("hidden");
@@ -11013,6 +12533,7 @@ if (typeof module !== "undefined" && module.exports) {
     if (TRIAL_ALL_UNLOCKED) {
       if (reqHost) reqHost.innerHTML = "";
       if (pendHost) pendHost.innerHTML = "";
+      renderFriendGifts();
       var addCard = document.getElementById("friends-add-card");
       if (addCard) addCard.hidden = true;
       var inviteCard = document.getElementById("friends-invite");
@@ -11036,6 +12557,7 @@ if (typeof module !== "undefined" && module.exports) {
     if (!signedIn) {
       if (reqHost) reqHost.innerHTML = "";
       if (pendHost) pendHost.innerHTML = "";
+      renderFriendGifts();
       list.innerHTML =
         '<div class="prof-empty"><img src="' + START_ICONS.friend +
         '" alt="">' + escHtml(pt.guestFriends) + "</div>";
@@ -11178,6 +12700,7 @@ if (typeof module !== "undefined" && module.exports) {
         });
       });
     }
+    renderFriendGifts();
     updateFriendRequestDot();
     if (missing.length && profileFirestoreReady()) {
       Promise.all(missing.map(function (n) {
@@ -11224,6 +12747,7 @@ if (typeof module !== "undefined" && module.exports) {
       renderFriends(true);
       ensurePlayerNumber();
       fetchFriendRequests(true);
+      fetchFriendGifts(true);
     }
   }
   function openFriends() {
@@ -14700,11 +16224,16 @@ function chainSprites(names) {
   }
   document.getElementById("topshape-continue")
     .addEventListener("click", function () {
+      // Capture + fly BEFORE closing hides the message icon; the
+      // HUD offer (same first-shape icon) appears at the landing
+      // spot. Last stage: no icon, nothing flies.
+      var willOffer = !!topChoiceNextId;
+      if (willOffer) flyTopshapeIconToHud();
       closeTopShapeChoice(true);
     });
   document.getElementById("next-stage-btn")
     .addEventListener("click", openTopStageOfferConfirm);
-  document.getElementById("topshape-next")
+  document.getElementById("topshape-transfer")
     .addEventListener("click", requestTopStageTransfer);
   document.getElementById("topshape-confirm-next")
     .addEventListener("click", moveToNextStageKeepingRun);
@@ -15525,6 +17054,11 @@ function chalShapeSrc(stageId, level) {
             cloudStopListener();
             if (typeof stopFriendRequestListener === "function") {
               stopFriendRequestListener();
+              if (typeof stopFriendGiftListener === "function") {
+                stopFriendGiftListener();
+              }
+              friendGiftsCache = null; friendGiftsAt = 0;
+              updateFriendRequestDot();
             }
             cloudProfileReadyForUid = "";
             cloudListenerAppliedForUid = "";
@@ -16029,6 +17563,54 @@ function chalShapeSrc(stageId, level) {
     });
   }
   window.__hagoraDeleteFriendRequests = cloudDeleteFriendRequests;
+  function cloudFriendGiftDocs(uid) {
+    var col = cloudDb.collection("friendGifts");
+    return Promise.all([
+      col.where("toUid", "==", uid).get({ source: "server" }),
+      col.where("fromUid", "==", uid).get({ source: "server" })
+    ]).then(function (snaps) {
+      var docs = [], seen = {};
+      snaps.forEach(function (snap) {
+        (snap && snap.docs ? snap.docs : []).forEach(function (doc) {
+          if (!seen[doc.id]) { seen[doc.id] = true; docs.push(doc); }
+        });
+      });
+      return docs;
+    });
+  }
+  function cloudDeleteFriendGifts(uid, pass) {
+    return cloudDeleteTry("gift-query", function () {
+      return cloudFriendGiftDocs(uid);
+    }).then(function (docs) {
+      if (!docs.length) return true;
+      if (pass >= 5) {
+        var err = new Error("friend-gifts-remain");
+        err.code = "hagora-delete-incomplete";
+        err.hagoraDeleteStage = "gift-verify";
+        throw err;
+      }
+      var chunks = [];
+      for (var i = 0; i < docs.length; i += 400) {
+        chunks.push(docs.slice(i, i + 400));
+      }
+      return chunks.reduce(function (chain, chunk) {
+        return chain.then(function () {
+          return cloudDeleteTry("gift-delete", function () {
+            var batch = cloudDb.batch();
+            chunk.forEach(function (doc) { batch.delete(doc.ref); });
+            return batch.commit();
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        return cloudDeleteFriendGifts(uid, pass + 1);
+      }, function (err) {
+        if (err && err.code === "permission-denied") {
+          return cloudDeleteFriendGifts(uid, pass + 1);
+        }
+        throw err;
+      });
+    });
+  }
   function cloudDeleteAccount() {
     if (!cloudUser || !cloudDb || cloudDeleting) return;
     if (!window.confirm(t("cloudDeleteConfirm"))) return;
@@ -16037,6 +17619,9 @@ function chalShapeSrc(stageId, level) {
     cloudStopListener();
     if (typeof stopFriendRequestListener === "function") {
       stopFriendRequestListener();
+    }
+    if (typeof stopFriendGiftListener === "function") {
+      stopFriendGiftListener();
     }
     if (cloudSyncTimer) { clearTimeout(cloudSyncTimer); cloudSyncTimer = null; }
     // Suppress sync for this uid BEFORE deleting: if deleting the auth
@@ -16158,6 +17743,8 @@ function chalShapeSrc(stageId, level) {
       }).then(function () {
         return cloudDeleteFriendRequests(uid, 0);
       }).then(function () {
+        return cloudDeleteFriendGifts(uid, 0);
+      }).then(function () {
         return cloudDeleteTry("players", function () {
           return cloudDb.collection("players").doc(uid).delete();
         });
@@ -16184,6 +17771,11 @@ function chalShapeSrc(stageId, level) {
           return cloudFriendRequestDocs(uid);
         }).then(function (docs) {
           return docs.length ? "friendRequests" : null;
+        }),
+        cloudDeleteTry("verify-gifts", function () {
+          return cloudFriendGiftDocs(uid);
+        }).then(function (docs) {
+          return docs.length ? "friendGifts" : null;
         }),
         cloudDeleteTry("verify-numbers", function () {
           return cloudDb.collection("playerNumbers")
@@ -16266,6 +17858,10 @@ function chalShapeSrc(stageId, level) {
         if (cloudUser && typeof startFriendRequestListener ===
             "function") {
           try { startFriendRequestListener(); } catch (e) {}
+        }
+        if (cloudUser && typeof startFriendGiftListener ===
+            "function") {
+          try { startFriendGiftListener(); } catch (e) {}
         }
         var code = err && err.code ? err.code : "";
         cloudSetStatus(code === "auth/requires-recent-login" ? "cloudReauth" : "cloudError");
