@@ -3593,3 +3593,41 @@
   #overlay-text{white-space:pre-line}
   #install-btn{bottom:8px}
   #start-screen:has(#install-btn:not([hidden])){padding-bottom:68px}
+
+  /* v8.18 visual audit: cards complete, nothing clipped/overlapped.
+     Done buttons sit at the end of the scroll (X stays on top), so a
+     sticky button + halo never covers the next card. */
+  #close-settings,#close-album,#close-missions,#close-shop,
+  #close-stats,#close-leaderboard{position:static;bottom:auto;
+    margin-top:14px;box-shadow:0 6px 0 #1e6b2e}
+  #close-settings:active,#close-album:active,#close-missions:active,
+  #close-shop:active,#close-stats:active,#close-leaderboard:active{
+    box-shadow:0 2px 0 #1e6b2e}
+  #settings-screen,#album-screen,#missions-screen,#shop-screen,
+  #stats-screen,#leaderboard-screen,#friend-screen,#feedback-screen,
+  #profile-screen,#daily-screen,#tournament-screen,#themes-screen{
+    padding-bottom:22px;scroll-padding-bottom:22px}
+  #settings-screen .credit{margin-bottom:0}
+  /* daily challenge cards: whole cards scroll with the page, no
+     internal clip/fade hiding the weekly card */
+  #daily-cards{overflow:visible;max-height:none;padding-bottom:2px;
+    -webkit-mask-image:none;mask-image:none}
+  #daily-screen{justify-content:flex-start;overflow-y:auto}
+  /* friend rows: complete cards — stages/album chips, 44px remove
+     with a filled icon, no big empty pink circle */
+  .prof-fmeta{flex-wrap:wrap;row-gap:5px;column-gap:14px}
+  .prof-remove{width:44px;height:44px;background:#ffe3e3}
+  .prof-remove img{width:26px;height:26px}
+  .prof-frow{padding:11px 12px}
+  /* friend status: always four complete stat cards, equal height */
+  .fp-grid{grid-auto-rows:1fr}
+  .fp-stat{min-height:92px}
+  .fp-stat .fp-missing{color:#b49b78}
+  .fp-note{margin-top:11px;font-size:12.5px;font-weight:800;
+    color:#8a6a45;line-height:1.55}
+  /* start labels: long words shrink instead of breaking mid-word */
+  #start-screen .v77-bare .btn-label{overflow-wrap:normal;
+    word-break:normal;hyphens:none}
+  html[lang="de"] #start-screen .v77-bare .btn-label,
+  html[lang="fr"] #start-screen .v77-bare .btn-label{font-size:10px;
+    letter-spacing:-.2px}
