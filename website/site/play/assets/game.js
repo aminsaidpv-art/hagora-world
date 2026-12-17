@@ -195,7 +195,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.17";
+  var GAME_VERSION = "8.18";
   // v8.16 held: block the browser context menu / image drag /
   // selection callout across the game UI (app + website + PWA),
   // while leaving text inputs editable/selectable for paste etc.
@@ -382,7 +382,7 @@ function isDanger(balls) {
       cloudDeleted: "حُذف حسابك وبياناتك من السحابة، وتقدمك على هذا الجهاز كما هو.",
       cloudReauth: "لحمايتك، سجّل الخروج ثم سجّل الدخول مرة أخرى، وبعدها احذف الحساب مباشرة.",
       evolutionStage: function (icon, name) { return icon + " مرحلة " + name; },
-      stagesSub: "اختر مرحلة، ثم اضغط «ابدأ اللعب»",
+      stagesSub: "اختر مرحلة، ثم اضغط «العب»",
       unlockStagePrice: function (price) { return " افتح بـ " + fmtNum(price); },
       confirmStageUnlock: function (name, price, balance, after) {
         return "هل تفتح مرحلة " + name + " بـ " + fmtNum(price) + " عملة؟ معك " +
@@ -625,7 +625,7 @@ function isDanger(balls) {
       cloudDeleted: "Your account and cloud data were deleted; progress on this device is unchanged.",
       cloudReauth: "For your safety, sign out and sign in again, then delete the account right away.",
       evolutionStage: function (icon, name) { return name + " stage"; },
-      stagesSub: "Choose a stage, then tap Start playing",
+      stagesSub: "Choose a stage, then tap Play",
       unlockStagePrice: function (price) { return " Unlock for " + fmtNum(price); },
       confirmStageUnlock: function (name, price, balance, after) {
         return "Unlock the " + name + " stage for " + fmtNum(price) + " coins? You have " +
@@ -879,7 +879,7 @@ function isDanger(balls) {
       cloudDeleted: "Ton compte et tes données du cloud ont été supprimés ; la progression sur cet appareil est inchangée.",
       cloudReauth: "Pour ta sécurité, déconnecte-toi puis reconnecte-toi, et supprime aussitôt le compte.",
       evolutionStage: function (icon, name) { return icon + " Niveau " + name; },
-      stagesSub: "Choisis un niveau, puis touche Commencer à jouer",
+      stagesSub: "Choisis un niveau, puis touche Jouer",
       unlockStagePrice: function (price) { return " Débloquer pour " + fmtNum(price); },
       confirmStageUnlock: function (name, price, balance, after) {
         return "Débloquer le niveau " + name + " pour " + fmtNum(price) + " pièces ? Tu en as " +
@@ -1139,7 +1139,7 @@ function isDanger(balls) {
       cloudDeleted: "Dein Konto und deine Cloud-Daten wurden gelöscht; der Fortschritt auf diesem Gerät ist unverändert.",
       cloudReauth: "Zu deiner Sicherheit melde dich ab und wieder an und lösche das Konto dann sofort.",
       evolutionStage: function (icon, name) { return icon + " Welt " + name; },
-      stagesSub: "Wähle eine Welt und tippe dann auf Spiel starten",
+      stagesSub: "Wähle eine Welt und tippe dann auf Spielen",
       unlockStagePrice: function (price) { return " Für " + fmtNum(price) + " freischalten"; },
       confirmStageUnlock: function (name, price, balance, after) {
         return "Die Welt " + name + " für " + fmtNum(price) + " Münzen freischalten? Du hast " +
@@ -1424,7 +1424,7 @@ function isDanger(balls) {
       cloudDeleted: "Hesabın ve bulut verilerin silindi; bu cihazdaki ilerlemen değişmedi.",
       cloudReauth: "Güvenliğin için çıkış yapıp tekrar giriş yap, sonra hesabı hemen sil.",
       evolutionStage: function (icon, name) { return name + " bölümü"; },
-      stagesSub: "Bir bölüm seç, sonra Oynamaya başla'ya dokun",
+      stagesSub: "Bir bölüm seç, sonra Oyna'ya dokun",
       unlockStagePrice: function (price) { return " Aç: " + fmtNum(price); },
       confirmStageUnlock: function (name, price, balance, after) { return name + " bölümü " + fmtNum(price) + " paraya açılsın mı? " + fmtNum(balance) + " paran var, " + fmtNum(after) + " paran kalacak."; },
       stageUnlockInsufficient: function (name, price, balance) { return name + " bölümünü açmak için henüz yeterli paran yok: " + fmtNum(price) + " gerekiyor, " + fmtNum(balance) + " paran var. Oyna ve daha çok para kazan! "; },
@@ -9371,7 +9371,7 @@ if (typeof module !== "undefined" && module.exports) {
       googlePhoto: "صورة حساب Google",
       changePicture: "غيّر صورتك — الأشكال التي وصلت إليها مفتوحة",
       newTag: "جديد", bestScore: "أفضل نتيجة", biggestShape: "أكبر شكل",
-      stagesOpen: "مراحل مفتوحة", friends: "أصدقائي",
+      stagesOpen: "مراحل مفتوحة", friendStatsPending: "تظهر المراحل والألبوم هنا بعد أن يفتح صديقك اللعبة بالتحديث الجديد.", friends: "أصدقائي",
       friendsEntrySub: "شاهد نتائج أصدقائك وأضف صديقًا برقم اللاعب",
       save: "حفظ", saved: "حُفظ ملفك الشخصي", copied: "نُسخ رقم اللاعب!",
       copyHint: "اضغط رقم اللاعب لنسخه",
@@ -9427,7 +9427,7 @@ if (typeof module !== "undefined" && module.exports) {
       googlePhoto: "Google photo",
       changePicture: "Change your picture — shapes you reached are unlocked",
       newTag: "New", bestScore: "Best score", biggestShape: "Biggest shape",
-      stagesOpen: "Stages open", friends: "My friends",
+      stagesOpen: "Stages open", friendStatsPending: "Stages and album appear here after your friend opens the game with the new update.", friends: "My friends",
       friendsEntrySub: "See friends' results and add a friend by player number",
       save: "Save", saved: "Your profile was saved", copied: "Player number copied!",
       copyHint: "Tap your player number to copy it",
@@ -9483,7 +9483,7 @@ if (typeof module !== "undefined" && module.exports) {
       googlePhoto: "Photo Google",
       changePicture: "Change ta photo — les formes atteintes sont débloquées",
       newTag: "Nouveau", bestScore: "Meilleur score", biggestShape: "Plus grande forme",
-      stagesOpen: "Niveaux ouverts", friends: "Mes amis",
+      stagesOpen: "Niveaux ouverts", friendStatsPending: "Les niveaux et l\u2019album apparaîtront ici quand ton ami ouvrira le jeu avec la nouvelle mise à jour.", friends: "Mes amis",
       friendsEntrySub: "Vois les résultats de tes amis et ajoute un ami par numéro de joueur",
       save: "Enregistrer", saved: "Ton profil est enregistré", copied: "Numéro de joueur copié !",
       copyHint: "Touche ton numéro de joueur pour le copier",
@@ -9539,7 +9539,7 @@ if (typeof module !== "undefined" && module.exports) {
       googlePhoto: "Google-Foto",
       changePicture: "Ändere dein Bild — erreichte Formen sind frei",
       newTag: "Neu", bestScore: "Beste Punktzahl", biggestShape: "Größte Form",
-      stagesOpen: "Offene Welten", friends: "Meine Freunde",
+      stagesOpen: "Offene Welten", friendStatsPending: "Welten und Album erscheinen hier, sobald dein Freund das Spiel mit dem neuen Update öffnet.", friends: "Meine Freunde",
       friendsEntrySub: "Sieh die Ergebnisse deiner Freunde und füge einen Freund per Spielernummer hinzu",
       save: "Speichern", saved: "Dein Profil wurde gespeichert", copied: "Spielernummer kopiert!",
       copyHint: "Tippe auf deine Spielernummer, um sie zu kopieren",
@@ -9595,7 +9595,7 @@ if (typeof module !== "undefined" && module.exports) {
       googlePhoto: "Google fotoğrafı",
       changePicture: "Resmini değiştir — ulaştığın şekiller açık",
       newTag: "Yeni", bestScore: "En iyi puan", biggestShape: "En büyük şekil",
-      stagesOpen: "Açık bölümler", friends: "Arkadaşlarım",
+      stagesOpen: "Açık bölümler", friendStatsPending: "Arkadaşın oyunu yeni güncellemeyle açtıktan sonra bölümler ve albüm burada görünür.", friends: "Arkadaşlarım",
       friendsEntrySub: "Arkadaşlarının sonuçlarını gör ve oyuncu numarasıyla arkadaş ekle",
       save: "Kaydet", saved: "Profilin kaydedildi", copied: "Oyuncu numarası kopyalandı!",
       copyHint: "Kopyalamak için oyuncu numarana dokun",
@@ -10566,7 +10566,13 @@ if (typeof module !== "undefined" && module.exports) {
       fmtNum(entry.best) + "</b><span>" + escHtml(pt.bestScore) +
       '</span></span><span class="prof-fstat"><img src="' +
       profileAvatarSrc("garden:" + entry.maxLevel) + '" alt=""><span>' +
-      escHtml(pt.biggestShape) + "</span></span></span></div>";
+      escHtml(pt.biggestShape) + "</span></span>" +
+      '<span class="prof-fstat"><b dir="ltr">' +
+      (entry.stagesOpen >= 0 ? fmtNum(entry.stagesOpen) + " / 8" : "—") +
+      "</b><span>" + escHtml(pt.stagesOpen) + "</span></span>" +
+      '<span class="prof-fstat"><b dir="ltr">' +
+      (entry.albumCount >= 0 ? fmtNum(entry.albumCount) + " / 88" : "—") +
+      "</b><span>" + escHtml(pt.albumShapes) + "</span></span></span></div>";
   }
   // Incoming request row: who + Accept/Decline (drawn check + close).
   function friendRequestRowHtml(entry, req) {
@@ -10927,23 +10933,24 @@ if (typeof module !== "undefined" && module.exports) {
         profileAvatarSrc("garden:" + entry.maxLevel) + '" alt=""></b><span>' +
         escHtml(pt.biggestShape) +
         (biggest ? ": " + escHtml(biggest) : "") + "</span></div>";
-    if (entry.stagesOpen >= 0) {
-      statsHtml += '<div class="fp-stat"><b dir="ltr">' +
-        fmtNum(entry.stagesOpen) + " / 8</b><span>" +
-        escHtml(pt.stagesOpen) + "</span></div>";
-    }
-    if (entry.albumCount >= 0) {
-      statsHtml += '<div class="fp-stat"><b dir="ltr">' +
-        fmtNum(entry.albumCount) + " / 88</b><span>" +
-        escHtml(pt.albumShapes) + "</span></div>";
-    }
+    var fpMissing = entry.stagesOpen < 0 || entry.albumCount < 0;
+    statsHtml += '<div class="fp-stat"><b dir="ltr"' +
+      (entry.stagesOpen < 0 ? ' class="fp-missing"' : "") + ">" +
+      (entry.stagesOpen >= 0 ? fmtNum(entry.stagesOpen) + " / 8" : "—") +
+      "</b><span>" + escHtml(pt.stagesOpen) + "</span></div>";
+    statsHtml += '<div class="fp-stat"><b dir="ltr"' +
+      (entry.albumCount < 0 ? ' class="fp-missing"' : "") + ">" +
+      (entry.albumCount >= 0 ? fmtNum(entry.albumCount) + " / 88" : "—") +
+      "</b><span>" + escHtml(pt.albumShapes) + "</span></div>";
     document.getElementById("friend-profile-card").innerHTML =
       '<div class="fp-avatar">' + friendAvatarHtml(entry) + "</div>" +
       '<div class="fp-name">' + escHtml(entry.name) + "</div>" +
       '<button type="button" class="fp-number" id="friend-profile-number" ' +
         'aria-label="' + escHtml(pt.copyNumber) + '">' +
         escHtml(entry.number) + uiIcon("share") + "</button>" +
-      '<div class="fp-grid">' + statsHtml + "</div>";
+      '<div class="fp-grid">' + statsHtml + "</div>" +
+      (fpMissing ? '<div class="fp-note">' +
+        escHtml(pt.friendStatsPending) + "</div>" : "");
     document.getElementById("friend-profile-challenge").innerHTML =
       '<img src="' + START_ICONS.friend + '" alt="">' +
       escHtml(pt.challengeFriend);
@@ -11915,7 +11922,7 @@ if (typeof module !== "undefined" && module.exports) {
   var lastSampleStartAt = -1;
   function playStageSample(level, rateMul, delaySec) {
     if (!audioCtx || !settings.sfx || settings.sfxVol <= 0) return;
-    var key = ({ "theme-sea": "sea", "theme-desert": "desert", "theme-night": "night", "theme-snow": "snow", "theme-candy": "candy", "theme-farm": "garden", "theme-jungle": "jungle" })[currentTheme] || "garden";
+    var key = ({ "theme-sea": "sea", "theme-desert": "desert", "theme-night": "night", "theme-snow": "snow", "theme-candy": "candy", "theme-farm": "garden", "theme-jungle": "garden" })[currentTheme] || "garden";
     // Throttle: at most one merge sample start per 60ms (chain merges
     // used to stack samples into clipping). Delayed big-shape motif
     // notes are spaced 110ms and pass through.
@@ -14402,10 +14409,7 @@ function chainSprites(names) {
       var art = spriteTag(goal.name, 54);
       var state = !un
         ? '<span class="stage-state">' + uiIcon("lock") + "</span>"
-        : current === th.id
-          ? '<span class="stage-state sel">' +
-            escText(t("selected").trim()) + "</span>"
-          : reached >= 10
+        : reached >= 10
             ? '<span class="stage-state done">' +
               '<span class="done-check" aria-hidden="true"></span></span>'
             : "";
@@ -14421,7 +14425,7 @@ function chainSprites(names) {
             "</span>" : "") +
         "</button>";
     }).join(""); // v7.7: no arrows/path between stage cards
-    setIconText("start-stage", "play", t("startStageNamed")(stageName(current)));
+    setIconText("start-stage", "play", t("play"));
     document.querySelectorAll(".theme-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var idx = THEMES.findIndex(function (x) { return x.id === btn.dataset.theme; });
