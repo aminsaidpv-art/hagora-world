@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-17T06:12:01Z",
+  "generatedAt": "2026-12-17T11:13:41Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.18",
-      "versionCode": 89,
+      "versionName": "8.19",
+      "versionCode": 90,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.18/hagora-world-v8.18.apk",
-      "size": 30734177,
-      "sha256": "296ae1e8ed94cf2ecf0f5a3041d82e6aa47711cff4d2af32a09130579d4a40bc",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.19/hagora-world-v8.19.apk",
+      "size": 30754657,
+      "sha256": "39c9403badd5cbd8a881955d1a18c7f6b9aea0c89acf9d1069f95e7f3fce4e97",
       "notes": {
-        "ar": "تحديث إلزامي: مراجعة بصرية لكل النوافذ والكروت — كروت أصدقاء وحالة صديق كاملة، وأزرار لا تغطي الكروت، وشاشة مراحل أنظف بزر «العب»، وصوت دمج الغابة كصوت الفاكهة. اللاعبون الحاليون يحصلون على 500 عملة.",
-        "en": "Mandatory update: visual review of every window and card — complete friend and friend-status cards, buttons no longer cover cards, cleaner stages screen with a Play button, jungle merge sound like the fruit. Updating players get 500 coins.",
-        "fr": "Mise à jour obligatoire : revue visuelle de chaque fenêtre et carte — cartes amis et statut complètes, les boutons ne couvrent plus les cartes, niveaux plus propres avec bouton Jouer, son de fusion jungle comme les fruits. 500 pièces pour les joueurs actuels.",
-        "de": "Pflicht-Update: visuelle Prüfung aller Fenster und Karten — vollständige Freundes- und Statuskarten, Knöpfe verdecken keine Karten, aufgeräumte Welten mit Spielen-Knopf, Dschungel-Fusionssound wie Obst. Aktuelle Spieler erhalten 500 Münzen.",
-        "tr": "Zorunlu güncelleme: her pencere ve kartın görsel incelemesi — arkadaş ve durum kartları eksiksiz, düğmeler kartları kapatmıyor, bölümler daha sade ve Oyna düğmesi, orman birleşme sesi meyve gibi. Mevcut oyunculara 500 para."
+        "ar": "تحديث إلزامي: هدايا الأصدقاء — اهدِ صديقك مساعدة أو 50 عملة من رصيدك أو اطلب منه هدية، بحدود يومية عادلة. وأيقونة الانتقال للمرحلة التالية أصبحت أول شكل فيها وتطير إلى مكانها عند البقاء. اللاعبون الحاليون يحصلون على 500 عملة.",
+        "en": "Mandatory update: friend gifts — gift a friend a tool or 50 coins from your own stock, or request a gift from them, with fair daily limits. The next-stage transfer icon is now that stage's first shape and flies to its spot when you stay. Updating players get 500 coins.",
+        "fr": "Mise à jour obligatoire : cadeaux entre amis — offre à un ami un outil ou 50 pièces de ta réserve, ou demande-lui un cadeau, avec des limites quotidiennes équitables. L'icône de passage au niveau suivant est désormais sa première forme et vole vers sa place quand tu restes. 500 pièces pour les joueurs actuels.",
+        "de": "Pflicht-Update: Freundesgeschenke — schenke einem Freund ein Werkzeug oder 50 Münzen aus deinem Bestand oder bitte ihn um ein Geschenk, mit fairen Tageslimits. Das Symbol für die nächste Welt ist jetzt ihre erste Form und fliegt an seinen Platz, wenn du bleibst. Aktuelle Spieler erhalten 500 Münzen.",
+        "tr": "Zorunlu güncelleme: arkadaş hediyeleri — arkadaşına kendi stoğundan bir araç ya da 50 para hediye et veya ondan hediye iste; adil günlük sınırlarla. Sonraki bölüm simgesi artık o bölümün ilk şekli ve kaldığında yerine uçuyor. Mevcut oyunculara 500 para."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-8.18",
-      "versionCode": 57,
+      "versionName": "trial-8.19",
+      "versionCode": 58,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
