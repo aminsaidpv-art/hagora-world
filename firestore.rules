@@ -1,14 +1,15 @@
 rules_version = '2';
 
-// Hagora World («عالم هجورة») — Firestore security rules (v8.15:
-// v8.13 referral own-update + raised player-doc caps + v8.12
-// tournament/list-own; republish verbatim — live console copy
-// diverged: tournament public read + referral update denied).
-// PUBLISH IN FIREBASE CONSOLE FIRST at v8.15 release, before the
-// website/game/feed: the v8.12 deletion flow lists the player's OWN
-// playerNumbers/referralCodes docs and aborts (account intact) if
-// that is denied. Old clients are unaffected (new match only, plus
-// list-own below; no existing permission is narrowed).
+// Hagora World («عالم هجورة») — Firestore security rules (v8.19:
+// v8.15 rules + friendGifts match for friend gifts/requests).
+// PUBLISH IN FIREBASE CONSOLE FIRST at v8.19 release, before the
+// website/game/feed: gifts/requests are permission-denied until
+// this match is live, and the account-deletion flow sweeps
+// friendGifts and aborts (account intact) if that is denied.
+// Old clients are unaffected (new match only; no existing
+// permission is narrowed). Verify the console editor header and
+// final line count against this file before publishing (the live
+// copy diverged before).
 //
 // Data model (Firebase project hagora-world, Spark free tier only):
 //   players/{uid}      one private doc per signed-in account holding
@@ -60,6 +61,21 @@ rules_version = '2';
 //                      weekly history until account deletion (which
 //                      deletes current + previous 52 weeks). Email,
 //                      age and gender are never stored here.
+//   friendGifts/{id}   one doc per friend gift or gift request
+//                      (v8.19): kind gift (sender -> recipient,
+//                      pending -> claimed/declined) or kind request
+//                      (requester -> approver, pending ->
+//                      approved/declined; approval creates a gift
+//                      doc). Item is exactly 50 coins or 1 tool.
+//                      Holds ONLY uids, player numbers, item, Cairo
+//                      day strings, status, overflow, times — never
+//                      age, gender or email. Daily limits (send 3,
+//                      request 1/friend, claim 5) are client-side;
+//                      rules enforce mutual friendship, exact item,
+//                      owned numbers and legal transitions only
+//                      (same honest limit as scores: a forged day
+//                      string can bend a limit, never mint value —
+//                      every gift is deducted from its sender).
 //   referrals/{refereeUid}  one doc per account that claimed an invite
 //                      gift: who referred them. Created once by the
 //                      referee (doc id = referee uid, so a second
@@ -86,6 +102,14 @@ rules_version = '2';
 //                other field immutable); delete by either party
 //                (decline / cancel / remove friend / account
 //                deletion).
+//   friendGifts: get/list only for the two parties; create only by
+//                fromUid as pending between MUTUAL friends (accepted
+//                friendRequests doc either direction) with owned
+//                numbers; request ids are deterministic per
+//                requester+approver+day; transitions: recipient
+//                claims/declines a gift, approver approves/declines
+//                a request, every other field immutable; delete by
+//                either party (cancel request / account deletion).
 //   referralCodes: signed-in get (know the code), owner create only,
 //                list only one's OWN docs (v8.12 deletion discovery),
 //                no update; the owner may delete their own code
@@ -406,6 +430,150 @@ service cloud.firestore {
         && validFriendRequestDoc(request.resource.data);
 
       // decline / cancel / remove friend / account deletion
+      allow delete: if request.auth != null
+        && (resource.data.fromUid == request.auth.uid
+            || resource.data.toUid == request.auth.uid);
+
+      match /{document=**} {
+        allow read, write: if false;
+      }
+    }
+
+
+    // --- friend gifts + gift requests (v8.19) ---
+    function mutualFriends(a, b) {
+      return (exists(/databases/$(database)/documents/friendRequests/$(a + '_' + b))
+              && get(/databases/$(database)/documents/friendRequests/$(a + '_' + b)).data.status == 'accepted')
+          || (exists(/databases/$(database)/documents/friendRequests/$(b + '_' + a))
+              && get(/databases/$(database)/documents/friendRequests/$(b + '_' + a)).data.status == 'accepted');
+    }
+    function validGiftDay(v) {
+      return v is string && v.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}');
+    }
+    function validFriendGiftDoc(d) {
+      return d.keys().hasOnly(['kind', 'fromUid', 'toUid', 'fromNumber',
+                               'toNumber', 'itemType', 'tool', 'amount',
+                               'day', 'sentDay', 'claimDay', 'overflow',
+                               'status', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['kind', 'fromUid', 'toUid', 'fromNumber',
+                            'toNumber', 'itemType', 'tool', 'amount',
+                            'day', 'sentDay', 'claimDay', 'overflow',
+                            'status', 'createdAt', 'updatedAt'])
+        && (d.kind == 'gift' || d.kind == 'request')
+        && d.fromUid is string && d.fromUid.size() >= 1
+        && d.fromUid.size() <= 128
+        && d.toUid is string && d.toUid.size() >= 1
+        && d.toUid.size() <= 128
+        && d.fromUid != d.toUid
+        && d.fromNumber is string
+        && d.fromNumber.matches('HG-[1-9][0-9]{5}')
+        && d.toNumber is string
+        && d.toNumber.matches('HG-[1-9][0-9]{5}')
+        && d.fromNumber != d.toNumber
+        && ((d.itemType == 'coins' && d.tool == '' && d.amount == 50
+             && d.overflow == 0)
+            || (d.itemType == 'tool' && d.amount == 0
+                && d.tool in ['swap', 'hammer', 'bomb', 'shake',
+                              'shrink']
+                && (d.overflow == 0
+                    || (d.tool == 'swap' && d.overflow == 30)
+                    || (d.tool == 'hammer' && d.overflow == 45)
+                    || (d.tool == 'bomb' && d.overflow == 60)
+                    || (d.tool == 'shake' && d.overflow == 80)
+                    || (d.tool == 'shrink' && d.overflow == 100))))
+        && validGiftDay(d.day)
+        && (d.sentDay == '' || validGiftDay(d.sentDay))
+        && (d.claimDay == '' || validGiftDay(d.claimDay))
+        && d.status in ['pending', 'approved', 'declined', 'claimed']
+        && (d.kind != 'gift' || d.status != 'approved')
+        && (d.kind != 'request' || d.status != 'claimed')
+        && d.createdAt is int
+        && d.createdAt >= 0 && d.createdAt <= 4102444800000
+        && d.updatedAt is int
+        && d.updatedAt >= d.createdAt
+        && d.updatedAt <= 4102444800000;
+    }
+    // Immutable core shared by every transition.
+    function giftCoreSame(oldD, newD) {
+      return newD.kind == oldD.kind
+        && newD.fromUid == oldD.fromUid
+        && newD.toUid == oldD.toUid
+        && newD.fromNumber == oldD.fromNumber
+        && newD.toNumber == oldD.toNumber
+        && newD.itemType == oldD.itemType
+        && newD.tool == oldD.tool
+        && newD.amount == oldD.amount
+        && newD.day == oldD.day
+        && newD.sentDay == oldD.sentDay
+        && newD.createdAt == oldD.createdAt
+        && newD.updatedAt >= oldD.updatedAt;
+    }
+    match /friendGifts/{giftId} {
+      // only the two parties may read; list queries filter by
+      // toUid == own uid or fromUid == own uid
+      allow get: if request.auth != null
+        && (resource.data.fromUid == request.auth.uid
+            || resource.data.toUid == request.auth.uid);
+      allow list: if request.auth != null
+        && (resource.data.fromUid == request.auth.uid
+            || resource.data.toUid == request.auth.uid);
+
+      // send a gift / ask for one: creator is fromUid, starts
+      // pending, both numbers owned, mutual friends only. Request
+      // ids are deterministic (one request per friend per day);
+      // gift ids carry the sender uid + day (client nonce suffix).
+      allow create: if request.auth != null
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.claimDay == ''
+        && request.resource.data.overflow == 0
+        && numberOwnedBy(request.resource.data.fromNumber,
+                         request.auth.uid)
+        && numberOwnedBy(request.resource.data.toNumber,
+                         request.resource.data.toUid)
+        && mutualFriends(request.resource.data.fromUid,
+                         request.resource.data.toUid)
+        && ((request.resource.data.kind == 'request'
+             && request.resource.data.sentDay == ''
+             && giftId == 'req_' + request.resource.data.fromUid + '_'
+                          + request.resource.data.toUid + '_'
+                          + request.resource.data.day)
+            || (request.resource.data.kind == 'gift'
+                && request.resource.data.sentDay
+                   == request.resource.data.day
+                && giftId.matches('gift_.*')))
+        && request.resource.data.createdAt
+             <= request.time.toMillis() + 300000
+        && request.resource.data.createdAt
+             >= request.time.toMillis() - 172800000
+        && validFriendGiftDoc(request.resource.data);
+
+      // transitions only, core immutable:
+      //  gift pending -> claimed (recipient; sets claimDay/overflow)
+      //  gift pending -> declined (recipient)
+      //  request pending -> approved/declined (approver = toUid)
+      allow update: if request.auth != null
+        && resource.data.status == 'pending'
+        && giftCoreSame(resource.data, request.resource.data)
+        && validFriendGiftDoc(request.resource.data)
+        && (
+          (resource.data.kind == 'gift'
+           && resource.data.toUid == request.auth.uid
+           && ((request.resource.data.status == 'claimed'
+                && validGiftDay(request.resource.data.claimDay))
+               || (request.resource.data.status == 'declined'
+                   && request.resource.data.claimDay == ''
+                   && request.resource.data.overflow == 0)))
+          ||
+          (resource.data.kind == 'request'
+           && resource.data.toUid == request.auth.uid
+           && request.resource.data.claimDay == ''
+           && request.resource.data.overflow == 0
+           && (request.resource.data.status == 'approved'
+               || request.resource.data.status == 'declined'))
+        );
+
+      // cancel a pending request (requester) / account deletion
       allow delete: if request.auth != null
         && (resource.data.fromUid == request.auth.uid
             || resource.data.toUid == request.auth.uid);
