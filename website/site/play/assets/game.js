@@ -195,7 +195,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.20";
+  var GAME_VERSION = "8.21";
   // v8.16 held: block the browser context menu / image drag /
   // selection callout across the game UI (app + website + PWA),
   // while leaving text inputs editable/selectable for paste etc.
@@ -287,7 +287,7 @@ function isDanger(balls) {
       album: "الألبوم", albumTitle: " ألبوم المجموعات", done: "حسنًا ",
       stages: " المراحل", startPlay: " ابدأ اللعب", back: "رجوع",
       dailyTitle: " تحدي اليوم", startChallenge: " ابدأ التحدي",
-      dailyIntro: "أكمل التحدي لتحصل على جائزة اليوم <br>وإذا انتهت مرات الإسقاط قبل بلوغ الهدف، تكمل جولتك عادي ويمكنك محاولة التحدي مرة أخرى.",
+      dailyIntro: "أكمل التحدي لتحصل على جائزة اليوم. وإذا انتهت مرات الإسقاط قبل بلوغ الهدف، تكمل جولتك عادي ويمكنك محاولة التحدي مرة أخرى.",
       missionsTitle: " المهام والإنجازات",
       confirmTitle: " هل تخرج من الجولة؟",
       confirmText: "سيُحفظ تقدمك، ويمكنك متابعة هذه الجولة لاحقًا من شاشة البداية.",
@@ -304,6 +304,7 @@ function isDanger(balls) {
       reachedBiggest: "وصلت إلى الأكبر! ", bonus: "مكافأة",
       legendary: "إنجاز أسطوري!",
       legendaryCount: function (n) { return "إنجازات أسطورية: " + fmtNum(n); },
+      legendaryTools: "+3 من كل مساعدة",
       topGiftTitle: "وصلت إلى أعلى شكل!",
       topGiftSub: function (shape, stage) { return shape + "! هديتك: +1 من كل مساعدة."; },
       topGiftContinue: "أكمل هنا",
@@ -311,7 +312,7 @@ function isDanger(balls) {
       topGiftKeep: "ستحتفظ بنتيجتك ومساعداتك في الحالتين.",
       topGiftLast: "هذه آخر مرحلة!",
       topGiftWait: "خذ لحظة للنظر إلى الهدية قبل الاختيار…",
-      topGiftConfirm: function (stage) { return "الانتقال إلى " + stage + "؟ لوحة جديدة، ونتيجتك ومساعداتك معك."; },
+      topGiftConfirm: function (stage) { return "لوحة جديدة هناك، ونتيجتك ومساعداتك معك."; },
       topGiftConfirmNext: function (stage) { return "نعم، انتقل"; },
       topGiftStay: "لا، ابقَ هنا",
       hammerHint: " انقر عنصرًا لتحطيمه", bombHint: " انقر المكان الذي تريد إخلاءه",
@@ -450,8 +451,8 @@ function isDanger(balls) {
       lbGuestNote: "يمكنك مشاهدة اللوحة كضيف. سجّل الدخول من شاشة البداية أو الإعدادات لتظهر فيها تلقائيًا.",
       runConflictTitle: " جولة من جهاز آخر",
       runConflictText: "وجدنا جولة محفوظة أحدث من جهاز آخر، وعندك أيضًا جولة على هذا الجهاز. اختر الجولة التي تريد متابعتها؛ لن تُحذف الأخرى حتى تختار.",
-      runConflictCloud: function (score, stage) { return " جولة الجهاز الآخر<br>النقاط: " + fmtNum(score) + " · مرحلة " + stage; },
-      runConflictLocal: function (score, stage) { return " جولة هذا الجهاز<br>النقاط: " + fmtNum(score) + " · مرحلة " + stage; },
+      runConflictCloud: function (score, stage) { return " جولة الجهاز الآخر\nالنقاط: " + fmtNum(score) + " · مرحلة " + stage; },
+      runConflictLocal: function (score, stage) { return " جولة هذا الجهاز\nالنقاط: " + fmtNum(score) + " · مرحلة " + stage; },
       runConflictUseCloud: "تابع جولة الجهاز الآخر",
       runConflictKeepLocal: "احتفظ بجولة هذا الجهاز",
 
@@ -530,7 +531,7 @@ function isDanger(balls) {
       album: "Album", albumTitle: " Collection album", done: "Done ",
       stages: " Stages", startPlay: " Start playing", back: "Back",
       dailyTitle: " Daily challenge", startChallenge: " Start challenge",
-      dailyIntro: "Complete the challenge to earn today's prize <br>If your drops run out before the goal, your run continues as normal and you can try the challenge again.",
+      dailyIntro: "Complete the challenge to earn today's prize. If your drops run out before the goal, your run continues as normal and you can try the challenge again.",
       missionsTitle: " Missions & achievements",
       confirmTitle: " Leave this run?",
       confirmText: "Your progress will be saved, and you can continue this run later from the start screen.",
@@ -547,6 +548,7 @@ function isDanger(balls) {
       reachedBiggest: "You reached the biggest! ", bonus: "bonus",
       legendary: "Legendary achievement!",
       legendaryCount: function (n) { return "Legendary achievements: " + fmtNum(n); },
+      legendaryTools: "+3 of every tool",
       topGiftTitle: "You reached the top shape!",
       topGiftSub: function (shape, stage) { return "You reached the " + shape + "! Gift: +1 of every tool."; },
       topGiftContinue: "Stay here",
@@ -554,7 +556,7 @@ function isDanger(balls) {
       topGiftKeep: "You keep your score and tools either way.",
       topGiftLast: "Last stage!",
       topGiftWait: "Take a moment to look at your gift before choosing…",
-      topGiftConfirm: function (stage) { return "Move to " + stage + "? Fresh board; score and tools kept."; },
+      topGiftConfirm: function (stage) { return "Fresh board there; your score and tools come with you."; },
       topGiftConfirmNext: function (stage) { return "Yes, move"; },
       topGiftStay: "No, stay here",
       hammerHint: " Tap an item to break it", bombHint: " Tap the spot to clear",
@@ -694,8 +696,8 @@ function isDanger(balls) {
       lbGuestNote: "You can view the board as a guest. Sign in from the start screen or Settings to appear on it automatically.",
       runConflictTitle: " A run from another device",
       runConflictText: "We found a newer saved run from another device, and you also have a run on this device. Choose which run to continue; neither is deleted until you choose.",
-      runConflictCloud: function (score, stage) { return " Run from the other device<br>Score: " + fmtNum(score) + " · " + stage + " stage"; },
-      runConflictLocal: function (score, stage) { return " Run on this device<br>Score: " + fmtNum(score) + " · " + stage + " stage"; },
+      runConflictCloud: function (score, stage) { return " Run from the other device\nScore: " + fmtNum(score) + " · " + stage + " stage"; },
+      runConflictLocal: function (score, stage) { return " Run on this device\nScore: " + fmtNum(score) + " · " + stage + " stage"; },
       runConflictUseCloud: "Continue the other device's run",
       runConflictKeepLocal: "Keep this device's run",
 
@@ -774,7 +776,7 @@ function isDanger(balls) {
       album: "Album", albumTitle: " Album des collections", done: "Terminé ",
       stages: " Niveaux", startPlay: " Commencer à jouer", back: "Retour",
       dailyTitle: " Défi du jour", startChallenge: " Commencer le défi",
-      dailyIntro: "Termine le défi pour gagner le prix du jour <br>Si tes lancers se terminent avant l'objectif, ta partie continue normalement et tu pourras réessayer le défi.",
+      dailyIntro: "Termine le défi pour gagner le prix du jour. Si tes lancers se terminent avant l'objectif, ta partie continue normalement et tu pourras réessayer le défi.",
       missionsTitle: " Missions et réussites",
       confirmTitle: " Quitter cette partie ?",
       confirmText: "Ta progression sera sauvegardée, et tu pourras continuer cette partie plus tard depuis l'écran d'accueil.",
@@ -792,6 +794,7 @@ function isDanger(balls) {
       reachedBiggest: "Tu as atteint le plus grand ! ",
       bonus: "bonus", legendary: "Exploit légendaire !",
       legendaryCount: function (n) { return "Exploits légendaires : " + fmtNum(n); },
+      legendaryTools: "+3 de chaque outil",
       topGiftTitle: "Tu as atteint la plus grande forme !",
       topGiftSub: function (shape, stage) { return "Tu as atteint " + shape + " ! Cadeau : +1 de chaque outil."; },
       topGiftContinue: "Rester ici",
@@ -799,7 +802,7 @@ function isDanger(balls) {
       topGiftKeep: "Tu gardes ton score et tes outils dans les deux cas.",
       topGiftLast: "Dernier niveau !",
       topGiftWait: "Prends un moment pour regarder ton cadeau avant de choisir…",
-      topGiftConfirm: function (stage) { return "Passer à " + stage + " ? Nouveau plateau, score et outils gardés."; },
+      topGiftConfirm: function (stage) { return "Nouveau plateau là-bas ; ton score et tes outils te suivent."; },
       topGiftConfirmNext: function (stage) { return "Oui, passer"; },
       topGiftStay: "Non, rester ici",
       hammerHint: " Touche un élément pour le casser",
@@ -955,8 +958,8 @@ function isDanger(balls) {
       lbGuestNote: "Tu peux voir le classement en invité. Connecte-toi depuis l'écran d'accueil ou les Réglages pour y apparaître automatiquement.",
       runConflictTitle: " Une partie d'un autre appareil",
       runConflictText: "Nous avons trouvé une partie sauvegardée plus récente depuis un autre appareil, et tu as aussi une partie sur cet appareil. Choisis la partie à continuer ; aucune n'est supprimée avant ton choix.",
-      runConflictCloud: function (score, stage) { return " Partie de l'autre appareil<br>Score : " + fmtNum(score) + " · Niveau " + stage; },
-      runConflictLocal: function (score, stage) { return " Partie sur cet appareil<br>Score : " + fmtNum(score) + " · Niveau " + stage; },
+      runConflictCloud: function (score, stage) { return " Partie de l'autre appareil\nScore : " + fmtNum(score) + " · Niveau " + stage; },
+      runConflictLocal: function (score, stage) { return " Partie sur cet appareil\nScore : " + fmtNum(score) + " · Niveau " + stage; },
       runConflictUseCloud: "Continuer la partie de l'autre appareil",
       runConflictKeepLocal: "Garder la partie de cet appareil",
       friendTile: "Mes amis",
@@ -1034,7 +1037,7 @@ function isDanger(balls) {
       album: "Album", albumTitle: " Sammlungsalbum", done: "Fertig ",
       stages: " Welten", startPlay: " Spiel starten", back: "Zurück",
       dailyTitle: " Tagesaufgabe", startChallenge: " Aufgabe starten",
-      dailyIntro: "Schaffe die Aufgabe und hol dir den Tagespreis <br>Wenn deine Würfe vor dem Ziel enden, geht dein Lauf normal weiter und du kannst die Aufgabe noch einmal versuchen.",
+      dailyIntro: "Schaffe die Aufgabe und hol dir den Tagespreis. Wenn deine Würfe vor dem Ziel enden, geht dein Lauf normal weiter und du kannst die Aufgabe noch einmal versuchen.",
       missionsTitle: " Aufgaben und Erfolge",
       confirmTitle: " Diese Runde verlassen?",
       confirmText: "Dein Fortschritt wird gespeichert, und du kannst diese Runde später vom Startbildschirm aus fortsetzen.",
@@ -1052,6 +1055,7 @@ function isDanger(balls) {
       reachedBiggest: "Du hast die größte erreicht! ",
       bonus: "Bonus", legendary: "Legendäre Leistung!",
       legendaryCount: function (n) { return "Legendäre Leistungen: " + fmtNum(n); },
+      legendaryTools: "+3 von jeder Hilfe",
       topGiftTitle: "Du hast die größte Form erreicht!",
       topGiftSub: function (shape, stage) { return "Du hast " + shape + " erreicht! Geschenk: +1 von jeder Hilfe."; },
       topGiftContinue: "Hier bleiben",
@@ -1059,7 +1063,7 @@ function isDanger(balls) {
       topGiftKeep: "Du behältst Punkte und Hilfsmittel in beiden Fällen.",
       topGiftLast: "Letzte Welt!",
       topGiftWait: "Schau dir dein Geschenk kurz an, bevor du wählst…",
-      topGiftConfirm: function (stage) { return "Zu " + stage + " wechseln? Neues Feld, Punkte und Hilfen bleiben."; },
+      topGiftConfirm: function (stage) { return "Neues Feld dort; deine Punkte und Hilfen kommen mit."; },
       topGiftConfirmNext: function (stage) { return "Ja, wechseln"; },
       topGiftStay: "Nein, hier bleiben",
       hammerHint: " Tippe auf ein Teil, um es zu zerbrechen",
@@ -1215,8 +1219,8 @@ function isDanger(balls) {
       lbGuestNote: "Du kannst die Liste als Gast ansehen. Melde dich auf dem Startbildschirm oder in den Einstellungen an, um automatisch darauf zu erscheinen.",
       runConflictTitle: " Eine Runde von einem anderen Gerät",
       runConflictText: "Wir haben eine neuere gespeicherte Runde von einem anderen Gerät gefunden, und du hast auch eine Runde auf diesem Gerät. Wähle, welche Runde du fortsetzen möchtest; keine wird gelöscht, bevor du wählst.",
-      runConflictCloud: function (score, stage) { return " Runde vom anderen Gerät<br>Punkte: " + fmtNum(score) + " · Welt " + stage; },
-      runConflictLocal: function (score, stage) { return " Runde auf diesem Gerät<br>Punkte: " + fmtNum(score) + " · Welt " + stage; },
+      runConflictCloud: function (score, stage) { return " Runde vom anderen Gerät\nPunkte: " + fmtNum(score) + " · Welt " + stage; },
+      runConflictLocal: function (score, stage) { return " Runde auf diesem Gerät\nPunkte: " + fmtNum(score) + " · Welt " + stage; },
       runConflictUseCloud: "Runde vom anderen Gerät fortsetzen",
       runConflictKeepLocal: "Runde dieses Geräts behalten",
       friendTile: "Meine Freunde",
@@ -1314,7 +1318,7 @@ function isDanger(balls) {
       back: "Geri",
       dailyTitle: " Günün görevi",
       startChallenge: " Göreve başla",
-      dailyIntro: "Görevi tamamla, günün ödülünü al <br>Bırakma hakkın hedefe ulaşmadan biterse oyunun normal devam eder ve görevi tekrar deneyebilirsin.",
+      dailyIntro: "Görevi tamamla, günün ödülünü al. Bırakma hakkın hedefe ulaşmadan biterse oyunun normal devam eder ve görevi tekrar deneyebilirsin.",
       missionsTitle: " Görevler ve başarılar",
       confirmTitle: " Bu oyundan çıkılsın mı?",
       confirmText: "İlerlemen kaydedilir; bu oyuna daha sonra başlangıç ekranından devam edebilirsin.",
@@ -1337,6 +1341,7 @@ function isDanger(balls) {
       reachedBiggest: "En büyüğe ulaştın! ",
       bonus: "bonus", legendary: "Efsanevi başarı!",
       legendaryCount: function (n) { return "Efsanevi başarılar: " + fmtNum(n); },
+      legendaryTools: "+her yardımcıdan 3",
       topGiftTitle: "En büyük şekle ulaştın!",
       topGiftSub: function (shape, stage) { return shape + " şekline ulaştın! Hediyen: her yardımcıdan +1."; },
       topGiftContinue: "Burada kal",
@@ -1344,7 +1349,7 @@ function isDanger(balls) {
       topGiftKeep: "Her iki durumda da puanını ve yardımcılarını korursun.",
       topGiftLast: "Son bölüm!",
       topGiftWait: "Seçmeden önce hediyene bir an bak…",
-      topGiftConfirm: function (stage) { return stage + " bölümüne geç? Yeni tahta; puanın ve yardımcıların kalır."; },
+      topGiftConfirm: function (stage) { return "Orada yeni bir tahta; puanın ve yardımcıların seninle gelir."; },
       topGiftConfirmNext: function (stage) { return "Evet, geç"; },
       topGiftStay: "Hayır, burada kal",
       hammerHint: " Kırmak için bir öğeye dokun",
@@ -1491,8 +1496,8 @@ function isDanger(balls) {
       lbGuestNote: "Tabloyu misafir olarak görebilirsin. Tabloda otomatik görünmek için başlangıç ekranından ya da Ayarlar'dan giriş yap.",
       runConflictTitle: " Başka cihazdan bir oyun",
       runConflictText: "Başka cihazdan daha yeni kayıtlı bir oyun bulduk; bu cihazda da bir oyunun var. Hangisine devam edeceğini seç; sen seçene kadar hiçbiri silinmez.",
-      runConflictCloud: function (score, stage) { return " Diğer cihazdaki oyun<br>Puan: " + fmtNum(score) + " · " + stage + " bölümü"; },
-      runConflictLocal: function (score, stage) { return " Bu cihazdaki oyun<br>Puan: " + fmtNum(score) + " · " + stage + " bölümü"; },
+      runConflictCloud: function (score, stage) { return " Diğer cihazdaki oyun\nPuan: " + fmtNum(score) + " · " + stage + " bölümü"; },
+      runConflictLocal: function (score, stage) { return " Bu cihazdaki oyun\nPuan: " + fmtNum(score) + " · " + stage + " bölümü"; },
       runConflictUseCloud: "Diğer cihazın oyununa devam et",
       runConflictKeepLocal: "Bu cihazın oyununu koru",
       friendTile: "Arkadaşlarım",
@@ -3288,14 +3293,18 @@ function randomDropLevel() {
     if (coins > 0 && !legacyCoins) {
       wallet.spent[key] = Math.max(wallet.spent[key] || 0, coins);
     }
+    var toolCounts = {};
     (tools || []).forEach(function (tool) {
-      if (!tool || legacyTools[tool]) return;
+      if (tool) toolCounts[tool] = (toolCounts[tool] || 0) + 1;
+    });
+    Object.keys(toolCounts).forEach(function (tool) {
+      if (legacyTools[tool]) return;
       if (!isPlainObj(wallet.used[key])) {
         wallet.used[key] = { hammer: 0, bomb: 0, swap: 0,
           shake: 0, shrink: 0 };
       }
       wallet.used[key][tool] =
-        Math.max(wallet.used[key][tool] || 0, 1);
+        Math.max(wallet.used[key][tool] || 0, toolCounts[tool]);
     });
   }
   // Merge two login-reward states; compensates a same-day duplicate
@@ -3980,6 +3989,33 @@ function randomDropLevel() {
     return { slug: stage.slug, stageId: stage.id, level: level,
              id: stage.slug + ":" + level };
   }
+  // Biggest shape overall (v8.21, Amin): highest level reached in
+  // any stage; ties go to the most advanced stage, so a jungle lion
+  // (level 10) shows over a garden watermelon (also level 10).
+  function hagoraBiggestShape(stageMax) {
+    var best = { slug: "garden", stageId: "", level: 0 };
+    PROFILE_AVATAR_STAGES.forEach(function (s) {
+      var lv = clampInt(isPlainObj(stageMax) ? stageMax[s.id] : 0,
+        0, MAX_LEVEL, 0);
+      if (lv > best.level ||
+          (lv === best.level && lv > 0 &&
+           PROFILE_AVATAR_STAGES.indexOf(s) >
+             PROFILE_AVATAR_STAGES.findIndex(function (x) {
+               return x.slug === best.slug; }))) {
+        best = { slug: s.slug, stageId: s.id, level: lv };
+      }
+    });
+    return best;
+  }
+  function hagoraMaxStageSlug(v) {
+    return PROFILE_AVATAR_STAGES.some(function (s) {
+      return s.slug === v; }) ? v : "garden";
+  }
+  function hagoraBiggestRank(level, slug) {
+    var idx = PROFILE_AVATAR_STAGES.findIndex(function (s) {
+      return s.slug === hagoraMaxStageSlug(slug); });
+    return clampInt(level, 0, MAX_LEVEL, 0) * 10 + Math.max(0, idx);
+  }
   function hagoraProfileName(v) {
     var name = String(v == null ? "" : v)
       .replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ")
@@ -4388,6 +4424,7 @@ function randomDropLevel() {
       photo: kind === "google" ? photo : "",
       best: clampInt(input.best, 0, 10000000, 0),
       maxLevel: clampInt(input.maxLevel, 0, MAX_LEVEL, 0),
+      maxStage: hagoraMaxStageSlug(input.maxStage),
       stagesOpen: clampInt(input.stagesOpen, 0, 8, 0),
       albumCount: clampInt(input.albumCount, 0, 88, 0),
       updatedAt: clampInt(input.updatedAt, 0, 4102444800000, 0) ||
@@ -5007,7 +5044,7 @@ function randomDropLevel() {
 
   // ---- Legendary merge (v8.4): two largest shapes (level 10 + 10)
   // vanish and free the board. Amin chose a grand celebration:
-  // +1000 coins, hammer + bomb, +5000 score. Coins ride a synthetic
+  // +1000 coins, +3 of EVERY tool (v8.21), +5000 score. Coins ride a synthetic
   // earned key per run event (grant-legendary-<eventId>, max-merge
   // pays once); tools are per-device bought entries, so the same
   // event claimed on two devices is compensated in
@@ -5017,7 +5054,8 @@ function randomDropLevel() {
   // + score + local count, no coins/tools. Daily counts like normal.
   var LEGENDARY_COINS = 1000;
   var LEGENDARY_SCORE = 5000;
-  var LEGENDARY_TOOLS = ["hammer", "bomb"];
+  var LEGENDARY_TOOLS = ["swap", "hammer", "bomb", "shake", "shrink"];
+  var LEGENDARY_TOOL_QTY = 3;
   function legendaryEventKey(eventId) {
     return ("grant-legendary-" + String(eventId || ""))
       .replace(/[^A-Za-z0-9-]/g, "").slice(0, 64);
@@ -5039,12 +5077,19 @@ function randomDropLevel() {
         dev: String(e.dev || "").slice(0, 64),
         at: clampInt(e.at, 0, 4102444800000, 0),
         coins: clampInt(e.coins, 0, LEGENDARY_COINS +
-          SHOP_PRICES.hammer + SHOP_PRICES.bomb, 0),
+          LEGENDARY_TOOL_QTY * (SHOP_PRICES.swap + SHOP_PRICES.hammer +
+            SHOP_PRICES.bomb + SHOP_PRICES.shake + SHOP_PRICES.shrink), 0),
         overflow: clampInt(e.overflow, 0,
-          SHOP_PRICES.hammer + SHOP_PRICES.bomb, 0),
-        tools: LEGENDARY_TOOLS.filter(function (n) {
-          return Array.isArray(e.tools) && e.tools.indexOf(n) >= 0;
-        }),
+          LEGENDARY_TOOL_QTY * (SHOP_PRICES.swap + SHOP_PRICES.hammer +
+            SHOP_PRICES.bomb + SHOP_PRICES.shake + SHOP_PRICES.shrink), 0),
+        tools: LEGENDARY_TOOLS.reduce(function (acc, n) {
+          var c = Array.isArray(e.tools) ? e.tools.filter(function (x) {
+            return x === n; }).length : 0;
+          for (var i = 0; i < Math.min(c, LEGENDARY_TOOL_QTY); i++) {
+            acc.push(n);
+          }
+          return acc;
+        }, []),
         comp: e.comp === true, compDevs: sanitizeCompDevs(e.compDevs),
         compLegacy: sanitizeCompLegacy(e.compLegacy, e.comp === true,
           sanitizeCompDevs(e.compDevs))
@@ -5092,16 +5137,18 @@ function randomDropLevel() {
     var granted = [], overflow = 0, coins = 0;
     if (!opts.trial) {
       LEGENDARY_TOOLS.forEach(function (name) {
-        if (walletOwned(out.wallet, name) >= SHOP_OWNED_CAP) {
-          overflow += SHOP_PRICES[name];
-        } else {
-          if (!isPlainObj(out.wallet.bought[dev])) {
-            out.wallet.bought[dev] = { hammer: 0, bomb: 0, swap: 0,
-              shake: 0, shrink: 0 };
+        for (var q = 0; q < LEGENDARY_TOOL_QTY; q++) {
+          if (walletOwned(out.wallet, name) >= SHOP_OWNED_CAP) {
+            overflow += SHOP_PRICES[name];
+          } else {
+            if (!isPlainObj(out.wallet.bought[dev])) {
+              out.wallet.bought[dev] = { hammer: 0, bomb: 0, swap: 0,
+                shake: 0, shrink: 0 };
+            }
+            out.wallet.bought[dev][name] =
+              (out.wallet.bought[dev][name] || 0) + 1;
+            granted.push(name);
           }
-          out.wallet.bought[dev][name] =
-            (out.wallet.bought[dev][name] || 0) + 1;
-          granted.push(name);
         }
       });
       coins = LEGENDARY_COINS + overflow;
@@ -5415,7 +5462,10 @@ function randomDropLevel() {
     opts = opts || {};
     var savedAt = clampTs(v.savedAt, opts.nowMs);
     if (v.deleted) return { deleted: true, balls: [], savedAt: savedAt,
-      v: 2, deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : "" };
+      v: 2, deviceId: typeof v.deviceId === "string" ? v.deviceId.slice(0, 64) : "",
+      runId: typeof v.runId === "string"
+        ? v.runId.replace(/[^A-Za-z0-9-]/g, "").slice(0, 40) : "",
+      seq: clampInt(v.seq, 0, 1000000000, 0) };
     if (!Array.isArray(v.balls)) return null;
     var runTheme = sanitizeThemeId(v.theme);
     var runDailyStageId = sanitizeThemeId(v.dailyStageId);
@@ -5494,6 +5544,7 @@ function randomDropLevel() {
       runId: typeof v.runId === "string"
         ? v.runId.replace(/[^A-Za-z0-9-]/g, "").slice(0, 40) : "",
       runLegendary: clampInt(v.runLegendary, 0, 100000, 0),
+      seq: clampInt(v.seq, 0, 1000000000, 0),
       topStages: Array.isArray(v.topStages)
         ? STAGE_IDS.filter(function (id) {
             return v.topStages.indexOf(id) >= 0; }) : [],
@@ -5923,6 +5974,7 @@ function randomDropLevel() {
       best: clampInt(v.best, 0, LB_SCORE_CAP, 0),
       stageBest: stageBest,
       maxLevel: clampInt(v.maxLevel, 0, MAX_LEVEL, 0),
+      maxStage: hagoraMaxStageSlug(v.maxStage),
       updatedAt: clampInt(v.updatedAt, 0, 4102444800000, 0)
     };
   }
@@ -5934,6 +5986,7 @@ function randomDropLevel() {
       playerNumber: input.playerNumber, avatar: input.avatar,
       avatarKind: input.avatarKind, best: input.best,
       stageBest: input.stageBest, maxLevel: input.maxLevel,
+      maxStage: input.maxStage,
       updatedAt: input.updatedAt
     });
     if (!entry.name) entry.name = "Player";
@@ -5948,7 +6001,8 @@ function randomDropLevel() {
     next = sanitizeLeaderboardEntry(next);
     if (!prev) return true;
     if (next.best > prev.best) return true;
-    if (next.maxLevel > prev.maxLevel) return true;
+    if (hagoraBiggestRank(next.maxLevel, next.maxStage) >
+        hagoraBiggestRank(prev.maxLevel, prev.maxStage)) return true;
     if (next.name !== prev.name || next.photo !== prev.photo ||
         next.playerNumber !== prev.playerNumber ||
         next.avatar !== prev.avatar ||
@@ -5977,7 +6031,12 @@ function randomDropLevel() {
         hagoraPublicNumberOrEmpty(a.playerNumber),
       avatar: b.avatar, avatarKind: b.avatarKind,
       best: Math.max(a.best, b.best), stageBest: stageBest,
-      maxLevel: Math.max(a.maxLevel, b.maxLevel),
+      maxLevel: hagoraBiggestRank(b.maxLevel, b.maxStage) >=
+          hagoraBiggestRank(a.maxLevel, a.maxStage)
+        ? b.maxLevel : a.maxLevel,
+      maxStage: hagoraBiggestRank(b.maxLevel, b.maxStage) >=
+          hagoraBiggestRank(a.maxLevel, a.maxStage)
+        ? b.maxStage : a.maxStage,
       updatedAt: Math.max(a.updatedAt, b.updatedAt)
     };
   }
@@ -6165,17 +6224,30 @@ function randomDropLevel() {
         return b.level + ":" + Math.round(b.x) + ":" + Math.round(b.y);
       }).join(",")].join("|");
   }
-  // Decide what an incoming cloud run means for the local run:
-  //  "adopt"  apply the cloud run (fresh device, same device newer, or
-  //           a newer tombstone clearing a finished-elsewhere run)
-  //  "keep"   local run stands (it is newer, or a local tombstone is
-  //           newer than the cloud live run: never resurrect)
-  //  "prompt" newer live cloud run from another device AND a different
-  //           meaningful local live run: ask, never silently overwrite
-  //  "none"   nothing to do (no cloud run / identical run)
-  // Old payloads without v/deviceId are accepted; an unknown device is
-  // treated as another device, so they prompt instead of overwriting.
-  function hagoraRunConflict(localRun, cloudRun, deviceId) {
+  // v8.21 single active run: baseline is the last run state known
+  // common to this device and the cloud ({runId, savedAt, sig, seq}
+  // or a run). Opening another device adopts the latest cloud run
+  // automatically when this device has not edited since that common
+  // state (or its local copy was never played here); a prompt is
+  // only for true simultaneous divergence: both sides edited since
+  // the common state, or a legacy pair with no baseline to prove
+  // either side stale (prompt once, then the baseline is recorded).
+  function runBaselineOf(run) {
+    var r = sanitizeRunData(run, { toolCap: 10 });
+    if (!r) return null;
+    return { runId: r.runId || "", savedAt: r.savedAt || 0,
+      seq: r.seq || 0, deleted: !!r.deleted,
+      sig: r.deleted ? "" : runSignature(r) };
+  }
+  function runMatchesBaseline(run, base) {
+    if (!run || !base) return false;
+    if (!!run.deleted !== !!base.deleted) return false;
+    if ((run.runId || "") !== (base.runId || "")) return false;
+    if (run.deleted) return (run.savedAt || 0) === (base.savedAt || 0);
+    return typeof base.sig === "string" && base.sig !== "" &&
+      runSignature(run) === base.sig;
+  }
+  function hagoraRunConflict(localRun, cloudRun, deviceId, baseline) {
     var local = sanitizeRunData(localRun, { toolCap: 10 });
     var cloud = sanitizeRunData(cloudRun, { toolCap: 10 });
     if (cloud && cloud.friendMode) return "none"; // local-only, ignore
@@ -6189,12 +6261,35 @@ function randomDropLevel() {
     if (local.deleted) {
       return local.savedAt >= cloud.savedAt ? "keep" : "adopt";
     }
-    if (runSignature(local) === runSignature(cloud)) {
+    if (runSignature(local) === runSignature(cloud) &&
+        (local.runId || "") === (cloud.runId || "")) {
       return cloud.savedAt > local.savedAt ? "adopt" : "none";
     }
+    var base = baseline && typeof baseline === "object" ? baseline : null;
+    var localIsBase = runMatchesBaseline(local, base);
+    var cloudIsBase = runMatchesBaseline(cloud, base);
+    // Same active run continued on another device: the side that
+    // advanced since the common state wins silently; both advanced
+    // differently since it = true simultaneous edits -> prompt.
+    if (local.runId && cloud.runId && local.runId === cloud.runId) {
+      if (base && base.runId === local.runId &&
+          !localIsBase && !cloudIsBase) return "prompt";
+      if (cloudIsBase && !localIsBase) return "keep";
+      if (localIsBase && !cloudIsBase) return "adopt";
+      return cloud.savedAt > local.savedAt ? "adopt" : "keep";
+    }
+    // This device has not edited since the last common state: the
+    // cloud run (even a brand-new empty one) is the one active run.
+    if (localIsBase && !cloudIsBase) return "adopt";
+    // Cloud unchanged since the common state: local edits stand.
+    if (cloudIsBase && !localIsBase) return "keep";
     if (cloud.deviceId && deviceId && cloud.deviceId === deviceId) {
       return cloud.savedAt > local.savedAt ? "adopt" : "keep";
     }
+    // Local copy was adopted from elsewhere and never played here
+    // (saveRun stamps this device): it is stale, adopt the latest.
+    if (local.deviceId && deviceId && local.deviceId !== deviceId &&
+        cloud.savedAt > local.savedAt) return "adopt";
     if (!runMeaningful(local) && runMeaningful(cloud)) return "adopt";
     if (cloud.savedAt <= local.savedAt) return "keep";
     if (!runMeaningful(local)) return "adopt";
@@ -6390,6 +6485,7 @@ if (typeof module !== "undefined" && module.exports) {
     sanitizeCompLegacy: sanitizeCompLegacy,
     compKeyFor: compKeyFor,
     hagoraRunConflict: hagoraRunConflict,
+    runBaselineOf: runBaselineOf,
     hagoraFriendEncode: hagoraFriendEncode,
     hagoraFriendDecode: hagoraFriendDecode,
     hagoraFriendParse: hagoraFriendParse,
@@ -6432,6 +6528,7 @@ if (typeof module !== "undefined" && module.exports) {
     hagoraProfileSkip: hagoraProfileSkip,
     hagoraProfileMarkAvatarsSeen: hagoraProfileMarkAvatarsSeen,
     hagoraProfileEnsureSeenBaseline: hagoraProfileEnsureSeenBaseline,
+    hagoraBiggestShape: hagoraBiggestShape,
     hagoraPublicProfilePayload: hagoraPublicProfilePayload,
     sanitizePublicProfile: sanitizePublicProfile,
     hagoraFriendAddCheck: hagoraFriendAddCheck,
@@ -6462,6 +6559,7 @@ if (typeof module !== "undefined" && module.exports) {
     mergeGoogleReward: mergeGoogleReward,
     LEGENDARY_COINS: LEGENDARY_COINS, LEGENDARY_SCORE: LEGENDARY_SCORE,
     LEGENDARY_TOOLS: LEGENDARY_TOOLS,
+    LEGENDARY_TOOL_QTY: LEGENDARY_TOOL_QTY,
     sanitizeLegendaryEvents: sanitizeLegendaryEvents,
     hagoraLegendaryMerge: hagoraLegendaryMerge,
     mergeLegendaryEvents: mergeLegendaryEvents,
@@ -6532,7 +6630,7 @@ if (typeof module !== "undefined" && module.exports) {
   var playing = false, paused = false;
   var maxLevelReached = 0, bestAtRunStart = 0;
   var runBestCombo = 0, runCoins = 0, comboCoinMask = 0;
-  var runId = "", runLegendary = 0;
+  var runId = "", runLegendary = 0, runSeq = 0;
   var runTournamentEligible = false;
   var runTopStages = {}; // stageId -> top-shape gift already given this run
   var topChoicePending = false;
@@ -6957,6 +7055,152 @@ if (typeof module !== "undefined" && module.exports) {
       coinFxHideFallbackSoon();
     }
   }
+  // ---- v8.21 consistent spend/reward flight (Amin) -----------------
+  // Coins fly balance -> tapped button on a spend; purchased/reward
+  // tools fly button/source -> HUD slot (or shop tile/owned badge
+  // off-game). Presentation only: wallet/tools are already granted
+  // or deducted; holds only delay the *displayed* count until each
+  // icon lands. Reduced motion / hidden: snap, counts final at once.
+  var toolCountHold = {}, shopOwnedHold = {}, shopFxBusy = false;
+  function fxPointOf(el) {
+    var r = el && el.getBoundingClientRect
+      ? el.getBoundingClientRect() : null;
+    return r && r.width > 0
+      ? { x: r.left + r.width / 2, y: r.top + r.height / 2, el: el }
+      : null;
+  }
+  function fxOriginPoint(origin) {
+    if (!origin) return null;
+    if (typeof origin.x === "number") return origin;
+    if (origin.el) return fxPointOf(origin.el);
+    return coinFxOriginPoint(origin);
+  }
+  function balanceFxSource(preferredId) {
+    var ids = preferredId ? [preferredId] :
+      ["hud-coin-pill", "themes-coin-pill", "shop-balance",
+       "start-coin-pill"];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el && coinFxUsable(el)) return fxPointOf(el);
+    }
+    // Covered balance (friends/profile over start): show the same
+    // fallback pill the gain flight uses, coins leave from it.
+    var t = coinFxTarget();
+    return t ? { x: t.x, y: t.y, el: t.el } : null;
+  }
+  function flyCoinsBetween(from, to, amount, before, onDone) {
+    amount = Math.abs(Math.round(amount) || 0);
+    var finish = function () {
+      coinFx.display = null; syncCoinDisplays();
+      coinFxHideFallbackSoon();
+      if (onDone) onDone();
+    };
+    if (!amount || !from || !to || coinFxReduced() || document.hidden) {
+      finish(); return;
+    }
+    if (coinFx.active || coinFx.queue.length || coinFx.pending) {
+      coinFxSnap();
+    }
+    coinFx.display = Math.round(before);
+    syncCoinDisplays();
+    var layer = document.getElementById("coin-fx");
+    var count = coinFxSpriteCount(amount), landed = 0;
+    if (!layer) { finish(); return; }
+    for (var i = 0; i < count; i++) {
+      (function (i) {
+        var el = document.createElement("div");
+        el.className = "coin-fx-coin";
+        var img = document.createElement("img");
+        img.alt = ""; img.setAttribute("aria-hidden", "true");
+        if (typeof COIN_ICON !== "undefined") img.src = COIN_ICON;
+        el.appendChild(img);
+        el.style.left = from.x + "px"; el.style.top = from.y + "px";
+        el.style.opacity = "0";
+        layer.appendChild(el);
+        var jx = (Math.random() - 0.5) * 30,
+            jy = (Math.random() - 0.5) * 20;
+        var dx = to.x - from.x, dy = to.y - from.y;
+        var anim = el.animate([
+          { transform: "translate(" + jx + "px," + jy +
+              "px) scale(.65) rotate(-70deg)", opacity: 0 },
+          { transform: "translate(" + (dx * .45 + jx) + "px," +
+              (dy * .45 - 64 + jy) + "px) scale(1.05) rotate(30deg)",
+            opacity: 1, offset: .55 },
+          { transform: "translate(" + dx + "px," + dy +
+              "px) scale(.8) rotate(90deg)", opacity: 1 }
+        ], { duration: 640, delay: i * 60,
+             easing: "cubic-bezier(.22,.8,.32,1)", fill: "backwards" });
+        anim.onfinish = function () {
+          el.remove(); landed++;
+          coinFx.display = Math.round(before) -
+            Math.round(amount * landed / count);
+          syncCoinDisplays();
+          coinFxSparkle(to.x, to.y); coinFxSound(i);
+          if (to.el) {
+            to.el.classList.remove("coin-pill-pulse");
+            void to.el.offsetWidth;
+            to.el.classList.add("coin-pill-pulse");
+          }
+          if (landed >= count) finish();
+        };
+      })(i);
+    }
+  }
+  // Spend flight: balance pill (top) -> tapped button, balance
+  // counts down as coins land on the button.
+  function spendCoinsFx(before, amount, target, sourceId, onDone) {
+    flyCoinsBetween(balanceFxSource(sourceId),
+      fxOriginPoint(target), amount, before, onDone);
+  }
+  function flyToolIconBetween(name, from, to, delay, onLand) {
+    var done = function () { if (onLand) onLand(); };
+    if (!from || !to || coinFxReduced() || document.hidden ||
+        typeof HUD_ICONS === "undefined" || !HUD_ICONS[name]) {
+      done(); return;
+    }
+    var img = document.createElement("img");
+    img.className = "tool-fly"; img.alt = "";
+    img.src = HUD_ICONS[name];
+    img.style.left = from.x + "px"; img.style.top = from.y + "px";
+    document.body.appendChild(img);
+    var dx = to.x - from.x, dy = to.y - from.y;
+    var anim = img.animate([
+      { transform: "translate(0,0) scale(.7) rotate(-8deg)", opacity: 0 },
+      { transform: "translate(" + dx * .45 + "px," +
+          (dy * .45 - 70) + "px) scale(1.18) rotate(6deg)",
+        opacity: 1, offset: .55 },
+      { transform: "translate(" + dx + "px," + dy +
+          "px) scale(.82) rotate(0deg)", opacity: 1 }
+    ], { duration: 700, delay: delay || 0,
+         easing: "cubic-bezier(.22,.8,.32,1)", fill: "backwards" });
+    anim.onfinish = function () {
+      img.remove();
+      if (to.el) {
+        to.el.classList.remove("tool-landed");
+        void to.el.offsetWidth;
+        to.el.classList.add("tool-landed");
+        setTimeout(function () {
+          to.el.classList.remove("tool-landed"); }, 550);
+      }
+      done();
+    };
+  }
+  // Reward tools: source -> HUD slot in game, else the shop tile
+  // (owned stock) so the flight always lands somewhere meaningful.
+  function flyRewardTools(names, origin) {
+    var from = fxOriginPoint(origin) ||
+      { x: window.innerWidth / 2, y: window.innerHeight / 3 };
+    if (!names || !names.length) return;
+    var toolsEl = document.getElementById("tools");
+    var inGame = toolsEl && !toolsEl.classList.contains("hidden");
+    names.forEach(function (name, i) {
+      var to = inGame
+        ? fxPointOf(document.getElementById("tool-" + name))
+        : fxPointOf(document.getElementById("shop-btn")) ||
+          fxPointOf(document.getElementById("start-coin-pill"));
+      flyToolIconBetween(name, from, to, i * 150, null);
+    });
+  }
   window.__hagoraCoinFx = { enqueue: enqueueCoinGain,
     snap: coinFxSnap, spriteCount: coinFxSpriteCount,
     state: function () { return { display: coinFx.display,
@@ -6970,7 +7214,7 @@ if (typeof module !== "undefined" && module.exports) {
   });
 
   // Legendary merge celebration (v8.4): star/confetti burst, banner,
-  // victory sound, +1000 coins and hammer+bomb (normal/daily only;
+  // victory sound, +1000 coins and +3 of every tool (normal/daily only;
   // friend = celebration+score, trial = no coins/tools).
   function celebrateLegendary(m) {
     if (!runId) {
@@ -6990,14 +7234,12 @@ if (typeof module !== "undefined" && module.exports) {
     saveStats();
     if (res.coins > 0) enqueueCoinGain(fxBeforeL, coinBalance(),
       { canvasX: m.x, canvasY: m.y }, "legendary");
+    flyRewardTools(res.tools, { canvasX: m.x, canvasY: m.y });
     refreshTools();
     if (typeof refreshShopTile === "function") refreshShopTile();
     var sub = res.coins > 0
       ? "+" + fmtNum(res.coins) + " " + t("coinsShort") +
-        (res.tools.length
-          ? " + " + res.tools.map(function (n) { return t(n); })
-              .join(" + ")
-          : "")
+        (res.tools.length ? " " + t("legendaryTools") : "")
       : "+" + fmtNum(LEGENDARY_SCORE) + " " + t("bonus");
     comboBanner = { text: t("legendary"), bonus: 0, sub: sub,
       until: nowSec + 2.8, born: nowSec };
@@ -7056,6 +7298,7 @@ if (typeof module !== "undefined" && module.exports) {
     saveStats();
     if (res.coins > 0) enqueueCoinGain(fxBeforeT, coinBalance(),
       { canvasX: m.x, canvasY: m.y + 6 }, "top-shape");
+    flyRewardTools(res.tools, { canvasX: m.x, canvasY: m.y + 6 });
     refreshTools();
     if (typeof refreshShopTile === "function") refreshShopTile();
     if (res.coins > 0) {
@@ -7127,8 +7370,8 @@ if (typeof module !== "undefined" && module.exports) {
     var label = t("topGiftNext")(stageName(nextId));
     btn.title = label; btn.setAttribute("aria-label", label);
   }
-  // Stay chosen: the message icon flies to its HUD top spot, then
-  // the HUD offer icon (same first-shape image) takes over.
+  // Stay chosen: the message icon flies to the board top-right
+  // corner, then the offer icon (same first-shape image) takes over.
   function flyTopshapeIconToHud() {
     var srcImg = document.getElementById("topshape-transfer-img");
     var hudBtn = document.getElementById("next-stage-btn");
@@ -7185,8 +7428,6 @@ if (typeof module !== "undefined" && module.exports) {
       STAGE_IDS[idx + 1] === topStageOfferNextId &&
       playing && !over && !dailyMode && !friendMode;
     btn.classList.toggle("offer", !!valid);
-    var hudSlot = document.getElementById("hud-slot");
-    if (hudSlot) hudSlot.classList.toggle("offer", !!valid);
     btn.disabled = !valid;
     btn.tabIndex = valid ? 0 : -1;
     btn.setAttribute("aria-hidden", valid ? "false" : "true");
@@ -7236,6 +7477,8 @@ if (typeof module !== "undefined" && module.exports) {
     var stayBtn = document.getElementById("topshape-stay");
     document.getElementById("topshape-row").hidden = true;
     document.getElementById("topshape-sub").hidden = true;
+    document.getElementById("topshape-title").textContent =
+      t("topGiftNext")(stageName(topChoiceNextId));
     document.getElementById("topshape-confirm-text").textContent =
       t("topGiftConfirm")(stageName(topChoiceNextId));
     confirmBtn.textContent =
@@ -7258,6 +7501,8 @@ if (typeof module !== "undefined" && module.exports) {
     topChoiceTimers.forEach(clearTimeout);
     topChoiceTimers = [];
     document.getElementById("topshape-confirm").hidden = true;
+    document.getElementById("topshape-title").textContent =
+      t("topGiftTitle");
     document.getElementById("topshape-sub").hidden = false;
     document.getElementById("topshape-row").hidden = false;
     renderTopshapeTransfer(topChoiceNextId);
@@ -7270,7 +7515,7 @@ if (typeof module !== "undefined" && module.exports) {
     document.getElementById("topshape-screen").classList.add("hidden");
     document.getElementById("topshape-confirm").hidden = true;
     document.getElementById("topshape-row").hidden = false;
-    // Continuing here keeps the transfer on offer in the HUD;
+    // Continuing here keeps the transfer on offer in the board corner;
     // moving stage (or last stage) clears it.
     topStageOfferNextId = keepOffer && topChoiceNextId
       ? topChoiceNextId : null;
@@ -7394,6 +7639,7 @@ if (typeof module !== "undefined" && module.exports) {
         if (res.tool && typeof popups !== "undefined" &&
             Array.isArray(popups)) {
           pushToolPopup(t("newTool") + t(res.tool), 1.4);
+          flyRewardTools([res.tool], { canvasX: W / 2, canvasY: 150 });
         }
         if (typeof refreshShopTile === "function") refreshShopTile();
         yaaySound();
@@ -7447,6 +7693,7 @@ if (typeof module !== "undefined" && module.exports) {
     msg.textContent = shopMessage;
     msg.classList.toggle("good", shopMessageGood);
     msg.classList.toggle("show", !!shopMessage);
+    if (shopMessage) positionShopToast();
     if (shopMessageTimer) { clearTimeout(shopMessageTimer); shopMessageTimer = null; }
     if (shopMessage) {
       shopMessageTimer = setTimeout(function () {
@@ -7457,16 +7704,19 @@ if (typeof module !== "undefined" && module.exports) {
     }
     list.innerHTML = SHOP_ORDER.map(function (name) {
       var owned = TRIAL_ALL_UNLOCKED ? 9 : ownedTools(name);
+      var ownedShown = Object.prototype.hasOwnProperty.call(
+        shopOwnedHold, name) ? shopOwnedHold[name] : owned;
       var icon = '<img src="' + HUD_ICONS[name] + '" alt="">';
       var full = owned >= SHOP_OWNED_CAP;
-      var disOne = TRIAL_ALL_UNLOCKED || full ? " disabled" : "";
-      var disBundle = TRIAL_ALL_UNLOCKED || owned > SHOP_OWNED_CAP - 3 ? " disabled" : "";
+      var disOne = TRIAL_ALL_UNLOCKED || full || shopFxBusy ? " disabled" : "";
+      var disBundle = TRIAL_ALL_UNLOCKED || shopFxBusy || owned > SHOP_OWNED_CAP - 3 ? " disabled" : "";
       return '<div class="shop-item"' +
         (shopHighlightTool === name ? ' style="border-color:#e8a00c;border-width:2.5px"' : "") + '>' +
         '<div class="shop-item-main"><span class="shop-icon">' + icon + "</span>" +
         '<span class="shop-info"><span class="shop-name">' + t(name) +
         '</span><br><span class="shop-desc">' + toolDesc(name) + "</span></span>" +
-        '<span class="shop-owned">' + t("ownedTools")(owned) + "</span></div>" +
+        '<span class="shop-owned" data-shop-owned="' + name + '">' +
+        t("ownedTools")(ownedShown) + "</span></div>" +
         '<div class="shop-actions">' +
         '<button type="button" class="buy-one" data-shop-tool="' + name + '" data-shop-qty="1"' + disOne + ">" +
           uiIcon("coin") + escText(t("buyOne").trim()) + " · " +
@@ -7478,7 +7728,8 @@ if (typeof module !== "undefined" && module.exports) {
     }).join("");
     list.querySelectorAll("[data-shop-tool]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        requestPurchase(btn.dataset.shopTool, parseInt(btn.dataset.shopQty, 10));
+        requestPurchase(btn.dataset.shopTool,
+          parseInt(btn.dataset.shopQty, 10), btn);
       });
     });
     document.getElementById("shop-earn").innerHTML =
@@ -7487,6 +7738,25 @@ if (typeof module !== "undefined" && module.exports) {
     setText("close-shop", t("done"));
     refreshShopTile();
   }
+  // Toast sits just above the Done button when it is on screen
+  // (never over it, Amin's screenshot), else near the bottom.
+  function positionShopToast() {
+    var msg = document.getElementById("shop-message");
+    var done = document.getElementById("close-shop");
+    if (!msg || !done) return;
+    requestAnimationFrame(function () {
+      var r = done.getBoundingClientRect();
+      var bottom = (r.top > 0 && r.top < window.innerHeight)
+        ? Math.max(16, window.innerHeight - r.top + 10) : 24;
+      msg.style.bottom = bottom + "px";
+    });
+  }
+  (function () {
+    var scr = document.getElementById("shop-screen");
+    if (scr) scr.addEventListener("scroll", function () {
+      if (shopMessage) positionShopToast();
+    }, { passive: true });
+  })();
   function shakeShopButton(tool, qty) {
     var btn = document.querySelector(
       '[data-shop-tool="' + tool + '"][data-shop-qty="' + qty + '"]');
@@ -7494,7 +7764,7 @@ if (typeof module !== "undefined" && module.exports) {
   }
   // Immediate purchase: one tap buys when coins allow; otherwise a
   // fixed toast + button shake, with no layout shift either way.
-  function requestPurchase(tool, qty) {
+  function requestPurchase(tool, qty, btn) {
     if (TRIAL_ALL_UNLOCKED) return;
     var p = { tool: tool, qty: qty, price: shopPrice(tool, qty) };
     shopMessageGood = false;
@@ -7522,12 +7792,65 @@ if (typeof module !== "undefined" && module.exports) {
       tools[p.tool] = Math.min(toolRunCap(), tools[p.tool] + p.qty);
       refreshTools(); saveRun();
     }
-    shopMessage = t("bought")(t(p.tool), p.qty);
-    shopMessageGood = true;
-    enqueueCoinGain(fxBeforeSpend, coinBalance(), null, "spend-shop");
+    // v8.21 (Amin): coins fly from the balance pill (top) to the
+    // tapped Buy 1 / Buy 3 button, then the bought tool icons fly
+    // from that button up to their HUD slot; counts update as each
+    // icon lands. Off-game they land on the owned badge instead.
+    var inRun = !!(shopFromGame && playing);
+    var oldRunCount = inRun ? tools[p.tool] - p.qty : 0;
+    var oldOwned = ownedTools(p.tool) - p.qty;
+    shopMessage = ""; shopMessageGood = true;
+    shopFxBusy = true;
+    if (inRun) toolCountHold[p.tool] = Math.max(0, oldRunCount);
+    shopOwnedHold[p.tool] = Math.max(0, oldOwned);
     renderShop();
+    refreshTools();
     refreshStartScreen();
-    if (rescueBuy) { closeShop(); renderRescue(); }
+    var buyBtn = document.querySelector(
+      '[data-shop-tool="' + p.tool + '"][data-shop-qty="' + p.qty + '"]');
+    var btnPoint = fxPointOf(buyBtn) || fxPointOf(btn);
+    var landedTools = 0;
+    var finishBuyFx = function () {
+      shopFxBusy = false;
+      delete toolCountHold[p.tool];
+      delete shopOwnedHold[p.tool];
+      refreshTools();
+      if (!document.getElementById("shop-screen")
+            .classList.contains("hidden")) {
+        shopMessage = t("bought")(t(p.tool), p.qty);
+        shopMessageGood = true;
+        renderShop();
+      }
+      refreshStartScreen();
+      if (rescueBuy) { closeShop(); renderRescue(); }
+    };
+    spendCoinsFx(fxBeforeSpend, p.price, btnPoint,
+      inRun ? "hud-coin-pill" : "shop-balance", null);
+    var toolDelay = (coinFxReduced() || document.hidden) ? 0 : 720;
+    for (var qi = 0; qi < p.qty; qi++) {
+      (function (qi) {
+        var to = inRun
+          ? fxPointOf(document.getElementById("tool-" + p.tool))
+          : fxPointOf(document.querySelector(
+              '[data-shop-owned="' + p.tool + '"]'));
+        flyToolIconBetween(p.tool, btnPoint, to,
+          toolDelay + qi * 150, function () {
+            landedTools++;
+            if (inRun) {
+              toolCountHold[p.tool] =
+                Math.max(0, oldRunCount) + landedTools;
+            }
+            shopOwnedHold[p.tool] =
+              Math.max(0, oldOwned) + landedTools;
+            refreshTools();
+            var badge = document.querySelector(
+              '[data-shop-owned="' + p.tool + '"]');
+            if (badge) badge.textContent =
+              t("ownedTools")(shopOwnedHold[p.tool]);
+            if (landedTools >= p.qty) finishBuyFx();
+          });
+      })(qi);
+    }
   }
   function openShop(highlightTool, fromGame) {
     if (!(over && rescueShopTool && rescueShopTool === highlightTool))
@@ -7656,7 +7979,7 @@ if (typeof module !== "undefined" && module.exports) {
       comboCoinMask: comboCoinMask, earnedTools: runEarnedTools,
       toolMilestoneMask: runToolMilestoneMask,
       rescueAt: runRescueUsed ? runEndFinalizedScore + 1 : 0,
-      runId: runId, runLegendary: runLegendary,
+      runId: runId, runLegendary: runLegendary, seq: ++runSeq,
       tourney: runTournamentEligible,
       topStages: Object.keys(runTopStages),
       topOffer: topStageOfferNextId, farmChain: 2,
@@ -7678,7 +8001,8 @@ if (typeof module !== "undefined" && module.exports) {
   // resurrect a finished/deleted run from another device.
   function clearRun() {
     storeSet("suika-run", JSON.stringify({ deleted: true, balls: [],
-      savedAt: Date.now(), v: 2, deviceId: walletDeviceId() }));
+      savedAt: Date.now(), v: 2, deviceId: walletDeviceId(),
+      runId: runId || "", seq: runSeq || 0 }));
   }
   function loadRun() {
     var run = sanitizeRunData(safeStoredJSON("suika-run", null), { toolCap: toolRunCap() });
@@ -8002,6 +8326,8 @@ if (typeof module !== "undefined" && module.exports) {
           if (claim.granted.tools.length) {
             pushToolPopup(t("newTool") +
               t(claim.granted.tools[0]), 1.6);
+            flyRewardTools(claim.granted.tools,
+              { canvasX: W / 2, canvasY: 150 });
           }
           if (typeof refreshShopTile === "function") refreshShopTile();
         }
@@ -8669,6 +8995,7 @@ if (typeof module !== "undefined" && module.exports) {
     saveStats();
     enqueueCoinGain(fxBeforeLogin, coinBalance(),
       { el: fxLoginBtn }, "login");
+    if (result.tool) flyRewardTools([result.tool], { el: fxLoginBtn });
     if (typeof cloudScheduleSync === "function") cloudScheduleSync();
     if (result.overflowCoins > 0) {
       document.getElementById("login-note").textContent =
@@ -9008,6 +9335,7 @@ if (typeof module !== "undefined" && module.exports) {
       saveStats();
       enqueueCoinGain(fxBeforeGift, coinBalance(), fxGiftOrigin,
         "gift-google");
+      if (gr.tool) flyRewardTools([gr.tool], fxGiftOrigin);
       if (typeof cloudScheduleSync === "function") cloudScheduleSync();
       document.getElementById("gift-note").textContent =
         profileText().rewardDone(fmtNum(gr.coins), gr.tool,
@@ -9782,7 +10110,7 @@ if (typeof module !== "undefined" && module.exports) {
       save: "حفظ", saved: "حُفظ ملفك الشخصي", copied: "نُسخ رقم اللاعب!",
       copyHint: "اضغط رقم اللاعب لنسخه",
       numberPending: "رقمك محفوظ على هذا الجهاز، وسيُثبَّت لحسابك عند تسجيل الدخول",
-      numberLinking: "جارٍ تثبيت رقمك على حسابك…", retry: "حاول مرة أخرى", tabChallenge: "التحدي",
+      numberLinking: "جارٍ تثبيت رقمك على حسابك…", retry: "حاول مرة أخرى", tabChallenge: "التحدي", tabFriends: "أصدقائي", tabGifts: "الهدايا", giftsEmpty: "لا هدايا أو طلبات هدايا الآن. اهدِ صديقًا من صفحته.",
       friendsTitle: "أصدقائي", friendsSub: "نتائج أصدقائك في عالم هجورة",
       addFriend: "أرسل طلب صداقة برقم اللاعب", add: "إرسال",
       addHint: "رقم اللاعب موجود في ملف كل لاعب الشخصي",
@@ -9838,7 +10166,7 @@ if (typeof module !== "undefined" && module.exports) {
       save: "Save", saved: "Your profile was saved", copied: "Player number copied!",
       copyHint: "Tap your player number to copy it",
       numberPending: "Your number is saved on this device and will be fixed to your account when you sign in",
-      numberLinking: "Linking your number to your account…", retry: "Try again", tabChallenge: "Challenge",
+      numberLinking: "Linking your number to your account…", retry: "Try again", tabChallenge: "Challenge", tabFriends: "Friends", tabGifts: "Gifts", giftsEmpty: "No gifts or gift requests right now. Send one from a friend page.",
       friendsTitle: "My friends", friendsSub: "Your friends' results in Hagora World",
       addFriend: "Send a friend request by player number", add: "Send",
       addHint: "The player number is in every player's profile",
@@ -9894,7 +10222,7 @@ if (typeof module !== "undefined" && module.exports) {
       save: "Enregistrer", saved: "Ton profil est enregistré", copied: "Numéro de joueur copié !",
       copyHint: "Touche ton numéro de joueur pour le copier",
       numberPending: "Ton numéro est gardé sur cet appareil et sera lié à ton compte à la connexion",
-      numberLinking: "Liaison de ton numéro à ton compte…", retry: "Réessayer", tabChallenge: "Défi",
+      numberLinking: "Liaison de ton numéro à ton compte…", retry: "Réessayer", tabChallenge: "Défi", tabFriends: "Amis", tabGifts: "Cadeaux", giftsEmpty: "Aucun cadeau ni demande pour le moment. Envoie-en un depuis la page d'un ami.",
       friendsTitle: "Mes amis", friendsSub: "Les résultats de tes amis dans Hagora World",
       addFriend: "Envoie une demande d'ami par numéro de joueur", add: "Envoyer",
       addHint: "Le numéro de joueur est dans le profil de chaque joueur",
@@ -9950,7 +10278,7 @@ if (typeof module !== "undefined" && module.exports) {
       save: "Speichern", saved: "Dein Profil wurde gespeichert", copied: "Spielernummer kopiert!",
       copyHint: "Tippe auf deine Spielernummer, um sie zu kopieren",
       numberPending: "Deine Nummer ist auf diesem Gerät gespeichert und wird bei der Anmeldung mit deinem Konto verbunden",
-      numberLinking: "Deine Nummer wird mit deinem Konto verbunden…", retry: "Nochmal versuchen", tabChallenge: "Duell",
+      numberLinking: "Deine Nummer wird mit deinem Konto verbunden…", retry: "Nochmal versuchen", tabChallenge: "Duell", tabFriends: "Freunde", tabGifts: "Geschenke", giftsEmpty: "Gerade keine Geschenke oder Wünsche. Sende eins über eine Freundesseite.",
       friendsTitle: "Meine Freunde", friendsSub: "Die Ergebnisse deiner Freunde in Hagora World",
       addFriend: "Freundschaftsanfrage per Spielernummer senden", add: "Senden",
       addHint: "Die Spielernummer steht im Profil jedes Spielers",
@@ -10006,7 +10334,7 @@ if (typeof module !== "undefined" && module.exports) {
       save: "Kaydet", saved: "Profilin kaydedildi", copied: "Oyuncu numarası kopyalandı!",
       copyHint: "Kopyalamak için oyuncu numarana dokun",
       numberPending: "Numaran bu cihazda kayıtlı; giriş yaptığında hesabına bağlanacak",
-      numberLinking: "Numaran hesabına bağlanıyor…", retry: "Tekrar dene", tabChallenge: "Meydan okuma",
+      numberLinking: "Numaran hesabına bağlanıyor…", retry: "Tekrar dene", tabChallenge: "Meydan okuma", tabFriends: "Arkadaşlar", tabGifts: "Hediyeler", giftsEmpty: "Şu an hediye veya istek yok. Bir arkadaş sayfasından gönder.",
       friendsTitle: "Arkadaşlarım", friendsSub: "Arkadaşlarının Hagora World sonuçları",
       addFriend: "Oyuncu numarasıyla arkadaşlık isteği gönder", add: "Gönder",
       addHint: "Oyuncu numarası her oyuncunun profilindedir",
@@ -10108,7 +10436,9 @@ if (typeof module !== "undefined" && module.exports) {
       avatarKind: p.avatarKind, avatar: p.avatar,
       photo: typeof cloudUser !== "undefined" && cloudUser
         ? (cloudUser.photoURL || "") : "",
-      best: profileBestScore(), maxLevel: profileMaxLevel(),
+      best: profileBestScore(),
+      maxLevel: hagoraBiggestShape(stats.stageMax).level,
+      maxStage: hagoraBiggestShape(stats.stageMax).slug,
       stagesOpen: STAGE_IDS.filter(function (id, idx) {
         return stageUnlocked(idx); }).length,
       albumCount: STAGE_IDS.reduce(function (sum, id) {
@@ -10493,6 +10823,7 @@ if (typeof module !== "undefined" && module.exports) {
     setText("prof-stat-best-label", pt.bestScore);
     setText("prof-stat-biggest-label", pt.biggestShape);
     setText("prof-stat-stages-label", pt.stagesOpen);
+    setText("prof-stat-album-label", pt.albumShapes);
     setText("prof-save", pt.save);
     var editBtn = document.getElementById("prof-edit-btn");
     if (editBtn) editBtn.setAttribute("aria-label", pt.edit);
@@ -10508,8 +10839,16 @@ if (typeof module !== "undefined" && module.exports) {
     renderAvatarPicker("prof-tabs", "prof-grid");
     setText("prof-stat-best", fmtNum(profileBestScore()));
     var biggest = document.getElementById("prof-stat-biggest");
-    if (biggest) biggest.innerHTML = '<img src="' +
-      profileAvatarSrc("garden:" + profileMaxLevel()) + '" alt="">';
+    if (biggest) {
+      var bigShape = hagoraBiggestShape(stats.stageMax);
+      biggest.innerHTML = '<img src="' +
+        profileAvatarSrc(bigShape.slug + ":" + bigShape.level) +
+        '" alt="">';
+      biggest.title = shapeName(
+        stageItem(bigShape.stageId, bigShape.level).name);
+      setText("prof-stat-biggest-label", pt.biggestShape +
+        (biggest.title ? ": " + biggest.title : ""));
+    }
     var open = 0;
     STAGE_IDS.forEach(function (_, idx) {
       if (TRIAL_ALL_UNLOCKED || stageUnlocked(idx)) open++;
@@ -10517,6 +10856,10 @@ if (typeof module !== "undefined" && module.exports) {
     setText("prof-stat-stages", fmtNum(open) + " / " + fmtNum(8));
     var stagesEl = document.getElementById("prof-stat-stages");
     if (stagesEl) stagesEl.dir = "ltr";
+    setText("prof-stat-album",
+      fmtNum(profilePublicInput().albumCount) + " / " + fmtNum(88));
+    var albumEl = document.getElementById("prof-stat-album");
+    if (albumEl) albumEl.dir = "ltr";
     var signedIn = typeof cloudUser !== "undefined" && !!cloudUser;
     var claimed = stats.googleReward && stats.googleReward.claimed;
     var linkBtn = document.getElementById("prof-link-account");
@@ -10980,7 +11323,7 @@ if (typeof module !== "undefined" && module.exports) {
       '<span class="prof-fmeta"><span class="prof-fstat"><b>' +
       fmtNum(entry.best) + "</b><span>" + escHtml(pt.bestScore) +
       '</span></span><span class="prof-fstat"><img src="' +
-      profileAvatarSrc("garden:" + entry.maxLevel) + '" alt=""><span>' +
+      profileAvatarSrc(hagoraMaxStageSlug(entry.maxStage) + ":" + entry.maxLevel) + '" alt=""><span>' +
       escHtml(pt.biggestShape) + "</span></span>" +
       '<span class="prof-fstat"><b dir="ltr">' +
       (entry.stagesOpen >= 0 ? fmtNum(entry.stagesOpen) + " / 8" : "—") +
@@ -11000,7 +11343,7 @@ if (typeof module !== "undefined" && module.exports) {
       '<span class="prof-fmeta"><span class="prof-fstat"><b>' +
       fmtNum(entry.best) + "</b><span>" + escHtml(pt.bestScore) +
       '</span></span><span class="prof-fstat"><img src="' +
-      profileAvatarSrc("garden:" + entry.maxLevel) + '" alt=""><span>' +
+      profileAvatarSrc(hagoraMaxStageSlug(entry.maxStage) + ":" + entry.maxLevel) + '" alt=""><span>' +
       escHtml(pt.biggestShape) + '</span></span></span>' +
       '<span class="prof-fact">' +
       '<button type="button" class="prof-accept" data-accept-request="' +
@@ -11034,11 +11377,13 @@ if (typeof module !== "undefined" && module.exports) {
     return hagoraFriendRequestLists(friendRequestsCache || [], uid);
   }
   function updateFriendRequestDot() {
-    var count = friendRequestLists().incoming.length;
+    var reqCount = friendRequestLists().incoming.length;
+    var giftCount = 0;
     if (typeof friendGiftLists === "function" && friendGiftsCache) {
       var gl = friendGiftLists();
-      count += gl.incomingGifts.length + gl.incomingRequests.length;
+      giftCount = gl.incomingGifts.length + gl.incomingRequests.length;
     }
+    var count = reqCount + giftCount;
     if (!friendRequestsCache) {
       count = clampInt(storeGet("hagora-friend-requests-dot"), 0, 99, 0);
     } else {
@@ -11052,7 +11397,9 @@ if (typeof module !== "undefined" && module.exports) {
       else btn.removeAttribute("aria-label");
     }
     var dot = document.getElementById("friend-tab-dot");
-    if (dot) dot.hidden = count === 0;
+    if (dot) dot.hidden = reqCount === 0;
+    var gdot = document.getElementById("friend-tab-gifts-dot");
+    if (gdot) gdot.hidden = giftCount === 0;
   }
   function fetchFriendRequests(force) {
     if (TRIAL_ALL_UNLOCKED || friendRequestsBusy) {
@@ -11677,7 +12024,15 @@ if (typeof module !== "undefined" && module.exports) {
         res = hagoraFriendGiftRefund(stats, g);
       }
       if (res && res.ok && res.reason !== "already") {
+        var fxB = coinBalance();
         stats = res.stats; changed = true;
+        // v8.21: declined-gift refund / claimed gift discovered on
+        // fetch still animates back to the balance / shop tile.
+        if (coinBalance() !== fxB) {
+          enqueueCoinGain(fxB, coinBalance(), null, "gift-reconcile");
+        } else if (g.itemType === "tool") {
+          flyRewardTools([g.tool], null);
+        }
       }
     });
     if (changed) {
@@ -11925,7 +12280,8 @@ if (typeof module !== "undefined" && module.exports) {
     var gt = giftText(), pt = profileText();
     if (TRIAL_ALL_UNLOCKED || typeof cloudUser === "undefined" ||
         !cloudUser || !friendGiftsCache) {
-      host.innerHTML = "";
+      host.innerHTML = '<div class="prof-card"><div class="prof-empty">' +
+        escHtml(TRIAL_ALL_UNLOCKED ? gt.trial : gt.guest) + "</div></div>";
       return;
     }
     var lists = friendGiftLists();
@@ -11997,7 +12353,9 @@ if (typeof module !== "undefined" && module.exports) {
               : gt.pendingTag) + "</span>");
         }).join("") + "</div>";
     }
-    host.innerHTML = html;
+    host.innerHTML = html ||
+      '<div class="prof-card"><div class="prof-empty">' +
+      escHtml(pt.giftsEmpty) + "</div></div>";
     function bind(attr, fn) {
       host.querySelectorAll("[" + attr + "]").forEach(function (btn) {
         btn.addEventListener("click", function () {
@@ -12014,7 +12372,11 @@ if (typeof module !== "undefined" && module.exports) {
       }
     });
     bind("data-gift-decline", declineFriendGift);
-    bind("data-gift-approve", approveGiftRequest);
+    host.querySelectorAll("[data-gift-approve]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        approveGiftRequest(btn.getAttribute("data-gift-approve"), btn);
+      });
+    });
     bind("data-gift-req-decline", declineGiftRequest);
     bind("data-gift-req-cancel", cancelGiftRequest);
     giftFetchNames(numbers);
@@ -12128,7 +12490,7 @@ if (typeof module !== "undefined" && module.exports) {
     });
     var confirm = document.getElementById("fg-confirm");
     if (confirm) confirm.addEventListener("click", function () {
-      if (giftCompose.mode === "send") sendFriendGift(entry);
+      if (giftCompose.mode === "send") sendFriendGift(entry, confirm);
       else requestFriendGift(entry);
     });
   }
@@ -12155,7 +12517,7 @@ if (typeof module !== "undefined" && module.exports) {
       itemType: giftCompose.itemType, tool: giftCompose.tool,
       day: localDateStr(), status: "pending", now: Date.now() });
   }
-  function sendFriendGift(entry) {
+  function sendFriendGift(entry, btn) {
     if (!giftGuard(entry)) return;
     var gt = giftText();
     friendGiftActionBusy = true;
@@ -12175,9 +12537,21 @@ if (typeof module !== "undefined" && module.exports) {
           : gt.insufficientTool, false);
         return null;
       }
+      var fxBeforeSend = coinBalance(); // pre-deduction balance
       stats = ded.stats; saveStats();
       if (typeof cloudScheduleSync === "function") cloudScheduleSync();
       refreshStartScreen();
+      // v8.21: coins balance -> confirm; tool confirm -> friend.
+      if (gift.itemType === "coins") {
+        spendCoinsFx(fxBeforeSend, FRIEND_GIFT_COINS,
+          fxPointOf(btn) || fxPointOf(
+            document.getElementById("fg-confirm")), null, null);
+      } else {
+        flyToolIconBetween(gift.tool,
+          fxPointOf(btn) || fxPointOf(
+            document.getElementById("fg-confirm")),
+          fxPointOf(document.querySelector(".fp-avatar")), 0, null);
+      }
       storeSet("hagora-gift-pending-send", JSON.stringify(
         { id: id, uid: cloudUser.uid, gift: gift }));
       return cloudDb.collection("friendGifts").doc(id).set(payload)
@@ -12242,7 +12616,7 @@ if (typeof module !== "undefined" && module.exports) {
       }
     });
   }
-  function approveGiftRequest(id) {
+  function approveGiftRequest(id, btn) {
     var gt = giftText();
     var req = (friendGiftsCache || []).filter(function (g) {
       return g.id === id; })[0];
@@ -12270,9 +12644,19 @@ if (typeof module !== "undefined" && module.exports) {
           : gt.insufficientTool, false);
         return null;
       }
+      var fxBeforeApprove = coinBalance(); // pre-deduction
       stats = ded.stats; saveStats();
       if (typeof cloudScheduleSync === "function") cloudScheduleSync();
       refreshStartScreen();
+      // v8.21: coins balance -> Approve; tool Approve -> requester.
+      var row = btn && btn.closest ? btn.closest(".prof-frow") : null;
+      if (gift.itemType === "coins") {
+        spendCoinsFx(fxBeforeApprove, FRIEND_GIFT_COINS,
+          fxPointOf(btn), null, null);
+      } else {
+        flyToolIconBetween(gift.tool, fxPointOf(btn),
+          fxPointOf(row && row.querySelector(".prof-pa")), 0, null);
+      }
       storeSet("hagora-gift-pending-send", JSON.stringify(
         { id: giftId, uid: cloudUser.uid, gift: gift }));
       var reqRef = cloudDb.collection("friendGifts").doc(req.id);
@@ -12426,6 +12810,11 @@ if (typeof module !== "undefined" && module.exports) {
         enqueueCoinGain(fxBefore, coinBalance(),
           { el: document.querySelector(".gift-amount") },
           "gift-friend");
+        if (doc.itemType === "tool" && !res.overflowCoins) {
+          flyRewardTools([doc.tool],
+            { el: document.querySelector(".gift-amount") ||
+                  document.getElementById("gift-claim") });
+        }
         if (fromWindow) {
           document.getElementById("gift-note").textContent =
             res.overflowCoins ? gt.overflowOk(res.overflowCoins)
@@ -12458,13 +12847,16 @@ if (typeof module !== "undefined" && module.exports) {
                     nonce: "" };
     setText("friend-profile-title", pt.friendProfile);
     setText("close-friend-profile", t("back"));
+    var biggestStage = PROFILE_AVATAR_STAGES.filter(function (s) {
+      return s.slug === hagoraMaxStageSlug(entry.maxStage); })[0];
     var biggest = entry.maxLevel > 0
-      ? shapeName(stageItem("garden", entry.maxLevel).name) : "";
+      ? shapeName(stageItem(biggestStage.id, entry.maxLevel).name) : "";
     var statsHtml =
       '<div class="fp-stat"><b>' + fmtNum(entry.best) +
         '</b><span>' + escHtml(pt.bestScore) + "</span></div>" +
       '<div class="fp-stat"><b><img src="' +
-        profileAvatarSrc("garden:" + entry.maxLevel) + '" alt=""></b><span>' +
+        profileAvatarSrc(hagoraMaxStageSlug(entry.maxStage) + ":" +
+          entry.maxLevel) + '" alt=""></b><span>' +
         escHtml(pt.biggestShape) +
         (biggest ? ": " + escHtml(biggest) : "") + "</span></div>";
     var fpMissing = entry.stagesOpen < 0 || entry.albumCount < 0;
@@ -12544,7 +12936,10 @@ if (typeof module !== "undefined" && module.exports) {
       name: profileDisplayName() || t("lbPlayer"),
       avatarKind: ownPayload.avatarKind, avatar: ownPayload.avatar,
       photo: ownPayload.photo, best: ownPayload.best,
-      maxLevel: ownPayload.maxLevel, updatedAt: ownPayload.updatedAt,
+      maxLevel: ownPayload.maxLevel, maxStage: ownPayload.maxStage,
+      stagesOpen: ownPayload.stagesOpen,
+      albumCount: ownPayload.albumCount,
+      updatedAt: ownPayload.updatedAt,
       number: stats.profile.number };
     if (TRIAL_ALL_UNLOCKED) {
       if (reqHost) reqHost.innerHTML = "";
@@ -12739,30 +13134,43 @@ if (typeof module !== "undefined" && module.exports) {
   }
   var friendTab = "friends";
   function setFriendTab(tab) {
-    friendTab = tab === "friends" ? "friends" : "challenge";
+    friendTab = tab === "gifts" ? "gifts"
+      : tab === "challenge" ? "challenge" : "friends";
     var pt = profileText();
     var pf = document.getElementById("friend-panel-friends");
+    var pg = document.getElementById("friend-panel-gifts");
     var pc = document.getElementById("friend-panel-challenge");
     if (pf) pf.hidden = friendTab !== "friends";
+    if (pg) pg.hidden = friendTab !== "gifts";
     if (pc) pc.hidden = friendTab !== "challenge";
     var bf = document.getElementById("friend-tab-friends");
+    var bg = document.getElementById("friend-tab-gifts");
     var bc = document.getElementById("friend-tab-challenge");
     if (bf) bf.classList.toggle("active", friendTab === "friends");
+    if (bg) bg.classList.toggle("active", friendTab === "gifts");
     if (bc) bc.classList.toggle("active", friendTab === "challenge");
-    setText("friend-tab-friends-label", pt.friends);
+    setText("friend-tab-friends-label", pt.tabFriends);
+    setText("friend-tab-gifts-label", pt.tabGifts);
     setText("friend-tab-challenge-label", pt.tabChallenge);
     var fi = document.getElementById("friend-tab-friends-img");
     if (fi) fi.src = START_ICONS.friend;
+    var gi = document.getElementById("friend-tab-gifts-img");
+    if (gi) gi.src = UI_ICONS.gift;
     var ci = document.getElementById("friend-tab-challenge-img");
     if (ci) ci.src = START_ICONS.friend;
     var title = document.getElementById("friend-title");
     if (title) title.textContent = friendTab === "friends"
-      ? pt.friends : pt.tabChallenge;
+      ? pt.friends : friendTab === "gifts" ? pt.tabGifts
+      : pt.tabChallenge;
     if (friendTab === "friends") {
       friendsStatus("", true);
       renderFriends(true);
       ensurePlayerNumber();
       fetchFriendRequests(true);
+      fetchFriendGifts(true);
+    }
+    if (friendTab === "gifts") {
+      renderFriendGifts();
       fetchFriendGifts(true);
     }
   }
@@ -13086,6 +13494,10 @@ if (typeof module !== "undefined" && module.exports) {
     if (tabF) tabF.addEventListener("click", function () {
       setFriendTab("friends");
     });
+    var tabG = document.getElementById("friend-tab-gifts");
+    if (tabG) tabG.addEventListener("click", function () {
+      setFriendTab("gifts");
+    });
     var tabC = document.getElementById("friend-tab-challenge");
     if (tabC) tabC.addEventListener("click", function () {
       setFriendTab("challenge");
@@ -13110,44 +13522,21 @@ if (typeof module !== "undefined" && module.exports) {
   function refreshTools() {
     TOOL_NAMES.forEach(function (name) {
       var cnt = document.getElementById("count-" + name);
-      cnt.textContent = tools[name];
-      cnt.classList.toggle("zero", tools[name] <= 0);
+      var shown = Object.prototype.hasOwnProperty.call(
+        toolCountHold, name) ? toolCountHold[name] : tools[name];
+      cnt.textContent = shown;
+      cnt.classList.toggle("zero", shown <= 0);
       var btn = document.getElementById("tool-" + name);
-      btn.classList.toggle("empty", tools[name] <= 0);
+      btn.classList.toggle("empty", shown <= 0);
       btn.classList.toggle("active", toolMode === name);
     });
     if (typeof renderRescue === "function") renderRescue();
     syncCoinDisplays();
   }
   function flyToolToSlot(name, origin) {
-    if (coinFxReduced() || document.hidden) return;
-    var btn = document.getElementById("tool-" + name);
-    var icon = btn && btn.querySelector(".tool-icon img");
-    if (!btn || !icon || !icon.src) return;
-    var tr = btn.getBoundingClientRect();
-    if (tr.width <= 0) return;
-    var from = coinFxOriginPoint(origin || { canvasX: W / 2, canvasY: 210 });
-    var to = { x: tr.left + tr.width / 2, y: tr.top + tr.height / 2 };
-    var img = document.createElement("img");
-    img.className = "tool-fly"; img.alt = ""; img.src = icon.src;
-    img.style.left = from.x + "px"; img.style.top = from.y + "px";
-    document.body.appendChild(img);
-    var dx = to.x - from.x, dy = to.y - from.y;
-    var anim = img.animate([
-      { transform: "translate(0,0) scale(.7) rotate(-8deg)", opacity: 0 },
-      { transform: "translate(" + dx * .45 + "px," +
-          (dy * .45 - 70) + "px) scale(1.18) rotate(6deg)",
-        opacity: 1, offset: .55 },
-      { transform: "translate(" + dx + "px," + dy +
-          "px) scale(.82) rotate(0deg)", opacity: 1 }
-    ], { duration: 780, easing: "cubic-bezier(.22,.8,.32,1)" });
-    anim.onfinish = function () {
-      img.remove();
-      btn.classList.remove("tool-landed");
-      void btn.offsetWidth;
-      btn.classList.add("tool-landed");
-      setTimeout(function () { btn.classList.remove("tool-landed"); }, 550);
-    };
+    flyToolIconBetween(name,
+      fxOriginPoint(origin || { canvasX: W / 2, canvasY: 210 }),
+      fxPointOf(document.getElementById("tool-" + name)), 0, null);
   }
   function earnTool(origin) {
     // Fixed challenge loadout for both sides: no earned/banked tools.
@@ -13611,7 +14000,7 @@ if (typeof module !== "undefined" && module.exports) {
       if (_rh) _rh.hidden = true;
       runId = "r" + Date.now().toString(36) +
         Math.random().toString(36).slice(2, 8);
-      runLegendary = 0;
+      runLegendary = 0; runSeq = 0;
       runTournamentEligible = !dailyMode && !friendMode;
       runTopStages = {};
       topStageOfferNextId = null;
@@ -13652,7 +14041,7 @@ if (typeof module !== "undefined" && module.exports) {
     updateBar();
   }
 
-  var lastBarKey = "";
+  var lastBarKey = ""; var lastRunCheckpointAt = 0;
   function updateBar() {
     var barKey = score + "|" + best + "|" + next + "|" + currentTheme + "|" + LANG;
     var _hc = document.getElementById("hud-coin-num");
@@ -13690,6 +14079,14 @@ if (typeof module !== "undefined" && module.exports) {
       dailyDropsLeft--;
       updateScoreLabel();
       if (dailyDropsLeft <= 0) scheduleDailyEnd(false, 2500);
+    }
+    // v8.21 drop checkpoint: publish the one active run at most
+    // every 15s of play (pause/exit/hide sync immediately), so
+    // opening another device adopts this run instead of a stale one.
+    if (!friendMode && Date.now() - lastRunCheckpointAt > 15000) {
+      lastRunCheckpointAt = Date.now();
+      saveRun();
+      if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
     }
   }
 
@@ -15390,6 +15787,8 @@ function chainSprites(names) {
   }
 
   document.getElementById("again").addEventListener("click", function () {
+    if (!friendMode && window.__hagoraRunStartGate &&
+        !window.__hagoraRunStartGate(null)) return;
     paused = false;
     if (friendMode) friendIndex = 0; // retry: identical drop sequence
     else if (dailyMode) resetDailyChallenge();
@@ -15521,6 +15920,9 @@ function chainSprites(names) {
     if (tools.shake <= 0) { if (!friendMode) openShop("shake", true); return; }
     if (!balls.length) return;
     ensureAudio();
+    flyToolIconBetween("shake",
+      fxPointOf(document.getElementById("tool-shake")),
+      fxOriginPoint({ canvasX: W / 2, canvasY: 320 }), 0, null);
     consumeTool("shake");
     boardShakeAt = nowSec;
     balls.forEach(function (b) {
@@ -15539,6 +15941,9 @@ function chainSprites(names) {
     if (!balls.length) return;
     if (!balls.some(function (b) { return b.r > 10.01; })) return;
     ensureAudio();
+    flyToolIconBetween("shrink",
+      fxPointOf(document.getElementById("tool-shrink")),
+      fxOriginPoint({ canvasX: W / 2, canvasY: 320 }), 0, null);
     consumeTool("shrink");
     balls.forEach(function (b) {
       b.shrinkFrom = b.r;
@@ -15555,6 +15960,9 @@ function chainSprites(names) {
     if (tools.swap <= 0) { if (!friendMode) openShop("swap", true); return; }
     if (current === next) return;
     ensureAudio();
+    flyToolIconBetween("swap",
+      fxPointOf(document.getElementById("tool-swap")),
+      fxPointOf(document.getElementById("next")), 0, null);
     var tmp = current; current = next; next = tmp;
     consumeTool("swap");
     toolMode = null;
@@ -15633,6 +16041,9 @@ function chainSprites(names) {
     }
     if (!balls.length) return;
     if (name === "shake") {
+      flyToolIconBetween("shake",
+        fxPointOf(document.getElementById("rescue-shake")),
+        fxOriginPoint({ canvasX: W / 2, canvasY: 320 }), 0, null);
       consumeTool("shake");
       boardShakeAt = nowSec;
       balls.forEach(function (b) {
@@ -15667,6 +16078,10 @@ function chainSprites(names) {
       });
       if (!hit || !balls.some(function (b) { return b.r > 10.01; }))
         return false;
+      flyToolIconBetween("shrink",
+        fxPointOf(document.getElementById("tool-shrink")),
+        { x: fxOriginPoint({ canvasX: x, canvasY: y }).x,
+          y: fxOriginPoint({ canvasX: x, canvasY: y }).y }, 0, null);
       consumeTool("shrink");
       balls.forEach(function (b) {
         b.shrinkFrom = b.r;
@@ -16135,8 +16550,9 @@ function chainSprites(names) {
       stats.wallet = result.stats.wallet;
       stats.unlockedStages = result.stats.unlockedStages;
       saveStats();
-      enqueueCoinGain(fxBeforeUnlock, coinBalance(), null,
-        "spend-stage");
+      spendCoinsFx(fxBeforeUnlock, result.price || stageUnlockPrice(idx),
+        fxPointOf(document.getElementById("stage-unlock-yes")),
+        "themes-coin-pill", null);
       selectedTheme = THEMES[idx].id;
       stageUnlockMessage = t("stageUnlockedToast")(stageName(THEMES[idx].id));
       refreshShopTile();
@@ -16163,6 +16579,10 @@ function chainSprites(names) {
     var idx = THEMES.findIndex(function (x) { return x.id === themeId; });
     if (!TRIAL_ALL_UNLOCKED && !stageUnlocked(idx)) return;
     if (stageStartPending) return;
+    if (window.__hagoraRunStartGate &&
+        !window.__hagoraRunStartGate(function () {
+          startStageRun(themeId);
+        })) return;
     stageStartPending = true;
     preloadStageSpritesBeforePlay(themeId, function () {
       stageStartPending = false;
@@ -16182,6 +16602,9 @@ function chainSprites(names) {
       refreshStartScreen();
       renderEvolution();
       applyMusic();
+      // Publish the new one active run at once: another device
+      // opening later adopts it instead of the previous run.
+      if (window.__hagoraRunCheckpoint) window.__hagoraRunCheckpoint();
     });
   }
   document.getElementById("start-stage").addEventListener("click", function () {
@@ -16373,7 +16796,7 @@ function chainSprites(names) {
   document.getElementById("topshape-continue")
     .addEventListener("click", function () {
       // Capture + fly BEFORE closing hides the message icon; the
-      // HUD offer (same first-shape icon) appears at the landing
+      // board-corner offer (same first-shape icon) appears at landing
       // spot. Last stage: no icon, nothing flies.
       var willOffer = !!topChoiceNextId;
       if (willOffer) flyTopshapeIconToHud();
@@ -16415,7 +16838,7 @@ function chainSprites(names) {
     runCoins = run.runCoins || 0;
     comboCoinMask = run.comboCoinMask || 0;
     runId = run.runId || "";
-    runLegendary = run.runLegendary || 0;
+    runLegendary = run.runLegendary || 0; runSeq = run.seq || 0;
     runTournamentEligible = run.tourney !== false &&
       !run.dailyMode && !run.friendMode;
     runTopStages = {};
@@ -16483,6 +16906,8 @@ function chainSprites(names) {
     applyMusic();
   });
   document.getElementById("pause-restart").addEventListener("click", function () {
+    if (window.__hagoraRunStartGate &&
+        !window.__hagoraRunStartGate(null)) return;
     pauseScreen.classList.add("hidden");
     paused = false;
     if (friendMode) friendIndex = 0;
@@ -16704,6 +17129,8 @@ function chalShapeSrc(stageId, level) {
     saveStats();
     enqueueCoinGain(fxBeforeW, coinBalance(),
       { el: fxBtn }, "weekly");
+    flyRewardTools((res.granted && res.granted.tools) || [],
+      { el: fxBtn });
     if (typeof refreshShopTile === "function") refreshShopTile();
     if (typeof refreshStartScreen === "function") refreshStartScreen();
     if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
@@ -16712,6 +17139,10 @@ function chalShapeSrc(stageId, level) {
   }
   function startDailyCard(card) {
     if (stageStartPending) return;
+    if (window.__hagoraRunStartGate &&
+        !window.__hagoraRunStartGate(function () {
+          startDailyCard(card);
+        })) return;
     stageStartPending = true;
     ensureAudio();
     friendMode = false; friendPrevTheme = null;
@@ -16733,6 +17164,7 @@ function chalShapeSrc(stageId, level) {
           prize.tool ? t(prize.tool).trim() : ""), life: 2.4 });
       }
       applyMusic();
+      if (window.__hagoraRunCheckpoint) window.__hagoraRunCheckpoint();
     });
   }
 
@@ -16908,7 +17340,8 @@ function chalShapeSrc(stageId, level) {
      "suika-daily-best", "suika-toolbank", "hagora-toolbank-spent-at",
      "hagora-lb-optin", "hagora-lb-submitted", "hagora-coupon-guard",
      "hagora-precloud-backup", "hagora-cloud-dirty",
-     "hagora-cloud-last-sync", "suika-settings",
+     "hagora-cloud-last-sync", "hagora-run-synced",
+     "hagora-run-conflict-dismissed", "suika-settings",
      "hagora-settings-updated-at", "suika-theme",
      "hagora-theme-updated-at", "hagora-friend-requests-dot",
      "hagora-notify-seen-v1", "hagora-notify-seen-v2",
@@ -17023,6 +17456,22 @@ function chalShapeSrc(stageId, level) {
     }
     return cloudHash(data) !== cloudLastHash;
   }
+  // v8.21: last run state known common to this device + cloud,
+  // per account. Lets opening another device adopt the latest
+  // cloud run silently; only both-sides-edited divergence prompts.
+  function cloudRunBaseline() {
+    if (!cloudUser) return null;
+    var b = safeStoredJSON("hagora-run-synced", null);
+    if (!b || b.uid !== cloudUser.uid) return null;
+    return b;
+  }
+  function cloudSetRunBaseline(run) {
+    if (!cloudUser) return;
+    var base = runBaselineOf(run);
+    if (!base) { storeRemove("hagora-run-synced"); return; }
+    base.uid = cloudUser.uid;
+    storeSet("hagora-run-synced", JSON.stringify(base));
+  }
   function cloudApply(data) {
     if (!isPlainObj(data)) return null;
     // Always merge with the current local state first: progress made
@@ -17030,7 +17479,8 @@ function chalShapeSrc(stageId, level) {
     var before = cloudCollect();
     var restored = cloudRestore(data);
     var decision = hagoraRunConflict(before.run, restored.run,
-                                     cloudDeviceId());
+                                     cloudDeviceId(),
+                                     cloudRunBaseline());
     var mergeOpts = {};
     if (decision === "prompt" && restored.run &&
         runConflictDismissedAt() ===
@@ -17038,13 +17488,21 @@ function chalShapeSrc(stageId, level) {
       decision = "keep"; // already chose local for this cloud run
       mergeOpts.runOverride = before.run;
     } else if (decision === "prompt") {
-      // Never silently overwrite the local run: keep it locally,
-      // keep the cloud run in the cloud, and ask the player.
+      // True simultaneous divergence only: keep both sides intact
+      // and ask the player; never silently overwrite either run.
       runConflictPending = {
         cloudRun: sanitizeRunData(restored.run, { toolCap: 10 }) };
       mergeOpts.runOverride = before.run;
     } else {
       runConflictPending = null;
+      // Decision is authoritative over the newer-savedAt merge:
+      // adopt = cloud is the one active run even if this stale
+      // local copy carries a later clock timestamp, and vice versa.
+      if (decision === "adopt") mergeOpts.runOverride = restored.run;
+      else if (decision === "keep") mergeOpts.runOverride = before.run;
+      // The cloud doc's run is now the known common state (for a
+      // keep, it is the state local edits diverged from).
+      cloudSetRunBaseline(restored.run);
     }
     var merged = hagoraMergeProgress(before, restored,
                                      undefined, mergeOpts);
@@ -17404,7 +17862,8 @@ function chalShapeSrc(stageId, level) {
         var cloudData = snap && snap.exists ? snap.data() : null;
         var cloudRun = cloudRestore(cloudData || {}).run;
         var decision = hagoraRunConflict(localData.run, cloudRun,
-                                         cloudDeviceId());
+                                         cloudDeviceId(),
+                                         cloudRunBaseline());
         var mergeOpts = {};
         if (decision === "prompt" && cloudRun &&
             runConflictDismissedAt() ===
@@ -17422,6 +17881,10 @@ function chalShapeSrc(stageId, level) {
           // Undecided conflict: preserve the cloud run in the cloud
           // (local run stays on this device) until the player picks.
           mergeOpts.runOverride = cloudRun;
+        } else if (decision === "adopt") {
+          mergeOpts.runOverride = cloudRun;
+        } else if (decision === "keep") {
+          mergeOpts.runOverride = localData.run;
         }
         var merged = hagoraMergeProgress(localData, cloudData || {},
                                          undefined, mergeOpts);
@@ -18076,10 +18539,8 @@ function chalShapeSrc(stageId, level) {
       var entry = stats.stageStats[key];
       if (entry && entry.best > 0) stageBest[key] = entry.best;
     });
-    var maxLevel = 0;
-    STAGE_IDS.forEach(function (id) {
-      maxLevel = Math.max(maxLevel, stats.stageMax[id] || 0);
-    });
+    var bigShape = hagoraBiggestShape(stats.stageMax);
+    var maxLevel = bigShape.level;
     return hagoraLeaderboardPayload({
       name: profileDisplayName() || t("lbPlayer"),
       photo: stats.profile.avatarKind === "google" && cloudUser
@@ -18090,7 +18551,8 @@ function chalShapeSrc(stageId, level) {
       avatarKind: stats.profile.avatarKind,
       best: Math.max(clampInt(best, 0, LB_SCORE_CAP, 0),
                      stats.bestScoreRun || 0),
-      stageBest: stageBest, maxLevel: maxLevel, updatedAt: Date.now()
+      stageBest: stageBest, maxLevel: maxLevel,
+      maxStage: bigShape.slug, updatedAt: Date.now()
     });
   }
   function lbDocRef() {
@@ -18265,7 +18727,13 @@ function chalShapeSrc(stageId, level) {
         ? '<span class="lb-number">' + escHtml(entry.playerNumber) +
           "</span> · " : "") +
       (stageKey === "overall"
-        ? t("lbBiggestLevel")(entry.maxLevel)
+        ? (entry.maxLevel > 0
+          ? t("biggestReached")(shapeName(stageItem(
+              (PROFILE_AVATAR_STAGES.filter(function (s) {
+                return s.slug === hagoraMaxStageSlug(entry.maxStage);
+              })[0] || PROFILE_AVATAR_STAGES[0]).id,
+              entry.maxLevel).name))
+          : t("lbBiggestLevel")(entry.maxLevel))
         : stageName(stageKey === "garden" ? "" : stageKey));
     return '<div class="lb-row' + (own ? " own" : "") + '">' +
       '<span class="lb-rank">' + medal + "</span>" + avatar +
@@ -18387,10 +18855,12 @@ function chalShapeSrc(stageId, level) {
     renderLeaderboard(); // refreshes conflict strings for the language
     document.getElementById("run-conflict-cloud").innerHTML =
       uiIcon("cloud") + escText(
-        t("runConflictCloud")(cloudRun.score, stageName(cloudRun.theme)).trim());
+        t("runConflictCloud")(cloudRun.score, stageName(cloudRun.theme)).trim())
+        .replace(/\n/g, "<br>");
     document.getElementById("run-conflict-local").innerHTML =
       uiIcon("tilt") + escText(
-        t("runConflictLocal")(localRun.score, stageName(localRun.theme)).trim());
+        t("runConflictLocal")(localRun.score, stageName(localRun.theme)).trim())
+        .replace(/\n/g, "<br>");
     document.getElementById("run-conflict-screen")
       .classList.remove("hidden");
   }
@@ -18402,6 +18872,7 @@ function chalShapeSrc(stageId, level) {
       .classList.add("hidden");
     if (useCloud) {
       storeSet("suika-run", JSON.stringify(cloudRun));
+      cloudSetRunBaseline(cloudRun);
     } else {
       // Keep local: remember this cloud savedAt (never re-prompt for
       // it) and push the local run with a newer savedAt so it wins.
@@ -18443,6 +18914,28 @@ function chalShapeSrc(stageId, level) {
   }
   window.__hagoraOpenLeaderboard = openLeaderboard;
   window.__hagoraMaybeShowRunConflict = maybeShowRunConflict;
+  // v8.21: never start a second divergent run while a true
+  // simultaneous conflict is unresolved, and (signed in, online)
+  // wait for the initial cloud check so the latest cloud run is
+  // adopted first instead of a new run diverging from it.
+  window.__hagoraRunStartGate = function (retry) {
+    if (runConflictPending) { maybeShowRunConflict(); return false; }
+    if (cloudUser && cloudInitialSyncPromise &&
+        cloudListenerAppliedForUid !== cloudUser.uid &&
+        (typeof navigator === "undefined" || navigator.onLine !== false)) {
+      cloudInitialSyncPromise.then(function () {
+        if (runConflictPending) { maybeShowRunConflict(); return; }
+        if (typeof retry === "function") retry();
+      });
+      return false;
+    }
+    return true;
+  };
+  window.__hagoraRunCheckpoint = function () {
+    try { saveRun(); } catch (e) {}
+    lastRunCheckpointAt = Date.now();
+    cloudWrite(false);
+  };
   window.__hagoraCloudSyncNow = function () { cloudWrite(false); };
   window.__hagoraOnRunFinished = function () {
     if (friendMode) return; // isolated: no cloud run, no leaderboard
@@ -18955,6 +19448,8 @@ function chalShapeSrc(stageId, level) {
       if (typeof cloudScheduleSync === "function") cloudScheduleSync();
       enqueueCoinGain(fxBefore, coinBalance(),
         { el: document.querySelector(".gift-amount") }, "tournament");
+      flyRewardTools(res.tools || [],
+        { el: document.querySelector(".gift-amount") });
       var toolNames = res.tools.map(function (n) {
         return t(n).trim();
       }).join(" + ");
@@ -19265,7 +19760,7 @@ function chalShapeSrc(stageId, level) {
     runBestCombo = run.runBestCombo || 0;
     combo = run.combo || 0; comboPendingDrops = [];
     runCoins = 0; comboCoinMask = 0;
-    runId = run.runId || ""; runLegendary = run.runLegendary || 0;
+    runId = run.runId || ""; runLegendary = run.runLegendary || 0; runSeq = run.seq || 0;
     runTopStages = {};
     (run.topStages || []).forEach(function (id) { runTopStages[id] = true; });
     topStageOfferNextId = null;
