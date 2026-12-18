@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-18T09:20:03Z",
+  "generatedAt": "2026-12-18T11:05:50Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.20",
-      "versionCode": 91,
+      "versionName": "8.21",
+      "versionCode": 92,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.20/hagora-world-v8.20.apk",
-      "size": 30644065,
-      "sha256": "2dd21e787cb24b89bd7b2b8bb6c423abefae51d76a803f740e3409702690d97a",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.21/hagora-world-v8.21.apk",
+      "size": 30648161,
+      "sha256": "858af540c7d32e947e852120436c07f924427a5b3f273eb4bf4122551307a319",
       "notes": {
-        "ar": "تحديث إلزامي: شاشة التحميل تظهر بلغة اللاعب من أول لحظة من غير تبديل، والموارد تُحمّل مسبقًا مع شاشة تجهيز عند بدء مرحلة تحتاج تحميلًا. اللاعبون الحاليون يحصلون على 500 عملة.",
-        "en": "Mandatory update: the loading screen shows in your language from the first frame with no switch, resources preload up front, and a preparing screen appears when a stage needs loading. Updating players get 500 coins.",
-        "fr": "Mise à jour obligatoire : l’écran de chargement s’affiche dans ta langue dès la première image sans changement, les ressources sont préchargées et un écran de préparation apparaît si un niveau doit charger. 500 pièces pour les joueurs actuels.",
-        "de": "Pflicht-Update: Der Ladebildschirm erscheint ab dem ersten Bild in deiner Sprache ohne Wechsel, Ressourcen werden vorgeladen und ein Vorbereitungsbildschirm erscheint, wenn eine Welt laden muss. Aktuelle Spieler erhalten 500 Münzen.",
-        "tr": "Zorunlu güncelleme: yükleme ekranı ilk kareden itibaren dilinde görünür, değişmez; kaynaklar önceden yüklenir ve bir bölümün yüklenmesi gerektiğinde hazırlık ekranı belirir. Mevcut oyunculara 500 para."
+        "ar": "تحديث إلزامي: جولة واحدة نشطة على كل أجهزتك، فتح اللعبة على جهاز آخر يكمل أحدث جولة تلقائيًا ولا تظهر رسالة الاختيار إلا عند اللعب على جهازين في الوقت نفسه. وإصلاح علامة ظاهرة في بطاقتي الجولتين. اللاعبون الحاليون يحصلون على 500 عملة. وعند شراء وسيلة مساعدة تطير العملات من رصيدك إلى زر الشراء ثم تطير الوسائل إلى مكانها.",
+        "en": "Mandatory update: one active run across your devices; opening the game on another device automatically continues your latest run, and the choice prompt only appears if you played on two devices at the same time. Also fixed a stray mark in the two run cards. Updating players get 500 coins. Buying a tool flies coins from your balance to the buy button, then the tools to their slot.",
+        "fr": "Mise à jour obligatoire : une seule partie active sur tes appareils ; ouvrir le jeu ailleurs reprend automatiquement ta partie la plus récente, et le choix ne s’affiche qu’en cas de jeu simultané sur deux appareils. Correction d’une marque parasite dans les deux cartes. 500 pièces pour les joueurs actuels.",
+        "de": "Pflicht-Update: eine aktive Runde auf allen Geräten; auf einem anderen Gerät geht deine neueste Runde automatisch weiter, die Auswahl erscheint nur bei gleichzeitigem Spielen auf zwei Geräten. Auch ein störendes Zeichen in den beiden Rundenkarten wurde behoben. Aktuelle Spieler erhalten 500 Münzen.",
+        "tr": "Zorunlu güncelleme: tüm cihazlarında tek aktif oyun; oyunu başka cihazda açmak en son oyununu otomatik sürdürür, seçim yalnızca iki cihazda aynı anda oynadıysan görünür. İki oyun kartındaki gereksiz işaret de düzeltildi. Mevcut oyunculara 500 para."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-8.20",
-      "versionCode": 59,
+      "versionName": "trial-8.21",
+      "versionCode": 60,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
