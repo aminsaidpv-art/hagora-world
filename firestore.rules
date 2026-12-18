@@ -1,13 +1,13 @@
 rules_version = '2';
 
-// Hagora World («عالم هجورة») — Firestore security rules (v8.19:
-// v8.15 rules + friendGifts match for friend gifts/requests).
-// PUBLISH IN FIREBASE CONSOLE FIRST at v8.19 release, before the
-// website/game/feed: gifts/requests are permission-denied until
-// this match is live, and the account-deletion flow sweeps
-// friendGifts and aborts (account intact) if that is denied.
-// Old clients are unaffected (new match only; no existing
-// permission is narrowed). Verify the console editor header and
+// Hagora World («عالم هجورة») — Firestore security rules (v8.21:
+// v8.19 rules + optional maxStage on leaderboard/playerNumbers so
+// the biggest shape shows its stage, e.g. jungle lion not garden
+// watermelon). PUBLISH IN FIREBASE CONSOLE FIRST at v8.21 release:
+// new clients write maxStage and old rules would deny those
+// profile/leaderboard writes. Publish before the
+// website/game/feed. (v8.19 friendGifts match included; old
+// clients are unaffected, no existing permission is narrowed.) Verify the console editor header and
 // final line count against this file before publishing (the live
 // copy diverged before).
 //
@@ -259,7 +259,7 @@ service cloud.firestore {
     function validLeaderboardDoc(d) {
       return d.keys().hasOnly(['name', 'photo', 'playerNumber', 'avatar',
                                'avatarKind', 'best', 'stageBest',
-                               'maxLevel', 'updatedAt'])
+                               'maxLevel', 'maxStage', 'updatedAt'])
         && d.keys().hasAll(['name', 'photo', 'best', 'stageBest',
                             'maxLevel', 'updatedAt'])
         && (!('playerNumber' in d)
@@ -275,6 +275,9 @@ service cloud.firestore {
         && d.best is int && d.best >= 0 && d.best <= 10000000
         && validStageBest(d.stageBest)
         && d.maxLevel is int && d.maxLevel >= 0 && d.maxLevel <= 10
+        && (!('maxStage' in d) || (d.maxStage is string
+            && d.maxStage.matches(
+              'garden|farm|sea|desert|jungle|snow|night|candy')))
         && d.updatedAt is int
         && d.updatedAt >= 0 && d.updatedAt <= 4102444800000;
     }
@@ -320,8 +323,8 @@ service cloud.firestore {
     // --- player numbers + public profiles (v8.2 profile/friends) ---
     function validPlayerNumberDoc(d) {
       return d.keys().hasOnly(['uid', 'name', 'avatarKind', 'avatar',
-                               'photo', 'best', 'maxLevel', 'stagesOpen',
-                               'albumCount', 'updatedAt'])
+                               'photo', 'best', 'maxLevel', 'maxStage',
+                               'stagesOpen', 'albumCount', 'updatedAt'])
         && d.keys().hasAll(['uid', 'name', 'avatarKind', 'avatar',
                             'photo', 'best', 'maxLevel', 'updatedAt'])
         && (!('stagesOpen' in d) || (d.stagesOpen is int
@@ -336,6 +339,9 @@ service cloud.firestore {
         && (d.photo == '' || d.photo.matches('https://[a-z0-9-]+\\.googleusercontent\\.com/.*'))
         && d.best is int && d.best >= 0 && d.best <= 10000000
         && d.maxLevel is int && d.maxLevel >= 0 && d.maxLevel <= 10
+        && (!('maxStage' in d) || (d.maxStage is string
+            && d.maxStage.matches(
+              'garden|farm|sea|desert|jungle|snow|night|candy')))
         && d.updatedAt is int
         && d.updatedAt >= 0 && d.updatedAt <= 4102444800000;
     }
