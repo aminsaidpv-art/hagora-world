@@ -2635,6 +2635,56 @@
      beside Stay; it shows the FIRST shape of the next stage and
      flies to its HUD top spot when Stay is chosen. */
   .topshape-row{display:flex;gap:10px;align-items:stretch}
+  /* v8.21 (Amin): hidden must win over flex, else the Stay row
+     stays visible under the confirm (repeated Move/Stay). */
+  .topshape-row[hidden],.topshape-sub[hidden]{display:none}
+  /* v8.21 (Amin screenshot): shop coin-balance card clipped under
+     the sticky title while scrolling. Pin it below the title bar
+     (always visible while buying) and clear scroll padding. */
+  #shop-screen{scroll-padding-top:138px}
+  #shop-screen .shop-balance{position:sticky;top:66px;z-index:29;
+    box-shadow:0 5px 16px rgba(91,58,30,.16)}
+  /* v8.21 (Amin): gifts get their own tab (never inside the friends
+     list); friends/profile cards never clip; friend status mirrors
+     own profile stat cards. */
+  #friend-screen .friend-tabs{gap:6px}
+  #friend-screen .friend-tab{min-width:0;padding:9px 2px;font-size:12px;gap:3px}
+  #friend-screen .friend-tab img{width:17px;height:17px;flex:none}
+  #friend-screen .friend-tab-dot{top:3px;inset-inline-end:5px}
+  .friend-tab span:last-child{overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap}
+  #friend-panel-gifts{width:100%;max-width:352px;display:flex;
+    flex-direction:column;gap:9px}
+  #friend-panel-gifts[hidden]{display:none}
+  #friend-panel-gifts>*{width:100%;box-sizing:border-box}
+  #friends-gifts{display:flex;flex-direction:column;gap:9px;width:100%}
+  #friend-screen,#profile-screen,#friend-profile-screen{
+    scroll-padding-top:76px;overflow-x:hidden}
+  #friend-panel-friends>*,#friend-panel-challenge>*{box-sizing:border-box}
+  .prof-card,.prof-frow,.fp-card,.fp-gift{box-sizing:border-box;
+    max-width:100%}
+  #friend-screen .prof-fmeta{display:grid;
+    grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+    gap:5px 10px;width:100%}
+  #friend-screen .prof-fstat{min-width:0;flex-direction:column;
+    align-items:flex-start;gap:1px}
+  #friend-screen .prof-fstat span{white-space:normal;line-height:1.2;
+    min-width:0}
+  #profile-screen .prof-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .prof-stats>div{background:#fff8e8;border:1.5px solid #f4e3ba;
+    border-radius:18px;padding:12px 6px;min-height:82px;
+    box-sizing:border-box;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:3px}
+  .prof-stats b{font-size:20px;line-height:1.2}
+  .prof-stats b img{width:40px;height:40px}
+  .prof-stats span{font-size:12px;font-weight:800;line-height:1.3}
+  .fp-stat span{overflow-wrap:anywhere}
+  .prof-grid{padding-top:10px}
+  @media (max-width:360px){
+    #friend-screen .friend-tab{font-size:11px;gap:2px}
+    #friend-screen .friend-tab img{width:15px;height:15px}
+    .prof-fmeta{gap:4px 8px}
+    .prof-fstat b{font-size:14.5px}}
   .topshape-row #topshape-continue{flex:1;width:auto}
   #topshape-transfer{flex:0 0 86px;border:2px solid #58cc02;
     border-radius:20px;background:linear-gradient(180deg,#f4ffe9,
@@ -3229,11 +3279,11 @@
   #gift-tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
   #gift-tools .gift-tool{display:inline-flex;align-items:center;gap:5px;background:#fff3cd;border:2px solid #f0c94a;border-radius:999px;padding:4px 12px;font-weight:800}
   #gift-tools .gift-tool .ui-icon{width:26px;height:26px}
-  #coin-fx{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden}
+  #coin-fx{position:fixed;inset:0;pointer-events:none;z-index:10001;overflow:hidden}
   .coin-fx-coin{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;will-change:transform,opacity}
   .coin-fx-coin img{width:100%;height:100%;display:block}
   .coin-fx-spark{position:absolute;width:7px;height:7px;margin:-3px 0 0 -3px;border-radius:50%;background:#ffd94a;box-shadow:0 0 8px 2px #ffcf3f;will-change:transform,opacity}
-  #coin-fx-pill{position:fixed;z-index:81;pointer-events:none;display:none;align-items:center;gap:6px;
+  #coin-fx-pill{position:fixed;z-index:10002;pointer-events:none;display:none;align-items:center;gap:6px;
     background:linear-gradient(180deg,#fff8e1,#ffe082);border:2px solid #e8a812;border-radius:999px;
     padding:5px 16px 5px 8px;font-weight:900;font-size:18px;color:#6d4c00;box-shadow:0 4px 14px rgba(0,0,0,.25)}
   html[dir="rtl"] #coin-fx-pill{padding:5px 8px 5px 16px}
@@ -3595,25 +3645,26 @@
   .feedback-status{min-height:39px}
   .cloud-status{min-height:18px}
   #cloud-status-settings{min-height:36px}
-  /* v8.16 held (Amin): gameplay top bar has no home/settings
-     (both live in the pause menu); pause sits at home's old edge
-     spot. The slot before it holds the animated next-stage top
-     shape after the player chose to continue here. */
-  #next-stage-btn{position:relative;visibility:hidden}
+  /* v8.21 (Amin): coin pill stays fixed in the HUD; the
+     next-stage transfer icon lives in the play board's physical
+     top-right corner (same side in RTL and LTR), small and clear
+     of the danger countdown (top-left), tools and preview label. */
+  /* Amin: icon alone — no green circle, no green dot. The 48px
+     button stays as the tap target; the shape itself is bigger. */
+  #next-stage-btn{position:absolute;top:8px;right:8px;z-index:4;
+    width:48px;height:48px;visibility:hidden;border-radius:50%;
+    background:transparent;border:0;box-shadow:none;padding:0;
+    cursor:pointer;-webkit-tap-highlight-color:transparent}
   #next-stage-btn.offer{visibility:visible}
-  #next-stage-btn img{width:62px;height:62px;max-width:none;object-fit:contain;
+  #next-stage-btn img{width:44px;height:44px;max-width:none;object-fit:contain;
     pointer-events:none;filter:drop-shadow(0 2px 3px rgba(91,58,30,.35));
     animation:nextStageBob 1.15s ease-in-out infinite}
-  #next-stage-btn.offer::after{content:"";position:absolute;
-    inset-inline-end:-3px;bottom:-3px;width:13px;height:13px;
-    border-radius:50%;background:#58cc02;border:2px solid #fff;
-    box-shadow:0 2px 5px rgba(0,0,0,.25)}
   @keyframes nextStageBob{0%,100%{transform:translateY(0) scale(1)}
     50%{transform:translateY(-4px) scale(1.08)}}
   @media (prefers-reduced-motion: reduce){
     #next-stage-btn img{animation:none}}
-  /* v8.16 held (Amin): coin balance in the freed home/settings
-     HUD slot; the next-stage offer icon takes the slot when live. */
+  /* Coin balance in the freed home/settings HUD slot; always
+     visible, the transfer offer never replaces it (v8.21). */
   #hud-slot{position:relative;flex:0 0 80px;width:80px;
     display:flex;align-items:center;justify-content:center}
   #hud-coin-pill{display:flex;align-items:center;justify-content:center;
@@ -3623,11 +3674,8 @@
     background:linear-gradient(180deg,rgba(255,248,220,.96),rgba(255,232,163,.96));
     box-shadow:0 4px 14px rgba(122,72,20,.18),inset 0 0 0 2px rgba(255,255,255,.75)}
   #hud-coin-pill img{width:27px;height:27px;object-fit:contain}
-  #hud-slot #next-stage-btn{position:absolute;inset:0;margin:auto;
-    width:66px;height:66px}
-  #hud-slot.offer #hud-coin-pill{display:none}
   /* Earned tools fly from the merge to their HUD slot. */
-  .tool-fly{position:fixed;z-index:90;width:54px;height:54px;
+  .tool-fly{position:fixed;z-index:10003;width:54px;height:54px;
     margin:-27px 0 0 -27px;object-fit:contain;pointer-events:none;
     filter:drop-shadow(0 4px 6px rgba(91,58,30,.4));will-change:transform,opacity}
   .tool-landed{animation:toolLanded .5s ease}
@@ -3642,8 +3690,8 @@
     #hud-slot{flex-basis:64px;width:64px}
     #hud-coin-pill{min-width:60px;height:42px;padding:3px 5px;font-size:14px}
     #hud-coin-pill img{width:23px;height:23px}
-    #hud-slot #next-stage-btn{width:56px;height:56px}
-    #next-stage-btn img{width:52px;height:52px}
+    #next-stage-btn{width:44px;height:44px;top:6px;right:6px}
+    #next-stage-btn img{width:40px;height:40px}
     #pause-btn{width:40px;height:40px}
   }
 
