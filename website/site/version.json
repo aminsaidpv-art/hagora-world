@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-17T11:13:41Z",
+  "generatedAt": "2026-12-18T09:20:03Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.19",
-      "versionCode": 90,
+      "versionName": "8.20",
+      "versionCode": 91,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.19/hagora-world-v8.19.apk",
-      "size": 30754657,
-      "sha256": "39c9403badd5cbd8a881955d1a18c7f6b9aea0c89acf9d1069f95e7f3fce4e97",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.20/hagora-world-v8.20.apk",
+      "size": 30644065,
+      "sha256": "2dd21e787cb24b89bd7b2b8bb6c423abefae51d76a803f740e3409702690d97a",
       "notes": {
-        "ar": "تحديث إلزامي: هدايا الأصدقاء — اهدِ صديقك مساعدة أو 50 عملة من رصيدك أو اطلب منه هدية، بحدود يومية عادلة. وأيقونة الانتقال للمرحلة التالية أصبحت أول شكل فيها وتطير إلى مكانها عند البقاء. اللاعبون الحاليون يحصلون على 500 عملة.",
-        "en": "Mandatory update: friend gifts — gift a friend a tool or 50 coins from your own stock, or request a gift from them, with fair daily limits. The next-stage transfer icon is now that stage's first shape and flies to its spot when you stay. Updating players get 500 coins.",
-        "fr": "Mise à jour obligatoire : cadeaux entre amis — offre à un ami un outil ou 50 pièces de ta réserve, ou demande-lui un cadeau, avec des limites quotidiennes équitables. L'icône de passage au niveau suivant est désormais sa première forme et vole vers sa place quand tu restes. 500 pièces pour les joueurs actuels.",
-        "de": "Pflicht-Update: Freundesgeschenke — schenke einem Freund ein Werkzeug oder 50 Münzen aus deinem Bestand oder bitte ihn um ein Geschenk, mit fairen Tageslimits. Das Symbol für die nächste Welt ist jetzt ihre erste Form und fliegt an seinen Platz, wenn du bleibst. Aktuelle Spieler erhalten 500 Münzen.",
-        "tr": "Zorunlu güncelleme: arkadaş hediyeleri — arkadaşına kendi stoğundan bir araç ya da 50 para hediye et veya ondan hediye iste; adil günlük sınırlarla. Sonraki bölüm simgesi artık o bölümün ilk şekli ve kaldığında yerine uçuyor. Mevcut oyunculara 500 para."
+        "ar": "تحديث إلزامي: شاشة التحميل تظهر بلغة اللاعب من أول لحظة من غير تبديل، والموارد تُحمّل مسبقًا مع شاشة تجهيز عند بدء مرحلة تحتاج تحميلًا. اللاعبون الحاليون يحصلون على 500 عملة.",
+        "en": "Mandatory update: the loading screen shows in your language from the first frame with no switch, resources preload up front, and a preparing screen appears when a stage needs loading. Updating players get 500 coins.",
+        "fr": "Mise à jour obligatoire : l’écran de chargement s’affiche dans ta langue dès la première image sans changement, les ressources sont préchargées et un écran de préparation apparaît si un niveau doit charger. 500 pièces pour les joueurs actuels.",
+        "de": "Pflicht-Update: Der Ladebildschirm erscheint ab dem ersten Bild in deiner Sprache ohne Wechsel, Ressourcen werden vorgeladen und ein Vorbereitungsbildschirm erscheint, wenn eine Welt laden muss. Aktuelle Spieler erhalten 500 Münzen.",
+        "tr": "Zorunlu güncelleme: yükleme ekranı ilk kareden itibaren dilinde görünür, değişmez; kaynaklar önceden yüklenir ve bir bölümün yüklenmesi gerektiğinde hazırlık ekranı belirir. Mevcut oyunculara 500 para."
       }
     },
     "trial": {
       "enabled": false,
-      "versionName": "trial-8.19",
-      "versionCode": 58,
+      "versionName": "trial-8.20",
+      "versionCode": 59,
       "minSupportedVersionCode": 0,
       "force": false,
       "url": null,
