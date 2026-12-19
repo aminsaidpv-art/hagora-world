@@ -195,7 +195,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.21";
+  var GAME_VERSION = "8.22";
   // v8.16 held: block the browser context menu / image drag /
   // selection callout across the game UI (app + website + PWA),
   // while leaving text inputs editable/selectable for paste etc.
@@ -377,6 +377,12 @@ function isDanger(balls) {
       cloudSynced: function (time) { return "تمت المزامنة " + time; },
       cloudLastSync: function (when) { return "آخر مزامنة: " + when; },
       cloudOffline: "لا يوجد اتصال بالإنترنت الآن؛ سيُحفظ تقدمك ويُزامَن عند عودة الاتصال.",
+      netTitle: "لا يوجد اتصال بالإنترنت",
+      netBody: "اللعب في عالم هجورة يحتاج إلى اتصال بالإنترنت. فعّل الاتصال ثم حاول مرة أخرى.",
+      netBodyRun: "انقطع الاتصال، فتوقفت الجولة وحُفظ تقدمك بأمان. فعّل الإنترنت لمتابعة اللعب من حيث توقفت.",
+      netRetry: "حاول مرة أخرى", netChecking: "جارٍ التحقق من الاتصال…",
+      netBack: "عاد الاتصال! يمكنك متابعة اللعب.",
+      netContinue: "متابعة اللعب", netExit: "الخروج إلى البداية",
       cloudError: "تعذّرت المزامنة الآن، لكن تقدمك محفوظ على هذا الجهاز وسنحاول مرة أخرى.",
       cloudSignInError: "تعذّر تسجيل الدخول الآن، حاول مرة أخرى لاحقًا. يمكنك اللعب كضيف.",
       cloudCancelled: "أُلغي تسجيل الدخول، ويمكنك اللعب كضيف.",
@@ -443,8 +449,8 @@ function isDanger(balls) {
       lbOverall: " الأفضل عمومًا",
       lbLoading: "جارٍ تحميل لوحة الصدارة… ",
       lbEmpty: "لا يوجد لاعبون هنا بعد. كن أول من يظهر في اللوحة! ",
-      lbOffline: "لا يوجد اتصال بالإنترنت الآن، فلا يمكن تحميل لوحة الصدارة. تقدمك محفوظ ويمكنك اللعب كالمعتاد.",
-      lbUnavailable: "لوحة الصدارة غير متاحة الآن، حاول مرة أخرى لاحقًا. يمكنك اللعب كالمعتاد.",
+      lbOffline: "لا يوجد اتصال بالإنترنت الآن، فلا يمكن تحميل لوحة الصدارة. تقدمك محفوظ، واللعب يحتاج إلى اتصال بالإنترنت.",
+      lbUnavailable: "لوحة الصدارة غير متاحة الآن، حاول مرة أخرى لاحقًا.",
       lbYou: "أنت", lbPlayer: "لاعب",
       lbYourRank: function (n) { return "ترتيبك: " + fmtNum(n) + " "; },
       lbBiggestLevel: function (n) { return "أكبر شكل: مستوى " + fmtNum(n); }, lbJoinedNote: "أنت ظاهر في لوحة الصدارة ",
@@ -621,6 +627,12 @@ function isDanger(balls) {
       cloudSynced: function (time) { return "Synced " + time; },
       cloudLastSync: function (when) { return "Last synced: " + when; },
       cloudOffline: "No internet connection right now; your progress is saved and will sync when you are back online.",
+      netTitle: "No internet connection",
+      netBody: "Playing Hagora World needs an internet connection. Turn it on, then try again.",
+      netBodyRun: "The connection dropped, so your run paused and your progress was saved safely. Turn the internet back on to keep playing where you left off.",
+      netRetry: "Try again", netChecking: "Checking the connection…",
+      netBack: "Connection is back! You can keep playing.",
+      netContinue: "Keep playing", netExit: "Exit to start",
       cloudError: "Sync did not work just now, but your progress is saved on this device and we will try again.",
       cloudSignInError: "Sign-in did not work just now; please try again later. You can play as a guest.",
       cloudCancelled: "Sign-in was cancelled; you can play as a guest.",
@@ -688,8 +700,8 @@ function isDanger(balls) {
       lbOverall: " Best overall",
       lbLoading: "Loading the leaderboard… ",
       lbEmpty: "No players here yet. Be the first on the board! ",
-      lbOffline: "No internet connection right now, so the leaderboard cannot load. Your progress is saved and you can keep playing as usual.",
-      lbUnavailable: "The leaderboard is unavailable right now; please try again later. You can keep playing as usual.",
+      lbOffline: "No internet connection right now, so the leaderboard cannot load. Your progress is saved; playing needs an internet connection.",
+      lbUnavailable: "The leaderboard is unavailable right now; please try again later.",
       lbYou: "You", lbPlayer: "Player",
       lbYourRank: function (n) { return "Your rank: " + fmtNum(n) + " "; },
       lbBiggestLevel: function (n) { return "Biggest: level " + fmtNum(n); }, lbJoinedNote: "You are on the leaderboard ",
@@ -876,6 +888,12 @@ function isDanger(balls) {
       cloudSynced: function (time) { return "Synchronisé " + time; },
       cloudLastSync: function (when) { return "Dernière synchronisation : " + when; },
       cloudOffline: "Pas de connexion Internet pour le moment ; ta progression est sauvegardée et se synchronisera quand tu seras de nouveau en ligne.",
+      netTitle: "Pas de connexion Internet",
+      netBody: "Jouer à Hagora World nécessite une connexion Internet. Active-la, puis réessaie.",
+      netBodyRun: "La connexion a été perdue : ta partie est en pause et ta progression est sauvegardée en sécurité. Réactive Internet pour continuer là où tu t’étais arrêté.",
+      netRetry: "Réessayer", netChecking: "Vérification de la connexion…",
+      netBack: "La connexion est revenue ! Tu peux continuer à jouer.",
+      netContinue: "Continuer à jouer", netExit: "Retour au début",
       cloudError: "La synchronisation n'a pas fonctionné pour le moment, mais ta progression est sauvegardée sur cet appareil et nous réessaierons.",
       cloudSignInError: "La connexion n'a pas fonctionné pour le moment ; réessaie plus tard. Tu peux jouer en invité.",
       cloudCancelled: "La connexion a été annulée ; tu peux jouer en invité.",
@@ -948,8 +966,8 @@ function isDanger(balls) {
       lbOverall: " Meilleur score général",
       lbLoading: "Chargement du classement… ",
       lbEmpty: "Aucun joueur ici pour le moment. Sois le premier au classement ! ",
-      lbOffline: "Pas de connexion Internet pour le moment, le classement ne peut donc pas se charger. Ta progression est sauvegardée et tu peux continuer à jouer comme d'habitude.",
-      lbUnavailable: "Le classement est indisponible pour le moment ; réessaie plus tard. Tu peux continuer à jouer comme d'habitude.",
+      lbOffline: "Pas de connexion Internet pour le moment, le classement ne peut donc pas se charger. Ta progression est sauvegardée ; jouer nécessite une connexion Internet.",
+      lbUnavailable: "Le classement est indisponible pour le moment ; réessaie plus tard.",
       lbYou: "Toi",
       lbPlayer: "Joueur",
       lbYourRank: function (n) { return "Ton rang : " + fmtNum(n) + " "; },
@@ -1137,6 +1155,12 @@ function isDanger(balls) {
       cloudSynced: function (time) { return "Abgeglichen " + time; },
       cloudLastSync: function (when) { return "Zuletzt abgeglichen: " + when; },
       cloudOffline: "Gerade keine Internetverbindung; dein Fortschritt ist gespeichert und wird abgeglichen, sobald du wieder online bist.",
+      netTitle: "Keine Internetverbindung",
+      netBody: "Hagora World zu spielen braucht eine Internetverbindung. Schalte sie ein und versuche es dann erneut.",
+      netBodyRun: "Die Verbindung ist abgebrochen, also wurde deine Runde pausiert und dein Fortschritt sicher gespeichert. Schalte das Internet wieder ein, um dort weiterzuspielen, wo du aufgehört hast.",
+      netRetry: "Erneut versuchen", netChecking: "Verbindung wird geprüft…",
+      netBack: "Die Verbindung ist zurück! Du kannst weiterspielen.",
+      netContinue: "Weiterspielen", netExit: "Zum Start",
       cloudError: "Der Abgleich hat gerade nicht geklappt, aber dein Fortschritt ist auf diesem Gerät gespeichert und wir versuchen es erneut.",
       cloudSignInError: "Die Anmeldung hat gerade nicht geklappt; versuch es später noch einmal. Du kannst als Gast spielen.",
       cloudCancelled: "Die Anmeldung wurde abgebrochen; du kannst als Gast spielen.",
@@ -1209,8 +1233,8 @@ function isDanger(balls) {
       lbOverall: " Beste Punktzahl insgesamt",
       lbLoading: "Bestenliste wird geladen… ",
       lbEmpty: "Noch keine Spieler hier. Sei der Erste auf der Liste! ",
-      lbOffline: "Gerade keine Internetverbindung, deshalb kann die Bestenliste nicht geladen werden. Dein Fortschritt ist gespeichert und du kannst wie gewohnt weiter spielen.",
-      lbUnavailable: "Die Bestenliste ist gerade nicht verfügbar; versuch es später noch einmal. Du kannst wie gewohnt weiter spielen.",
+      lbOffline: "Gerade keine Internetverbindung, deshalb kann die Bestenliste nicht geladen werden. Dein Fortschritt ist gespeichert; zum Spielen brauchst du eine Internetverbindung.",
+      lbUnavailable: "Die Bestenliste ist gerade nicht verfügbar; versuch es später noch einmal.",
       lbYou: "Du",
       lbPlayer: "Spieler",
       lbYourRank: function (n) { return "Dein Rang: " + fmtNum(n) + " "; },
@@ -1423,6 +1447,12 @@ function isDanger(balls) {
       cloudSynced: function (time) { return "Eşitlendi " + time; },
       cloudLastSync: function (when) { return "Son eşitleme: " + when; },
       cloudOffline: "Şu anda internet bağlantısı yok; ilerlemen kaydedildi ve çevrimiçi olunca eşitlenecek.",
+      netTitle: "İnternet bağlantısı yok",
+      netBody: "Hagora World oynamak için internet bağlantısı gerekir. Bağlantıyı aç, sonra tekrar dene.",
+      netBodyRun: "Bağlantı koptu, bu yüzden oyunun duraklatıldı ve ilerlemen güvenle kaydedildi. Kaldığın yerden oynamaya devam etmek için interneti tekrar aç.",
+      netRetry: "Tekrar dene", netChecking: "Bağlantı kontrol ediliyor…",
+      netBack: "Bağlantı geri geldi! Oynamaya devam edebilirsin.",
+      netContinue: "Oynamaya devam et", netExit: "Başlangıca çık",
       cloudError: "Eşitleme şu anda olmadı ama ilerlemen bu cihazda kayıtlı; tekrar deneyeceğiz.",
       cloudSignInError: "Giriş şu anda olmadı; lütfen daha sonra tekrar dene. Misafir olarak oynayabilirsin.",
       cloudCancelled: "Giriş iptal edildi; misafir olarak oynayabilirsin.",
@@ -1486,8 +1516,8 @@ function isDanger(balls) {
       lbOverall: " Genel en iyiler",
       lbLoading: "Liderlik tablosu yükleniyor… ",
       lbEmpty: "Burada henüz oyuncu yok. Tablodaki ilk kişi sen ol! ",
-      lbOffline: "Şu anda internet bağlantısı yok, liderlik tablosu yüklenemiyor. İlerlemen kayıtlı; her zamanki gibi oynamaya devam edebilirsin.",
-      lbUnavailable: "Liderlik tablosu şu anda kullanılamıyor; lütfen daha sonra tekrar dene. Her zamanki gibi oynamaya devam edebilirsin.",
+      lbOffline: "Şu anda internet bağlantısı yok, liderlik tablosu yüklenemiyor. İlerlemen kayıtlı; oynamak için internet bağlantısı gerekir.",
+      lbUnavailable: "Liderlik tablosu şu anda kullanılamıyor; lütfen daha sonra tekrar dene.",
       lbYou: "Sen",
       lbPlayer: "Oyuncu",
       lbYourRank: function (n) { return "Sıran: " + fmtNum(n) + " "; },
@@ -6268,24 +6298,34 @@ function randomDropLevel() {
     var base = baseline && typeof baseline === "object" ? baseline : null;
     var localIsBase = runMatchesBaseline(local, base);
     var cloudIsBase = runMatchesBaseline(cloud, base);
-    // Same active run continued on another device: the side that
-    // advanced since the common state wins silently; both advanced
-    // differently since it = true simultaneous edits -> prompt.
+    // v8.22 (Amin): the run on THIS device is authoritative; the
+    // cloud copy is a backup. A prompt is only for a real
+    // other-device run that advanced beyond the last common state
+    // while this device also edited -- never for this device's own
+    // stale cloud backup (the recurring every-open prompt: an older
+    // run this same phone had uploaded kept outranking the newer
+    // local run on savedAt alone, and each choice re-armed it).
+    var cloudOther = !!(cloud.deviceId && deviceId &&
+      cloud.deviceId !== deviceId);
+    var cloudAdvanced = !base || cloud.runId !== base.runId ||
+      (cloud.seq || 0) > (base.seq || 0);
     if (local.runId && cloud.runId && local.runId === cloud.runId) {
-      if (base && base.runId === local.runId &&
-          !localIsBase && !cloudIsBase) return "prompt";
+      if (cloudOther && base && base.runId === local.runId &&
+          !localIsBase && !cloudIsBase && cloudAdvanced) return "prompt";
       if (cloudIsBase && !localIsBase) return "keep";
       if (localIsBase && !cloudIsBase) return "adopt";
-      return cloud.savedAt > local.savedAt ? "adopt" : "keep";
+      if (cloudOther && (cloud.seq || 0) > (local.seq || 0) &&
+          cloud.savedAt > local.savedAt) return "adopt";
+      return runMeaningful(local) ? "keep" : "adopt";
     }
     // This device has not edited since the last common state: the
     // cloud run (even a brand-new empty one) is the one active run.
     if (localIsBase && !cloudIsBase) return "adopt";
     // Cloud unchanged since the common state: local edits stand.
     if (cloudIsBase && !localIsBase) return "keep";
-    if (cloud.deviceId && deviceId && cloud.deviceId === deviceId) {
-      return cloud.savedAt > local.savedAt ? "adopt" : "keep";
-    }
+    // Own (or unattributed legacy) cloud backup: local wins silently
+    // and is pushed back as the new backup. No prompt, ever.
+    if (!cloudOther) return runMeaningful(local) ? "keep" : "adopt";
     // Local copy was adopted from elsewhere and never played here
     // (saveRun stamps this device): it is stale, adopt the latest.
     if (local.deviceId && deviceId && local.deviceId !== deviceId &&
@@ -6293,6 +6333,7 @@ function randomDropLevel() {
     if (!runMeaningful(local) && runMeaningful(cloud)) return "adopt";
     if (cloud.savedAt <= local.savedAt) return "keep";
     if (!runMeaningful(local)) return "adopt";
+    if (base && !cloudAdvanced) return "keep";
     return "prompt";
   }
   // Pure merge, exposed for tests: local = this device, cloud = Firestore doc.
@@ -7867,7 +7908,8 @@ if (typeof module !== "undefined" && module.exports) {
     shopMessage = "";
     var _sm = document.getElementById("shop-message");
     if (_sm) _sm.classList.remove("show");
-    if (shopFromGame && playing && !over) { paused = false; applyMusic(); }
+    if (shopFromGame && playing && !over) { paused = false; applyMusic();
+      if (window.__hagoraNetCheckNow) window.__hagoraNetCheckNow(); }
     shopFromGame = false; shopHighlightTool = null;
     // Back to the game-over rescue: keep the bought tool highlighted,
     // drop the marker if nothing was bought (e.g. insufficient coins).
@@ -15787,6 +15829,8 @@ function chainSprites(names) {
   }
 
   document.getElementById("again").addEventListener("click", function () {
+    if (window.__hagoraNetGate && !window.__hagoraNetGate(function () {
+      document.getElementById("again").click(); })) return;
     if (!friendMode && window.__hagoraRunStartGate &&
         !window.__hagoraRunStartGate(null)) return;
     paused = false;
@@ -16034,6 +16078,8 @@ function chainSprites(names) {
     refreshTools(); renderRescue();
   }
   function startRescueTool(name) {
+    if (window.__hagoraNetGate && !window.__hagoraNetGate(function () {
+      startRescueTool(name); })) return;
     if (!rescueEligibleNow() || RESCUE_TOOLS.indexOf(name) < 0) return;
     ensureAudio();
     if (tools[name] <= 0) {
@@ -16186,6 +16232,7 @@ function chainSprites(names) {
       paused = true;
     } else {
       paused = false;
+      if (window.__hagoraNetCheckNow) window.__hagoraNetCheckNow();
     }
     confirmReturnToPause = false;
     applyMusic();
@@ -16219,9 +16266,165 @@ function chainSprites(names) {
     if (document.hidden) window.__onHide();
     else window.__onShow();
   });
+  // ---- v8.22 online-only play (Amin) --------------------------------
+  // Play (start/continue/resume, every mode, guest and trial alike)
+  // requires a live internet connection. Menus stay browsable
+  // offline; only play is gated. A mid-run disconnect pauses and
+  // saves the run at once (no progress loss, danger timer frozen
+  // with the pause) and shows the no-connection screen; when the
+  // connection returns the player taps Continue and resumes exactly
+  // where they left off. Connectivity is verified by a real probe
+  // of version.json (navigator.onLine alone cannot see captive
+  // portals); a fresh successful probe is trusted for 20s so entry
+  // gates never double-probe, and a 25s heartbeat during play
+  // pauses after two consecutive failed probes (one flaky probe
+  // never interrupts a run). The browser 'offline' event pauses
+  // immediately.
+  var netOkAt = 0, netFails = 0, netProbing = false;
+  var netResumeCb = null, netWasPlaying = false, netPollTimer = null;
+  function netProbe(cb) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      cb(false); return;
+    }
+    if (typeof fetch !== "function") { cb(true); return; }
+    var url = (typeof location !== "undefined" &&
+        /^https?:$/.test(location.protocol))
+      ? "/version.json?net=" + Date.now()
+      : "https://hagora-world.pages.dev/version.json?net=" + Date.now();
+    var done = false;
+    var finish = function (ok) { if (!done) { done = true; cb(ok); } };
+    var ctrl = null, timer = null;
+    try {
+      if (typeof AbortController === "function") {
+        ctrl = new AbortController();
+        timer = setTimeout(function () {
+          try { ctrl.abort(); } catch (e) {}
+          finish(false);
+        }, 4000);
+      }
+      fetch(url, { cache: "no-store",
+        signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) {
+          if (timer) clearTimeout(timer);
+          finish(!!(r && r.ok));
+        })
+        .catch(function () {
+          if (timer) clearTimeout(timer);
+          finish(false);
+        });
+    } catch (e) { finish(false); }
+  }
+  function netScreenEl() { return document.getElementById("net-screen"); }
+  function netRefreshText(back) {
+    var icon = document.getElementById("net-icon");
+    if (icon && typeof START_ICONS !== "undefined" && START_ICONS.cloud &&
+        icon.src !== START_ICONS.cloud) icon.src = START_ICONS.cloud;
+    document.getElementById("net-title").textContent = t("netTitle");
+    document.getElementById("net-body").textContent = back
+      ? t("netBack") : t(netWasPlaying ? "netBodyRun" : "netBody");
+    document.getElementById("net-retry").textContent = t("netRetry");
+    document.getElementById("net-continue").textContent = t("netContinue");
+    document.getElementById("net-exit").textContent = t("netExit");
+  }
+  function netShow(cb, wasPlaying) {
+    netResumeCb = cb || null;
+    netWasPlaying = !!wasPlaying;
+    netRefreshText(false);
+    document.getElementById("net-retry").hidden = false;
+    document.getElementById("net-retry").disabled = false;
+    document.getElementById("net-continue").hidden = true;
+    document.getElementById("net-exit").hidden = !netWasPlaying;
+    netScreenEl().classList.remove("hidden");
+    if (netPollTimer) clearInterval(netPollTimer);
+    netPollTimer = setInterval(netPoll, 4000);
+  }
+  function netHide() {
+    netScreenEl().classList.add("hidden");
+    if (netPollTimer) { clearInterval(netPollTimer); netPollTimer = null; }
+  }
+  function netBack() {
+    netOkAt = Date.now(); netFails = 0;
+    if (netScreenEl().classList.contains("hidden")) return;
+    netRefreshText(true);
+    document.getElementById("net-retry").hidden = true;
+    document.getElementById("net-continue").hidden = false;
+    document.getElementById("net-continue").focus();
+  }
+  function netPoll() {
+    if (netScreenEl().classList.contains("hidden")) return;
+    netProbe(function (ok) { if (ok) netBack(); });
+  }
+  function netLost() {
+    netOkAt = 0;
+    if (playing && !over) {
+      paused = true;
+      saveRun();
+      applyMusic();
+      if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
+      netShow(null, true);
+    }
+  }
+  window.__hagoraNetGate = function (cb) {
+    if (typeof navigator !== "undefined" && navigator.onLine !== false &&
+        Date.now() - netOkAt < 20000) return true;
+    netProbe(function (ok) {
+      if (ok) { netOkAt = Date.now(); netFails = 0; if (cb) cb(); }
+      else netShow(cb, playing && !over);
+    });
+    return false;
+  };
+  window.__hagoraNetCheckNow = function () {
+    if (!playing || over || paused) return;
+    netProbe(function (ok) {
+      if (ok) { netOkAt = Date.now(); netFails = 0; }
+      else netLost();
+    });
+  };
+  document.getElementById("net-retry").addEventListener("click", function () {
+    var btn = document.getElementById("net-retry");
+    btn.disabled = true;
+    btn.textContent = t("netChecking");
+    netProbe(function (ok) {
+      btn.disabled = false;
+      btn.textContent = t("netRetry");
+      if (ok) netBack();
+    });
+  });
+  document.getElementById("net-continue").addEventListener("click", function () {
+    var cb = netResumeCb;
+    netResumeCb = null;
+    netHide();
+    if (cb) { cb(); return; }
+    if (playing && !over) { paused = false; applyMusic(); }
+  });
+  document.getElementById("net-exit").addEventListener("click", function () {
+    netResumeCb = null;
+    netHide();
+    exitToStart();
+  });
+  window.addEventListener("offline", function () { netLost(); });
+  window.addEventListener("online", function () {
+    netProbe(function (ok) { if (ok) netBack(); });
+  });
+  setInterval(function () {
+    if (!playing || over || paused || netProbing) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    netProbing = true;
+    netProbe(function (ok) {
+      netProbing = false;
+      if (ok) { netOkAt = Date.now(); netFails = 0; return; }
+      netFails++;
+      if (netFails >= 2) { netFails = 0; netLost(); }
+    });
+  }, 25000);
   // Android back gesture/button: never quit mid-game by accident
   window.__onBack = function () {
-    if (!document.getElementById("topshape-screen").classList.contains("hidden")) {
+    if (!document.getElementById("net-screen").classList.contains("hidden")) {
+      // No-connection screen: back leaves play safely (run already
+      // saved), never resumes offline.
+      document.getElementById("net-screen").classList.add("hidden");
+      if (playing) exitToStart();
+    } else if (!document.getElementById("topshape-screen").classList.contains("hidden")) {
       closeTopShapeChoice(true); // back = keep playing here
     } else if (!document.getElementById("gift-screen").classList.contains("hidden")) {
       closeGiftWindow();
@@ -16253,6 +16456,8 @@ function chainSprites(names) {
     } else if (!document.getElementById("themes-screen").classList.contains("hidden")) {
       document.getElementById("themes-screen").classList.add("hidden");
     } else if (!pauseScreen.classList.contains("hidden")) {
+      if (window.__hagoraNetGate && !window.__hagoraNetGate(function () {
+        window.__onBack(); })) return;
       pauseScreen.classList.add("hidden");
       paused = false;
       applyMusic();
@@ -16576,6 +16781,8 @@ function chainSprites(names) {
       pendingStageUnlock = null; stageUnlockMessage = ""; renderThemes();
     });
   function startStageRun(themeId) {
+    if (window.__hagoraNetGate && !window.__hagoraNetGate(function () {
+      startStageRun(themeId); })) return;
     var idx = THEMES.findIndex(function (x) { return x.id === themeId; });
     if (!TRIAL_ALL_UNLOCKED && !stageUnlocked(idx)) return;
     if (stageStartPending) return;
@@ -16795,6 +17002,8 @@ function chainSprites(names) {
   }
   document.getElementById("topshape-continue")
     .addEventListener("click", function () {
+      if (window.__hagoraNetGate && !window.__hagoraNetGate(function () {
+        document.getElementById("topshape-continue").click(); })) return;
       // Capture + fly BEFORE closing hides the message icon; the
       // board-corner offer (same first-shape icon) appears at landing
       // spot. Last stage: no icon, nothing flies.
@@ -16807,10 +17016,26 @@ function chainSprites(names) {
   document.getElementById("topshape-transfer")
     .addEventListener("click", requestTopStageTransfer);
   document.getElementById("topshape-confirm-next")
-    .addEventListener("click", moveToNextStageKeepingRun);
+    .addEventListener("click", function () {
+      if (window.__hagoraNetGate && !window.__hagoraNetGate(function () {
+        document.getElementById("topshape-confirm-next").click(); })) return;
+      moveToNextStageKeepingRun();
+    });
   document.getElementById("topshape-stay")
-    .addEventListener("click", cancelTopStageTransfer);
+    .addEventListener("click", function () {
+      // Staying from the board-corner offer resumes play: gate it.
+      // Cancelling inside the choice only returns to the choice.
+      if (typeof topChoiceFromOffer !== "undefined" && topChoiceFromOffer &&
+          window.__hagoraNetGate && !window.__hagoraNetGate(function () {
+            document.getElementById("topshape-stay").click(); })) return;
+      cancelTopStageTransfer();
+    });
   document.getElementById("continue-btn").addEventListener("click", function () {
+    if (window.__hagoraRunStartGate &&
+        !window.__hagoraRunStartGate(function () {
+          document.getElementById("continue-btn").click(); })) return;
+    if (window.__hagoraNetGate && !window.__hagoraNetGate(function () {
+      document.getElementById("continue-btn").click(); })) return;
     var run = loadRun();
     if (!run || stageStartPending) return;
     stageStartPending = true;
@@ -16901,11 +17126,15 @@ function chainSprites(names) {
     if (window.__hagoraCloudSyncNow) window.__hagoraCloudSyncNow();
   });
   document.getElementById("resume").addEventListener("click", function () {
+    if (window.__hagoraNetGate && !window.__hagoraNetGate(function () {
+      document.getElementById("resume").click(); })) return;
     pauseScreen.classList.add("hidden");
     paused = false;
     applyMusic();
   });
   document.getElementById("pause-restart").addEventListener("click", function () {
+    if (window.__hagoraNetGate && !window.__hagoraNetGate(function () {
+      document.getElementById("pause-restart").click(); })) return;
     if (window.__hagoraRunStartGate &&
         !window.__hagoraRunStartGate(null)) return;
     pauseScreen.classList.add("hidden");
@@ -16942,6 +17171,7 @@ function chainSprites(names) {
       paused = true;
     } else {
       paused = playing && !over ? settingsWasPaused : false;
+      if (!paused && window.__hagoraNetCheckNow) window.__hagoraNetCheckNow();
     }
     settingsReturnToPause = false;
     applyMusic();
@@ -17138,6 +17368,8 @@ function chalShapeSrc(stageId, level) {
     refreshDailyScreen();
   }
   function startDailyCard(card) {
+    if (window.__hagoraNetGate && !window.__hagoraNetGate(function () {
+      startDailyCard(card); })) return;
     if (stageStartPending) return;
     if (window.__hagoraRunStartGate &&
         !window.__hagoraRunStartGate(function () {
@@ -17483,16 +17715,26 @@ function chalShapeSrc(stageId, level) {
                                      cloudRunBaseline());
     var mergeOpts = {};
     if (decision === "prompt" && restored.run &&
-        runConflictDismissedAt() ===
-          sanitizeRunData(restored.run, { toolCap: 10 }).savedAt) {
+        runConflictDismissedFor(restored.run)) {
       decision = "keep"; // already chose local for this cloud run
       mergeOpts.runOverride = before.run;
+      // Record the common state permanently so the choice can
+      // never re-arm on the next open, even if the backup write
+      // that pushes the local run has not landed yet.
+      cloudSetRunBaseline(restored.run);
     } else if (decision === "prompt") {
       // True simultaneous divergence only: keep both sides intact
       // and ask the player; never silently overwrite either run.
-      runConflictPending = {
-        cloudRun: sanitizeRunData(restored.run, { toolCap: 10 }) };
-      mergeOpts.runOverride = before.run;
+      // Freeze BOTH runs at first detection: later syncs/physics
+      // must not move the scores shown in the prompt, and play is
+      // paused so nothing advances behind it.
+      if (!runConflictPending) {
+        runConflictPending = {
+          cloudRun: sanitizeRunData(restored.run, { toolCap: 10 }),
+          localRun: sanitizeRunData(before.run, { toolCap: 10 }) };
+        if (playing && !over) { paused = true; applyMusic(); }
+      }
+      mergeOpts.runOverride = runConflictPending.localRun || before.run;
     } else {
       runConflictPending = null;
       // Decision is authoritative over the newer-savedAt merge:
@@ -17866,8 +18108,7 @@ function chalShapeSrc(stageId, level) {
                                          cloudRunBaseline());
         var mergeOpts = {};
         if (decision === "prompt" && cloudRun &&
-            runConflictDismissedAt() ===
-              sanitizeRunData(cloudRun, { toolCap: 10 }).savedAt) {
+            runConflictDismissedFor(cloudRun)) {
           // Player already kept the local run: push it newer so it
           // wins on every device.
           var kept = sanitizeRunData(localData.run, { toolCap: 10 });
@@ -18844,13 +19085,36 @@ function chalShapeSrc(stageId, level) {
     return clampInt(+(storeGet("hagora-run-conflict-dismissed") || 0),
                     0, 4102444800000, 0);
   }
+  // v8.22: a kept-local choice is remembered by run identity
+  // (runId + seq + signature), not savedAt alone -- savedAt moves
+  // on every save/sync, which re-armed the prompt on later opens.
+  function runConflictDismissedFor(run) {
+    var r = sanitizeRunData(run, { toolCap: 10 });
+    if (!r) return false;
+    var d = safeStoredJSON("hagora-run-conflict-dismissed-id", null);
+    if (d && d.uid === (cloudUser ? cloudUser.uid : "") &&
+        d.runId === (r.runId || "") && d.seq === (r.seq || 0) &&
+        d.sig === runSignature(r)) return true;
+    return runConflictDismissedAt() === r.savedAt; // legacy record
+  }
+  function runConflictRememberDismissed(run) {
+    var r = sanitizeRunData(run, { toolCap: 10 });
+    if (!r) return;
+    storeSet("hagora-run-conflict-dismissed", String(r.savedAt));
+    storeSet("hagora-run-conflict-dismissed-id", JSON.stringify({
+      uid: cloudUser ? cloudUser.uid : "", runId: r.runId || "",
+      seq: r.seq || 0, sig: runSignature(r) }));
+  }
   function maybeShowRunConflict() {
     if (!runConflictPending) return;
-    if (playing && !over) return; // never interrupt a live run
+    if (playing && !over && !paused) return; // live run: paused first
     if (overlay.classList.contains("show")) return; // after game over
     var cloudRun = runConflictPending.cloudRun;
-    var localRun = sanitizeRunData(safeStoredJSON("suika-run", null),
-                                   { toolCap: 10 });
+    // Frozen at detection: never re-read the live local run, whose
+    // score/positions may have moved since the prompt was raised.
+    var localRun = runConflictPending.localRun ||
+      sanitizeRunData(safeStoredJSON("suika-run", null),
+                      { toolCap: 10 });
     if (!localRun || localRun.deleted) { runConflictPending = null; return; }
     renderLeaderboard(); // refreshes conflict strings for the language
     document.getElementById("run-conflict-cloud").innerHTML =
@@ -18867,18 +19131,24 @@ function chalShapeSrc(stageId, level) {
   function resolveRunConflict(useCloud) {
     if (!runConflictPending) return;
     var cloudRun = runConflictPending.cloudRun;
+    var pendingLocalRun = runConflictPending.localRun;
     runConflictPending = null;
     document.getElementById("run-conflict-screen")
       .classList.add("hidden");
     if (useCloud) {
       storeSet("suika-run", JSON.stringify(cloudRun));
       cloudSetRunBaseline(cloudRun);
+      storeRemove("hagora-run-conflict-dismissed-id");
     } else {
-      // Keep local: remember this cloud savedAt (never re-prompt for
-      // it) and push the local run with a newer savedAt so it wins.
-      storeSet("hagora-run-conflict-dismissed", String(cloudRun.savedAt));
-      var localRun = sanitizeRunData(safeStoredJSON("suika-run", null),
-                                     { toolCap: 10 });
+      // Keep local: remember this exact cloud run by identity and
+      // record it as the common baseline permanently (never
+      // re-prompt for it, even before the backup write lands),
+      // then push the frozen local run as the new cloud backup.
+      runConflictRememberDismissed(cloudRun);
+      cloudSetRunBaseline(cloudRun);
+      var localRun = pendingLocalRun ||
+        sanitizeRunData(safeStoredJSON("suika-run", null),
+                        { toolCap: 10 });
       if (localRun && !localRun.deleted) {
         localRun.savedAt = Math.max(Date.now(), cloudRun.savedAt + 1);
         localRun.deviceId = cloudDeviceId();
@@ -18888,6 +19158,15 @@ function chalShapeSrc(stageId, level) {
       // Force: cloudHash ignores run.savedAt, so a non-forced write
       // could dirty-check no-op and never push the kept local run.
       cloudWrite(true);
+    }
+    if (playing && !over) {
+      // The board still holds the pre-choice run: leave to start
+      // without saveRun (which would overwrite the chosen run);
+      // Continue now reflects exactly the run the player picked.
+      playing = false; paused = false;
+      showGameUI(false);
+      startScreen.classList.remove("hidden");
+      applyMusic();
     }
     refreshStartScreen();
   }
@@ -19690,6 +19969,8 @@ function chalShapeSrc(stageId, level) {
     if (typeof setFriendTab === "function") setFriendTab("challenge");
   }
   function startFriendChallenge(ch, creator) {
+    if (window.__hagoraNetGate && !window.__hagoraNetGate(function () {
+      startFriendChallenge(ch, creator); })) return;
     if (!friendMode) friendPrevTheme = currentTheme;
     friendMode = true;
     dailyMode = false;
@@ -19725,6 +20006,8 @@ function chalShapeSrc(stageId, level) {
     });
   }
   function restoreFriendRun() {
+    if (window.__hagoraNetGate && !window.__hagoraNetGate(function () {
+      restoreFriendRun(); })) return;
     var run = loadFriendRun();
     if (!run || stageStartPending) return;
     stageStartPending = true;
