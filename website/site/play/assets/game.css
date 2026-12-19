@@ -3747,3 +3747,14 @@
   html[lang="de"] #start-screen .v77-bare .btn-label,
   html[lang="fr"] #start-screen .v77-bare .btn-label{font-size:10px;
     letter-spacing:-.2px}
+  /* v8.22 (Amin): online-only play — no-connection screen */
+  #net-screen{position:fixed;inset:0;z-index:9500;display:flex;
+    flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;padding:24px;text-align:center;
+    background:linear-gradient(180deg,#fff3d6,#ffe0ae);color:#5b3a1e}
+  #net-screen.hidden{display:none}
+  #net-screen .net-icon{width:84px;height:84px;object-fit:contain}
+  #net-screen .net-body{max-width:340px;font-size:16px;font-weight:700;
+    line-height:1.65;color:#6e4e28}
+  #net-screen .big-btn{min-width:min(280px,86vw)}
+  #net-screen .ghost-btn{min-width:min(280px,86vw)}
