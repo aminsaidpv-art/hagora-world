@@ -1,22 +1,22 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-23T19:39:01Z",
+  "generatedAt": "2026-12-23T20:29:30Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.23",
-      "versionCode": 94,
+      "versionName": "8.24",
+      "versionCode": 95,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.23/hagora-world-v8.23.apk",
-      "size": 30656353,
-      "sha256": "e7a6394c72f5a510da2591d32058c29bb77e7c526b9ac7105829e43fc01072c7",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.24/hagora-world-v8.24.apk",
+      "size": 57558881,
+      "sha256": "686ca6421919cb52ca3006df74ec7a064f9abfa466f0c56502ca7038f91ef3f8",
       "notes": {
-        "ar": "هدايا الدخول اليومية تتغيّر الآن كل أسبوع: أربع مجموعات أسبوعية تتناوب، وكل مجموعة بنفس القيمة تمامًا (425 عملة ومساعدة من كل نوع)، وأسبوعك الحالي يكمل بمجموعته الأصلية ثم يبدأ التناوب. وأصبح لهدية الدخول إشعار مستقل في الساعة 10:00 صباحًا إذا لم تستلمها، منفصل عن إشعار التحدي اليومي في الوقت الذي اخترته. اللاعبون الحاليون يحصلون على 500 عملة عند التحديث.",
-        "de": "Die täglichen Login-Geschenke wechseln jetzt jede Woche: Vier Wochensets rotieren, jedes genau gleich viel wert (425 Münzen plus je ein Werkzeug jeder Art), und deine laufende Woche endet noch mit ihrem ursprünglichen Set, bevor die Rotation beginnt. Das Login-Geschenk bekommt außerdem eine eigene Erinnerung um 10:00 Uhr, falls es nicht abgeholt ist, getrennt von der Erinnerung an die Tagesaufgabe zu deiner gewählten Zeit. Aktuelle Spieler erhalten beim Update 500 Münzen.",
-        "en": "Daily login gifts now change every week: four weekly sets rotate, each worth exactly the same (425 coins plus one of every tool), and your current week finishes on its original set before the rotation starts. The login gift also gets its own reminder at 10:00 if unclaimed, separate from the daily challenge reminder at your chosen time. Updating players get 500 coins.",
-        "fr": "Les cadeaux de connexion quotidiens changent désormais chaque semaine : quatre ensembles hebdomadaires alternent, chacun de valeur exactement égale (425 pièces et un outil de chaque type), et ta semaine en cours se termine avec son ensemble d'origine avant le début de la rotation. Le cadeau de connexion a aussi son propre rappel à 10 h 00 s'il n'est pas récupéré, séparé du rappel du défi du jour à l'heure que tu as choisie. 500 pièces pour les joueurs actuels qui mettent à jour.",
-        "tr": "Günlük giriş hediyeleri artık her hafta değişiyor: dört haftalık set dönüşümlü olarak geliyor, her biri tam olarak aynı değerde (425 para ve her araçtan birer tane) ve içinde bulunduğun hafta, dönüşüm başlamadan önce özgün setiyle tamamlanıyor. Giriş hediyesinin ayrıca, alınmazsa saat 10.00'da gelen kendi hatırlatıcısı var; bu, seçtiğin saatteki günlük görev hatırlatıcısından ayrı. Güncelleyen mevcut oyunculara 500 para."
+        "ar": "تحديث كبير: 36 مرحلة في تسع مجموعات، مرحلة جديدة داخل كل مجموعة أساسية، وهجورة حول العالم بعشرين دولة تنتهي كل منها بعلمها، و396 شكلًا في الألبوم، وأداة الغسالة الجديدة، ونزول أبطأ قليلًا للأشكال. تقدمك محفوظ، والمراحل الجديدة تُفتح باللعب أو بالعملات. اللاعبون الحاليون يحصلون على 500 عملة عند التحديث.",
+        "en": "Big update: 36 stages in nine groups, a new stage inside every classic group, Hagora Around the World with 20 countries each ending in its flag, 396 album shapes, the new washer tool, and slightly slower shape drops. Your progress is preserved; new stages unlock by playing or with coins. Updating players get 500 coins.",
+        "fr": "Grande mise à jour : 36 niveaux en neuf groupes, un nouveau niveau dans chaque groupe classique, Hagora autour du monde avec 20 pays se terminant chacun par son drapeau, 396 formes dans l’album, la nouvelle machine à laver et des formes qui tombent un peu plus lentement. Ta progression est conservée ; les nouveaux niveaux se débloquent en jouant ou avec des pièces. 500 pièces pour les joueurs qui mettent à jour.",
+        "de": "Großes Update: 36 Welten in neun Gruppen, eine neue Welt in jeder klassischen Gruppe, Hagora rund um die Welt mit 20 Ländern, die jeweils mit ihrer Flagge enden, 396 Formen im Album, die neue Waschmaschine und etwas langsamere fallende Formen. Dein Fortschritt bleibt erhalten; neue Welten schaltest du durch Spielen oder mit Münzen frei. Aktuelle Spieler erhalten beim Update 500 Münzen.",
+        "tr": "Büyük güncelleme: dokuz grupta 36 bölüm, her klasik grubun içinde yeni bir bölüm, her biri bayrağıyla biten 20 ülkeli Hagora Dünya Turu, albümde 396 şekil, yeni çamaşır makinesi aracı ve biraz daha yavaş düşen şekiller. İlerlemen korunur; yeni bölümler oynayarak ya da parayla açılır. Güncelleyen oyunculara 500 para."
       }
     },
     "trial": {
