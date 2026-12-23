@@ -195,7 +195,7 @@ function isDanger(balls) {
 
 
   var TRIAL_ALL_UNLOCKED = false;
-  var GAME_VERSION = "8.22";
+  var GAME_VERSION = "8.23";
   // v8.16 held: block the browser context menu / image drag /
   // selection callout across the game UI (app + website + PWA),
   // while leaving text inputs editable/selectable for paste etc.
@@ -506,11 +506,11 @@ function isDanger(balls) {
       friendHudTarget: function (n) { return " " + fmtNum(n); },
       friendHudCreator: " الهدف",
       friendQueued: "وصل إليك تحدي صديق! سيظهر لك عند عودتك إلى شاشة البداية.",
-      notifyTitle: " تذكير تحدي اليوم",
-      notifyHourLabel: "وقت التذكير",
-      notifyNoteNative: "تذكير لطيف واحد في اليوم فقط إذا لم تكمل تحدي اليوم. يمكنك إيقافه في أي وقت، ولن يحتوي على أي بيانات شخصية.",
+      notifyTitle: " التذكير اليومي",
+      notifyHourLabel: "وقت تذكير التحدي",
+      notifyNoteNative: "تذكيران لطيفان منفصلان: هدية الدخول اليومية في العاشرة صباحًا إذا لم تستلمها، وتحدي اليوم في الوقت الذي تختاره إذا لم تكمله. يمكنك إيقافهما في أي وقت، ولن يحتوي أي منهما على بيانات شخصية.",
       notifyNoteWeb: "في المتصفح لا يمكن إرسال تذكير عندما تكون اللعبة مغلقة؛ يعمل التذكير فقط واللعبة مفتوحة. في تطبيق أندرويد يصلك التذكير حتى واللعبة مغلقة.",
-      notifyOn: function (hour) { return "مفعّل للساعة " + hour + " "; },
+      notifyOn: function (hour) { return "الهدية 10:00، والتحدي " + hour + " "; },
       notifyOff: "التذكير متوقف.",
       notifyDenied: "لم يُسمح بالإشعارات، فلن يصلك تذكير. يمكنك السماح بها من إعدادات الهاتف ثم تفعيل التذكير هنا.",
       notifyUnsupported: "الإشعارات غير متاحة في هذا المتصفح، فلن يصلك تذكير عندما تكون اللعبة مغلقة.",
@@ -522,6 +522,7 @@ function isDanger(balls) {
       notifyFriendAccepted: function (name) { return name ? name + " قبل طلب صداقتك، وأصبحتما صديقين" : "قُبل طلب صداقتك"; },
       coinsShort: "العملات",
       notifyBody: "تحدي اليوم في انتظارك ",
+      notifyBodyGift: "هدية الدخول اليومية في انتظارك، ادخل واستلمها ",
       missionTitles: [" حقّق مجموعة متتالية ×5", " صِل إلى شكل المستوى الثامن 3 مرات",
         " اصنع أكبر شكل في أي مرحلة", " تجاوز 1000 نقطة في جولة واحدة",
         " العب 10 جولات كاملة", " أكمل تحديًا يوميًا"]
@@ -757,11 +758,11 @@ function isDanger(balls) {
       friendHudTarget: function (n) { return " " + fmtNum(n); },
       friendHudCreator: " Target",
       friendQueued: "A friend challenge arrived! It will appear when you return to the start screen.",
-      notifyTitle: " Daily challenge reminder",
-      notifyHourLabel: "Reminder time",
-      notifyNoteNative: "One gentle reminder a day, only if you have not completed today's challenge. You can turn it off at any time, and it never contains personal data.",
+      notifyTitle: " Daily reminder",
+      notifyHourLabel: "Challenge reminder time",
+      notifyNoteNative: "Two separate gentle reminders: the daily login gift at 10:00 if unclaimed, and today's challenge at your chosen time if not completed. You can turn them off at any time; neither contains personal data.",
       notifyNoteWeb: "In a browser no reminder can be sent while the game is closed; it only works while the game is open. In the Android app the reminder arrives even when the game is closed.",
-      notifyOn: function (hour) { return "On for " + hour + " "; },
+      notifyOn: function (hour) { return "Gift 10:00, challenge " + hour + " "; },
       notifyOff: "The reminder is off.",
       notifyDenied: "Notifications are not allowed, so no reminder will arrive. You can allow them in your phone settings, then turn the reminder on here.",
       notifyUnsupported: "Notifications are not available in this browser, so no reminder will arrive while the game is closed.",
@@ -773,6 +774,7 @@ function isDanger(balls) {
       notifyFriendAccepted: function (name) { return name ? name + " accepted your friend request — you are friends now" : "Your friend request was accepted"; },
       coinsShort: "Coins",
       notifyBody: "Today's daily challenge is waiting for you ",
+      notifyBodyGift: "Your daily login gift is waiting — come and claim it ",
       missionTitles: [" Reach a ×5 combo", " Reach the level-8 shape 3 times",
         " Make the biggest shape in any stage", " Score over 1,000 points in one run",
         " Play 10 full games", " Complete a daily challenge"]
@@ -1024,11 +1026,11 @@ function isDanger(balls) {
       friendHudTarget: function (n) { return " " + fmtNum(n); },
       friendHudCreator: " Objectif",
       friendQueued: "Un défi d'ami est arrivé ! Il apparaîtra quand tu reviendras à l'écran d'accueil.",
-      notifyTitle: " Rappel du défi du jour",
-      notifyHourLabel: "Heure du rappel",
-      notifyNoteNative: "Un petit rappel par jour, seulement si tu n'as pas terminé le défi du jour. Tu peux le désactiver à tout moment, et il ne contient jamais de données personnelles.",
+      notifyTitle: " Rappel quotidien",
+      notifyHourLabel: "Heure du rappel du défi",
+      notifyNoteNative: "Deux rappels séparés : le cadeau de connexion à 10 h 00 s'il n'est pas reçu, et le défi du jour à l'heure choisie s'il n'est pas terminé. Tu peux les désactiver à tout moment ; aucun ne contient de données personnelles.",
       notifyNoteWeb: "Dans un navigateur, aucun rappel ne peut être envoyé quand le jeu est fermé ; il ne fonctionne que lorsque le jeu est ouvert. Dans l'application Android, le rappel arrive même quand le jeu est fermé.",
-      notifyOn: function (hour) { return "Activé pour " + hour + " "; },
+      notifyOn: function (hour) { return "Cadeau 10 h 00, défi " + hour + " "; },
       notifyOff: "Le rappel est désactivé.",
       notifyDenied: "Les notifications ne sont pas autorisées, aucun rappel n'arrivera donc. Tu peux les autoriser dans les réglages de ton téléphone, puis activer le rappel ici.",
       notifyUnsupported: "Les notifications ne sont pas disponibles dans ce navigateur, aucun rappel n'arrivera donc quand le jeu est fermé.",
@@ -1040,6 +1042,7 @@ function isDanger(balls) {
       notifyFriendAccepted: function (name) { return name ? name + " a accepté ta demande d'ami — vous êtes amis" : "Ta demande d'ami a été acceptée"; },
       coinsShort: "Pièces",
       notifyBody: "Le défi du jour t'attend ",
+      notifyBodyGift: "Ton cadeau de connexion quotidien t'attend, viens le recevoir ",
       missionTitles: [" Atteins un combo ×5", " Atteins la forme de niveau 8 trois fois",
         " Crée la plus grande forme dans n'importe quel niveau", " Marque plus de 1 000 points en une partie",
         " Joue 10 parties complètes", " Termine un défi du jour"]
@@ -1291,11 +1294,11 @@ function isDanger(balls) {
       friendHudTarget: function (n) { return " " + fmtNum(n); },
       friendHudCreator: " Ziel",
       friendQueued: "Eine Freunde-Herausforderung ist da! Sie erscheint, wenn du zum Startbildschirm zurückkehrst.",
-      notifyTitle: " Erinnerung an die Tagesaufgabe",
-      notifyHourLabel: "Erinnerungszeit",
-      notifyNoteNative: "Eine sanfte Erinnerung pro Tag, nur wenn du die heutige Aufgabe noch nicht geschafft hast. Du kannst sie jederzeit ausschalten, und sie enthält niemals persönliche Daten.",
+      notifyTitle: " Tägliche Erinnerung",
+      notifyHourLabel: "Zeit der Aufgaben-Erinnerung",
+      notifyNoteNative: "Zwei getrennte Erinnerungen: das tägliche Login-Geschenk um 10:00, wenn es nicht abgeholt ist, und die Tagesaufgabe zur gewählten Zeit, wenn sie nicht geschafft ist. Du kannst sie jederzeit ausschalten; keine enthält persönliche Daten.",
       notifyNoteWeb: "Im Browser kann keine Erinnerung gesendet werden, wenn das Spiel geschlossen ist; sie funktioniert nur, solange das Spiel offen ist. In der Android-App kommt die Erinnerung auch bei geschlossenem Spiel an.",
-      notifyOn: function (hour) { return "An für " + hour + " "; },
+      notifyOn: function (hour) { return "Geschenk 10:00, Aufgabe " + hour + " "; },
       notifyOff: "Die Erinnerung ist aus.",
       notifyDenied: "Benachrichtigungen sind nicht erlaubt, deshalb kommt keine Erinnerung an. Du kannst sie in den Handy-Einstellungen erlauben und die Erinnerung dann hier einschalten.",
       notifyUnsupported: "Benachrichtigungen sind in diesem Browser nicht verfügbar, deshalb kommt bei geschlossenem Spiel keine Erinnerung an.",
@@ -1307,6 +1310,7 @@ function isDanger(balls) {
       notifyFriendAccepted: function (name) { return name ? name + " hat deine Freundschaftsanfrage angenommen — ihr seid jetzt Freunde" : "Deine Freundschaftsanfrage wurde angenommen"; },
       coinsShort: "Münzen",
       notifyBody: "Die Tagesaufgabe wartet auf dich ",
+      notifyBodyGift: "Dein tägliches Login-Geschenk wartet — hol es dir ab ",
       missionTitles: [" Erreiche eine ×5-Combo", " Erreiche die Form der Stufe 8 dreimal",
         " Schaffe die größte Form in irgendeiner Welt", " Erziele über 1.000 Punkte in einer Runde",
         " Spiele 10 vollständige Spiele", " Schließe eine Tagesaufgabe ab"]
@@ -1567,11 +1571,11 @@ function isDanger(balls) {
       friendHudTarget: function (n) { return " " + fmtNum(n); },
       friendHudCreator: " Hedef",
       friendQueued: "Bir arkadaş meydan okuması geldi! Başlangıç ekranına dönünce görünecek.",
-      notifyTitle: " Günün görevi hatırlatması",
-      notifyHourLabel: "Hatırlatma saati",
-      notifyNoteNative: "Günde bir nazik hatırlatma, yalnızca bugünün görevini tamamlamadıysan. İstediğin zaman kapatabilirsin; asla kişisel veri içermez.",
+      notifyTitle: " Günlük hatırlatma",
+      notifyHourLabel: "Görev hatırlatma saati",
+      notifyNoteNative: "İki ayrı nazik hatırlatma: günlük giriş hediyesi alınmadıysa 10.00'da, bugünün görevi tamamlanmadıysa seçtiğin saatte. İstediğin zaman kapatabilirsin; hiçbiri kişisel veri içermez.",
       notifyNoteWeb: "Tarayıcıda oyun kapalıyken hatırlatma gönderilemez; yalnızca oyun açıkken çalışır. Android uygulamasında hatırlatma oyun kapalıyken de gelir.",
-      notifyOn: function (hour) { return hour + " için açık "; },
+      notifyOn: function (hour) { return "Hediye 10.00, görev " + hour + " "; },
       notifyOff: "Hatırlatma kapalı.",
       notifyDenied: "Bildirimlere izin verilmediği için hatırlatma gelmez. Telefon ayarlarından izin verip hatırlatmayı buradan açabilirsin.",
       notifyUnsupported: "Bu tarayıcıda bildirimler kullanılamıyor; oyun kapalıyken hatırlatma gelmez.",
@@ -1583,6 +1587,7 @@ function isDanger(balls) {
       notifyFriendAccepted: function (name) { return name ? name + " arkadaşlık isteğini kabul etti — artık arkadaşsınız" : "Arkadaşlık isteğin kabul edildi"; },
       coinsShort: "Para",
       notifyBody: "Bugünün görevi seni bekliyor ",
+      notifyBodyGift: "Günlük giriş hediyen seni bekliyor, gel ve al ",
       missionTitles: [" ×5 komboya ulaş", " 8. seviye şekline 3 kez ulaş", " Herhangi bir bölümde en büyük şekli yap", " Bir oyunda 1.000 puanı geç", " 10 tam oyun oyna", " Bir günün görevini tamamla"]
     }
   };
@@ -3153,20 +3158,44 @@ function randomDropLevel() {
   // the same day merge to one grant (the duplicate is compensated in
   // the wallet ledgers). A tool reward at the owned cap converts to
   // coins at its shop price instead of being lost.
-  var LOGIN_REWARDS = [
-    { coins: 50, tool: "" },
-    { coins: 0, tool: "swap" },
-    { coins: 75, tool: "" },
-    { coins: 0, tool: "shake" },
-    { coins: 100, tool: "shrink" },
-    { coins: 0, tool: "hammer" },
-    { coins: 200, tool: "bomb" }
+  // Four rotating weekly sets (Amin 2026-12-22: gifts must change
+  // every week). Every set is worth exactly the same: 425 coins +
+  // one of each tool (swap 30 + hammer 45 + bomb 60 + shake 80 +
+  // shrink 100 = 315 at shop prices) = 740 coin-equivalent, so no
+  // week is worth more than another; only the mix/order changes.
+  // Set 0 is the original v7.6 week, so a week already in progress
+  // when this ships finishes on the gifts the player already saw.
+  var LOGIN_REWARD_SETS = [
+    [ { coins: 50, tool: "" }, { coins: 0, tool: "swap" },
+      { coins: 75, tool: "" }, { coins: 0, tool: "shake" },
+      { coins: 100, tool: "shrink" }, { coins: 0, tool: "hammer" },
+      { coins: 200, tool: "bomb" } ],
+    [ { coins: 60, tool: "" }, { coins: 0, tool: "bomb" },
+      { coins: 90, tool: "" }, { coins: 50, tool: "swap" },
+      { coins: 40, tool: "shake" }, { coins: 0, tool: "shrink" },
+      { coins: 185, tool: "hammer" } ],
+    [ { coins: 50, tool: "" }, { coins: 45, tool: "hammer" },
+      { coins: 75, tool: "" }, { coins: 0, tool: "shrink" },
+      { coins: 50, tool: "bomb" }, { coins: 15, tool: "shake" },
+      { coins: 190, tool: "swap" } ],
+    [ { coins: 35, tool: "swap" }, { coins: 80, tool: "" },
+      { coins: 45, tool: "hammer" }, { coins: 105, tool: "" },
+      { coins: 60, tool: "bomb" }, { coins: 0, tool: "shake" },
+      { coins: 100, tool: "shrink" } ]
   ];
+  var LOGIN_REWARDS = LOGIN_REWARD_SETS[0];
+  function hagoraLoginRewardsForSet(set) {
+    var n = LOGIN_REWARD_SETS.length;
+    return LOGIN_REWARD_SETS[((Math.floor(Number(set)) || 0) % n + n) % n];
+  }
   function sanitizeLoginRewards(v) {
     v = isPlainObj(v) ? v : {};
     var out = {
       day: clampInt(v.day, 0, 7, 0),
       cycle: clampInt(v.cycle, 0, 100000, 0),
+      // Which rotating set the current week uses; old saves have no
+      // set and keep the original week (set 0) until it finishes.
+      set: clampInt(v.set, 0, LOGIN_REWARD_SETS.length - 1, 0),
       lastDate: (typeof v.lastDate === "string" &&
         /^\d{4}-\d{2}-\d{2}$/.test(v.lastDate)) ? v.lastDate : "", // calendar-checked in hagoraLoginState
       claims: {}
@@ -3178,6 +3207,7 @@ function randomDropLevel() {
         out.claims[date] = {
           d: clampInt(c.d, 1, 7, 1),
           c: clampInt(c.c, 0, 100000, 0),
+          s: clampInt(c.s, -1, LOGIN_REWARD_SETS.length - 1, -1),
           dev: String(c.dev || "").slice(0, 64),
           coins: clampInt(c.coins, 0, 100000, 0),
           tool: TOOL_NAMES.indexOf(c.tool) >= 0 ? c.tool : "",
@@ -3202,8 +3232,14 @@ function randomDropLevel() {
     var lr = st.loginRewards;
     var today = String(dateStr || "");
     var claimedToday = !!lr.claims[today] || lr.lastDate === today;
+    // After day 7 the NEXT claim opens the next rotating set; while
+    // day 7 was claimed today the screen still shows the finished
+    // week's set.
+    var set = (lr.day >= 7 && !claimedToday)
+      ? (lr.set + 1) % LOGIN_REWARD_SETS.length : lr.set;
     return {
       day: lr.day, cycle: lr.cycle, lastDate: lr.lastDate,
+      set: set, rewards: hagoraLoginRewardsForSet(set),
       nextDay: (lr.day % 7) + 1,
       nextCycle: lr.day >= 7 ? lr.cycle + 1 : lr.cycle,
       claimedToday: claimedToday,
@@ -3220,7 +3256,7 @@ function randomDropLevel() {
     if (!state.claimable) {
       return { ok: false, reason: "already", state: state, stats: out };
     }
-    var reward = LOGIN_REWARDS[state.nextDay - 1];
+    var reward = state.rewards[state.nextDay - 1];
     var dev = String(deviceId || "device").slice(0, 64) || "device";
     var coins = reward.coins, toolGranted = "", overflowCoins = 0;
     if (reward.tool) {
@@ -3241,9 +3277,10 @@ function randomDropLevel() {
     }
     out.loginRewards.day = state.nextDay;
     out.loginRewards.cycle = state.nextCycle;
+    out.loginRewards.set = state.set;
     out.loginRewards.lastDate = String(dateStr);
     out.loginRewards.claims[String(dateStr)] = {
-      d: state.nextDay, c: state.nextCycle, dev: dev,
+      d: state.nextDay, c: state.nextCycle, s: state.set, dev: dev,
       coins: coins, tool: toolGranted, comp: false,
       compDevs: [], compLegacy: 0
     };
@@ -3253,7 +3290,7 @@ function randomDropLevel() {
     });
     return {
       ok: true, reason: "claimed", day: state.nextDay,
-      cycle: state.nextCycle, coins: coins, tool: toolGranted,
+      cycle: state.nextCycle, set: state.set, coins: coins, tool: toolGranted,
       overflowCoins: overflowCoins, reward: reward,
       state: hagoraLoginState(out, dateStr), stats: out
     };
@@ -3347,6 +3384,7 @@ function randomDropLevel() {
         var c = src.claims[date], cur = claims[date];
         if (!cur) { claims[date] = c; return; }
         if (cur.dev === c.dev) {
+          if (cur.s < 0 && c.s >= 0) cur.s = c.s;
           if (c.comp) cur.comp = true;
           cur.compDevs = sanitizeCompDevs(
             (cur.compDevs || []).concat(c.compDevs || []));
@@ -3356,6 +3394,7 @@ function randomDropLevel() {
         }
         var keep = cur.dev < c.dev ? cur : c;
         var dup = cur.dev < c.dev ? c : cur;
+        if (keep.s < 0 && dup.s >= 0) keep.s = dup.s;
         compensateDuplicate(wallet, keep, dup, dup.coins,
           dup.tool ? [dup.tool] : [], "grant-comp-login-" + date + "-");
         claims[date] = keep;
@@ -3365,7 +3404,7 @@ function randomDropLevel() {
     dates.slice(0, Math.max(0, dates.length - 21)).forEach(function (d) {
       delete claims[d];
     });
-    var out = { day: 0, cycle: 0, lastDate: "", claims: claims };
+    var out = { day: 0, cycle: 0, set: 0, lastDate: "", claims: claims };
     // A future-dated claim (wrong clock) keeps its grant record but
     // must not drag day/lastDate into the future and skew the cycle.
     var cairoToday = hagoraCairoDateStr(Date.now());
@@ -3374,10 +3413,13 @@ function randomDropLevel() {
     if (last && claims[last]) {
       out.day = claims[last].d;
       out.cycle = claims[last].c;
+      out.set = claims[last].s >= 0 ? claims[last].s
+        : (b.lastDate > a.lastDate ? b : a).set;
       out.lastDate = last;
     } else {
       var pick = (b.lastDate > a.lastDate) ? b : a;
-      out.day = pick.day; out.cycle = pick.cycle; out.lastDate = pick.lastDate;
+      out.day = pick.day; out.cycle = pick.cycle;
+      out.set = pick.set; out.lastDate = pick.lastDate;
     }
     return out;
   }
@@ -5789,7 +5831,7 @@ function randomDropLevel() {
       lbOptIn: null, lbOptInAt: Math.max(a.lbOptInAt, b.lbOptInAt),
       stageOrder: Math.max(a.stageOrder || 0, b.stageOrder || 0),
       farmChain: Math.max(a.farmChain || 0, b.farmChain || 0),
-      loginRewards: { day: 0, cycle: 0, lastDate: "", claims: {} },
+      loginRewards: { day: 0, cycle: 0, set: 0, lastDate: "", claims: {} },
       dodoGift: { claimed: false, dev: "", at: 0 },
       numberGift: { claimed: false, dev: "", at: 0 },
       coupons: { claimed: {} },
@@ -6420,7 +6462,8 @@ if (typeof module !== "undefined" && module.exports) {
     STAGE_UNLOCK_PRICES: STAGE_UNLOCK_PRICES,
     stageUnlockPrice: stageUnlockPrice,
     hagoraPaidStageUnlock: hagoraPaidStageUnlock,
-    LOGIN_REWARDS: LOGIN_REWARDS,
+    LOGIN_REWARDS: LOGIN_REWARDS, LOGIN_REWARD_SETS: LOGIN_REWARD_SETS,
+    hagoraLoginRewardsForSet: hagoraLoginRewardsForSet,
     sanitizeLoginRewards: sanitizeLoginRewards,
     hagoraLoginState: hagoraLoginState,
     hagoraLoginClaim: hagoraLoginClaim,
@@ -8846,35 +8889,35 @@ if (typeof module !== "undefined" && module.exports) {
   // Daily login rewards UI (v7.6). Texts live outside STR so the
   // 5-language STR parity is untouched.
   var LOGIN_TEXT = {
-    ar: { title: "مكافأة الدخول اليومية", sub: "ادخل كل يوم واحصل على مكافأة جديدة، ويتجدد الأسبوع بعد اليوم السابع!",
+    ar: { title: "مكافأة الدخول اليومية", sub: "ادخل كل يوم واحصل على مكافأة جديدة، وتتغير الهدايا كل أسبوع!",
       gift: "مكافأة", day: function (n) { return "اليوم " + n; }, claim: "استلم المكافأة",
       later: "لاحقًا", claimed: "استلمت مكافأة اليوم، عد غدًا!",
       note: "إذا فاتك يوم فلا تقلق؛ ستكمل من حيث توقفت.",
       trial: "في النسخة التجريبية الأدوات كاملة، لذا فالمكافأة للعرض فقط.",
       coins: function (n) { return n + " عملة"; }, done: "تم",
       overflow: function (n) { return "الأداة ممتلئة، لذا حصلت على " + n + " عملة بدلًا منها"; } },
-    en: { title: "Daily login reward", sub: "Come back every day for a new reward. A fresh week starts after day 7!",
+    en: { title: "Daily login reward", sub: "Come back every day for a new reward — the gifts change every week!",
       gift: "Reward", day: function (n) { return "Day " + n; }, claim: "Claim reward",
       later: "Later", claimed: "You claimed today's reward. Come back tomorrow!",
       note: "Missed a day? No problem, you continue where you left off.",
       trial: "In the trial, tools are already full, so this is just a preview.",
       coins: function (n) { return n + " coins"; }, done: "Done",
       overflow: function (n) { return "That tool is full, so you got " + n + " coins instead"; } },
-    fr: { title: "Récompense de connexion", sub: "Reviens chaque jour pour une nouvelle récompense. Une nouvelle semaine commence après le jour 7 !",
+    fr: { title: "Récompense de connexion", sub: "Reviens chaque jour pour une nouvelle récompense — les cadeaux changent chaque semaine !",
       gift: "Cadeau", day: function (n) { return "Jour " + n; }, claim: "Recevoir",
       later: "Plus tard", claimed: "Récompense du jour reçue. Reviens demain !",
       note: "Un jour manqué ? Pas de souci, tu continues où tu t'es arrêté.",
       trial: "Dans la démo, les outils sont déjà pleins : ceci est un aperçu.",
       coins: function (n) { return n + " pièces"; }, done: "Fait",
       overflow: function (n) { return "Outil plein : tu reçois " + n + " pièces à la place"; } },
-    de: { title: "Tägliche Login-Belohnung", sub: "Komm jeden Tag für eine neue Belohnung. Nach Tag 7 beginnt eine neue Woche!",
+    de: { title: "Tägliche Login-Belohnung", sub: "Komm jeden Tag für eine neue Belohnung — die Geschenke ändern sich jede Woche!",
       gift: "Bonus", day: function (n) { return "Tag " + n; }, claim: "Abholen",
       later: "Später", claimed: "Heutige Belohnung abgeholt. Komm morgen wieder!",
       note: "Einen Tag verpasst? Kein Problem, du machst weiter, wo du warst.",
       trial: "In der Testversion sind die Werkzeuge schon voll, dies ist nur eine Vorschau.",
       coins: function (n) { return n + " Münzen"; }, done: "Fertig",
       overflow: function (n) { return "Werkzeug voll, du bekommst " + n + " Münzen stattdessen"; } },
-    tr: { title: "Günlük giriş ödülü", sub: "Her gün gel, yeni ödül al. 7. günden sonra yeni bir hafta başlar!",
+    tr: { title: "Günlük giriş ödülü", sub: "Her gün gel, yeni ödül al — hediyeler her hafta değişir!",
       gift: "Ödül", day: function (n) { return n + ". gün"; }, claim: "Ödülü al",
       later: "Sonra", claimed: "Bugünkü ödülü aldın. Yarın yine gel!",
       note: "Bir gün kaçırdın mı? Sorun değil, kaldığın yerden devam edersin.",
@@ -8921,7 +8964,7 @@ if (typeof module !== "undefined" && module.exports) {
     if (typeof UI_ICONS !== "undefined" && UI_ICONS.gift) hero.src = UI_ICONS.gift;
     var week = document.getElementById("login-week");
     week.innerHTML = "";
-    LOGIN_REWARDS.forEach(function (reward, i) {
+    state.rewards.forEach(function (reward, i) {
       var dayNum = i + 1;
       var cell = document.createElement("div");
       cell.className = "login-day";
@@ -8952,7 +8995,7 @@ if (typeof module !== "undefined" && module.exports) {
       claimBtn.disabled = true;
     } else if (state.claimable) {
       cspan.textContent = lt.claim + " — " +
-        loginRewardLabel(LOGIN_REWARDS[state.nextDay - 1]);
+        loginRewardLabel(state.rewards[state.nextDay - 1]);
       claimBtn.disabled = false;
     } else {
       cspan.textContent = lt.claimed;
@@ -9049,6 +9092,7 @@ if (typeof module !== "undefined" && module.exports) {
       document.getElementById("login-note").textContent =
         loginText().overflow(fmtNum(result.overflowCoins));
     }
+    if (typeof syncDailyReminder === "function") syncDailyReminder();
     setTimeout(closeLoginReward, 2200);
   }
   document.addEventListener("DOMContentLoaded", function () {
@@ -20228,28 +20272,58 @@ function chalShapeSrc(stageId, level) {
   }
 
   // ---- daily reminder settings (ON by default v7.5, never nags) ----
-  var notifyStatusKey = null, notifyWebTimer = null;
-  function dailyDoneDate() {
-    // Reminder skips only when all three daily cards are done.
+  // Two SEPARATE reminders (Amin 2026-12-22): the daily login gift
+  // at 10:00 local and today's challenge at the player-chosen hour
+  // (default 17:00), each with its own text and its own done-date,
+  // so claiming the gift never silences the challenge reminder and
+  // finishing the challenge never silences the gift one. Trial
+  // grants no gift, so only the challenge reminder runs there.
+  var GIFT_REMINDER_HOUR = 10;
+  var notifyStatusKey = null, notifyWebTimers = {};
+  function dailyReminderPending() {
     var today = localDateStr();
     var cards = chalCardState(today);
-    var all = CHAL_CARDS.every(function (x) { return cards[x].won; });
-    return all ? today : "";
+    var challenge = !CHAL_CARDS.every(function (x) { return cards[x].won; });
+    var gift = !TRIAL_ALL_UNLOCKED &&
+      hagoraLoginState(stats, today).claimable;
+    return { today: today, challenge: challenge, gift: gift };
+  }
+  // Done-date per kind for the native scheduler: the plain date
+  // means that kind is done today (skip); "" means still pending.
+  function reminderDoneDate(kind) {
+    var p = dailyReminderPending();
+    return p[kind] ? "" : p.today;
+  }
+  // Legacy combined encoding for an older app without the separate
+  // bridge (website can update before the app): plain date = both
+  // done, otherwise "gift|challenge|both:date" at the challenge hour.
+  function dailyDoneDate() {
+    var p = dailyReminderPending();
+    if (!p.challenge && !p.gift) return p.today;
+    return (p.challenge && p.gift ? "both" : p.gift ? "gift" : "challenge") +
+      ":" + p.today;
   }
   function notifyHourText(hour) {
     return String(hour).padStart(2, "0") + ":00";
   }
   function syncDailyReminder() {
-    if (window.Android && Android.setDailyReminder) {
+    if (window.Android && Android.setDailyReminders) {
       try {
-        var state = Android.setDailyReminder(!!settings.notifyDaily,
-          settings.notifyHour, LANG, dailyDoneDate());
-        // Native asks POST_NOTIFICATIONS only once (first entry after
-        // the update); a denial is shown honestly in Settings and
-        // never re-prompted.
+        var state = Android.setDailyReminders(!!settings.notifyDaily,
+          GIFT_REMINDER_HOUR, settings.notifyHour, LANG,
+          reminderDoneDate("gift"), reminderDoneDate("challenge"));
         if (state === "permission_needed") notifyStatusKey = "denied";
         else if (state === "scheduled") notifyStatusKey = null;
         return state;
+      } catch (e) { return ""; }
+    }
+    if (window.Android && Android.setDailyReminder) {
+      try {
+        var legacy = Android.setDailyReminder(!!settings.notifyDaily,
+          settings.notifyHour, LANG, dailyDoneDate());
+        if (legacy === "permission_needed") notifyStatusKey = "denied";
+        else if (legacy === "scheduled") notifyStatusKey = null;
+        return legacy;
       } catch (e) { return ""; }
     }
     scheduleWebReminder();
@@ -20276,40 +20350,47 @@ function chalShapeSrc(stageId, level) {
     return "";
   }
   function scheduleWebReminder() {
-    if (notifyWebTimer) { clearTimeout(notifyWebTimer); notifyWebTimer = null; }
-    if (!settings.notifyDaily || typeof Notification === "undefined" ||
-        Notification.permission !== "granted") return;
-    var at = hagoraNotifyNextFire(Date.now(), true, settings.notifyHour,
-                                  dailyDoneDate());
-    if (!at) return;
-    var delay = Math.min(at - Date.now(), 2147483647);
-    notifyWebTimer = setTimeout(function () {
-      notifyWebTimer = null;
-      // Fire-time check: skip when today's daily is already done.
-      if (dailyDoneDate() !== localDateStr()) {
-        var title = t("title");
-        var body = t("notifyBody");
-        try {
-          if (navigator.serviceWorker &&
-              navigator.serviceWorker.getRegistration) {
-            navigator.serviceWorker.getRegistration().then(function (reg) {
-              if (reg && reg.showNotification) {
-                reg.showNotification(title, { body: body });
-              } else { new Notification(title, { body: body }); }
-            }).catch(function () {});
-          } else {
-            new Notification(title, { body: body });
-          }
-        } catch (e) {}
+    ["gift", "challenge"].forEach(function (kind) {
+      if (notifyWebTimers[kind]) {
+        clearTimeout(notifyWebTimers[kind]);
+        notifyWebTimers[kind] = null;
       }
-      scheduleWebReminder();
-    }, delay);
+      if (!settings.notifyDaily || typeof Notification === "undefined" ||
+          Notification.permission !== "granted") return;
+      if (kind === "gift" && TRIAL_ALL_UNLOCKED) return;
+      var hour = kind === "gift" ? GIFT_REMINDER_HOUR : settings.notifyHour;
+      var at = hagoraNotifyNextFire(Date.now(), true, hour,
+                                    reminderDoneDate(kind));
+      if (!at) return;
+      var delay = Math.min(at - Date.now(), 2147483647);
+      notifyWebTimers[kind] = setTimeout(function () {
+        notifyWebTimers[kind] = null;
+        // Fire-time check: skip when that kind is already done today.
+        if (dailyReminderPending()[kind]) {
+          var title = t("title");
+          var body = t(kind === "gift" ? "notifyBodyGift" : "notifyBody");
+          try {
+            if (navigator.serviceWorker &&
+                navigator.serviceWorker.getRegistration) {
+              navigator.serviceWorker.getRegistration().then(function (reg) {
+                if (reg && reg.showNotification) {
+                  reg.showNotification(title, { body: body });
+                } else { new Notification(title, { body: body }); }
+              }).catch(function () {});
+            } else {
+              new Notification(title, { body: body });
+            }
+          } catch (e) {}
+        }
+        scheduleWebReminder();
+      }, delay);
+    });
   }
   function refreshNotifyUI() {
     var box = document.getElementById("set-notify");
     var hourSel = document.getElementById("set-notify-hour");
     if (!box || !hourSel) return;
-    var native = !!(window.Android && Android.setDailyReminder);
+    var native = !!(window.Android && (Android.setDailyReminders || Android.setDailyReminder));
     if (!hourSel.options.length) {
       for (var h = 0; h < 24; h++) {
         var opt = document.createElement("option");
@@ -20398,7 +20479,7 @@ function chalShapeSrc(stageId, level) {
         notifyStatusKey = "denied";
       }
       if (settings.notifyDaily &&
-          !(window.Android && Android.setDailyReminder)) {
+          !(window.Android && (Android.setDailyReminders || Android.setDailyReminder))) {
         if (typeof Notification === "undefined") {
           notifyStatusKey = "unsupported";
         } else if (Notification.permission === "denied") {
