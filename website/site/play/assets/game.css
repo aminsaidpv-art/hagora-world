@@ -2522,6 +2522,51 @@
     #close-themes{margin-top:9px;padding:7px 36px;font-size:15px}
   }
 
+
+  /* Around World trial v2 */
+  #themes-screen{overflow-y:auto}
+  #themes-list{max-height:none;flex:none;align-content:start}
+  #themes-list.single{grid-template-columns:minmax(0,174px);
+    justify-content:center}
+  #start-stage{position:sticky;bottom:64px;z-index:5;flex:none}
+  #close-themes{position:sticky;bottom:10px;z-index:5;flex:none}
+  .album-tabs{flex-wrap:nowrap;overflow-x:auto;max-width:100%;
+    justify-content:flex-start;padding-bottom:4px}
+  .album-tab{flex:none}
+  body[class*="theme-aw-"],body[class*="theme-cx-"]{background:linear-gradient(#cfe9fd,#e8f6ff 45%,#fff8ee)}
+  body[class*="theme-aw-"] #game,body[class*="theme-cx-"] #game{background:linear-gradient(#eef7ff,#ffffff)}
+  #themes-screen{padding-bottom:150px}
+  #themes-screen .theme-btn{height:clamp(82px,12.5dvh,110px)}
+  #themes-screen .stage-name{font-size:17px;line-height:1.15}
+
+  /* v2.2 complete top cards (Amin, repeated): every screen child
+     fits inside the screen padding; tab rows wrap or inset with
+     scroll padding so first/last cards are never cut. */
+  .screen{box-sizing:border-box;overflow-x:hidden;
+    scroll-padding-top:76px;scroll-padding-bottom:28px}
+  .screen>*{box-sizing:border-box;max-width:100%}
+  .album-tabs{gap:5px;flex-wrap:wrap;overflow:visible;width:100%;
+    max-width:100%;justify-content:center;padding:2px;
+    box-sizing:border-box}
+  .album-tab{flex:none;max-width:100%}
+  .friend-tabs{width:100%;max-width:100%;box-sizing:border-box;
+    padding:2px}
+  .friend-tab{min-width:0;flex:1 1 0;box-sizing:border-box}
+  #stats-summary,.mini-stats{width:100%;max-width:100%;
+    box-sizing:border-box}
+  .mini-stat{min-width:0;box-sizing:border-box}
+  #stats-list,#album-grid,#shop-list,#missions-list,#lb-list,
+  #friends-list,#themes-list{width:100%;max-width:min(352px,100%);
+    box-sizing:border-box}
+  .stat-card,.album-item,.shop-item,.mission,.lb-row,.friend-row,
+  .theme-btn{box-sizing:border-box;max-width:100%}
+  #tools{gap:2px}
+  #tool-gravity .tool-icon img{width:45px;height:45px}
+  @media (max-width:360px){
+    .screen{padding-inline:10px}
+    .friend-tab{font-size:11px;padding-inline:2px}
+    .mini-stat b{font-size:13px}
+  }
   /* v7.8: drawn close/back icon on every window, stage coin balance,
      gift popup (Dodo gift + coupons), coupon field in Settings. */
   .v78-close-btn{position:absolute;top:8px;inset-inline-end:8px;z-index:35;
@@ -3758,3 +3803,102 @@
     line-height:1.65;color:#6e4e28}
   #net-screen .big-btn{min-width:min(280px,86vw)}
   #net-screen .ghost-btn{min-width:min(280px,86vw)}
+
+#settings-screen,#album-screen,#missions-screen,#shop-screen,#stats-screen,#leaderboard-screen,#friend-screen,#feedback-screen,#themes-screen,#daily-screen{padding-top:0;scroll-padding-top:68px}
+#settings-title,#album-title,#missions-title,#shop-title,#stats-title,#lb-title,#friend-title,#feedback-title,#themes-title,#daily-title{position:sticky;top:0;z-index:30;align-self:stretch;width:100%;max-width:none;min-height:56px;margin:0 0 2px;padding:8px 12px;padding-inline-end:60px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff3d6;box-shadow:0 1px 0 rgba(122,72,20,.18);box-sizing:border-box}
+#themes-screen>.v78-close-btn,#daily-screen>.v78-close-btn{position:sticky;top:4px;align-self:flex-end;margin-bottom:-52px;z-index:36}
+#shop-screen .shop-balance{top:64px} #shop-screen{scroll-padding-top:140px}
+.album-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;}.lb-tabs{flex-wrap:nowrap;overflow-x:auto;width:100%;max-width:100%;justify-content:flex-start;padding:4px 12px 8px;scroll-padding-inline:12px;-webkit-mask-image:none;mask-image:none;scrollbar-width:none;box-sizing:border-box}
+.album-tabs::before,.album-tabs::after,.lb-tabs::before,.lb-tabs::after{content:"";flex:0 0 2px}
+.album-tab{min-width:0;padding:6px 3px;font-size:11px;white-space:normal;line-height:1.1}.lb-tab{flex:none;scroll-margin-inline:12px}
+.prof-tabs{margin-inline:-13px;padding:4px 13px 8px;scroll-padding-inline:13px;-webkit-mask-image:none;mask-image:none}
+.prof-tab{scroll-margin-inline:13px}
+.friend-tabs{padding:2px;margin-top:2px} #friend-screen .friend-tab{min-width:0;flex:1 1 0}
+#stats-summary{gap:8px} .stats-summary .mini-stat{min-width:0;padding-inline:2px}
+#themes-screen{padding-bottom:140px;scroll-padding-bottom:140px}
+#themes-title{font-size:clamp(20px,5.6vw,26px);line-height:1.15;white-space:normal}
+#daily-cards{flex:none;overflow:visible;max-height:none} #daily-screen{overflow-y:auto} #daily-cancel{margin-top:4px}
+#tools{gap:2px;padding-inline:2px} .tool{flex:1 1 0;min-width:0}
+.tool-icon img{width:clamp(34px,11vw,42px);height:auto;aspect-ratio:1}
+#tool-shake .tool-icon img,#tool-shrink .tool-icon img,#tool-gravity .tool-icon img{width:clamp(38px,12vw,47px)}
+.tool .count{top:-3px;inset-inline-end:2px}
+#evolution{width:min(460px,calc(100vw - 16px));margin-bottom:6px}
+#profile-screen .prof-stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#friend-profile-screen,#tournament-screen{padding-inline:14px}
+.fp-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:380px){.start-topbar{gap:4px}#account-chip{flex:1 1 auto;min-width:0;max-width:none}#account-chip .account-chip-name{font-size:11.5px}}
+.login-card,.gift-card,.topshape-card{max-height:calc(100% - 8px)}
+#stage-unlock-box{width:min(348px,calc(100vw - 28px))}
+
+#themes-screen{overflow:hidden;padding-bottom:12px;scroll-padding-bottom:0}
+#themes-screen>.v78-close-btn{position:absolute;top:4px;inset-inline-end:8px;margin:0}
+#themes-title{position:static;flex:none}
+#themes-sub,#themes-coin-pill{flex:none}
+#themes-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:6px 6px 16px;scroll-padding-bottom:16px;box-sizing:border-box;align-content:start}
+#themes-list::-webkit-scrollbar{display:none}
+#start-stage{position:static;flex:none;margin-top:10px}
+#close-themes{position:static;flex:none;margin-top:8px}
+#stage-unlock-box{flex:none}
+
+#themes-screen{background:#fff3d6}
+#themes-title,#themes-sub,#themes-coin-pill{position:relative;z-index:6;background:#fff3d6}
+#themes-list{isolation:isolate;contain:layout paint;background:#fff3d6;border-top:2px solid rgba(122,72,20,.18);margin-top:6px}
+#themes-list .theme-btn{box-shadow:none;transform:none;animation:none;will-change:auto}
+
+#tool-gravity{position:relative}
+#tool-gravity.active{box-shadow:0 0 0 3px #1971c2,0 4px 10px rgba(25,113,194,.35)}
+.gravity-left{position:absolute;bottom:-3px;inset-inline-start:1px;z-index:3;background:#1971c2;color:#fff;border-radius:999px;min-width:19px;height:19px;padding:0 5px;font-size:11.5px;font-weight:900;line-height:19px;text-align:center;box-sizing:border-box;pointer-events:none}
+.gravity-left[hidden]{display:none!important}
+.stats-summary,.mini-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mini-stat{min-width:0;overflow:hidden}
+.mini-stat span{overflow-wrap:anywhere;hyphens:auto}
+html[lang="de"] .mini-stat span{font-size:9.5px}
+.stage-stat-name{flex-wrap:wrap;min-width:0}
+.stage-stat-name>span:first-child{min-width:0;overflow-wrap:anywhere}
+.stage-stat-open{white-space:normal;overflow-wrap:anywhere;text-align:center;max-width:100%;flex:none}
+.stat-chip{overflow-wrap:anywhere;max-width:100%}
+.album-tabs{grid-template-columns:repeat(4,minmax(0,1fr));width:100%;box-sizing:border-box}
+.album-tab{min-width:0;max-width:100%;overflow-wrap:anywhere;hyphens:auto;white-space:normal;line-height:1.15;padding-inline:2px}
+html[lang="de"] .album-tab{font-size:10.5px}
+@media(max-width:360px){
+  .stage-stat-open{font-size:10.5px;padding:2px 7px}
+  .stage-stat-name{font-size:14.5px}
+  .album-tab{font-size:10px}
+  html[lang="de"] .album-tab{font-size:9.5px}
+  html[lang="de"] .mini-stat span{font-size:9px}
+}
+
+#themes-list{grid-template-rows:none;grid-auto-rows:max-content;align-content:start}
+#themes-list .theme-btn{height:auto;min-height:clamp(96px,13dvh,112px)}
+img[data-icon="gravity"]{object-fit:contain}
+
+#tool-gravity.active .tool-icon img{animation:washerSpin 2s linear infinite}
+@keyframes washerSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+.album-tabs{display:block;width:100%;box-sizing:border-box}
+.album-group-tabs,.album-stage-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:5px;width:100%;box-sizing:border-box}
+.album-stage-tabs{margin-top:6px}
+.album-group-tab{font-weight:900}
+.prof-tabs{display:block;overflow:visible;mask-image:none;width:100%;box-sizing:border-box}
+.prof-group-tabs,.prof-stage-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:5px;width:100%;box-sizing:border-box}
+.prof-stage-tabs{margin-top:6px}
+.prof-group-tab{font-weight:900}
+
+.stats-group-head{font-weight:900;font-size:16px;color:#7a4814;margin:10px 2px 0}
+.friend-group-head{display:block;width:100%;font-weight:900;color:#7a4814;margin:8px 0 2px}
+#lb-tabs{display:block}
+.lb-group-tabs{display:flex;gap:6px;flex-wrap:wrap;overflow:visible;justify-content:center}
+.lb-stage-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none;box-sizing:border-box;max-width:100%}
+.lb-stage-tabs{margin-top:6px}
+.lb-group-tab{font-weight:900}
+body.theme-cx-sea-reef{background:linear-gradient(#a5d8ff,#d0ebff 45%,#e7f5ff)}
+body.theme-cx-sea-reef #game{background:linear-gradient(#e7f5ff,#ffffff)}
+body.theme-cx-night-space{background:linear-gradient(#1b1b3a,#2b2b5e 55%,#3d348b)}
+body.theme-cx-night-space #game{background:linear-gradient(#23234d,#2e2e66)}
+body.theme-cx-desert-oasis{background:linear-gradient(#ffe8cc,#fff3e0 50%,#fff8ee)}
+body.theme-cx-desert-oasis #game{background:linear-gradient(#fff8ee,#ffffff)}
+body.theme-cx-snow-village{background:linear-gradient(#e7f5ff,#d0ebff)}
+body.theme-cx-sweets-oriental{background:linear-gradient(#fff0f6,#ffd6e7)}
+body.theme-cx-farm-field{background:linear-gradient(#fff9db,#e9fac8)}
+body.theme-cx-jungle-treetops{background:linear-gradient(#e6fcf5,#c3fae8)}
+@media(max-width:340px){#themes-list .theme-btn{height:96px;min-height:96px;padding:6px 6px 5px}#themes-list .stage-art{width:34px;height:34px}#themes-list .stage-name{font-size:16px}}
