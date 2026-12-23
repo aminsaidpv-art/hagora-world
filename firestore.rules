@@ -1,11 +1,12 @@
 rules_version = '2';
 
-// Hagora World («عالم هجورة») — Firestore security rules (v8.21:
-// v8.19 rules + optional maxStage on leaderboard/playerNumbers so
-// the biggest shape shows its stage, e.g. jungle lion not garden
-// watermelon). PUBLISH IN FIREBASE CONSOLE FIRST at v8.21 release:
-// new clients write maxStage and old rules would deny those
-// profile/leaderboard writes. Publish before the
+// Hagora World («عالم هجورة») — Firestore security rules (v8.24:
+// 36 stages in 9 groups — classic 8 + classic expansion 8 + 20
+// countries — plus the washer tool). PUBLISH IN FIREBASE CONSOLE
+// FIRST at v8.24 release: new clients write 36 stageBest keys,
+// new avatar/maxStage slugs, stagesOpen<=36, albumCount<=396,
+// washer gifts and new-stage tournament entries, and old rules
+// would deny those writes. Publish before the
 // website/game/feed. (v8.19 friendGifts match included; old
 // clients are unaffected, no existing permission is narrowed.) Verify the console editor header and
 // final line count against this file before publishing (the live
@@ -242,19 +243,63 @@ service cloud.firestore {
     }
     function validStageBest(sb) {
       return sb is map
-        && sb.size() <= 8
-        && sb.keys().hasOnly(['garden', 'theme-sea', 'theme-desert',
-                              'theme-night', 'theme-snow', 'theme-candy',
-                              'theme-farm', 'theme-jungle'])
-        && optScore(sb, 'garden') && optScore(sb, 'theme-sea')
-        && optScore(sb, 'theme-desert') && optScore(sb, 'theme-night')
-        && optScore(sb, 'theme-snow') && optScore(sb, 'theme-candy')
-        && optScore(sb, 'theme-farm') && optScore(sb, 'theme-jungle');
+        && sb.size() <= 36
+        && sb.keys().hasOnly([
+                              'garden', 'theme-farm', 'theme-sea',
+                              'theme-desert', 'theme-jungle', 'theme-snow',
+                              'theme-night', 'theme-candy', 'theme-aw-egypt',
+                              'theme-aw-france', 'theme-aw-italy',
+                              'theme-aw-spain', 'theme-aw-germany',
+                              'theme-aw-netherlands',
+                              'theme-aw-united-kingdom', 'theme-aw-turkey',
+                              'theme-aw-india', 'theme-aw-japan',
+                              'theme-aw-china', 'theme-aw-thailand',
+                              'theme-aw-mexico', 'theme-aw-brazil',
+                              'theme-aw-argentina', 'theme-aw-kenya',
+                              'theme-aw-south-africa', 'theme-aw-canada',
+                              'theme-aw-usa', 'theme-aw-australia',
+                              'theme-cx-garden-veg', 'theme-cx-farm-field',
+                              'theme-cx-sea-reef', 'theme-cx-desert-oasis',
+                              'theme-cx-jungle-treetops',
+                              'theme-cx-snow-village',
+                              'theme-cx-night-space',
+                              'theme-cx-sweets-oriental'])
+        && optScore(sb, 'garden') && optScore(sb, 'theme-farm')
+        && optScore(sb, 'theme-sea') && optScore(sb, 'theme-desert')
+        && optScore(sb, 'theme-jungle') && optScore(sb, 'theme-snow')
+        && optScore(sb, 'theme-night') && optScore(sb, 'theme-candy')
+        && optScore(sb, 'theme-aw-egypt')
+        && optScore(sb, 'theme-aw-france')
+        && optScore(sb, 'theme-aw-italy')
+        && optScore(sb, 'theme-aw-spain')
+        && optScore(sb, 'theme-aw-germany')
+        && optScore(sb, 'theme-aw-netherlands')
+        && optScore(sb, 'theme-aw-united-kingdom')
+        && optScore(sb, 'theme-aw-turkey')
+        && optScore(sb, 'theme-aw-india')
+        && optScore(sb, 'theme-aw-japan')
+        && optScore(sb, 'theme-aw-china')
+        && optScore(sb, 'theme-aw-thailand')
+        && optScore(sb, 'theme-aw-mexico')
+        && optScore(sb, 'theme-aw-brazil')
+        && optScore(sb, 'theme-aw-argentina')
+        && optScore(sb, 'theme-aw-kenya')
+        && optScore(sb, 'theme-aw-south-africa')
+        && optScore(sb, 'theme-aw-canada') && optScore(sb, 'theme-aw-usa')
+        && optScore(sb, 'theme-aw-australia')
+        && optScore(sb, 'theme-cx-garden-veg')
+        && optScore(sb, 'theme-cx-farm-field')
+        && optScore(sb, 'theme-cx-sea-reef')
+        && optScore(sb, 'theme-cx-desert-oasis')
+        && optScore(sb, 'theme-cx-jungle-treetops')
+        && optScore(sb, 'theme-cx-snow-village')
+        && optScore(sb, 'theme-cx-night-space')
+        && optScore(sb, 'theme-cx-sweets-oriental');
     }
     function validAvatarId(v) {
       return v is string
         && (v == ''
-            || v.matches('(garden|farm|sea|desert|jungle|snow|night|candy):(10|[0-9])'));
+            || v.matches('(garden|farm|sea|desert|jungle|snow|night|candy|awegypt|awfrance|awitaly|awspain|awgermany|awnetherlands|awunitedkingdom|awturkey|awindia|awjapan|awchina|awthailand|awmexico|awbrazil|awargentina|awkenya|awsouthafrica|awcanada|awusa|awaustralia|cxgardenveg|cxfarmfield|cxseareef|cxdesertoasis|cxjungletreetops|cxsnowvillage|cxnightspace|cxsweetsoriental):(10|[0-9])'));
     }
     function validLeaderboardDoc(d) {
       return d.keys().hasOnly(['name', 'photo', 'playerNumber', 'avatar',
@@ -277,7 +322,7 @@ service cloud.firestore {
         && d.maxLevel is int && d.maxLevel >= 0 && d.maxLevel <= 10
         && (!('maxStage' in d) || (d.maxStage is string
             && d.maxStage.matches(
-              'garden|farm|sea|desert|jungle|snow|night|candy')))
+              'garden|farm|sea|desert|jungle|snow|night|candy|awegypt|awfrance|awitaly|awspain|awgermany|awnetherlands|awunitedkingdom|awturkey|awindia|awjapan|awchina|awthailand|awmexico|awbrazil|awargentina|awkenya|awsouthafrica|awcanada|awusa|awaustralia|cxgardenveg|cxfarmfield|cxseareef|cxdesertoasis|cxjungletreetops|cxsnowvillage|cxnightspace|cxsweetsoriental')))
         && d.updatedAt is int
         && d.updatedAt >= 0 && d.updatedAt <= 4102444800000;
     }
@@ -290,13 +335,41 @@ service cloud.firestore {
       return newD.best >= oldD.best
         && newD.maxLevel >= oldD.maxLevel
         && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'garden')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-farm')
         && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-sea')
         && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-desert')
-        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-night')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-jungle')
         && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-snow')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-night')
         && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-candy')
-        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-farm')
-        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-jungle');
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-egypt')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-france')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-italy')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-spain')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-germany')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-netherlands')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-united-kingdom')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-turkey')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-india')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-japan')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-china')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-thailand')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-mexico')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-brazil')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-argentina')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-kenya')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-south-africa')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-canada')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-usa')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-aw-australia')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-cx-garden-veg')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-cx-farm-field')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-cx-sea-reef')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-cx-desert-oasis')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-cx-jungle-treetops')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-cx-snow-village')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-cx-night-space')
+        && stageBestNotLowered(oldD.stageBest, newD.stageBest, 'theme-cx-sweets-oriental');
     }
 
     match /leaderboard/{uid} {
@@ -328,9 +401,9 @@ service cloud.firestore {
         && d.keys().hasAll(['uid', 'name', 'avatarKind', 'avatar',
                             'photo', 'best', 'maxLevel', 'updatedAt'])
         && (!('stagesOpen' in d) || (d.stagesOpen is int
-            && d.stagesOpen >= 0 && d.stagesOpen <= 8))
+            && d.stagesOpen >= 0 && d.stagesOpen <= 36))
         && (!('albumCount' in d) || (d.albumCount is int
-            && d.albumCount >= 0 && d.albumCount <= 88))
+            && d.albumCount >= 0 && d.albumCount <= 396))
         && d.uid is string && d.uid.size() >= 1 && d.uid.size() <= 128
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
         && (d.avatarKind == 'shape' || d.avatarKind == 'google')
@@ -341,7 +414,7 @@ service cloud.firestore {
         && d.maxLevel is int && d.maxLevel >= 0 && d.maxLevel <= 10
         && (!('maxStage' in d) || (d.maxStage is string
             && d.maxStage.matches(
-              'garden|farm|sea|desert|jungle|snow|night|candy')))
+              'garden|farm|sea|desert|jungle|snow|night|candy|awegypt|awfrance|awitaly|awspain|awgermany|awnetherlands|awunitedkingdom|awturkey|awindia|awjapan|awchina|awthailand|awmexico|awbrazil|awargentina|awkenya|awsouthafrica|awcanada|awusa|awaustralia|cxgardenveg|cxfarmfield|cxseareef|cxdesertoasis|cxjungletreetops|cxsnowvillage|cxnightspace|cxsweetsoriental')))
         && d.updatedAt is int
         && d.updatedAt >= 0 && d.updatedAt <= 4102444800000;
     }
@@ -480,13 +553,14 @@ service cloud.firestore {
              && d.overflow == 0)
             || (d.itemType == 'tool' && d.amount == 0
                 && d.tool in ['swap', 'hammer', 'bomb', 'shake',
-                              'shrink']
+                              'shrink', 'gravity']
                 && (d.overflow == 0
                     || (d.tool == 'swap' && d.overflow == 30)
                     || (d.tool == 'hammer' && d.overflow == 45)
                     || (d.tool == 'bomb' && d.overflow == 60)
                     || (d.tool == 'shake' && d.overflow == 80)
-                    || (d.tool == 'shrink' && d.overflow == 100))))
+                    || (d.tool == 'shrink' && d.overflow == 100)
+                    || (d.tool == 'gravity' && d.overflow == 130))))
         && validGiftDay(d.day)
         && (d.sentDay == '' || validGiftDay(d.sentDay))
         && (d.claimDay == '' || validGiftDay(d.claimDay))
@@ -709,9 +783,23 @@ service cloud.firestore {
         && validAvatarId(d.avatar)
         && (d.avatarKind == 'shape' || d.avatarKind == 'google')
         && d.score is int && d.score >= 1 && d.score <= 250000
-        && d.stage in ['garden', 'theme-farm', 'theme-sea',
-                       'theme-desert', 'theme-jungle', 'theme-snow',
-                       'theme-night', 'theme-candy']
+        && d.stage in [
+                       'garden', 'theme-farm', 'theme-sea', 'theme-desert',
+                       'theme-jungle', 'theme-snow', 'theme-night',
+                       'theme-candy', 'theme-aw-egypt', 'theme-aw-france',
+                       'theme-aw-italy', 'theme-aw-spain',
+                       'theme-aw-germany', 'theme-aw-netherlands',
+                       'theme-aw-united-kingdom', 'theme-aw-turkey',
+                       'theme-aw-india', 'theme-aw-japan', 'theme-aw-china',
+                       'theme-aw-thailand', 'theme-aw-mexico',
+                       'theme-aw-brazil', 'theme-aw-argentina',
+                       'theme-aw-kenya', 'theme-aw-south-africa',
+                       'theme-aw-canada', 'theme-aw-usa',
+                       'theme-aw-australia', 'theme-cx-garden-veg',
+                       'theme-cx-farm-field', 'theme-cx-sea-reef',
+                       'theme-cx-desert-oasis', 'theme-cx-jungle-treetops',
+                       'theme-cx-snow-village', 'theme-cx-night-space',
+                       'theme-cx-sweets-oriental']
         && d.maxLevel is int && d.maxLevel >= 0 && d.maxLevel <= 10
         && d.week is string
         && d.week.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
