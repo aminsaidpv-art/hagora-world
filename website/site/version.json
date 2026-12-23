@@ -1,22 +1,22 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-19T23:32:51Z",
+  "generatedAt": "2026-12-23T19:39:01Z",
   "channels": {
     "main": {
       "enabled": true,
-      "versionName": "8.22",
-      "versionCode": 93,
+      "versionName": "8.23",
+      "versionCode": 94,
       "minSupportedVersionCode": 0,
       "force": true,
-      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.22/hagora-world-v8.22.apk",
-      "size": 30652257,
-      "sha256": "7341f58e1a9557fed2dc52e1196957a533cbe25676d24a7e898f3de7c5c8ccd2",
+      "url": "https://github.com/aminsaidpv-art/hagora-world/releases/download/v8.23/hagora-world-v8.23.apk",
+      "size": 30656353,
+      "sha256": "e7a6394c72f5a510da2591d32058c29bb77e7c526b9ac7105829e43fc01072c7",
       "notes": {
-        "ar": "تحديث إلزامي: اللعب الآن يحتاج إلى اتصال بالإنترنت. بدء جولة أو متابعتها يتطلب اتصالًا حيًا، وإذا انقطع الاتصال أثناء اللعب تتوقف الجولة ويُحفظ تقدمك بأمان ثم تتابع من حيث توقفت عند عودة الاتصال. اللاعبون الحاليون يحصلون على 500 عملة.",
-        "en": "Mandatory update: playing now needs an internet connection. Starting or continuing a run requires a live connection; if it drops mid-run, your run pauses, your progress is saved safely, and you resume where you left off when it returns. Updating players get 500 coins.",
-        "fr": "Mise à jour obligatoire : jouer nécessite désormais une connexion Internet. Commencer ou continuer une partie demande une connexion active ; si elle se perd en pleine partie, celle-ci se met en pause, ta progression est sauvegardée en sécurité et tu reprends là où tu t’étais arrêté quand elle revient. 500 pièces pour les joueurs actuels.",
-        "de": "Pflicht-Update: Spielen braucht jetzt eine Internetverbindung. Eine Runde zu starten oder fortzusetzen erfordert eine aktive Verbindung; bricht sie mitten in der Runde ab, pausiert die Runde, dein Fortschritt wird sicher gespeichert und du spielst dort weiter, wo du aufgehört hast, sobald sie zurück ist. Aktuelle Spieler erhalten 500 Münzen.",
-        "tr": "Zorunlu güncelleme: oynamak artık internet bağlantısı gerektirir. Bir oyuna başlamak veya devam etmek canlı bağlantı ister; bağlantı oyun sırasında koparsa oyunun duraklatılır, ilerlemen güvenle kaydedilir ve bağlantı geri geldiğinde kaldığın yerden devam edersin. Mevcut oyunculara 500 para."
+        "ar": "هدايا الدخول اليومية تتغيّر الآن كل أسبوع: أربع مجموعات أسبوعية تتناوب، وكل مجموعة بنفس القيمة تمامًا (425 عملة ومساعدة من كل نوع)، وأسبوعك الحالي يكمل بمجموعته الأصلية ثم يبدأ التناوب. وأصبح لهدية الدخول إشعار مستقل في الساعة 10:00 صباحًا إذا لم تستلمها، منفصل عن إشعار التحدي اليومي في الوقت الذي اخترته. اللاعبون الحاليون يحصلون على 500 عملة عند التحديث.",
+        "de": "Die täglichen Login-Geschenke wechseln jetzt jede Woche: Vier Wochensets rotieren, jedes genau gleich viel wert (425 Münzen plus je ein Werkzeug jeder Art), und deine laufende Woche endet noch mit ihrem ursprünglichen Set, bevor die Rotation beginnt. Das Login-Geschenk bekommt außerdem eine eigene Erinnerung um 10:00 Uhr, falls es nicht abgeholt ist, getrennt von der Erinnerung an die Tagesaufgabe zu deiner gewählten Zeit. Aktuelle Spieler erhalten beim Update 500 Münzen.",
+        "en": "Daily login gifts now change every week: four weekly sets rotate, each worth exactly the same (425 coins plus one of every tool), and your current week finishes on its original set before the rotation starts. The login gift also gets its own reminder at 10:00 if unclaimed, separate from the daily challenge reminder at your chosen time. Updating players get 500 coins.",
+        "fr": "Les cadeaux de connexion quotidiens changent désormais chaque semaine : quatre ensembles hebdomadaires alternent, chacun de valeur exactement égale (425 pièces et un outil de chaque type), et ta semaine en cours se termine avec son ensemble d'origine avant le début de la rotation. Le cadeau de connexion a aussi son propre rappel à 10 h 00 s'il n'est pas récupéré, séparé du rappel du défi du jour à l'heure que tu as choisie. 500 pièces pour les joueurs actuels qui mettent à jour.",
+        "tr": "Günlük giriş hediyeleri artık her hafta değişiyor: dört haftalık set dönüşümlü olarak geliyor, her biri tam olarak aynı değerde (425 para ve her araçtan birer tane) ve içinde bulunduğun hafta, dönüşüm başlamadan önce özgün setiyle tamamlanıyor. Giriş hediyesinin ayrıca, alınmazsa saat 10.00'da gelen kendi hatırlatıcısı var; bu, seçtiğin saatteki günlük görev hatırlatıcısından ayrı. Güncelleyen mevcut oyunculara 500 para."
       }
     },
     "trial": {
